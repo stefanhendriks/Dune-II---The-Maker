@@ -36,6 +36,8 @@ public:
     void draw_group(cTextDrawer *textDrawer);
     void draw_path() const;
     void draw_debug(cTextDrawer *textDrawer);
+    // debug mode: the name of the order the unit carries out now
+    void draw_order_name(cTextDrawer *textDrawer);
     // debug mode: a unit hidden in a carry-all or structure, as a pink border on its cell
     void draw_hidden();
 

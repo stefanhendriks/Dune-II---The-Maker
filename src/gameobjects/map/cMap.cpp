@@ -813,6 +813,19 @@ void cMap::drawRevealedUnitsInFog()
     }
 }
 
+void cMap::drawSelectedUnitsOrderName()
+{
+    if (!m_settings->isDebugMode() && !m_settings->isDrawUnitDebug()) return;
+
+    for (int i = 0; i < m_objects->getUnitsSize(); i++) {
+        cUnit *pUnit = m_objects->getUnit(i);
+        if (!pUnit || !pUnit->isValid() || !pUnit->isSelected()) continue;
+        if (pUnit->isHidden() || !pUnit->isWithinViewport(m_mapViewport)) continue;
+
+        cUnitDrawer(*pUnit, m_sdlDrawer, m_gfxdata).draw_order_name(m_textDrawer);
+    }
+}
+
 void cMap::draw_units()
 {
     auto *mapViewport = m_mapViewport;

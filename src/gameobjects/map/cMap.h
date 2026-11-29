@@ -80,6 +80,8 @@ public:
     void draw_units();
     void drawRememberedUnits();
     void drawRevealedUnitsInFog();
+    // debug mode: the current order of each selected unit, drawn on top of all map layers
+    void drawSelectedUnitsOrderName();
     void draw_bullets();
 
     void smudge_increase(SmudgeType iType, int iCell);
