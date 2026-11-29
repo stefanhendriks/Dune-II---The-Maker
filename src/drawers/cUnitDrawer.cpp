@@ -254,10 +254,9 @@ void cUnitDrawer::draw()
     int roundedScaledHeight = static_cast<int>(round(scaledHeight));
     if (shadow) {
         cRectangle src = {start_x, start_y, bmp_width, bmp_height};
-        cRectangle dest = {ux, uy, roundedScaledWidth, roundedScaledHeight};
-        if (m_unit.iType == CARRYALL) {
-            dest = {ux+2, uy+21, roundedScaledWidth, roundedScaledHeight};
-        }
+        const int shadowX = ux + static_cast<int>(round(m_unit.getMapCamera()->factorZoomLevel(unitType.shadowOffsetX)));
+        const int shadowY = uy + static_cast<int>(round(m_unit.getMapCamera()->factorZoomLevel(unitType.shadowOffsetY)));
+        cRectangle dest = {shadowX, shadowY, roundedScaledWidth, roundedScaledHeight};
         m_renderer->renderStrechSprite(shadow,src, dest, ShadowTrans);
     }
 
