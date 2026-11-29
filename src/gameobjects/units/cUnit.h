@@ -340,6 +340,10 @@ public:
         return m_harvest ? &*m_harvest : nullptr;
     }
 
+    // a harvester that has unloaded its spice and left the refinery: its unload order is done, it heads back
+    // to the spice (by a free carry-all, else it drives there by itself). False when there is no spice to go to.
+    bool returnToSpiceAfterUnloading();
+
     bool isType(int value) const {
         return iType == value;
     }
