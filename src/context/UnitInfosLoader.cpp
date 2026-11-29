@@ -209,6 +209,8 @@ bool UnitInfosLoader::load(const std::string& filename, cUnitInfos& unitInfos) c
         if (section.hasValue("Shadow")) {
             info.shadow = m_textureLookup(section.getStringValue("Shadow"));
         }
+        readInt(section, "ShadowOffsetX", info.shadowOffsetX);
+        readInt(section, "ShadowOffsetY", info.shadowOffsetY);
         if (section.hasValue("Icon")) {
             info.icon = m_iconLookup(section.getStringValue("Icon"));
         }

@@ -40,6 +40,8 @@ struct s_UnitInfo {
     SDL_Surface  *bmp;         // each unit has a reference to his 8 bit bitmap.
     SDL_Surface  *top;         // top of unit
     Texture *shadow;      // shadow of unit (24 bit)
+    int    shadowOffsetX; // shadow draw offset in pixels (unzoomed), ie for flying units
+    int    shadowOffsetY;
 
     int    bmp_width;     // width of each unit frame (in pixels).
     int    bmp_height;    // Height of the unit, for each animating frame.
