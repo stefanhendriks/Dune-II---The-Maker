@@ -824,9 +824,16 @@ void cUnit::move_to(int iCll, int iStructureIdToEnter, int iUnitIdToPickup)
 
 void cUnit::move_to(int iCll, int iStructureIdToEnter, int iUnitIdToPickup, eUnitActionIntent intent)
 {
+    if (std::optional<UnitOrder> order = moveOrder(iCll, iStructureIdToEnter, iUnitIdToPickup, intent)) {
+        giveOrder(*order);
+    }
+}
+
+std::optional<UnitOrder> cUnit::moveOrder(int iCll, int iStructureIdToEnter, int iUnitIdToPickup, eUnitActionIntent intent)
+{
     if (isSandworm() && m_settings->isDisableWormAi()) {
         // don't do anything
-        return;
+        return std::nullopt;
     }
 
     // halfway into the structure we are entering: finish entering, else we get stuck between two cells
@@ -836,7 +843,7 @@ void cUnit::move_to(int iCll, int iStructureIdToEnter, int iUnitIdToPickup, eUni
         cAbstractStructure *pStructure = m_objects->getStructure(iStructureID);
         if (pStructure && pStructure->isValid() && pStructure->getUnitIdEntering() == iID) {
             log("(move_to - IGNORED) : already entering structure");
-            return;
+            return std::nullopt;
         }
     }
 
@@ -850,11 +857,25 @@ void cUnit::move_to(int iCll, int iStructureIdToEnter, int iUnitIdToPickup, eUni
     order.structureToEnter = iStructureIdToEnter;
     order.unitToPickup = iUnitIdToPickup;
     order.intent = intent;
-    giveOrder(order);
+    return order;
 }
 
 void cUnit::giveOrder(const QueuedOrder &order)
 {
+    // a harvester inside a carry-all goes nowhere by itself and must not get a second carry-all (#1830):
+    // it unloads once it is set down
+    if (std::holds_alternative<UnloadSpiceOrder>(order) && isCarried()) {
+        rendering.iFrame = 0; // stop animating
+        return;
+    }
+
+    // a harvester unloading its spice keeps that order while it heads for (another) refinery
+    if (m_orders.currentAs<UnloadSpiceOrder>() && std::holds_alternative<UnitOrder>(order) &&
+            std::get<UnitOrder>(order).intent == eUnitActionIntent::INTENT_UNLOAD_SPICE) {
+        carryOutUnitOrder(std::get<UnitOrder>(order));
+        return;
+    }
+
     // a unit leaving the map stays leaving: it carries out a move or attack it gets (ie, an ornithopter of a
     // defeated player that picks a target), and is removed at the next cell it reaches
     if (m_orders.currentAs<LeaveMapOrder>() && std::holds_alternative<UnitOrder>(order)) {
@@ -931,6 +952,34 @@ void cUnit::carryOutCurrentOrder()
     }
     else if (std::holds_alternative<LeaveMapOrder>(*current)) {
         carryOutLeaveMapOrder();
+    }
+    else if (std::holds_alternative<HarvestOrder>(*current)) {
+        carryOutHarvestOrder();
+    }
+    else if (const UnloadSpiceOrder *unloadOrder = std::get_if<UnloadSpiceOrder>(current)) {
+        carryOutUnloadSpiceOrder(UnloadSpiceOrder(*unloadOrder));
+    }
+}
+
+void cUnit::carryOutHarvestOrder()
+{
+    // the drive to the spice is part of this order: it stays the current order while the harvester harvests there
+    if (std::optional<UnitOrder> order = moveOrder(cUnit::findHarvestSpot(iID, m_objects), -1, -1, eUnitActionIntent::INTENT_MOVE)) {
+        carryOutMoveOrder(*order);
+    }
+}
+
+void cUnit::carryOutUnloadSpiceOrder(const UnloadSpiceOrder &order)
+{
+    // the drive into the refinery is part of this order (see giveOrder), it stays current until the harvester
+    // has unloaded and is given a new order
+    eHeadTowardsStructureResult result = findBestStructureCandidateAndHeadTowardsItOrWait(REFINERY, true, INTENT_UNLOAD_SPICE);
+    if (result != eHeadTowardsStructureResult::FAILED_NO_STRUCTURE_AVAILABLE) return;
+
+    // no refinery: a full harvester gives itself this order again until there is one
+    m_orders.completeCurrent();
+    if (order.retreatToBaseWhenNoRefinery) {
+        retreatToNearbyBase();
     }
 }
 
@@ -3843,7 +3892,7 @@ void cUnit::think_harvester()
             // not on spice, find a new location
             if (!m_harvest->isFull()) {
                 // find harvest cell
-                move_to(cUnit::findHarvestSpot(iID, m_objects), -1, -1);
+                giveOrder(HarvestOrder{});
             }
             else {
                 rendering.iFrame = 0;
@@ -3878,7 +3927,7 @@ void cUnit::think_harvester()
                         m_map->cellChangeTile(position.iCell, 0);
                     }
 
-                    move_to(cUnit::findHarvestSpot(iID, m_objects), -1, -1);
+                    giveOrder(HarvestOrder{});
 
                     cMapEditor(m_map).smoothAroundCell(position.iCell);
                 }
@@ -3887,7 +3936,7 @@ void cUnit::think_harvester()
 
         // refinery required, go find one that is available
         if (bFindRefinery) {
-            findBestStructureCandidateAndHeadTowardsItOrWait(REFINERY, true, INTENT_UNLOAD_SPICE);
+            giveOrder(UnloadSpiceOrder{});
             return;
         }
     }
