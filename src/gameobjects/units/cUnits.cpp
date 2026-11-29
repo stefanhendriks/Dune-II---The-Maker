@@ -201,6 +201,9 @@ int cUnits::unitCreate(cGameObjectContext* objects, cInfoContext* infos, cEventE
     if (sUnitType.airborn) {
         newUnit->giveFlyCapability();
     }
+    if (sUnitType.credit_capacity > 0) {
+        newUnit->giveHarvestCapability(sUnitType.credit_capacity, sUnitType.harvesting_amount);
+    }
     newUnit->setHp(sUnitType.hp * hpPercentage);
     newUnit->movement.iGoalCell = iCll;
 

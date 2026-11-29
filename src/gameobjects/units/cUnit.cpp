@@ -130,9 +130,6 @@ void cUnit::init(int i)
     willBePickedUpBy = -1;// ID of the carry-all that will pick up this unit
 
     // harv
-    iCredits = 0;
-    iHarvestCellMemory = -1;
-    m_stayAtGoalCell = false;
 
     // Drawing
     rendering.iBodyFacing = Facing::UP;    // Body of tanks facing
@@ -148,13 +145,13 @@ void cUnit::init(int i)
     thinkwaitTimer.zero();    // wait with normal thinking..
     turnTimer.zero();       // turning around
     frameTimer.zero();
-    harvestTimer.zero();
     guardTimer.zero();
     boredTimer.zero();    // how long are we bored?
     attackTimer.zero();
     wormTrailTimer.zero();
     revealTimer.zero();
     m_fly.reset();
+    m_harvest.reset();
 }
 
 void cUnit::serviceInit(sGameServices* services)
@@ -353,9 +350,9 @@ void cUnit::createExplosionParticle()
             cParticle::create(iDieX, iDieY - 24, D2TM_PARTICLE_SMOKE_WITH_SHADOW, -1, -1, m_objects, m_infos);
         }
 
-        if (iType == HARVESTER) {
+        if (m_harvest) {
             m_screenShake->shake(25);
-            mapEditor.createRandomField(position.iCell, TERRAIN_SPICE, ((iCredits + 1) / 7));
+            mapEditor.createRandomField(position.iCell, TERRAIN_SPICE, ((m_harvest->credits() + 1) / 7));
         }
 
         // For now carry-all and ornithopter share same death particle
@@ -978,7 +975,9 @@ void cUnit::carryOutLeaveMapOrder()
 void cUnit::carryOutMoveOrder(const UnitOrder &order)
 {
     setGoalCell(order.goalCell);
-    m_stayAtGoalCell = false;
+    if (m_harvest) {
+        m_harvest->stayAtGoalCell(false);
+    }
     if (iStructureID > -1) {
         unitWillNoLongerBeInteractingWithStructure();
     }
@@ -1281,7 +1280,7 @@ void cUnit::thinkActionAgnostic()
     }
 
     // HARVESTERs logic here
-    if (iType == HARVESTER) {
+    if (m_harvest) {
         think_harvester();
     }
 
@@ -3200,7 +3199,9 @@ bool cUnit::canAttackOnEnterStructure()
 void cUnit::move_to_and_stay(int iGoalCell)
 {
     move_to(iGoalCell);
-    m_stayAtGoalCell = true;
+    if (m_harvest) {
+        m_harvest->stayAtGoalCell(true);
+    }
 }
 
 void cUnit::move_to(int iGoalCell)
@@ -3831,20 +3832,16 @@ void cUnit::think_harvester()
         int cellType = m_map->getCellType(position.iCell);
         // when on spice, harvest
         if (cellType == TERRAIN_SPICE || cellType == TERRAIN_SPICEHILL) {
-            iHarvestCellMemory = position.iCell;
-            // do timer stuff
-            if (iCredits < getUnitInfo().credit_capacity)
-                harvestTimer.increment();
-                // TIMER_harvest++;
+            m_harvest->rememberSpiceCell(position.iCell);
         }
-        else if (m_stayAtGoalCell) {
+        else if (m_harvest->staysAtGoalCell()) {
             // the player ordered us here, stay until the next order
             rendering.iFrame = 0;
             return;
         }
         else {
             // not on spice, find a new location
-            if (iCredits < getUnitInfo().credit_capacity) {
+            if (!m_harvest->isFull()) {
                 // find harvest cell
                 move_to(cUnit::findHarvestSpot(iID, m_objects), -1, -1);
             }
@@ -3855,22 +3852,19 @@ void cUnit::think_harvester()
             }
         }
 
-        if (iCredits >= getUnitInfo().credit_capacity)
+        if (m_harvest->isFull()) {
             bFindRefinery = true;
+        }
 
         // when we should harvest...
         if (cellType == TERRAIN_SPICE ||cellType == TERRAIN_SPICEHILL) {
             cPlayerDifficultySettings *difficultySettings = m_objects->getPlayer(iPlayer)->getDifficultySettings();
-            if (harvestTimer.get() > (difficultySettings->getHarvestSpeed(m_infos->getUnitInfo(iType).harvesting_speed)) &&
-                    iCredits < getUnitInfo().credit_capacity) {
-                harvestTimer.reset(1);
-
+            if (m_harvest->harvest(difficultySettings->getHarvestSpeed(m_infos->getUnitInfo(iType).harvesting_speed))) {
                 rendering.iFrame++;
 
                 if (rendering.iFrame > 3)
                     rendering.iFrame = 1;
 
-                iCredits += m_infos->getUnitInfo(iType).harvesting_amount;
                 m_map->cellTakeCredits(position.iCell, m_infos->getUnitInfo(iType).harvesting_amount);
 
                 // turn into sand/spice (when spicehill)
@@ -3959,19 +3953,16 @@ bool cUnit::isSelected() const {
 std::string cUnit::getHarvesterStatusForMessageBar()
 {
     s_UnitInfo &info = getUnitInfo();
-    int harvested = (static_cast<float>(iCredits)/info.credit_capacity)*100;
-    return std::format("{} at {} percent health and {} percent harvested", info.name, getHealthNormalized()*100, harvested);
+    return std::format("{} at {} percent health and {} percent harvested", info.name, getHealthNormalized()*100, m_harvest->percentFull());
 }
 
 std::string cUnit::getUnitStatusForMessageBar()
 {
     s_UnitInfo &info = getUnitInfo();
-    switch (getType()) {
-        case HARVESTER:
-            return getHarvesterStatusForMessageBar();
-        default:
-            return std::format("{} at {} percent health", info.name, getHealthNormalized()*100);
+    if (m_harvest) {
+        return getHarvesterStatusForMessageBar();
     }
+    return std::format("{} at {} percent health", info.name, getHealthNormalized()*100);
 
 }
 
@@ -4002,11 +3993,6 @@ void cUnit::repair(int hp)
     iTempHitPoints += hp;
 }
 
-bool cUnit::canUnload()
-{
-    return iCredits > 0;
-}
-
 int cUnit::findHarvestSpot(int id, cGameObjectContext* objects)
 {
     // finds the closest harvest spot
@@ -4015,7 +4001,7 @@ int cUnit::findHarvestSpot(int id, cGameObjectContext* objects)
 
     // First attempt: only look around remembered harvest cell (max radius 2),
     // then fall back to the old global search.
-    int rememberedHarvestCell = cUnit->iHarvestCellMemory;
+    int rememberedHarvestCell = cUnit->m_harvest->spiceCellMemory();
     if (rememberedHarvestCell > -1 &&
             objects->getMapGeometry()->isValidCell(rememberedHarvestCell)) {
 
@@ -4056,7 +4042,7 @@ int cUnit::findHarvestSpot(int id, cGameObjectContext* objects)
                     int candidateCell = objects->getMapGeometry()->getCellWithMapDimensions(candidateDx, candidateDy);
                     if (!canUseHarvestCell(candidateCell)) continue;
 
-                    cUnit->iHarvestCellMemory = candidateCell;
+                    cUnit->m_harvest->rememberSpiceCell(candidateCell);
                     return candidateCell;
                 }
             }
@@ -4122,7 +4108,7 @@ int cUnit::findHarvestSpot(int id, cGameObjectContext* objects)
     }
 
     if (chosenCell > -1) {
-        cUnit->iHarvestCellMemory = chosenCell;
+        cUnit->m_harvest->rememberSpiceCell(chosenCell);
     }
 
     return chosenCell;
@@ -4176,7 +4162,7 @@ int cUnit::freeAroundMove(int iUnit, cGameObjectContext* objects)
 
     int iWidth = RNG::rnd(4);
 
-    if (cUnit->iType == HARVESTER)
+    if (cUnit->isHarvester())
         iWidth = 2;
 
     int iEndX = (iStartX + 1) + iWidth;

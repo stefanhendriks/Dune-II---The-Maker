@@ -611,7 +611,7 @@ void cMouseUnitsSelectedState::onKeyPressed(const cKeyboardEvent &event)
         const std::vector<int> &selectedUnits = m_player->getSelectedUnits();
         for (auto &id : selectedUnits) {
             cUnit *pUnit = m_context->getObjects()->getUnit(id);
-            if (pUnit->isHarvester() && pUnit->canUnload()) {
+            if (pUnit->isHarvester() && pUnit->harvest()->canUnload()) {
                 pUnit->findBestStructureCandidateAndHeadTowardsItOrWait(REFINERY, true, INTENT_UNLOAD_SPICE);
             }
             if (pUnit->isType(DEVASTATOR) ) {

@@ -65,8 +65,8 @@ void cUnitDrawer::draw_spice()
     int drawx = m_unit.draw_x();
     int drawy = m_unit.draw_y() - ((height_y * 2) + 2);
 
-    int max = m_unit.getUnitInfo().credit_capacity;
-    int w = healthBar(width_x, m_unit.iCredits, max);
+    int max = m_unit.harvest()->capacity();
+    int w = healthBar(width_x, m_unit.harvest()->credits(), max);
 
     // bar itself
     m_renderer->renderRectFillColor(drawx, drawy, width_x, height_y, 0, 0, 0,ShadowTrans);
