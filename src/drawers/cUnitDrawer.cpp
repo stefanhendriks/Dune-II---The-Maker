@@ -315,6 +315,9 @@ void cUnitDrawer::draw_debug(cTextDrawer* textDrawer)
     m_renderer->renderRectColor(dimensions.getX(),dimensions.getY(), dimensions.getWidth(),dimensions.getHeight(), Color{255, 0, 255,ShadowTrans});
     m_renderer->renderDot(m_unit.center_draw_x(), m_unit.center_draw_y(), Color{255, 0, 255,ShadowTrans},1);
     textDrawer->drawText(m_unit.draw_x(), m_unit.draw_y(), Color{255, 255, 255,ShadowTrans}, std::format("{}", m_unit.iID));
+    if (m_unit.isSelected()) {
+        textDrawer->drawText(m_unit.draw_x(), m_unit.draw_y()+16, Color{255,255,255,255}, std::format("{}", m_unit.currentOrderName()));
+    }
     if (m_unit.isSandworm()) {
         textDrawer->drawText(m_unit.draw_x(), m_unit.draw_y()-16, Color{255,255,255,255}, std::format("{} / {} / {}", m_unit.getUnitsEaten(), m_unit.guardTimer.get(), m_unit.movewaitTimer.get()));
     }

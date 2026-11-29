@@ -32,6 +32,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 
 static constexpr int MAX_PATH_SIZE = 512;
 static constexpr int MAX_WAYPOINTS_SIZE = 48;
@@ -483,6 +484,13 @@ public:
     // this Carry-All leaves the map once its transfer is done or cancelled (a LeaveMapOrder is queued), instead of staying
     [[nodiscard]] bool leavesMapAfterTransfer() const {
         return m_orders.contains<LeaveMapOrder>();
+    }
+
+    // the name of the order this unit carries out now, "none" when it has none (debug output)
+    [[nodiscard]] std::string_view currentOrderName() const {
+        const QueuedOrder *order = m_orders.current();
+        if (!order) return "none";
+        return orderName(*order);
     }
 
     // a ground unit that can reach fewer than 2 cells gets flown out by a new Carry-All
