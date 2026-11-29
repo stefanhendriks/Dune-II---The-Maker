@@ -59,5 +59,15 @@ struct DropUnitOrder {
 struct LeaveMapOrder {
 };
 
+// harvester: drive to the closest spice (around the spice cell it remembers first) and harvest there until full
+struct HarvestOrder {
+};
+
+// harvester: bring the spice to the best refinery (drive there, or wait for a carry-all or a free refinery)
+// and unload it there
+struct UnloadSpiceOrder {
+    bool retreatToBaseWhenNoRefinery = false;   // ie, a harvester under attack while there is no refinery
+};
+
 // One order in a unit's queue; the variant is the kind of order
-using QueuedOrder = std::variant<UnitOrder, PickupUnitOrder, DropUnitOrder, LeaveMapOrder>;
+using QueuedOrder = std::variant<UnitOrder, PickupUnitOrder, DropUnitOrder, LeaveMapOrder, HarvestOrder, UnloadSpiceOrder>;

@@ -119,3 +119,17 @@ TEST_CASE("UnitOrderQueue - contains finds an order of a type anywhere in the qu
     REQUIRE_FALSE(queue.contains<PickupUnitOrder>());
     REQUIRE(queue.contains<LeaveMapOrder>());
 }
+
+TEST_CASE("UnitOrderQueue - a full harvester's unload order replaces its harvest order", "[units][orders]")
+{
+    UnitOrderQueue queue;
+    queue.replace(HarvestOrder{});
+    REQUIRE(queue.currentAs<HarvestOrder>() != nullptr);
+
+    queue.replace(UnloadSpiceOrder{.retreatToBaseWhenNoRefinery = true});
+
+    REQUIRE(queue.size() == 1);
+    REQUIRE_FALSE(queue.contains<HarvestOrder>());
+    REQUIRE(queue.currentAs<UnloadSpiceOrder>() != nullptr);
+    REQUIRE(queue.currentAs<UnloadSpiceOrder>()->retreatToBaseWhenNoRefinery);
+}
