@@ -26,6 +26,7 @@
 #include "gameobjects/players/cPlayer.h"
 #include "utils/RNG.hpp"
 #include "context/cInfoContext.h"
+#include "gameobjects/projectiles/cBulletInfos.h"
 #include "context/cGameObjectContext.h"
 #include "game/cGameSettings.h"
 #include "game/cEventEmitter.h"
@@ -201,7 +202,11 @@ void cGunTurret::think_fire()
                 }
             }
 
-            int iBull = createBullet(bulletType, getCell(), iTargetCell, -1, id, m_objects, m_info, m_audioContext, m_mapCamera);
+            int iBull = createBullet(bulletType, getCell(), iTargetCell, -1, id, m_objects);
+            const audioID bulletSound = m_info->getBulletInfo(bulletType).sound;
+            if (iBull > -1 && bulletSound != audioID::invalid) {
+                playSoundWithDistance(m_audioContext, m_mapCamera, m_objects, bulletSound, distanceBetweenCellAndCenterOfScreen(getCell(), m_objects, m_mapCamera));
+            }
 
             // only rockets are homing
             if (unitTarget->isAirbornUnit()) {

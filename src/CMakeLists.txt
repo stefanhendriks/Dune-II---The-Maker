@@ -60,6 +60,7 @@ set(D2TM_SOURCES
     game/cScreenShotSaver.cpp
     game/cTimeCounter.cpp
     game/cTimeManager.cpp
+    game/UnitEffects.cpp
     gameobjects/cFlag.cpp
     gameobjects/map/cMap.cpp
     gameobjects/map/cMapCamera.cpp

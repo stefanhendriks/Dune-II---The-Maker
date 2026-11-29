@@ -59,6 +59,7 @@ class cBuildingListFactory;
 class ContextCreator;
 class GameContext;
 class cScreenShake;
+class UnitEffects;
 class cFocusManager;
 class cGameConditionChecker;
 class cMissionStatsCollector;
@@ -109,6 +110,7 @@ public:
     // TODO: move these to a another class that we can pass around, instead of having them as global variables.
     // begin
     std::unique_ptr<cMapCamera> m_mapCamera;
+    std::unique_ptr<UnitEffects> m_unitEffects;
     std::unique_ptr<cDrawManager> m_drawManager;
     std::unique_ptr<cStructureUtils>   m_structureUtils;
     std::unique_ptr<cReinforcements> m_reinforcements;

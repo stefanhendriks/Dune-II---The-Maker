@@ -38,6 +38,7 @@ class MentatFlow;
 class MissionFlow;
 class ScenarioFlow;
 class VideoFlow;
+class UnitEffects;
 
 struct sGameServices
 {
@@ -46,6 +47,7 @@ struct sGameServices
     cInfoContext *info = nullptr;
     cGameSettings *settings = nullptr;
     cMapCamera *mapCamera = nullptr;
+    UnitEffects *unitEffects = nullptr;
     cStructureUtils *structureUtils = nullptr;
     cEventEmitter *eventEmitter = nullptr;
     cDrawManager *drawManager = nullptr;

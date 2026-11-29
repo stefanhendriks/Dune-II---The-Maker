@@ -38,6 +38,7 @@
 #include "game/cScreenFader.h"
 #include "game/cSDLSystem.h"
 #include "game/cScreenShake.h"
+#include "game/UnitEffects.hpp"
 #include "game/cScreenShotSaver.h"
 #include "game/cTimeCounter.h"
 #include "utils/cStructureUtils.h"
@@ -848,6 +849,8 @@ bool cGame::setupGame()
 
     m_mapCamera = std::make_unique<cMapCamera>(m_gameObjectsContext->getMap(), m_cameraDragMoveSpeed, m_cameraBorderOrKeyMoveSpeed, m_cameraEdgeMove, m_gameSettings.get(), m_mouse.get());
     m_services->mapCamera = m_mapCamera.get();
+    m_unitEffects = std::make_unique<UnitEffects>(m_audioContext, m_mapCamera.get(), m_gameObjectsContext.get(), m_screenShake.get());
+    m_services->unitEffects = m_unitEffects.get();
     m_structureUtils->serviceInit(m_services.get());
 
     // Now we are ready for the menu state

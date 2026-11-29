@@ -38,11 +38,10 @@
 #include "gameobjects/units/cPathFinder.h"
 #include "utils/d2tm_math.h"
 #include "context/cInfoContext.h"
+#include "gameobjects/projectiles/cBulletInfos.h"
 #include "context/cGameObjectContext.h"
-#include "context/GameContext.hpp"
-#include "context/AudioContext.hpp"
 #include "include/sGameServices.h"
-#include "game/cScreenShake.h"
+#include "game/UnitEffects.hpp"
 #include "game/cEventEmitter.h"
 #include "gameobjects/map/cMap.h"
 #include <cmath>
@@ -166,14 +165,12 @@ void cUnit::serviceInit(sGameServices* services)
     d2tm_assert(m_infos != nullptr);
     m_objects = services->objects;
     d2tm_assert(m_objects != nullptr);
-    m_audioContext = services->ctx->getAudioContext();
-    d2tm_assert(m_audioContext != nullptr);
     m_mapCamera = services->mapCamera;
     d2tm_assert(m_mapCamera != nullptr);
     m_eventEmitter = services->eventEmitter;
     d2tm_assert(m_eventEmitter != nullptr);
-    m_screenShake = services->screenShake;
-    d2tm_assert(m_screenShake != nullptr);
+    m_unitEffects = services->unitEffects;
+    d2tm_assert(m_unitEffects != nullptr);
     m_map = m_objects->getMap();
     d2tm_assert(m_map != nullptr);
     m_pathFinder = m_map->getPathFinder();
@@ -305,11 +302,11 @@ void cUnit::createSquishedParticle()
     if (iType == SOLDIER || iType == TROOPER || iType == UNIT_FREMEN_ONE) {
         int iType1 = D2TM_PARTICLE_SQUISH01 + RNG::rnd(2);
         cParticle::create(iDieX, iDieY, iType1, iPlayer, rendering.iFrame, m_objects, m_infos);
-        playSoundWithDistance(m_audioContext, m_mapCamera, m_objects, getUnitInfo().deathSound, distanceBetweenCellAndCenterOfScreen(position.iCell, m_objects, m_mapCamera));
+        m_unitEffects->playSoundAtCell(getUnitInfo().deathSound, position.iCell);
     }
     else if (iType == TROOPERS || iType == INFANTRY || iType == UNIT_FREMEN_THREE) {
         cParticle::create(iDieX, iDieY, D2TM_PARTICLE_SQUISH03, iPlayer, rendering.iFrame, m_objects, m_infos);
-        playSoundWithDistance(m_audioContext, m_mapCamera, m_objects, getUnitInfo().deathSound, distanceBetweenCellAndCenterOfScreen(position.iCell, m_objects, m_mapCamera));
+        m_unitEffects->playSoundAtCell(getUnitInfo().deathSound, position.iCell);
     }
 }
 
@@ -323,7 +320,7 @@ void cUnit::createExplosionParticle()
     if (iType == TRIKE || iType == RAIDER || iType == QUAD) {
         // play quick 'boom' sound and show animation
         cParticle::create(iDieX, iDieY, D2TM_PARTICLE_EXPLOSION_TRIKE, -1, -1, m_objects, m_infos);
-        playSoundWithDistance(m_audioContext, m_mapCamera, m_objects, getUnitInfo().deathSound, distanceBetweenCellAndCenterOfScreen(position.iCell, m_objects, m_mapCamera));
+        m_unitEffects->playSoundAtCell(getUnitInfo().deathSound, position.iCell);
 
         if (RNG::rnd(100) < 30) {
             cParticle::create(iDieX, iDieY - 24, D2TM_PARTICLE_SMOKE_WITH_SHADOW, -1, -1, m_objects, m_infos);
@@ -342,11 +339,11 @@ void cUnit::createExplosionParticle()
         // play quick 'boom' sound and show animation
         if (RNG::rnd(100) < 50) {
             cParticle::create(iDieX, iDieY, D2TM_PARTICLE_EXPLOSION_TANK_ONE, -1, -1, m_objects, m_infos);
-            playSoundWithDistance(m_audioContext, m_mapCamera, m_objects, soundpools::tankDie.at(1), distanceBetweenCellAndCenterOfScreen(position.iCell, m_objects, m_mapCamera));
+            m_unitEffects->playSoundAtCell(soundpools::tankDie.at(1), position.iCell);
         }
         else {
             cParticle::create(iDieX, iDieY, D2TM_PARTICLE_EXPLOSION_TANK_TWO, -1, -1, m_objects, m_infos);
-            playSoundWithDistance(m_audioContext, m_mapCamera, m_objects, soundpools::tankDie.at(0), distanceBetweenCellAndCenterOfScreen(position.iCell, m_objects, m_mapCamera));
+            m_unitEffects->playSoundAtCell(soundpools::tankDie.at(0), position.iCell);
         }
 
         if (RNG::rnd(100) < 30) {
@@ -354,7 +351,7 @@ void cUnit::createExplosionParticle()
         }
 
         if (iType == HARVESTER) {
-            m_screenShake->shake(25);
+            m_unitEffects->shakeScreen(25);
             mapEditor.createRandomField(position.iCell, TERRAIN_SPICE, ((iCredits + 1) / 7));
         }
 
@@ -389,7 +386,7 @@ void cUnit::createExplosionParticle()
                 }
 
                 if (RNG::rnd(100) < 35)
-                    playSoundWithDistance(m_audioContext, m_mapCamera, m_objects, soundpools::tankDie.pick(), distanceBetweenCellAndCenterOfScreen(position.iCell, m_objects, m_mapCamera));
+                    m_unitEffects->playSoundAtCell(soundpools::tankDie.pick(), position.iCell);
 
                 // calculate cell and damage stuff around this
                 int cll = m_objects->getMapGeometry()->getCellWithMapBorders((position.iCellX - 1) + cx, (position.iCellY - 1) + cy);
@@ -498,7 +495,7 @@ void cUnit::createExplosionParticle()
 
         cParticle::create(iDieX, iDieY, D2TM_PARTICLE_DEADINF02, iPlayer, -1, m_objects, m_infos);
 
-        playSoundWithDistance(m_audioContext, m_mapCamera, m_objects, soundpools::infantryDie.pick(), distanceBetweenCellAndCenterOfScreen(position.iCell, m_objects, m_mapCamera));
+        m_unitEffects->playSoundAtCell(soundpools::infantryDie.pick(), position.iCell);
     }
 
     if (iType == TROOPERS || iType == INFANTRY || iType == UNIT_FREMEN_THREE) {
@@ -506,7 +503,7 @@ void cUnit::createExplosionParticle()
 
         cParticle::create(iDieX, iDieY, D2TM_PARTICLE_DEADINF01, iPlayer, -1, m_objects, m_infos);
 
-        playSoundWithDistance(m_audioContext, m_mapCamera, m_objects, soundpools::infantryDie.pick(), distanceBetweenCellAndCenterOfScreen(position.iCell, m_objects, m_mapCamera));
+        m_unitEffects->playSoundAtCell(soundpools::infantryDie.pick(), position.iCell);
     }
 }
 
@@ -2013,7 +2010,11 @@ void cUnit::shoot(int iTargetCell)
 
     revealWhenAttackingHumanUnitAt(iTargetCell);
 
-    int iBull = createBullet(bulletType, position.iCell, iTargetCell, iID, -1, m_objects, m_infos, m_audioContext, m_mapCamera);
+    int iBull = createBullet(bulletType, position.iCell, iTargetCell, iID, -1, m_objects);
+    const audioID bulletSound = m_infos->getBulletInfo(bulletType).sound;
+    if (iBull > -1 && bulletSound != audioID::invalid) {
+        m_unitEffects->playSoundAtCell(bulletSound, position.iCell);
+    }
 
     cUnit *attackUnit = nullptr;
     if (combat.iAttackUnit > -1) {
@@ -2236,8 +2237,7 @@ void cUnit::think_hit(int iShotUnit, int iShotStructure)
 
                 cParticle::create(iDieX, iDieY, D2TM_PARTICLE_DEADINF01, iPlayer, -1, m_objects, m_infos);
 
-                playSoundWithDistance(m_audioContext, m_mapCamera, m_objects, soundpools::infantryDie.pick(),
-                                           distanceBetweenCellAndCenterOfScreen(position.iCell, m_objects, m_mapCamera));
+                m_unitEffects->playSoundAtCell(soundpools::infantryDie.pick(), position.iCell);
 
             }
         }
@@ -2432,7 +2432,7 @@ void cUnit::think_attack_sandworm()
         long x = pos_x_centered();
         long y = pos_y_centered();
         cParticle::create(x, y, D2TM_PARTICLE_WORMEAT, -1, -1, m_objects, m_infos);
-        playSoundWithDistance(m_audioContext, m_mapCamera, m_objects, getUnitInfo().eatSound, distanceBetweenCellAndCenterOfScreen(position.iCell, m_objects, m_mapCamera));
+        m_unitEffects->playSoundAtCell(getUnitInfo().eatSound, position.iCell);
         actionGuard();
         movewaitTimer.reset((1000/5) * 4); // wait for 4 seconds before moving again
         guardTimer.reset((1000/5) * 4); // timer guard works other way around..

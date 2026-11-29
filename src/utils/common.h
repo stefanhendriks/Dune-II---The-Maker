@@ -51,7 +51,7 @@ float healthBar(float max_w, int i, int w);
 
 int iFindCloseBorderCell(int iCll, cGameObjectContext* objects);
 
-int createBullet(int type, int fromCell, int targetCell, int unitWhichShoots, int structureWhichShoots, cGameObjectContext* objects, cInfoContext* infos, AudioContext* audioContext, cMapCamera* mapCamera);
+int createBullet(int type, int fromCell, int targetCell, int unitWhichShoots, int structureWhichShoots, cGameObjectContext* objects);
 
 int distanceBetweenCellAndCenterOfScreen(int iCell, cGameObjectContext* objects, cMapCamera* mapCamera);
 

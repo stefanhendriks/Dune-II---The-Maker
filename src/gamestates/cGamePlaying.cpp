@@ -35,6 +35,7 @@
 #include "controls/cGameControlsContext.h"
 #include "context/cGameObjectContext.h"
 #include "context/cInfoContext.h"
+#include "gameobjects/projectiles/cBulletInfos.h"
 #include "game/GameStateTransition.hpp"
 #include "game/ScenarioFlow.hpp"
 #include "game/MissionFlow.hpp"
@@ -888,7 +889,11 @@ void cGamePlaying::onEventSpecialLaunch(const LaunchDeathHandEvent &event)
                 cAbstractStructure *pStructure = m_objects->getStructures()[structureId];
                 if (pStructure && pStructure->isValid()) {
                     m_audioContext->playSound(m_placeSound);
-                    createBullet(special.providesTypeId, pStructure->getCell(), deployCell, -1, structureId, m_objects, m_info, m_audioContext, m_mapCamera);
+                    const int bulletId = createBullet(special.providesTypeId, pStructure->getCell(), deployCell, -1, structureId, m_objects);
+                    const audioID bulletSound = m_info->getBulletInfo(special.providesTypeId).sound;
+                    if (bulletId > -1 && bulletSound != audioID::invalid) {
+                        playSoundWithDistance(m_audioContext, m_mapCamera, m_objects, bulletSound, distanceBetweenCellAndCenterOfScreen(pStructure->getCell(), m_objects, m_mapCamera));
+                    }
 
                     const s_GameEvent launchedEvent{
                         .eventType = eGameEventType::GAME_EVENT_SPECIAL_LAUNCHED,

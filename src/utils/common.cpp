@@ -163,7 +163,7 @@ int distanceBetweenCellAndCenterOfScreen(int iCell, cGameObjectContext* objects,
  * @param structureWhichShoots
  * @return
  */
-int createBullet(int type, int fromCell, int targetCell, int unitWhichShoots, int structureWhichShoots, cGameObjectContext* objects, cInfoContext* infos, AudioContext* audioContext, cMapCamera* mapCamera)
+int createBullet(int type, int fromCell, int targetCell, int unitWhichShoots, int structureWhichShoots, cGameObjectContext* objects)
 {
     int new_id = -1;
 
@@ -243,12 +243,6 @@ int createBullet(int type, int fromCell, int targetCell, int unitWhichShoots, in
 
     if (newBullet.iPlayer < 0) {
         Logger::warn(COMP_BULLET, "createBullet", "New bullet produced without any player!?");
-    }
-
-    // play sound (when we have one)
-    s_BulletInfo &sBullet = infos->getBulletInfo(type);
-    if (sBullet.sound != audioID::invalid) {
-        playSoundWithDistance(audioContext, mapCamera, objects, sBullet.sound, distanceBetweenCellAndCenterOfScreen(fromCell, objects, mapCamera));
     }
 
     return new_id;
