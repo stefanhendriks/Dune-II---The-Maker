@@ -820,10 +820,11 @@ void cAbstractStructure::unitLeavesStructure()
     }
 
     // done & restore unit
-    unitToLeave->iCredits = 0;
+    if (HarvestCapability *harvest = unitToLeave->harvest()) {
+        harvest->empty();
+    }
     unitToLeave->iStructureID = -1;
 
-    unitToLeave->harvestTimer.zero();
     unitToLeave->restoreFromTempHitPoints();
 
     unitToLeave->movement.iGoalCell = unitToLeave->getCell();

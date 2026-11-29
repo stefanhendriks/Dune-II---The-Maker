@@ -24,6 +24,7 @@
 #include "utils/cRectangle.h"
 #include "gameobjects/units/cTimer.h"
 #include "gameobjects/units/FlyCapability.h"
+#include "gameobjects/units/HarvestCapability.h"
 #include "gameobjects/units/UnitOrderQueue.hpp"
 
 #include <array>
@@ -168,11 +169,6 @@ public:
     int iUnitID;        // Unit ID to attack/pickup, etc
     int iStructureID;   // structure ID to attack/bring to (refinery)/capture
 
-    // Harvester specific
-    int iCredits;       // credits stored in this baby
-    int iHarvestCellMemory; // remembers the last spice cell this harvester was working on
-    bool m_stayAtGoalCell;  // ordered by the player to stop at a cell: a harvester does not look for spice by itself there
-
     int iNewUnitType;	// new unit that will be brought, will be this type
     int lastDroppedOffCell; // last cell where we dropepd off a unit
 
@@ -289,7 +285,6 @@ public:
     cTimer turnTimer;       // turning around
     cTimer thinkwaitTimer;    // wait with normal thinking..
     cTimer frameTimer;
-    cTimer harvestTimer;      // harvesting timer
     cTimer guardTimer;        // guard scanning timer
     cTimer boredTimer;        // how long are we bored?
     cTimer attackTimer;       // when to shoot?
@@ -323,6 +318,10 @@ public:
         m_fly.emplace();
     }
 
+    void giveHarvestCapability(int capacity, int harvestAmount) {
+        m_harvest.emplace(capacity, harvestAmount);
+    }
+
     /**
      * An air unit that may be attacked according to generic game rules, ie this does not say anything
      * about if the unit *can* attack it. (use canAttackAirUnits function for that)
@@ -332,11 +331,13 @@ public:
         return isType(ORNITHOPTER);
     }
 
-    /**
-     * @deprecated
-     */
     bool isHarvester() const {
-        return isType(HARVESTER);
+        return m_harvest.has_value();
+    }
+
+    // the harvest capability, nullptr when this unit does not harvest
+    HarvestCapability *harvest() {
+        return m_harvest ? &*m_harvest : nullptr;
     }
 
     bool isType(int value) const {
@@ -528,7 +529,6 @@ public:
 
     void repair(int hp);
 
-    bool canUnload();
 
     static int findHarvestSpot(int id, cGameObjectContext* objects);
     static int carryallTransfer(int iuID, int iGoal, cGameObjectContext* objects);
@@ -546,6 +546,7 @@ private:
     cPathFinder *m_pathFinder = nullptr;
 
     std::optional<FlyCapability> m_fly;
+    std::optional<HarvestCapability> m_harvest;
 
     eActionType m_action;
     eUnitActionIntent intent;

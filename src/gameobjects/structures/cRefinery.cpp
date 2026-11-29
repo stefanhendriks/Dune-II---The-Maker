@@ -53,41 +53,24 @@ void cRefinery::think_unit_occupation()
     cUnit *cUnit = m_objects->getUnit(iUnitID);
 
     // the unit id is filled in, that means the unit is IN this structure
-    // the TIMER_harvest of the unit will be used to dump the harvest in the
-    // refinery
-    cUnit->harvestTimer.increment();
-
+    // and the refinery takes the spice out of it a few credits at a time
     cPlayer *pPlayer = getPlayer();
     cPlayerDifficultySettings *difficultySettings = pPlayer->getDifficultySettings();
 
-    if (cUnit->harvestTimer.get() < difficultySettings->getDumpSpeed(10)) return;
+    // only units that harvest enter a refinery; anything else has nothing to unload
+    if (HarvestCapability *harvest = cUnit->harvest()) {
+        if (!harvest->isTimeToUnload(difficultySettings->getDumpSpeed(10))) return;
 
-    cUnit->harvestTimer.zero();
-
-    // dump credits
-    if (cUnit->canUnload()) {
-        int iAmount = 5;
-
-        // cap at max
-        s_UnitInfo &unitType = m_info->getUnitInfo(cUnit->iType);
-
-        if (cUnit->iCredits > unitType.credit_capacity) {
-            cUnit->iCredits = unitType.credit_capacity;
-            // this fixes the upper bound (so no unit can cheat !?)
+        // dump credits
+        if (harvest->canUnload()) {
+            int iAmount = harvest->unload();
+            pPlayer->dumpCredits(iAmount);
+            m_eventEmitter->emit(s_GameEvent {
+                .eventType = eGameEventType::GAME_EVENT_SPICE_HARVESTED,
+                .data = SpiceHarvestedEvent {.player = *pPlayer, .amount = iAmount}
+            });
+            return;
         }
-
-        // can substract credits? if not, choose remaining
-        if ((cUnit->iCredits - iAmount) < 0) {
-            iAmount = cUnit->iCredits;
-        }
-
-        pPlayer->dumpCredits(iAmount);
-        m_eventEmitter->emit(s_GameEvent {
-            .eventType = eGameEventType::GAME_EVENT_SPICE_HARVESTED,
-            .data = SpiceHarvestedEvent {.player = *pPlayer, .amount = iAmount}
-        });
-        cUnit->iCredits -= iAmount;
-        return;
     }
 
     // Dumping credits is finished

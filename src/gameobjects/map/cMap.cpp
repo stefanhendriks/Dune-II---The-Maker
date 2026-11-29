@@ -910,7 +910,7 @@ void cMap::draw_units_2nd()
         unitDrawer.draw_health();
         unitDrawer.draw_group(m_textDrawer);
         unitDrawer.draw_experience();
-        if (pUnit->iType == HARVESTER) {
+        if (pUnit->isHarvester()) {
             unitDrawer.draw_spice();
         }
     }
