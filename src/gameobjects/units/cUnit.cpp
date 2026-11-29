@@ -243,6 +243,11 @@ void cUnit::die(bool bBlowUp, bool bSquish, int originId, eBuildType originType,
             cUnit *pUnit = m_objects->getUnit(iUnitID);
             if (pUnit->isValid()) {
                 pUnit->willBePickedUpBy = -1; // no longer being picked up by this one
+                if (bPickedUp && pUnit->iCarryAll == iID) {
+                    // the unit we carry goes down with us (else it stays hidden and 'alive' forever, #1837)
+                    pUnit->iCarryAll = -1;
+                    pUnit->die(false, false, originId, originType, 0);
+                }
             }
         }
     }
