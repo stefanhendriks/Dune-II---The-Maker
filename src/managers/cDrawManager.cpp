@@ -156,6 +156,9 @@ void cDrawManager::drawCombatState()
     // after the shroud: an attacker on a never explored cell would otherwise be painted over in black
     m_objects->getMap()->drawRevealedUnitsInFog();
 
+    // debug mode: after all map layers, so particles, structures and the shroud never paint over it
+    m_objects->getMap()->drawSelectedUnitsOrderName();
+
     drawRallyPoint();
 
     m_sdlDrawer->resetClippingFor();
