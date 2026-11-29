@@ -98,7 +98,7 @@ class SpriteEditor:
         # Left area: Canvas for the Sprite
         left_frame = tk.Frame(self.main_frame)
         left_frame.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
-        tk.Label(left_frame, text="Sprite editor").pack()
+        tk.Label(left_frame, text=f"Sprite: {os.path.basename(self.image_path)}").pack()
 
         # Container for the Canvas and its scroll bars
         canvas_container = tk.Frame(left_frame)
