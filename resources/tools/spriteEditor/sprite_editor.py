@@ -128,6 +128,9 @@ class SpriteEditor:
         self.sprite_canvas.bind("<B1-Motion>", self.on_sprite_click)
         self.sprite_canvas.bind("<ButtonRelease-1>", self.on_sprite_release)
         self.sprite_canvas.bind("<Button-3>", self.on_sprite_right_click)
+        self.sprite_canvas.bind("<MouseWheel>", self.on_mouse_wheel)
+        self.sprite_canvas.bind("<Button-4>", self.on_mouse_wheel)
+        self.sprite_canvas.bind("<Button-5>", self.on_mouse_wheel)
         
         self.root.bind("<Control-z>", self.undo)
         self.root.bind("<Control-y>", self.redo)
@@ -349,6 +352,17 @@ class SpriteEditor:
         """Manage vertical scrolling and redraw visible pixels."""
         self.sprite_canvas.yview(*args)
         self.draw_sprite()
+
+    def on_mouse_wheel(self, event):
+        """Scroll vertically when using the mouse wheel."""
+        if hasattr(event, "num"):
+            amount = -1 if event.num == 4 else 1
+        else:
+            amount = -1 if event.delta > 0 else 1
+
+        self.sprite_canvas.yview_scroll(amount, "units")
+        self.draw_sprite()
+        return "break"
 
     def draw_sprite(self):
         """Draw only the pixels visible on the left canvas (Culling)."""
