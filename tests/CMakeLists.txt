@@ -21,6 +21,7 @@ set(TEST_FILES
     ${CMAKE_CURRENT_SOURCE_DIR}/gameobjects/test_cHousesInfoDifficulty.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/gameobjects/test_cPlayerNotification.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/gameobjects/test_UnitOrderQueue.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/gameobjects/test_FlyCapability.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/map/test_MapGeometry.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/map/test_BoxedInCells.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/map/test_FogMemory.cpp
@@ -82,6 +83,7 @@ set(TEST_SOURCES
     ${CMAKE_SOURCE_DIR}/src/drawers/SDLDrawer.cpp
     ${CMAKE_SOURCE_DIR}/src/utils/RNG.cpp
     ${CMAKE_SOURCE_DIR}/src/utils/d2tm_math.cpp
+    ${CMAKE_SOURCE_DIR}/src/gameobjects/units/FlyCapability.cpp
     ${CMAKE_SOURCE_DIR}/src/utils/cPoint.cpp
     ${CMAKE_SOURCE_DIR}/src/utils/cRectangle.cpp
     ${CMAKE_SOURCE_DIR}/src/utils/cExpandingRectangle.cpp
