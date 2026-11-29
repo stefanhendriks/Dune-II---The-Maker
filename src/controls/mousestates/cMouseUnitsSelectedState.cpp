@@ -125,7 +125,7 @@ void cMouseUnitsSelectedState::onMouseLeftButtonClicked()
         }
 
         cRectangle boxSelectRectangle = m_mouse->getBoxSelectRectangle();
-        const std::vector<int> &ids = m_player->getAllMyUnitsWithinViewportRect(boxSelectRectangle);
+        const std::vector<int> &ids = m_player->getAllMyUnitsWithinViewportRect(boxSelectRectangle, *m_context->getMapCamera());
         if (m_state == SELECTED_STATE_ADD_TO_SELECTION) {
             m_player->selectAdditionalUnits(ids);
         }
@@ -513,7 +513,7 @@ void cMouseUnitsSelectedState::onKeyDown(const cKeyboardEvent &event)
     }
 
     if (event.isAction(eKeyAction::SELECT_INFANTRY_ON_SCREEN)) {
-        const auto infantryUnits = m_player->getInfantryUnitsOnViewport(*m_context->getMapViewport());
+        const auto infantryUnits = m_player->getInfantryUnitsOnViewport(*m_context->getMapViewport(), *m_context->getMapCamera());
         m_player->selectUnits(infantryUnits);
         m_selectedUnits = m_player->getSelectedUnits();
     }
@@ -525,7 +525,7 @@ void cMouseUnitsSelectedState::onKeyDown(const cKeyboardEvent &event)
     }
 
     if (event.isAction(eKeyAction::SELECT_WHEELS_ON_SCREEN)) {
-        const auto wheelUnits = m_player->getWheelUnitsOnViewport(*m_context->getMapViewport());
+        const auto wheelUnits = m_player->getWheelUnitsOnViewport(*m_context->getMapViewport(), *m_context->getMapCamera());
         m_player->selectUnits(wheelUnits);
         m_selectedUnits = m_player->getSelectedUnits();
     }
@@ -537,7 +537,7 @@ void cMouseUnitsSelectedState::onKeyDown(const cKeyboardEvent &event)
     }
 
     if (event.isAction(eKeyAction::SELECT_TANKS_ON_SCREEN)) {
-        const auto tankUnits = m_player->getTankUnitsOnViewport(*m_context->getMapViewport());
+        const auto tankUnits = m_player->getTankUnitsOnViewport(*m_context->getMapViewport(), *m_context->getMapCamera());
         m_player->selectUnits(tankUnits);
         m_selectedUnits = m_player->getSelectedUnits();
     }
@@ -549,7 +549,7 @@ void cMouseUnitsSelectedState::onKeyDown(const cKeyboardEvent &event)
     }
 
     if (event.isAction(eKeyAction::SELECT_LAUNCHERS_ON_SCREEN)) {
-        const auto launcherUnits = m_player->getLauncherUnitsOnViewport(*m_context->getMapViewport());
+        const auto launcherUnits = m_player->getLauncherUnitsOnViewport(*m_context->getMapViewport(), *m_context->getMapCamera());
         m_player->selectUnits(launcherUnits);
         m_selectedUnits = m_player->getSelectedUnits();
     }
@@ -561,7 +561,7 @@ void cMouseUnitsSelectedState::onKeyDown(const cKeyboardEvent &event)
     }
 
     if (event.isAction(eKeyAction::SELECT_HARVESTERS_ON_SCREEN)) {
-        const auto harvesterUnits = m_player->getHarvesterUnitsOnViewport(*m_context->getMapViewport());
+        const auto harvesterUnits = m_player->getHarvesterUnitsOnViewport(*m_context->getMapViewport(), *m_context->getMapCamera());
         m_player->selectUnits(harvesterUnits);
         m_selectedUnits = m_player->getSelectedUnits();
     }
@@ -672,7 +672,7 @@ void cMouseUnitsSelectedState::onMouseLeftButtonDoubleClicked()
 
 void cMouseUnitsSelectedState::selectSameUnitsOnScreen(int unitType)
 {
-    const std::vector<int> &ids = m_player->getAllMyUnitsWithinViewportRect(*m_context->getMapViewport());
+    const std::vector<int> &ids = m_player->getAllMyUnitsWithinViewportRect(*m_context->getMapViewport(), *m_context->getMapCamera());
     std::vector<int> sameUnits =std::vector<int>();
     for (int i : ids) {
         cUnit *pUnit = m_context->getObjects()->getUnit(i);

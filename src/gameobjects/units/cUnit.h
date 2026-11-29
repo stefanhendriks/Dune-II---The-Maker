@@ -42,7 +42,6 @@ class cInfoContext;
 class cGameObjectContext;
 class UnitEffects;
 class cEventEmitter;
-class cMapCamera;
 class cMap;
 class MapGeometry;
 class cPathFinder;
@@ -183,15 +182,8 @@ public:
 
     float fExpDamage();	// experience damage by bullet (extra damage that is)
 
-    bool isWithinViewport(cRectangle *viewport) const;
-
     // ------------
     void init(int i);        // inits units
-
-    int draw_x();
-    int draw_x(int bmpWidth);
-    int draw_y();
-    int draw_y(int bmpHeight);
 
     int pos_x();
     int pos_y();
@@ -199,18 +191,7 @@ public:
     int pos_x_centered();
     int pos_y_centered();
 
-    int center_draw_x();
-    int center_draw_y();
-
-    [[nodiscard]] cMapCamera *getMapCamera() const {
-        return m_mapCamera;
-    }
-
     [[nodiscard]] bool isDrawUnitDebugEnabled() const;
-
-    [[nodiscard]] const cRectangle &getDimensions() const {
-        return dimensions;
-    }
 
     [[nodiscard]] int getUnitsEaten() const {
         return unitsEaten;
@@ -367,9 +348,7 @@ public:
 
     int getBmpHeight() const;
 
-    void recreateDimensions();
 
-    void thinkFast_position();
 
     bool isMovingBetweenCells();
 
@@ -533,7 +512,6 @@ private:
     cGameObjectContext *m_objects = nullptr;
     UnitEffects *m_unitEffects = nullptr;
     cEventEmitter *m_eventEmitter = nullptr;
-    cMapCamera* m_mapCamera = nullptr;
     cMap* m_map = nullptr;
     cPathFinder *m_pathFinder = nullptr;
 
@@ -580,7 +558,6 @@ private:
 
     eUnitMoveToCellResult moveToNextCellLogic();
 
-    cRectangle dimensions;
 
     int getRange() const;
 

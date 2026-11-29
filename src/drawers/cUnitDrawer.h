@@ -23,10 +23,11 @@ class cUnit;
 class SDLDrawer;
 class Graphics;
 class cTextDrawer;
+class cMapCamera;
 
 class cUnitDrawer {
 public:
-    cUnitDrawer(cUnit &unit, SDLDrawer *renderer, Graphics *gfxdata);
+    cUnitDrawer(cUnit &unit, SDLDrawer *renderer, Graphics *gfxdata, cMapCamera *camera);
     ~cUnitDrawer() = default;
 
     void draw();
@@ -43,6 +44,7 @@ private:
     cUnit &m_unit;
     SDLDrawer *m_renderer;
     Graphics *m_gfxdata;
+    cMapCamera *m_camera;
 private:
     // graphics resolved once from the pack
     std::array<TextureID, 3> m_starTextures;

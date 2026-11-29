@@ -25,6 +25,7 @@
 #include "include/enums/CombatEnums.h"
 #include "include/enums/HouseFlags.h"
 class cRectangle;
+class cMapCamera;
 #include "utils/Color.hpp"
 
 
@@ -354,23 +355,23 @@ public:
     std::vector<int> getAllMyUnitsForType(int unitType) const;
 
     std::vector<int> getInfantryUnitsOnMap() const;
-    std::vector<int> getInfantryUnitsOnViewport(const cRectangle &rect) const;
+    std::vector<int> getInfantryUnitsOnViewport(const cRectangle &rect, cMapCamera &camera) const;
 
     std::vector<int> getWheelUnitsOnMap() const;
-    std::vector<int> getWheelUnitsOnViewport(const cRectangle &rect) const;
+    std::vector<int> getWheelUnitsOnViewport(const cRectangle &rect, cMapCamera &camera) const;
 
     std::vector<int> getTankUnitsOnMap() const;
-    std::vector<int> getTankUnitsOnViewport(const cRectangle &rect) const;
+    std::vector<int> getTankUnitsOnViewport(const cRectangle &rect, cMapCamera &camera) const;
 
     std::vector<int> getLauncherUnitsOnMap() const;
-    std::vector<int> getLauncherUnitsOnViewport(const cRectangle &rect) const;
+    std::vector<int> getLauncherUnitsOnViewport(const cRectangle &rect, cMapCamera &camera) const;
 
     std::vector<int> getHarvesterUnitsOnMap() const;
-    std::vector<int> getHarvesterUnitsOnViewport(const cRectangle &rect) const;
+    std::vector<int> getHarvesterUnitsOnViewport(const cRectangle &rect, cMapCamera &camera) const;
 
     std::vector<int> getAttackingUnitsOnMap() const;
 
-    std::vector<int> getAllMyUnitsWithinViewportRect(const cRectangle &rect) const;
+    std::vector<int> getAllMyUnitsWithinViewportRect(const cRectangle &rect, cMapCamera &camera) const;
 
     std::vector<int> getAllMyStructuresAsId();
 

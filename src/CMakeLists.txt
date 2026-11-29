@@ -45,6 +45,7 @@ set(D2TM_SOURCES
     drawers/cTextDrawer.cpp
     drawers/cTextTextureCache.cpp
     drawers/cUnitDrawer.cpp
+    drawers/UnitScreenPosition.cpp
     drawers/SDLDrawer.cpp
     game/cGame_logic.cpp
     game/GameStateMachine.cpp

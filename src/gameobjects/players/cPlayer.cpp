@@ -14,6 +14,7 @@
  */
 
 #include "cPlayer.h"
+#include "drawers/UnitScreenPosition.hpp"
 
 #include "building/cItemBuilder.h"
 #include "game/cEventEmitter.h"
@@ -448,7 +449,7 @@ std::vector<int> cPlayer::getAllMyUnitsForGroupNr(const int groupId) const
     return ids;
 }
 
-std::vector<int> cPlayer::getAllMyUnitsWithinViewportRect(const cRectangle &rect) const
+std::vector<int> cPlayer::getAllMyUnitsWithinViewportRect(const cRectangle &rect, cMapCamera &camera) const
 {
     std::vector<int> ids = std::vector<int>();
     for (int i = 0; i < m_objects->getUnitsSize(); i++) {
@@ -457,7 +458,7 @@ std::vector<int> cPlayer::getAllMyUnitsWithinViewportRect(const cRectangle &rect
         if (!pUnit->belongsTo(this)) continue;
         if (pUnit->isMarkedForRemoval()) continue; // do not count marked for removal units
 
-        if (!rect.isPointWithin(pUnit->center_draw_x(), pUnit->center_draw_y())) {
+        if (!rect.isPointWithin(UnitScreenPosition::centerDrawX(*pUnit, camera), UnitScreenPosition::centerDrawY(*pUnit, camera))) {
             continue;
         }
 
@@ -466,7 +467,7 @@ std::vector<int> cPlayer::getAllMyUnitsWithinViewportRect(const cRectangle &rect
     return ids;
 }
 
-std::vector<int> cPlayer::getInfantryUnitsOnViewport(const cRectangle &rect) const
+std::vector<int> cPlayer::getInfantryUnitsOnViewport(const cRectangle &rect, cMapCamera &camera) const
 {
     std::vector<int> ids = std::vector<int>();
     for (int i = 0; i < m_objects->getUnitsSize(); i++) {
@@ -476,7 +477,7 @@ std::vector<int> cPlayer::getInfantryUnitsOnViewport(const cRectangle &rect) con
         if (pUnit->isMarkedForRemoval()) continue; // do not count marked for removal units
         if (!pUnit->isInfantryUnit()) continue;
 
-        if (!rect.isPointWithin(pUnit->center_draw_x(), pUnit->center_draw_y())) {
+        if (!rect.isPointWithin(UnitScreenPosition::centerDrawX(*pUnit, camera), UnitScreenPosition::centerDrawY(*pUnit, camera))) {
             continue;
         }
 
@@ -485,7 +486,7 @@ std::vector<int> cPlayer::getInfantryUnitsOnViewport(const cRectangle &rect) con
     return ids;
 }
 
-std::vector<int> cPlayer::getWheelUnitsOnViewport(const cRectangle &rect) const
+std::vector<int> cPlayer::getWheelUnitsOnViewport(const cRectangle &rect, cMapCamera &camera) const
 {
     std::vector<int> ids = std::vector<int>();
     for (int i = 0; i < m_objects->getUnitsSize(); i++) {
@@ -495,7 +496,7 @@ std::vector<int> cPlayer::getWheelUnitsOnViewport(const cRectangle &rect) const
         if (pUnit->isMarkedForRemoval()) continue; // do not count marked for removal units
         if (!pUnit->isWheelUnit()) continue;
 
-        if (!rect.isPointWithin(pUnit->center_draw_x(), pUnit->center_draw_y())) {
+        if (!rect.isPointWithin(UnitScreenPosition::centerDrawX(*pUnit, camera), UnitScreenPosition::centerDrawY(*pUnit, camera))) {
             continue;
         }
 
@@ -504,7 +505,7 @@ std::vector<int> cPlayer::getWheelUnitsOnViewport(const cRectangle &rect) const
     return ids;
 }
 
-std::vector<int> cPlayer::getTankUnitsOnViewport(const cRectangle &rect) const
+std::vector<int> cPlayer::getTankUnitsOnViewport(const cRectangle &rect, cMapCamera &camera) const
 {
     std::vector<int> ids = std::vector<int>();
     for (int i = 0; i < m_objects->getUnitsSize(); i++) {
@@ -514,7 +515,7 @@ std::vector<int> cPlayer::getTankUnitsOnViewport(const cRectangle &rect) const
         if (pUnit->isMarkedForRemoval()) continue; // do not count marked for removal units
         if (!pUnit->isTankUnit()) continue;
 
-        if (!rect.isPointWithin(pUnit->center_draw_x(), pUnit->center_draw_y())) {
+        if (!rect.isPointWithin(UnitScreenPosition::centerDrawX(*pUnit, camera), UnitScreenPosition::centerDrawY(*pUnit, camera))) {
             continue;
         }
 
@@ -523,7 +524,7 @@ std::vector<int> cPlayer::getTankUnitsOnViewport(const cRectangle &rect) const
     return ids;
 }
 
-std::vector<int> cPlayer::getLauncherUnitsOnViewport(const cRectangle &rect) const
+std::vector<int> cPlayer::getLauncherUnitsOnViewport(const cRectangle &rect, cMapCamera &camera) const
 {
     std::vector<int> ids = std::vector<int>();
     for (int i = 0; i < m_objects->getUnitsSize(); i++) {
@@ -533,7 +534,7 @@ std::vector<int> cPlayer::getLauncherUnitsOnViewport(const cRectangle &rect) con
         if (pUnit->isMarkedForRemoval()) continue; // do not count marked for removal units
         if (!pUnit->isLauncherUnit()) continue;
 
-        if (!rect.isPointWithin(pUnit->center_draw_x(), pUnit->center_draw_y())) {
+        if (!rect.isPointWithin(UnitScreenPosition::centerDrawX(*pUnit, camera), UnitScreenPosition::centerDrawY(*pUnit, camera))) {
             continue;
         }
 
@@ -542,7 +543,7 @@ std::vector<int> cPlayer::getLauncherUnitsOnViewport(const cRectangle &rect) con
     return ids;
 }
 
-std::vector<int> cPlayer::getHarvesterUnitsOnViewport(const cRectangle &rect) const
+std::vector<int> cPlayer::getHarvesterUnitsOnViewport(const cRectangle &rect, cMapCamera &camera) const
 {
     std::vector<int> ids = std::vector<int>();
     for (int i = 0; i < m_objects->getUnitsSize(); i++) {
@@ -552,7 +553,7 @@ std::vector<int> cPlayer::getHarvesterUnitsOnViewport(const cRectangle &rect) co
         if (pUnit->isMarkedForRemoval()) continue; // do not count marked for removal units
         if (!pUnit->isHarvester()) continue;
 
-        if (!rect.isPointWithin(pUnit->center_draw_x(), pUnit->center_draw_y())) {
+        if (!rect.isPointWithin(UnitScreenPosition::centerDrawX(*pUnit, camera), UnitScreenPosition::centerDrawY(*pUnit, camera))) {
             continue;
         }
 

@@ -35,6 +35,7 @@
 #include "controls/cGameControlsContext.h"
 #include "context/cGameObjectContext.h"
 #include "context/cInfoContext.h"
+#include "drawers/UnitScreenPosition.hpp"
 #include "gameobjects/projectiles/cBulletInfos.h"
 #include "game/GameStateTransition.hpp"
 #include "game/ScenarioFlow.hpp"
@@ -289,7 +290,7 @@ void cGamePlaying::drawTrackingOverlays() const
     for (int id : m_trackedUnitIds) {
         cUnit* u = m_objects->getUnit(id);
         if (!u->isValid()) continue;
-        cRectangle box(u->draw_x(), u->draw_y(),
+        cRectangle box(UnitScreenPosition::drawX(*u, *m_mapCamera), UnitScreenPosition::drawY(*u, *m_mapCamera),
                        static_cast<int>(m_mapCamera->factorZoomLevel(u->getBmpWidth())),
                        static_cast<int>(m_mapCamera->factorZoomLevel(u->getBmpHeight())));
         m_sdlDrawer->renderRectColor(box, Color::Yellow, alpha);

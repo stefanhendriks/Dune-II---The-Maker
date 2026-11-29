@@ -209,7 +209,6 @@ int cUnits::unitCreate(cGameObjectContext* objects, cInfoContext* infos, cEventE
 
     // newUnit->TIMER_guard = 20 + RNG::rnd(70);
     newUnit->guardTimer.reset(20 + RNG::rnd(70));
-    newUnit->recreateDimensions();
 
     // Sandworm units are always owned by AI_WORM. INI files typically specify "Fremen"
     // as the house (player 5), but sandworms must be owned by AI_WORM (player 6).

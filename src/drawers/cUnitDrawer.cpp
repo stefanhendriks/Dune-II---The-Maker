@@ -19,6 +19,7 @@
 #include "gameobjects/map/cMapCamera.h"
 #include "gameobjects/players/cPlayer.h"
 #include "drawers/SDLDrawer.hpp"
+#include "drawers/UnitScreenPosition.hpp"
 #include "drawers/cTextDrawer.h"
 #include "utils/Graphics.hpp"
 #include "utils/common.h"
@@ -42,13 +43,15 @@ constexpr std::array<std::string_view, 3> starTexturesNames = {"OBJECT_STAR_01",
 
 }
 
-cUnitDrawer::cUnitDrawer(cUnit &unit, SDLDrawer *renderer, Graphics *gfxdata) :
+cUnitDrawer::cUnitDrawer(cUnit &unit, SDLDrawer *renderer, Graphics *gfxdata, cMapCamera *camera) :
     m_unit(unit),
     m_renderer(renderer),
-    m_gfxdata(gfxdata)
+    m_gfxdata(gfxdata),
+    m_camera(camera)
 {
     d2tm_assert(renderer != nullptr);
     d2tm_assert(gfxdata != nullptr);
+    d2tm_assert(camera != nullptr);
     for (size_t i = 0; i < starTexturesNames.size(); i++) {
         m_starTextures[i] = m_gfxdata->getTextureID(starTexturesNames[i]);
     }
@@ -60,10 +63,10 @@ cUnitDrawer::cUnitDrawer(cUnit &unit, SDLDrawer *renderer, Graphics *gfxdata) :
 
 void cUnitDrawer::draw_spice()
 {
-    float width_x = m_unit.getMapCamera()->factorZoomLevel(m_unit.getBmpWidth());
-    int height_y = m_unit.getMapCamera()->factorZoomLevel(4);
-    int drawx = m_unit.draw_x();
-    int drawy = m_unit.draw_y() - ((height_y * 2) + 2);
+    float width_x = m_camera->factorZoomLevel(m_unit.getBmpWidth());
+    int height_y = m_camera->factorZoomLevel(4);
+    int drawx = UnitScreenPosition::drawX(m_unit, *m_camera);
+    int drawy = UnitScreenPosition::drawY(m_unit, *m_camera) - ((height_y * 2) + 2);
 
     int max = m_unit.getUnitInfo().credit_capacity;
     int w = healthBar(width_x, m_unit.iCredits, max);
@@ -83,10 +86,10 @@ void cUnitDrawer::draw_health()
     if (m_unit.getHitPoints() < 0) return;
 
     // draw units health
-    float width_x = m_unit.getMapCamera()->factorZoomLevel(m_unit.getBmpWidth());
-    int height_y = m_unit.getMapCamera()->factorZoomLevel(4);
-    int drawx = m_unit.draw_x();
-    int drawy = m_unit.draw_y() - (height_y + 2);
+    float width_x = m_camera->factorZoomLevel(m_unit.getBmpWidth());
+    int height_y = m_camera->factorZoomLevel(4);
+    int drawx = UnitScreenPosition::drawX(m_unit, *m_camera);
+    int drawy = UnitScreenPosition::drawY(m_unit, *m_camera) - (height_y + 2);
 
     float healthNormalized = m_unit.getHealthNormalized();
 
@@ -110,9 +113,9 @@ void cUnitDrawer::draw_group(cTextDrawer* textDrawer)
 {
     if (m_unit.getHitPoints() < 0) return;
 
-    int height_y = m_unit.getMapCamera()->factorZoomLevel(4);
-    int drawx = m_unit.draw_x();
-    int drawy = m_unit.draw_y() - (height_y + 2);
+    int height_y = m_camera->factorZoomLevel(4);
+    int drawx = UnitScreenPosition::drawX(m_unit, *m_camera);
+    int drawy = UnitScreenPosition::drawY(m_unit, *m_camera) - (height_y + 2);
     // draw group
     // TODO: make text smaller depending on zoom factor?
     if (m_unit.iPlayer == HUMAN) {
@@ -160,8 +163,8 @@ void cUnitDrawer::draw_experience()
     }
 
 
-    int drawx = m_unit.draw_x() + 3;
-    int drawy = m_unit.draw_y() - 19;
+    int drawx = UnitScreenPosition::drawX(m_unit, *m_camera) + 3;
+    int drawy = UnitScreenPosition::drawY(m_unit, *m_camera) - 19;
     // 1 star = 1 experience
     for (int i = 0; i < iStars; i++) {
         m_renderer->renderSprite(m_gfxdata->getTexture(m_starTextures[iStarType]), drawx + i * 9, drawy, ShadowTrans);
@@ -178,13 +181,13 @@ void cUnitDrawer::draw_path() const
         return;
 
     int halfTile = 16;
-    int iPrevX = m_unit.getMapCamera()->getWindowXPositionFromCellWithOffset(m_unit.movement.iPath[0], halfTile);
-    int iPrevY = m_unit.getMapCamera()->getWindowYPositionFromCellWithOffset(m_unit.movement.iPath[0], halfTile);
+    int iPrevX = m_camera->getWindowXPositionFromCellWithOffset(m_unit.movement.iPath[0], halfTile);
+    int iPrevY = m_camera->getWindowYPositionFromCellWithOffset(m_unit.movement.iPath[0], halfTile);
 
     for (int i = 1; i < MAX_PATH_SIZE; i++) {
         if (m_unit.movement.iPath[i] < 0) break;
-        int iDx = m_unit.getMapCamera()->getWindowXPositionFromCellWithOffset(m_unit.movement.iPath[i], halfTile);
-        int iDy = m_unit.getMapCamera()->getWindowYPositionFromCellWithOffset(m_unit.movement.iPath[i], halfTile);
+        int iDx = m_camera->getWindowXPositionFromCellWithOffset(m_unit.movement.iPath[i], halfTile);
+        int iDy = m_camera->getWindowYPositionFromCellWithOffset(m_unit.movement.iPath[i], halfTile);
 
         if (i == m_unit.movement.iPathIndex) { // current node we navigate to
             m_renderer->renderLine(iPrevX, iPrevY, iDx, iDy, Color{255, 255, 255,255});
@@ -210,8 +213,8 @@ void cUnitDrawer::draw_path() const
             break;
         }
 
-        int waypointX = m_unit.getMapCamera()->getWindowXPositionFromCellWithOffset(waypointCell, halfTile);
-        int waypointY = m_unit.getMapCamera()->getWindowYPositionFromCellWithOffset(waypointCell, halfTile);
+        int waypointX = m_camera->getWindowXPositionFromCellWithOffset(waypointCell, halfTile);
+        int waypointY = m_camera->getWindowYPositionFromCellWithOffset(waypointCell, halfTile);
         m_renderer->renderDot(waypointX-2, waypointY-2, Color{64, 160, 255, 192}, 4);
     }
 }
@@ -225,8 +228,8 @@ void cUnitDrawer::draw()
     }
 
     // Selection box x, y position. Depends on unit size
-    const int ux = m_unit.draw_x();
-    const int uy = m_unit.draw_y();
+    const int ux = UnitScreenPosition::drawX(m_unit, *m_camera);
+    const int uy = UnitScreenPosition::drawY(m_unit, *m_camera);
 
     if (m_unit.isSandworm()) {
         return;
@@ -246,8 +249,8 @@ void cUnitDrawer::draw()
 
     cPlayer *cPlayer = m_unit.getPlayer();
 
-    const float scaledWidth = m_unit.getMapCamera()->factorZoomLevel(bmp_width);
-    const float scaledHeight = m_unit.getMapCamera()->factorZoomLevel(bmp_height);
+    const float scaledWidth = m_camera->factorZoomLevel(bmp_width);
+    const float scaledHeight = m_camera->factorZoomLevel(bmp_height);
 
     Texture *shadow = cPlayer->getUnitShadowBitmap(m_unit.iType);
     int roundedScaledWidth = static_cast<int>(round(scaledWidth));
@@ -280,7 +283,7 @@ void cUnitDrawer::draw()
         start_x = bmp_head * bmp_width;
         start_y = bmp_height * m_unit.rendering.iFrame;
         cRectangle src = {start_x, start_y, bmp_width, bmp_height};
-        cRectangle dest = {ux, uy, static_cast<int>(round(m_unit.getMapCamera()->factorZoomLevel(bmp_width))), static_cast<int>(round(m_unit.getMapCamera()->factorZoomLevel(bmp_height)))};
+        cRectangle dest = {ux, uy, static_cast<int>(round(m_camera->factorZoomLevel(bmp_width))), static_cast<int>(round(m_camera->factorZoomLevel(bmp_height)))};
         m_renderer->renderStrechSprite(top,src, dest);
     }
 
@@ -294,36 +297,36 @@ void cUnitDrawer::draw()
         int bmp_width = focusBitmap->w;
         int bmp_height = focusBitmap->h;
 
-        int x = m_unit.draw_x(bmp_width);
-        int y = m_unit.draw_y(bmp_height);
+        int x = UnitScreenPosition::drawX(m_unit, *m_camera, bmp_width);
+        int y = UnitScreenPosition::drawY(m_unit, *m_camera, bmp_height);
 
-        cRectangle dest = {x,y, static_cast<int>(round(m_unit.getMapCamera()->factorZoomLevel(bmp_width))),static_cast<int>(round(m_unit.getMapCamera()->factorZoomLevel(bmp_height)))};
+        cRectangle dest = {x,y, static_cast<int>(round(m_camera->factorZoomLevel(bmp_width))),static_cast<int>(round(m_camera->factorZoomLevel(bmp_height)))};
         m_renderer->renderStrechFullSprite(m_gfxdata->getTexture(m_texFocus), dest);
     }
 
     if (m_unit.isDrawUnitDebugEnabled()) {
         // render pixel at the very center
-        m_renderer->renderDot(m_unit.center_draw_x(), m_unit.center_draw_y(), Color{255, 255, 0,255},2);
+        m_renderer->renderDot(UnitScreenPosition::centerDrawX(m_unit, *m_camera), UnitScreenPosition::centerDrawY(m_unit, *m_camera), Color{255, 255, 0,255},2);
 
         // render from the units top-left to center pixel
-        m_renderer->renderLine( m_unit.draw_x(), m_unit.draw_y(), m_unit.center_draw_x(), m_unit.center_draw_y(), Color{255, 255, 0,255});
+        m_renderer->renderLine( UnitScreenPosition::drawX(m_unit, *m_camera), UnitScreenPosition::drawY(m_unit, *m_camera), UnitScreenPosition::centerDrawX(m_unit, *m_camera), UnitScreenPosition::centerDrawY(m_unit, *m_camera), Color{255, 255, 0,255});
     }
 }
 
 void cUnitDrawer::draw_debug(cTextDrawer* textDrawer)
 {
-    const cRectangle &dimensions = m_unit.getDimensions();
+    const cRectangle dimensions = UnitScreenPosition::dimensions(m_unit, *m_camera);
     m_renderer->renderRectColor(dimensions.getX(),dimensions.getY(), dimensions.getWidth(),dimensions.getHeight(), Color{255, 0, 255,ShadowTrans});
-    m_renderer->renderDot(m_unit.center_draw_x(), m_unit.center_draw_y(), Color{255, 0, 255,ShadowTrans},1);
-    textDrawer->drawText(m_unit.draw_x(), m_unit.draw_y(), Color{255, 255, 255,ShadowTrans}, std::format("{}", m_unit.iID));
+    m_renderer->renderDot(UnitScreenPosition::centerDrawX(m_unit, *m_camera), UnitScreenPosition::centerDrawY(m_unit, *m_camera), Color{255, 0, 255,ShadowTrans},1);
+    textDrawer->drawText(UnitScreenPosition::drawX(m_unit, *m_camera), UnitScreenPosition::drawY(m_unit, *m_camera), Color{255, 255, 255,ShadowTrans}, std::format("{}", m_unit.iID));
     if (m_unit.isSandworm()) {
-        textDrawer->drawText(m_unit.draw_x(), m_unit.draw_y()-16, Color{255,255,255,255}, std::format("{} / {} / {}", m_unit.getUnitsEaten(), m_unit.guardTimer.get(), m_unit.movewaitTimer.get()));
+        textDrawer->drawText(UnitScreenPosition::drawX(m_unit, *m_camera), UnitScreenPosition::drawY(m_unit, *m_camera)-16, Color{255,255,255,255}, std::format("{} / {} / {}", m_unit.getUnitsEaten(), m_unit.guardTimer.get(), m_unit.movewaitTimer.get()));
     }
 }
 
 void cUnitDrawer::draw_hidden()
 {
-    cMapCamera *camera = m_unit.getMapCamera();
+    cMapCamera *camera = m_camera;
     const int x = camera->getWindowXPositionFromCell(m_unit.getCell());
     const int y = camera->getWindowYPositionFromCell(m_unit.getCell());
     const int width = static_cast<int>(camera->getZoomedTileWidth());

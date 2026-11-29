@@ -17,6 +17,7 @@
 #include "gameobjects/map/TerrainTypes.hpp"
 #include "gameobjects/structures/cAbstractStructure.h"
 #include "cMapCamera.h"
+#include "drawers/UnitScreenPosition.hpp"
 #include "cMapEditor.h"
 #include "game/cScreenShake.h"
 #include "game/cEventEmitter.h"
@@ -807,9 +808,9 @@ void cMap::drawRevealedUnitsInFog()
         cUnit *pUnit = m_objects->getUnit(i);
         if (!pUnit || !pUnit->isValid() || !pUnit->isRevealedByAttack()) continue;
         if (isSeen(pUnit->getCell(), HUMAN)) continue; // already drawn live
-        if (!pUnit->isWithinViewport(m_mapViewport) || isHiddenByFogOfWar(pUnit)) continue;
+        if (!UnitScreenPosition::isWithinViewport(*pUnit, *m_mapCamera, m_mapViewport) || isHiddenByFogOfWar(pUnit)) continue;
 
-        cUnitDrawer(*pUnit, m_sdlDrawer, m_gfxdata).draw();
+        cUnitDrawer(*pUnit, m_sdlDrawer, m_gfxdata, m_mapCamera).draw();
     }
 }
 
@@ -822,7 +823,7 @@ void cMap::draw_units()
         cUnit *pUnit = m_objects->getUnit(i);
         if (!pUnit || !pUnit->isValid()) continue;
 
-        cUnitDrawer unitDrawer(*pUnit, m_sdlDrawer, m_gfxdata);
+        cUnitDrawer unitDrawer(*pUnit, m_sdlDrawer, m_gfxdata, m_mapCamera);
 
         // DEBUG MODE: DRAW PATHS
         if (m_settings->isDrawUnitDebug()) {
@@ -831,7 +832,7 @@ void cMap::draw_units()
 
         if (pUnit->iType != SANDWORM) continue;
 
-        if (pUnit->isWithinViewport(mapViewport) && !isHiddenByFogOfWar(pUnit)) {
+        if (UnitScreenPosition::isWithinViewport(*pUnit, *m_mapCamera, mapViewport) && !isHiddenByFogOfWar(pUnit)) {
             unitDrawer.draw();
         }
 
@@ -847,9 +848,9 @@ void cMap::draw_units()
         if (!pUnit->isInfantryUnit())
             continue; // skip non-infantry units
 
-        if (pUnit->isWithinViewport(mapViewport) && !isHiddenByFogOfWar(pUnit)) {
+        if (UnitScreenPosition::isWithinViewport(*pUnit, *m_mapCamera, mapViewport) && !isHiddenByFogOfWar(pUnit)) {
             // draw
-            cUnitDrawer(*pUnit, m_sdlDrawer, m_gfxdata).draw();
+            cUnitDrawer(*pUnit, m_sdlDrawer, m_gfxdata, m_mapCamera).draw();
         }
 
         drawUnitDebug(pUnit);
@@ -865,9 +866,9 @@ void cMap::draw_units()
                 pUnit->isInfantryUnit())
             continue; // skip airborn, infantry and sandworm
 
-        if (pUnit->isWithinViewport(mapViewport) && !isHiddenByFogOfWar(pUnit)) {
+        if (UnitScreenPosition::isWithinViewport(*pUnit, *m_mapCamera, mapViewport) && !isHiddenByFogOfWar(pUnit)) {
             // draw
-            cUnitDrawer(*pUnit, m_sdlDrawer, m_gfxdata).draw();
+            cUnitDrawer(*pUnit, m_sdlDrawer, m_gfxdata, m_mapCamera).draw();
         }
 
         drawUnitDebug(pUnit);
@@ -879,7 +880,7 @@ void cMap::draw_units()
             cUnit *pUnit = m_objects->getUnit(i);
             if (!pUnit || !pUnit->isValid() || !pUnit->isHidden()) continue;
 
-            cUnitDrawer(*pUnit, m_sdlDrawer, m_gfxdata).draw_hidden();
+            cUnitDrawer(*pUnit, m_sdlDrawer, m_gfxdata, m_mapCamera).draw_hidden();
         }
     }
 }
@@ -889,7 +890,7 @@ void cMap::drawUnitDebug(cUnit *pUnit) const
     if (!pUnit) return;
     if (!m_settings->isDrawUnitDebug()) return;
 
-    cUnitDrawer(*pUnit, m_sdlDrawer, m_gfxdata).draw_debug(m_textDrawer);
+    cUnitDrawer(*pUnit, m_sdlDrawer, m_gfxdata, m_mapCamera).draw_debug(m_textDrawer);
 }
 
 // draw 2nd layer for units, this is health/spice bars and eventually airborn units (last)
@@ -902,11 +903,11 @@ void cMap::draw_units_2nd()
         cUnit *pUnit = m_objects->getUnit(i);
         if (!pUnit || !pUnit->isValid()) continue;
         if (!pUnit->rendering.bHovered && !pUnit->isSelected()) continue;
-        if (!pUnit->isWithinViewport(mapViewport)) continue;
+        if (!UnitScreenPosition::isWithinViewport(*pUnit, *m_mapCamera, mapViewport)) continue;
         if (pUnit->isHidden()) continue;
         if (isHiddenByFogOfWar(pUnit)) continue;
 
-        cUnitDrawer unitDrawer(*pUnit, m_sdlDrawer, m_gfxdata);
+        cUnitDrawer unitDrawer(*pUnit, m_sdlDrawer, m_gfxdata, m_mapCamera);
         unitDrawer.draw_health();
         unitDrawer.draw_group(m_textDrawer);
         unitDrawer.draw_experience();
@@ -921,8 +922,8 @@ void cMap::draw_units_2nd()
         if (!pUnit || !pUnit->isValid()) continue;
         if (!pUnit->isAirbornUnit()) continue;
 
-        if (pUnit->isWithinViewport(mapViewport) && !isHiddenByFogOfWar(pUnit)) {
-            cUnitDrawer unitDrawer(*pUnit, m_sdlDrawer, m_gfxdata);
+        if (UnitScreenPosition::isWithinViewport(*pUnit, *m_mapCamera, mapViewport) && !isHiddenByFogOfWar(pUnit)) {
+            cUnitDrawer unitDrawer(*pUnit, m_sdlDrawer, m_gfxdata, m_mapCamera);
             unitDrawer.draw();
             // TODO: Only human players?
             unitDrawer.draw_health();

@@ -94,7 +94,7 @@ void cMouseNormalState::onMouseLeftButtonClicked()
         // TODO: Make it use absolute coordinates? (so we could have a rectangle bigger than the screen at one point?)
         cRectangle boxSelectRectangle = m_mouse->getBoxSelectRectangle();
 
-        const std::vector<int> &ids = m_player->getAllMyUnitsWithinViewportRect(boxSelectRectangle);
+        const std::vector<int> &ids = m_player->getAllMyUnitsWithinViewportRect(boxSelectRectangle, *m_context->getMapCamera());
         selectedUnits = m_player->selectUnits(ids);
 
         if (!ids.empty()) {
@@ -260,7 +260,7 @@ void cMouseNormalState::onKeyDown(const cKeyboardEvent &event)
     }
 
     if (event.isAction(eKeyAction::SELECT_INFANTRY_ON_SCREEN)) {
-        const auto infantryUnits = m_player->getInfantryUnitsOnViewport(*m_context->getMapViewport());
+        const auto infantryUnits = m_player->getInfantryUnitsOnViewport(*m_context->getMapViewport(), *m_context->getMapCamera());
         bool hasUnit = m_player->selectUnits(infantryUnits);
         if (hasUnit) {
             m_context->setMouseState(MOUSESTATE_UNITS_SELECTED);
@@ -277,7 +277,7 @@ void cMouseNormalState::onKeyDown(const cKeyboardEvent &event)
     }
 
     if (event.isAction(eKeyAction::SELECT_WHEELS_ON_SCREEN)) {
-        const auto wheelUnits = m_player->getWheelUnitsOnViewport(*m_context->getMapViewport());
+        const auto wheelUnits = m_player->getWheelUnitsOnViewport(*m_context->getMapViewport(), *m_context->getMapCamera());
         bool hasUnit = m_player->selectUnits(wheelUnits);
         if (hasUnit) {
             m_context->setMouseState(MOUSESTATE_UNITS_SELECTED);
@@ -293,7 +293,7 @@ void cMouseNormalState::onKeyDown(const cKeyboardEvent &event)
     }
 
     if (event.isAction(eKeyAction::SELECT_TANKS_ON_SCREEN)) {
-        const auto tankUnits = m_player->getTankUnitsOnViewport(*m_context->getMapViewport());
+        const auto tankUnits = m_player->getTankUnitsOnViewport(*m_context->getMapViewport(), *m_context->getMapCamera());
         bool hasUnit = m_player->selectUnits(tankUnits);
         if (hasUnit) {
             m_context->setMouseState(MOUSESTATE_UNITS_SELECTED);
@@ -310,7 +310,7 @@ void cMouseNormalState::onKeyDown(const cKeyboardEvent &event)
 
 
     if (event.isAction(eKeyAction::SELECT_LAUNCHERS_ON_SCREEN)) {
-        const auto launcherUnits = m_player->getLauncherUnitsOnViewport(*m_context->getMapViewport());
+        const auto launcherUnits = m_player->getLauncherUnitsOnViewport(*m_context->getMapViewport(), *m_context->getMapCamera());
         bool hasUnit = m_player->selectUnits(launcherUnits);
         if (hasUnit) {
             m_context->setMouseState(MOUSESTATE_UNITS_SELECTED);
@@ -328,7 +328,7 @@ void cMouseNormalState::onKeyDown(const cKeyboardEvent &event)
 
 
     if (event.isAction(eKeyAction::SELECT_HARVESTERS_ON_SCREEN)) {
-        const auto harvesterUnits = m_player->getHarvesterUnitsOnViewport(*m_context->getMapViewport());
+        const auto harvesterUnits = m_player->getHarvesterUnitsOnViewport(*m_context->getMapViewport(), *m_context->getMapCamera());
         bool hasUnit = m_player->selectUnits(harvesterUnits);
         if (hasUnit) {
             m_context->setMouseState(MOUSESTATE_UNITS_SELECTED);

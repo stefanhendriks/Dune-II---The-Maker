@@ -25,14 +25,12 @@
 #include "gameobjects/structures/cStarPort.h"
 #include "gameobjects/structures/cStructures.h"
 #include "gameobjects/projectiles/cBullets.h"
-#include "gameobjects/map/cMapCamera.h"
 #include "gameobjects/map/cMapEditor.h"
 #include "gameobjects/map/MapGeometry.hpp"
 #include "gameobjects/map/BoxedInCells.hpp"
 #include "gameobjects/players/cPlayer.h"
 #include "gameobjects/players/cPlayers.h"
 #include "gameobjects/units/cReinforcements.h"
-#include "utils/cSoundPlayer.h"
 #include "utils/RNG.hpp"
 #include <format>
 #include "gameobjects/units/cPathFinder.h"
@@ -165,8 +163,6 @@ void cUnit::serviceInit(sGameServices* services)
     d2tm_assert(m_infos != nullptr);
     m_objects = services->objects;
     d2tm_assert(m_objects != nullptr);
-    m_mapCamera = services->mapCamera;
-    d2tm_assert(m_mapCamera != nullptr);
     m_eventEmitter = services->eventEmitter;
     d2tm_assert(m_eventEmitter != nullptr);
     m_unitEffects = services->unitEffects;
@@ -175,12 +171,6 @@ void cUnit::serviceInit(sGameServices* services)
     d2tm_assert(m_map != nullptr);
     m_pathFinder = m_map->getPathFinder();
     d2tm_assert(m_pathFinder != nullptr);
-}
-
-void cUnit::recreateDimensions()
-{
-    // set up dimensions
-    dimensions = cRectangle(draw_x(), draw_y(), getBmpWidth(), getBmpHeight());
 }
 
 void cUnit::setBoundParticleId(int particleId)
@@ -562,43 +552,6 @@ int cUnit::pos_x()
 int cUnit::pos_y()
 {
     return position.posY;
-}
-
-int cUnit::draw_x()
-{
-    return draw_x(getBmpWidth());
-}
-
-int cUnit::draw_x(int bmpWidth)
-{
-    // Example:
-    // unit with 48 width (harvester, carry-all)
-    // (32 - 48) = -16 / 2 = -8
-    int bmpOffset = (TILESIZE_WIDTH_PIXELS - bmpWidth) / 2;
-    // x is -8 pixels (ie, 8 pixels more to the left than top-left corner (pos_x) of a cell
-    return m_mapCamera->getWindowXPositionWithOffset(pos_x(), bmpOffset);
-}
-
-int cUnit::draw_y()
-{
-    return draw_y(getBmpHeight());
-}
-
-int cUnit::draw_y(int bmpHeight)
-{
-    // same as draw_x
-    int bmpOffset = (TILESIZE_HEIGHT_PIXELS - bmpHeight) / 2;
-    return m_mapCamera->getWindowYPositionWithOffset(pos_y(), bmpOffset);
-}
-
-int cUnit::center_draw_x()
-{
-    return m_mapCamera->getWindowXPosition(pos_x_centered());
-}
-
-int cUnit::center_draw_y()
-{
-    return m_mapCamera->getWindowYPosition(pos_y_centered());
 }
 
 int cUnit::getBmpHeight() const
@@ -1906,7 +1859,7 @@ void cUnit::thinkFast_move_airUnit()
     setPosY(newPosY);
 
     // Cell of unit is determined by its center
-    position.iCell = m_mapCamera->getCellFromAbsolutePosition(pos_x_centered(), pos_y_centered());
+    position.iCell = m_objects->getMapGeometry()->getCellWithMapDimensions(pos_x_centered() / TILESIZE_WIDTH_PIXELS, pos_y_centered() / TILESIZE_HEIGHT_PIXELS);
 
     updateCellXAndY();
     m_map->cellSetIdForLayer(position.iCell, MAPID_AIR, iID);
@@ -3214,20 +3167,6 @@ cUnit::~cUnit()
 {
 }
 
-/**
- * Poor man solution to frequently update the dimensions of unit, better would be using events?
- * (onMove, onViewportMove, onViewportZoom?)
- */
-void cUnit::thinkFast_position()
-{
-    // keep updating dimensions
-    dimensions.move(draw_x(), draw_y());
-    if (m_mapCamera) {
-        dimensions.resize(m_mapCamera->factorZoomLevel(getBmpWidth()),
-                          m_mapCamera->factorZoomLevel(getBmpHeight()));
-    }
-}
-
 bool cUnit::isMovingBetweenCells()
 {
     // when not perfectly divisible then it is 'between' cells.
@@ -3598,12 +3537,6 @@ bool cUnit::isMarkedForRemoval()
     return bRemoveMe;
 }
 
-bool cUnit::isWithinViewport(cRectangle *viewport) const
-{
-    if (viewport == nullptr) return false;
-    return dimensions.isOverlapping(viewport);
-}
-
 void cUnit::takeDamage(int damage, int unitWhoDealsDamage, int structureWhoDealsDamage)
 {
     iHitPoints -= damage;
@@ -3690,7 +3623,6 @@ bool cUnit::isAbleToGuard()
 // used for movement logic
 void cUnit::thinkFast()
 {
-    thinkFast_position();
 
     // aircraft
     if (isAirbornUnit()) {
