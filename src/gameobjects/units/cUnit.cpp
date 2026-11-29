@@ -1041,6 +1041,9 @@ void cUnit::thinkFast_guard()
         return;
     }
 
+    // in a carry-all or structure, there is nothing to guard from there
+    if (isHidden()) return;
+
     // unit is not able to 'guard', so guarding does nothing.
     if (!isAbleToGuard()) {
         return;
@@ -1546,6 +1549,15 @@ void cUnit::thinkFast_move_airUnit()
 
                                 // picked up: carry out the drop order, which flies the unit to where it is brought
                                 completeCurrentOrder();
+
+                                // a carried unit does not guard or attack, it is on its way to where it is dropped (#1837)
+                                unitToPickupOrDrop.combat.iAttackUnit = -1;
+                                unitToPickupOrDrop.combat.iAttackStructure = -1;
+                                unitToPickupOrDrop.combat.iAttackCell = -1;
+                                if (unitToPickupOrDrop.m_action != eActionType::MOVE) {
+                                    unitToPickupOrDrop.setAction(eActionType::MOVE);
+                                    unitToPickupOrDrop.setGoalCell(movement.iGoalCell);
+                                }
 
                                 // smoke puffs when picking up unit
                                 int pufX = (pos_x() + getBmpWidth() / 2);
@@ -2244,6 +2256,9 @@ void cUnit::log(const std::string &txt) const
  */
 void cUnit::think_attack()
 {
+    // in a carry-all or structure, it cannot attack from there
+    if (isHidden()) return;
+
     updateCellXAndY();
 
     if (isSandworm()) {
