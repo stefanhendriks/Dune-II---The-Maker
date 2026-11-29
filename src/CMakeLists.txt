@@ -119,6 +119,7 @@ set(D2TM_SOURCES
     gameobjects/structures/cStructureFactory.cpp
     gameobjects/structures/cWindTrap.cpp
     gameobjects/structures/cWor.cpp
+    gameobjects/units/FlyCapability.cpp
     gameobjects/units/cPathFinder.cpp
     gameobjects/units/cReinforcements.cpp
     gameobjects/units/cUnit.cpp
