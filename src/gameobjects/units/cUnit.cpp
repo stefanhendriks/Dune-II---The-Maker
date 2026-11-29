@@ -3695,6 +3695,14 @@ void cUnit::thinkFast()
     // aircraft
     if (isAirbornUnit()) {
         thinkFast_move_airUnit();
+
+        // a carried unit is where its carry-all is (it stays off the map's unit layer, it is hidden)
+        if (isValid() && bPickedUp && iUnitID > -1) {
+            cUnit &carriedUnit = getUnitToPickupOrDrop();
+            if (carriedUnit.iCarryAll == iID) {
+                carriedUnit.position = position;
+            }
+        }
     }
     else {
         // move
