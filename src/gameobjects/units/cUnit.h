@@ -23,11 +23,13 @@
 #include "gameobjects/units/cUnitInfos.h"
 #include "utils/cRectangle.h"
 #include "gameobjects/units/cTimer.h"
+#include "gameobjects/units/FlyCapability.h"
 #include "gameobjects/units/UnitOrderQueue.hpp"
 
 #include <array>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 
 static constexpr int MAX_PATH_SIZE = 512;
@@ -284,7 +286,6 @@ public:
 
     cTimer moveTimer;         // movement timer
     cTimer movewaitTimer;     // wait for move think...
-    cTimer movedelayTimer;    // if given, it will delay movement
     cTimer turnTimer;       // turning around
     cTimer thinkwaitTimer;    // wait with normal thinking..
     cTimer frameTimer;
@@ -314,7 +315,12 @@ public:
      * @return
      */
     bool isAirbornUnit() const {
-        return getUnitInfo().airborn;
+        return m_fly.has_value();
+    }
+
+    // the unit can fly (given to airborn unit types when created)
+    void giveFlyCapability() {
+        m_fly.emplace();
     }
 
     /**
@@ -538,6 +544,8 @@ private:
     cMapCamera* m_mapCamera = nullptr;
     cMap* m_map = nullptr;
     cPathFinder *m_pathFinder = nullptr;
+
+    std::optional<FlyCapability> m_fly;
 
     eActionType m_action;
     eUnitActionIntent intent;
