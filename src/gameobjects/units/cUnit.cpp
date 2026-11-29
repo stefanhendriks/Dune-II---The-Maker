@@ -154,7 +154,7 @@ void cUnit::init(int i)
     attackTimer.zero();
     wormTrailTimer.zero();
     revealTimer.zero();
-    movedelayTimer.zero();
+    m_fly.reset();
 }
 
 void cUnit::serviceInit(sGameServices* services)
@@ -1420,18 +1420,9 @@ void cUnit::think_turn_to_desired_body_facing()
 
     float turnspeed = m_infos->getUnitInfo(iType).turnspeed;
     if (isAirbornUnit()) {
-        // when closer to goal, turnspeed decreases.
         double distance = m_objects->getMapGeometry()->distance(position.iCell, movement.iGoalCell);
-        int distanceInCells = 8;
-        if (distance < distanceInCells) {
-            turnspeed = (turnspeed/distanceInCells) * distance;
-        }
-        else {
-            // when close to a border, then reduce turnspeed so that orni's wont crash over the map borders
-            if ((position.iCellX < 4 || position.iCellX >= (m_map->getGeometry()->getWidth()-4)) || (position.iCellY < 4 || position.iCellY >= (m_map->getGeometry()->getHeight()-4))) {
-                turnspeed = 0;
-            }
-        }
+        turnspeed = FlyCapability::turnSpeed(turnspeed, distance, position.iCellX, position.iCellY,
+                                             m_map->getGeometry()->getWidth(), m_map->getGeometry()->getHeight());
     }
 
     if (turnTimer.get() > turnspeed) {
@@ -1534,8 +1525,7 @@ void cUnit::thinkFast_move_airUnit()
                         if (position.iCell == unitToPickupOrDrop.position.iCell) {
                             // when this unit is NOT moving
                             if (!unitToPickupOrDrop.isMovingBetweenCells()) {
-                                // TIMER_movedelay = 300; // this will make carry-all speed up slowly
-                                movedelayTimer.reset(300);
+                                m_fly->speedUpSlowly();
 
                                 unitToPickupOrDrop.willBePickedUpBy = -1; // set state in aircraft, that it has picked up a unit
                                 unitToPickupOrDrop.iCarryAll = iID;
@@ -1595,8 +1585,7 @@ void cUnit::thinkFast_move_airUnit()
                     // picked up unit! yay, we are at the destination where we had to
                     // bring it... w00t
                     if (position.iCell == movement.iGoalCell) {
-                        // TIMER_movedelay = 300; // this will make carry-all speed up slowly
-                        movedelayTimer.reset(300);
+                        m_fly->speedUpSlowly();
                         lastDroppedOffCell = position.iCell; // remember this cell
 
                         // check if its valid for this unit...
@@ -1801,40 +1790,23 @@ void cUnit::thinkFast_move_airUnit()
     if (iUnitID > -1 || isTransferring()) {
         int iLength = ABS_length(position.iCellX, position.iCellY, goalCellX, goalCellY);
 
-        if (iType != FRIGATE) {
-            // 'sand dust' when nearing target and hovering over sandy terrain
-            // 6 * 6 = 36
-            int dist = 4;
-            int maxSlowDown = 36;
-            float slowDownStep = maxSlowDown / dist;
-            if (iLength < dist) {
-                if (RNG::rnd(100) < 5) {
-                    int cellType = m_map->getCellType(position.iCell);
-                    if (cellType == TERRAIN_SAND ||
-                            cellType == TERRAIN_SPICE ||
-                            cellType == TERRAIN_HILL ||
-                            cellType == TERRAIN_SPICEHILL) {
-                        int pufX = (pos_x() + getBmpWidth() / 2);
-                        int pufY = (pos_y() + getBmpHeight() / 2);
-                        cParticle::create(pufX, pufY, D2TM_PARTICLE_CARRYPUFF, -1, -1, m_objects, m_infos);
-                    }
+        // 'sand dust' when nearing target and hovering over sandy terrain
+        if (m_fly->approachGoal(iLength, iType == FRIGATE)) {
+            if (RNG::rnd(100) < 5) {
+                int cellType = m_map->getCellType(position.iCell);
+                if (cellType == TERRAIN_SAND ||
+                        cellType == TERRAIN_SPICE ||
+                        cellType == TERRAIN_HILL ||
+                        cellType == TERRAIN_SPICEHILL) {
+                    int pufX = (pos_x() + getBmpWidth() / 2);
+                    int pufY = (pos_y() + getBmpHeight() / 2);
+                    cParticle::create(pufX, pufY, D2TM_PARTICLE_CARRYPUFF, -1, -1, m_objects, m_infos);
                 }
-                movedelayTimer.reset((dist - iLength) * (dist * slowDownStep));
-            }
-        }
-        else {
-            int dist = 6;
-            if (iLength < dist) {
-                movedelayTimer.reset((dist - iLength) * (dist * 6));
             }
         }
     }
 
-    int iSlowDown = 0;
-    if (movedelayTimer.get() > 0) {
-        iSlowDown = (movedelayTimer.get()/20);
-        movedelayTimer.decrement();
-    }
+    int iSlowDown = m_fly->takeSlowDown();
 
     cPlayerDifficultySettings *difficultySettings = getPlayer()->getDifficultySettings();
 
@@ -1846,67 +1818,16 @@ void cUnit::thinkFast_move_airUnit()
     moveTimer.zero();
 
     // air units 'turn around' facing the ideal angle. But they can't turn around swiftly, only when very close.
-    int d = fDegrees(position.iCellX, position.iCellY, goalCellX, goalCellY);
-    Facing idealAngle = facingFromInt(faceAngle(d));
-    Facing f = facingFromInt(faceAngle(d)); // get the angle
-    float angle = 0;
-
-    rendering.iBodyShouldFace = idealAngle;
-    if (rendering.iBodyFacing != rendering.iBodyShouldFace) {
-        // not ideal angle, the aircraft flies straight ahead which it is facing.
-        // since we don't have a velocity vector, we do it like this for now:
-        int nextX = position.iCellX;
-        int nextY = position.iCellY;
-
-        switch (rendering.iBodyFacing) {
-            case Facing::UP:
-                nextY--;
-                break;
-            case Facing::UPRIGHT:
-                nextY--;
-                nextX++;
-                break;
-            case Facing::RIGHT:
-                nextX++;
-                break;
-            case Facing::DOWNRIGHT:
-                nextY++;
-                nextX++;
-                break;
-            case Facing::DOWN:
-                nextY++;
-                break;
-            case Facing::DOWNLEFT:
-                nextY++;
-                nextX--;
-                break;
-            case Facing::LEFT:
-                nextX--;
-                break;
-            case Facing::UPLEFT:
-                nextY--;
-                nextX--;
-                break;
-            case Facing::COUNT:
-                break;
-        }
-        angle = fRadians(position.iCellX, position.iCellY, nextX, nextY);
-    }
-    else {
-        // using ideal angle, just fly straight towards goal
-        angle = fRadians(position.iCellX, position.iCellY, goalCellX, goalCellY);
-    }
-
-    rendering.iHeadFacing = f;
+    s_FlightStep step = FlyCapability::step(position.posX, position.posY, position.iCellX, position.iCellY,
+                                            rendering.iBodyFacing, goalCellX, goalCellY);
+    rendering.iBodyShouldFace = step.facingToGoal;
+    rendering.iHeadFacing = step.facingToGoal;
 
     m_map->cellResetIdFromLayer(position.iCell, MAPID_AIR);
 
-//    int movespeed = getUnitInfo().speed;
-    int movespeed = 2; // 2 pixels, the actual 'speed' is done by the delay above using TIMER_move! :/
-    float newPosX = position.posX + cos(angle) * movespeed;
-    float newPosY = position.posY + sin(angle) * movespeed;
-    setPosX(newPosX);
-    setPosY(newPosY);
+    // the actual 'speed' is done by the delay above using moveTimer
+    setPosX(step.posX);
+    setPosY(step.posY);
 
     // Cell of unit is determined by its center
     position.iCell = m_mapCamera->getCellFromAbsolutePosition(pos_x_centered(), pos_y_centered());

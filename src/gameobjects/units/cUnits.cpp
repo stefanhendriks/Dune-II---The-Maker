@@ -198,6 +198,9 @@ int cUnits::unitCreate(cGameObjectContext* objects, cInfoContext* infos, cEventE
     newUnit->rendering.iHeadShouldFace = newUnit->rendering.iHeadFacing;
 
     newUnit->iType = unitType;
+    if (sUnitType.airborn) {
+        newUnit->giveFlyCapability();
+    }
     newUnit->setHp(sUnitType.hp * hpPercentage);
     newUnit->movement.iGoalCell = iCll;
 
