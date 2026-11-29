@@ -254,7 +254,7 @@ void cGunTurret::think_guard()
         for (int i = 0; i < m_objects->getUnits()->size(); i++) {
             // is valid
             cUnit *cUnit = m_objects->getUnit(i);
-            if (!cUnit->isValid()) continue;
+            if (!cUnit->isAlive()) continue; // not dead, not in a carry-all or structure
             if (cUnit->iPlayer == getOwner()) continue; // skip own units
             if (cUnit->getPlayer()->isSameTeamAs(getPlayer())) continue; // skip allied units
             if (!m_objects->getMap()->isVisible(cUnit->getCell(), getPlayer())) continue; // skip not visible
