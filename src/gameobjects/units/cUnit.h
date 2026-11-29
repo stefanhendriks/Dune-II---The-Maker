@@ -471,6 +471,8 @@ public:
 
     // a carry-all: it carries a new unit of this type (set down by a DropUnitOrder)
     void loadNewUnit(int unitType);
+    // replaces the unit's orders with this one and carries it out
+    void giveOrder(const QueuedOrder &order);
     // replaces the unit's orders with these, carried out one after the other
     void giveOrders(std::initializer_list<QueuedOrder> orders);
 
@@ -663,7 +665,6 @@ private:
     void setAction(eActionType action);
     void setGoalCell(int goalCell);
 
-    void giveOrder(const QueuedOrder &order);   // replaces the unit's orders with this one and carries it out
     void carryOutCurrentOrder();
     void completeCurrentOrder();   // the current order is done (or abandoned), carry out the next one
     [[nodiscard]] bool canCarryOut(const QueuedOrder &order) const;
@@ -671,6 +672,10 @@ private:
     void carryOutPickupOrder(const PickupUnitOrder &order);
     void carryOutDropOrder(const DropUnitOrder &order);
     void carryOutLeaveMapOrder();
+    void carryOutHarvestOrder();
+    void carryOutUnloadSpiceOrder(const UnloadSpiceOrder &order);
+    // the move order to a cell, or nothing when the unit does not move now (ie, it is halfway into a structure)
+    [[nodiscard]] std::optional<UnitOrder> moveOrder(int iCll, int iStructureIdToEnter, int iUnitIdToPickup, eUnitActionIntent intent);
 
     // a carry-all or frigate: carries a new unit or a picked up unit
     [[nodiscard]] bool isCarryingSomething() const;

@@ -612,7 +612,7 @@ void cMouseUnitsSelectedState::onKeyPressed(const cKeyboardEvent &event)
         for (auto &id : selectedUnits) {
             cUnit *pUnit = m_context->getObjects()->getUnit(id);
             if (pUnit->isHarvester() && pUnit->harvest()->canUnload()) {
-                pUnit->findBestStructureCandidateAndHeadTowardsItOrWait(REFINERY, true, INTENT_UNLOAD_SPICE);
+                pUnit->giveOrder(UnloadSpiceOrder{});
             }
             if (pUnit->isType(DEVASTATOR) ) {
                 pUnit->die(true, false);

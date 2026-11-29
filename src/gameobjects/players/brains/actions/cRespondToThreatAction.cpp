@@ -45,14 +45,7 @@ void cRespondToThreatAction::execute()
         if (m_threat && !m_threat->isInfantryUnit()) {
             if (m_victim->isHarvester()) {
                 if (m_victim->isIdle()) {
-                    eHeadTowardsStructureResult result = m_victim->findBestStructureCandidateAndHeadTowardsItOrWait(
-                            REFINERY,
-                            true,
-                            INTENT_UNLOAD_SPICE);
-
-                    if (result == eHeadTowardsStructureResult::FAILED_NO_STRUCTURE_AVAILABLE) {
-                        m_victim->retreatToNearbyBase();
-                    }
+                    m_victim->giveOrder(UnloadSpiceOrder{.retreatToBaseWhenNoRefinery = true});
                 }
             }
 
