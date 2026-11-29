@@ -3872,6 +3872,22 @@ int cUnit::getTurnSpeed()
     return m_infos->getUnitInfo(iType).turnspeed;
 }
 
+bool cUnit::returnToSpiceAfterUnloading()
+{
+    if (m_orders.currentAs<UnloadSpiceOrder>()) {
+        m_orders.completeCurrent();
+    }
+
+    int iHarvestCell = cUnit::findHarvestSpot(iID, m_objects);
+    if (iHarvestCell < 0) return false;
+
+    if (cUnit::carryallTransfer(iID, iHarvestCell, m_objects) > -1) {
+        movewaitTimer.reset(500);
+        thinkwaitTimer.reset(500);
+    }
+    return true;
+}
+
 void cUnit::think_harvester()
 {
     bool bFindRefinery = false;
