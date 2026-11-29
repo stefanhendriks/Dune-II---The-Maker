@@ -355,8 +355,10 @@ class SpriteEditor:
 
     def on_mouse_wheel(self, event):
         """Scroll vertically when using the mouse wheel."""
-        if hasattr(event, "num"):
-            amount = -1 if event.num == 4 else 1
+        if event.num == 4:
+            amount = -1
+        elif event.num == 5:
+            amount = 1
         else:
             amount = -1 if event.delta > 0 else 1
 
