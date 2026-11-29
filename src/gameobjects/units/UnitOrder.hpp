@@ -17,6 +17,7 @@
 
 #include "include/enums/CombatEnums.h"
 
+#include <string_view>
 #include <variant>
 
 enum class eUnitOrderKind {
@@ -71,3 +72,19 @@ struct UnloadSpiceOrder {
 
 // One order in a unit's queue; the variant is the kind of order
 using QueuedOrder = std::variant<UnitOrder, PickupUnitOrder, DropUnitOrder, LeaveMapOrder, HarvestOrder, UnloadSpiceOrder>;
+
+// the name of an order, for debug output (ie "HarvestOrder")
+[[nodiscard]] inline std::string_view orderName(const QueuedOrder &order)
+{
+    struct Namer {
+        std::string_view operator()(const UnitOrder &o) const {
+            return o.kind == eUnitOrderKind::ATTACK ? "AttackOrder" : "MoveOrder";
+        }
+        std::string_view operator()(const PickupUnitOrder &) const { return "PickupUnitOrder"; }
+        std::string_view operator()(const DropUnitOrder &) const { return "DropUnitOrder"; }
+        std::string_view operator()(const LeaveMapOrder &) const { return "LeaveMapOrder"; }
+        std::string_view operator()(const HarvestOrder &) const { return "HarvestOrder"; }
+        std::string_view operator()(const UnloadSpiceOrder &) const { return "UnloadSpiceOrder"; }
+    };
+    return std::visit(Namer{}, order);
+}
