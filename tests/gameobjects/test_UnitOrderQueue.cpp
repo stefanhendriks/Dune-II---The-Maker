@@ -133,3 +133,17 @@ TEST_CASE("UnitOrderQueue - a full harvester's unload order replaces its harvest
     REQUIRE(queue.currentAs<UnloadSpiceOrder>() != nullptr);
     REQUIRE(queue.currentAs<UnloadSpiceOrder>()->retreatToBaseWhenNoRefinery);
 }
+
+TEST_CASE("orderName - each kind of order has its own name", "[units][orders]")
+{
+    UnitOrder attack;
+    attack.kind = eUnitOrderKind::ATTACK;
+
+    REQUIRE(orderName(moveOrder(10)) == "MoveOrder");
+    REQUIRE(orderName(attack) == "AttackOrder");
+    REQUIRE(orderName(PickupUnitOrder{}) == "PickupUnitOrder");
+    REQUIRE(orderName(DropUnitOrder{}) == "DropUnitOrder");
+    REQUIRE(orderName(LeaveMapOrder{}) == "LeaveMapOrder");
+    REQUIRE(orderName(HarvestOrder{}) == "HarvestOrder");
+    REQUIRE(orderName(UnloadSpiceOrder{}) == "UnloadSpiceOrder");
+}
