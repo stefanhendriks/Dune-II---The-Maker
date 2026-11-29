@@ -872,6 +872,16 @@ void cMap::draw_units()
 
         drawUnitDebug(pUnit);
     }
+
+    // DEBUG MODE: show units hidden in a carry-all or structure, so a lost one (a 'ghost', #1837) can be seen
+    if (m_settings->isDebugMode()) {
+        for (int i = 0; i < m_objects->getUnitsSize(); i++) {
+            cUnit *pUnit = m_objects->getUnit(i);
+            if (!pUnit || !pUnit->isValid() || !pUnit->isHidden()) continue;
+
+            cUnitDrawer(*pUnit, m_sdlDrawer, m_gfxdata).draw_hidden();
+        }
+    }
 }
 
 void cMap::drawUnitDebug(cUnit *pUnit) const

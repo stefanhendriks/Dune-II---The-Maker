@@ -320,3 +320,16 @@ void cUnitDrawer::draw_debug(cTextDrawer* textDrawer)
         textDrawer->drawText(m_unit.draw_x(), m_unit.draw_y()-16, Color{255,255,255,255}, std::format("{} / {} / {}", m_unit.getUnitsEaten(), m_unit.guardTimer.get(), m_unit.movewaitTimer.get()));
     }
 }
+
+void cUnitDrawer::draw_hidden()
+{
+    cMapCamera *camera = m_unit.getMapCamera();
+    const int x = camera->getWindowXPositionFromCell(m_unit.getCell());
+    const int y = camera->getWindowYPositionFromCell(m_unit.getCell());
+    const int width = static_cast<int>(camera->getZoomedTileWidth());
+    const int height = static_cast<int>(camera->getZoomedTileHeight());
+    const Color pink{255, 105, 180, 255};
+    for (int i = 0; i < 3; i++) {
+        m_renderer->renderRectColor(x + i, y + i, width - 2 * i, height - 2 * i, pink);
+    }
+}

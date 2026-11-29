@@ -36,6 +36,8 @@ public:
     void draw_group(cTextDrawer *textDrawer);
     void draw_path() const;
     void draw_debug(cTextDrawer *textDrawer);
+    // debug mode: a unit hidden in a carry-all or structure, as a pink border on its cell
+    void draw_hidden();
 
 private:
     cUnit &m_unit;
