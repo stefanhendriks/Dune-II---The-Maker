@@ -484,6 +484,7 @@ public:
     bool isAwaitingRescue();
 
     void hideUnit();
+    void unhideUnit();
 
     void actionGuard();
 

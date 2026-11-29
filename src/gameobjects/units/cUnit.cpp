@@ -1533,12 +1533,8 @@ void cUnit::thinkFast_move_airUnit()
                                 unitToPickupOrDrop.iCarryAll = iID;
                                 bPickedUp = true;
 
-                                // so we set the tempHitpoints so the unit 'disappears' from the map without being
-                                // really dead. TODO: use state for this instead
-                                unitToPickupOrDrop.iTempHitPoints = unitToPickupOrDrop.iHitPoints;
-
-                                // now remove hitpoints (HACK HACK)
-                                unitToPickupOrDrop.iHitPoints = -1;
+                                // the unit 'disappears' from the map without being really dead
+                                unitToPickupOrDrop.hideUnit();
 
                                 // remove unit from map id (so it wont block other units)
                                 m_map->cellResetIdFromLayer(position.iCell, MAPID_UNITS);
@@ -1631,8 +1627,7 @@ void cUnit::thinkFast_move_airUnit()
                             unitToPickupOrDrop.updateCellXAndY(); // update cellx and celly
                             m_map->cellSetIdForLayer(position.iCell, MAPID_UNITS, iUnitID);
 
-                            unitToPickupOrDrop.iHitPoints = unitToPickupOrDrop.iTempHitPoints;
-                            unitToPickupOrDrop.iTempHitPoints = -1;
+                            unitToPickupOrDrop.unhideUnit();
                             // unitToPickupOrDrop.TIMER_movewait = 0;
                             unitToPickupOrDrop.movewaitTimer.zero();
                             unitToPickupOrDrop.thinkwaitTimer.zero();
@@ -3226,12 +3221,7 @@ bool cUnit::isDamaged()
 
 void cUnit::restoreFromTempHitPoints()
 {
-    iHitPoints = iTempHitPoints; // restore true hitpoints
-    int maxHp = getUnitInfo().hp;
-    if (iHitPoints > maxHp) {
-        iHitPoints = maxHp;
-    }
-    iTempHitPoints = -1; // TODO: get rid of this hack
+    unhideUnit();
     // the unit left the structure, so the intent to enter it is done (else ordering it to repair again is ignored)
     intent = eUnitActionIntent::INTENT_NONE;
 }
@@ -3563,10 +3553,18 @@ void cUnit::awaitBeingPickedUpToBeTransferedByCarryAllToStructure(cAbstractStruc
     }
 }
 
+// Off the map (in a carry-all or a structure) without being dead: the hit points are held back in
+// iTempHitPoints (TODO: use a state for this instead of the hit points hack)
 void cUnit::hideUnit()
 {
     iTempHitPoints = iHitPoints;
     iHitPoints = -1; // 'kill' unit
+}
+
+void cUnit::unhideUnit()
+{
+    iHitPoints = std::min(iTempHitPoints, getUnitInfo().hp); // a repair may have gone past the maximum
+    iTempHitPoints = -1;
 }
 
 bool cUnit::belongsTo(const cPlayer *pPlayer) const
