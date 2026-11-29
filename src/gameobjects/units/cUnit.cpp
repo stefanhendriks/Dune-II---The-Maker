@@ -3769,7 +3769,7 @@ int cUnit::findNearbyGroundUnitToAttack(int range)
     for (int i = 0; i < m_objects->getUnitsSize(); i++) {
         if (i == iID) continue; // skip self
         cUnit *potentialThreat = m_objects->getUnit(i);
-        if (!potentialThreat->isValid()) continue;
+        if (!potentialThreat->isAlive()) continue; // not dead, not in a carry-all or structure
         if (potentialThreat->belongsTo(getPlayer())) continue; // skip own units
         if (potentialThreat->isAirbornUnit()) continue; // skip all airborn units (only focus on ground units)
         if (getPlayer()->isSameTeamAs(potentialThreat->getPlayer())) continue; // skip same team players / allies
@@ -3794,7 +3794,7 @@ int cUnit::findNearbyAirUnitToAttack(int range)
     for (int i = 0; i < m_objects->getUnitsSize(); i++) {
         if (i == iID) continue; // skip self
         cUnit *potentialThreat = m_objects->getUnit(i);
-        if (!potentialThreat->isValid()) continue;
+        if (!potentialThreat->isAlive()) continue; // not dead, not in a carry-all or structure
         if (!potentialThreat->isAirbornUnit()) continue; // skip all non-airborn units right away
         if (potentialThreat->getPlayerId() == getPlayerId()) continue; // skip own units
         if (getPlayer()->isSameTeamAs(potentialThreat->getPlayer())) continue; // skip same team players / allies
