@@ -45,7 +45,7 @@ void cRespondToThreatAction::execute()
         if (m_threat && !m_threat->isInfantryUnit()) {
             if (m_victim->isHarvester()) {
                 if (m_victim->isIdle()) {
-                    m_victim->giveOrder(UnloadSpiceOrder{.retreatToBaseWhenNoRefinery = true});
+                    m_victim->giveOrder(n_UnloadSpice{.retreatToBaseWhenNoRefinery = true});
                 }
             }
 

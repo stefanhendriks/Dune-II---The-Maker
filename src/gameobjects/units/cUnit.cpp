@@ -862,14 +862,14 @@ void cUnit::giveOrder(const QueuedOrder &order)
 {
     // a harvester inside a carry-all goes nowhere by itself and must not get a second carry-all (#1830):
     // it unloads once it is set down
-    if (std::holds_alternative<UnloadSpiceOrder>(order) && isCarried()) {
+    if (std::holds_alternative<n_UnloadSpice>(order) && isCarried()) {
         rendering.iFrame = 0; // stop animating
         return;
     }
 
     // a harvester unloading its spice keeps that order while it heads for (another) refinery
     const n_EnterStructure *enterOrder = std::get_if<n_EnterStructure>(&order);
-    if (m_orders.currentAs<UnloadSpiceOrder>() && enterOrder && enterOrder->intent == eUnitActionIntent::INTENT_UNLOAD_SPICE) {
+    if (m_orders.currentAs<n_UnloadSpice>() && enterOrder && enterOrder->intent == eUnitActionIntent::INTENT_UNLOAD_SPICE) {
         carryOutEnterStructureOrder(*enterOrder);
         return;
     }
@@ -954,11 +954,11 @@ void cUnit::carryOutCurrentOrder()
     else if (std::holds_alternative<LeaveMapOrder>(*current)) {
         carryOutLeaveMapOrder();
     }
-    else if (std::holds_alternative<HarvestOrder>(*current)) {
+    else if (std::holds_alternative<n_Harvest>(*current)) {
         carryOutHarvestOrder();
     }
-    else if (const UnloadSpiceOrder *unloadOrder = std::get_if<UnloadSpiceOrder>(current)) {
-        carryOutUnloadSpiceOrder(UnloadSpiceOrder(*unloadOrder));
+    else if (const n_UnloadSpice *unloadOrder = std::get_if<n_UnloadSpice>(current)) {
+        carryOutUnloadSpiceOrder(n_UnloadSpice(*unloadOrder));
     }
 }
 
@@ -970,7 +970,7 @@ void cUnit::carryOutHarvestOrder()
     }
 }
 
-void cUnit::carryOutUnloadSpiceOrder(const UnloadSpiceOrder &order)
+void cUnit::carryOutUnloadSpiceOrder(const n_UnloadSpice &order)
 {
     // the drive into the refinery is part of this order (see giveOrder), it stays current until the harvester
     // has unloaded and is given a new order
@@ -3900,7 +3900,7 @@ int cUnit::getTurnSpeed()
 
 bool cUnit::returnToSpiceAfterUnloading()
 {
-    if (m_orders.currentAs<UnloadSpiceOrder>()) {
+    if (m_orders.currentAs<n_UnloadSpice>()) {
         m_orders.completeCurrent();
     }
 
@@ -3934,7 +3934,7 @@ void cUnit::think_harvester()
             // not on spice, find a new location
             if (!m_harvest->isFull()) {
                 // find harvest cell
-                giveOrder(HarvestOrder{});
+                giveOrder(n_Harvest{});
             }
             else {
                 rendering.iFrame = 0;
@@ -3969,7 +3969,7 @@ void cUnit::think_harvester()
                         m_map->cellChangeTile(position.iCell, 0);
                     }
 
-                    giveOrder(HarvestOrder{});
+                    giveOrder(n_Harvest{});
 
                     cMapEditor(m_map).smoothAroundCell(position.iCell);
                 }
@@ -3978,7 +3978,7 @@ void cUnit::think_harvester()
 
         // refinery required, go find one that is available
         if (bFindRefinery) {
-            giveOrder(UnloadSpiceOrder{});
+            giveOrder(n_UnloadSpice{});
             return;
         }
     }
