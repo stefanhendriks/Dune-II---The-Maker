@@ -20,75 +20,14 @@
 #include <string_view>
 #include <variant>
 
-enum class eUnitOrderKind {
-    MOVE,       // drive to goalCell, optionally to enter a structure or pick up a unit
-    ATTACK,     // attack a unit, structure or cell
-};
-
-/**
- * One order given to a unit (by the player, an AI brain or the game itself), as it was given.
- * The unit carries it out with its own movement and combat state.
- */
-struct UnitOrder {
-    eUnitOrderKind kind = eUnitOrderKind::MOVE;
-    int goalCell = -1;
-
-    // MOVE
-    int structureToEnter = -1;
-    int unitToPickup = -1;
-    eUnitActionIntent intent = INTENT_MOVE;
-
-    // ATTACK
-    int attackUnit = -1;
-    int attackStructure = -1;
-    int attackCell = -1;
-    bool chaseWhenOutOfRange = true;
-};
-
-// carry-all: fly to unitId and pick it up
-struct PickupUnitOrder {
-    int unitId = -1;
-};
-
-// carry-all or frigate: fly to cell and set down what it carries; a new unit then drives to unitMoveToCell (-1 = stays)
-struct DropUnitOrder {
-    int cell = -1;
-    int unitMoveToCell = -1;
-};
-
-// air unit: fly to the closest map edge and leave the map (the unit is removed there)
-struct LeaveMapOrder {
-};
-
-// harvester: drive to the closest spice (around the spice cell it remembers first) and harvest there until full
-struct HarvestOrder {
-};
-
-// harvester: bring the spice to the best refinery (drive there, or wait for a carry-all or a free refinery)
-// and unload it there
-struct UnloadSpiceOrder {
-    bool retreatToBaseWhenNoRefinery = false;   // ie, a harvester under attack while there is no refinery
-};
-
-// any unit: wait thinkFastCycles thinkFast cycles (5 ms each) before the next order. Only thinkFast waits (no moving,
-// no guard scan); think() (100 ms: attacking, harvesting, ...) still runs for a waiting unit.
-struct WaitOrder {
-    int thinkFastCycles = 0;
-
-    // one thinkFast cycle has passed; true when the wait is over
-    bool countDown() {
-        thinkFastCycles--;
-        return thinkFastCycles <= 0;
-    }
-};
-
-// The n_ orders (#1854): today's behaviour as small, single-purpose orders. The n_ prefix marks them while the
-// orders above move onto them. No order at all (an empty queue, the unit guards) is n_None, it needs no struct.
+// The orders a unit can get (by the player, an AI brain or the game itself), each small and single-purpose. The n_
+// prefix marks them while the granular orders work runs (#1854). No order at all (an empty queue, the unit guards)
+// is n_None, it needs no struct.
 
 // any unit: drive to cell
 struct n_MoveTo {
     int cell = -1;
-    int unitToPickup = -1;      // the unit at cell when the order was given, as today's MOVE order keeps it
+    int unitToPickup = -1;      // the unit standing at cell when the order was given (see move_to)
 };
 
 // any unit: drive to structure (at cell) and enter it, for intent (ie repair, unload spice, capture)
@@ -96,7 +35,7 @@ struct n_EnterStructure {
     int structure = -1;
     int cell = -1;
     eUnitActionIntent intent = INTENT_MOVE;
-    int unitToPickup = -1;      // the unit at cell when the order was given, as today's MOVE order keeps it
+    int unitToPickup = -1;      // the unit standing at cell when the order was given (see move_to)
 };
 
 // any unit that can attack: attack a unit, a structure or a cell; goalCell is where the target is
@@ -146,22 +85,12 @@ struct n_Wait {
 };
 
 // One order in a unit's queue; the variant is the kind of order
-using QueuedOrder = std::variant<UnitOrder, PickupUnitOrder, DropUnitOrder, LeaveMapOrder, HarvestOrder, UnloadSpiceOrder, WaitOrder,
-                                 n_MoveTo, n_EnterStructure, n_Attack, n_Harvest, n_UnloadSpice, n_Pickup, n_Drop, n_LeaveMap, n_Wait>;
+using QueuedOrder = std::variant<n_MoveTo, n_EnterStructure, n_Attack, n_Harvest, n_UnloadSpice, n_Pickup, n_Drop, n_LeaveMap, n_Wait>;
 
-// the name of an order, for debug output (ie "HarvestOrder")
+// the name of an order, for debug output (ie "n_Harvest")
 [[nodiscard]] inline std::string_view orderName(const QueuedOrder &order)
 {
     struct Namer {
-        std::string_view operator()(const UnitOrder &o) const {
-            return o.kind == eUnitOrderKind::ATTACK ? "AttackOrder" : "MoveOrder";
-        }
-        std::string_view operator()(const PickupUnitOrder &) const { return "PickupUnitOrder"; }
-        std::string_view operator()(const DropUnitOrder &) const { return "DropUnitOrder"; }
-        std::string_view operator()(const LeaveMapOrder &) const { return "LeaveMapOrder"; }
-        std::string_view operator()(const HarvestOrder &) const { return "HarvestOrder"; }
-        std::string_view operator()(const UnloadSpiceOrder &) const { return "UnloadSpiceOrder"; }
-        std::string_view operator()(const WaitOrder &) const { return "WaitOrder"; }
         std::string_view operator()(const n_MoveTo &) const { return "n_MoveTo"; }
         std::string_view operator()(const n_EnterStructure &) const { return "n_EnterStructure"; }
         std::string_view operator()(const n_Attack &) const { return "n_Attack"; }
