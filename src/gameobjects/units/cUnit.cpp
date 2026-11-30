@@ -760,17 +760,16 @@ void cUnit::attack(int goalCell, int unitId, int structureId, int attackCell, bo
         return;
     }
 
-    UnitOrder order;
-    order.kind = eUnitOrderKind::ATTACK;
-    order.goalCell = goalCell;
-    order.attackUnit = unitId;
-    order.attackStructure = structureId;
-    order.attackCell = attackCell;
-    order.chaseWhenOutOfRange = chaseWhenOutOfRange;
-    giveOrder(order);
+    giveOrder(n_Attack{
+        .goalCell = goalCell,
+        .attackUnit = unitId,
+        .attackStructure = structureId,
+        .attackCell = attackCell,
+        .chaseWhenOutOfRange = chaseWhenOutOfRange
+    });
 }
 
-void cUnit::carryOutAttackOrder(const UnitOrder &order)
+void cUnit::carryOutAttackOrder(const n_Attack &order)
 {
     setAction(order.chaseWhenOutOfRange ? eActionType::ATTACK_CHASE : eActionType::ATTACK);
     intent = eUnitActionIntent::INTENT_NONE; // no longer heading towards a structure (ie, to repair)
@@ -824,12 +823,12 @@ void cUnit::move_to(int iCll, int iStructureIdToEnter, int iUnitIdToPickup)
 
 void cUnit::move_to(int iCll, int iStructureIdToEnter, int iUnitIdToPickup, eUnitActionIntent intent)
 {
-    if (std::optional<UnitOrder> order = moveOrder(iCll, iStructureIdToEnter, iUnitIdToPickup, intent)) {
+    if (std::optional<QueuedOrder> order = moveOrder(iCll, iStructureIdToEnter, iUnitIdToPickup, intent)) {
         giveOrder(*order);
     }
 }
 
-std::optional<UnitOrder> cUnit::moveOrder(int iCll, int iStructureIdToEnter, int iUnitIdToPickup, eUnitActionIntent intent)
+std::optional<QueuedOrder> cUnit::moveOrder(int iCll, int iStructureIdToEnter, int iUnitIdToPickup, eUnitActionIntent intent)
 {
     if (isSandworm() && m_settings->isDisableWormAi()) {
         // don't do anything
@@ -850,14 +849,13 @@ std::optional<UnitOrder> cUnit::moveOrder(int iCll, int iStructureIdToEnter, int
     log(std::format("(move_to - START) : to cell [{}], iStructureIdToEnter[{}], iUnitIdToPickup[{}] (to attack, if > -1), intent[{}]",
                     iCll, iStructureIdToEnter, iUnitIdToPickup, eUnitActionIntentString(intent)));
 
-    UnitOrder order;
-    order.kind = eUnitOrderKind::MOVE;
     // never send a unit onto the invisible map border, it would sit outside the play area
-    order.goalCell = m_objects->getMapGeometry()->clampCellToPlayableMap(iCll);
-    order.structureToEnter = iStructureIdToEnter;
-    order.unitToPickup = iUnitIdToPickup;
-    order.intent = intent;
-    return order;
+    int goalCell = m_objects->getMapGeometry()->clampCellToPlayableMap(iCll);
+    if (iStructureIdToEnter > -1) {
+        return n_EnterStructure{.structure = iStructureIdToEnter, .cell = goalCell, .intent = intent, .unitToPickup = iUnitIdToPickup};
+    }
+    // without a structure to enter the intent does nothing (ie, a saboteur that moves to the unit it attacks)
+    return n_MoveTo{.cell = goalCell, .unitToPickup = iUnitIdToPickup};
 }
 
 void cUnit::giveOrder(const QueuedOrder &order)
@@ -870,16 +868,16 @@ void cUnit::giveOrder(const QueuedOrder &order)
     }
 
     // a harvester unloading its spice keeps that order while it heads for (another) refinery
-    if (m_orders.currentAs<UnloadSpiceOrder>() && std::holds_alternative<UnitOrder>(order) &&
-            std::get<UnitOrder>(order).intent == eUnitActionIntent::INTENT_UNLOAD_SPICE) {
-        carryOutUnitOrder(std::get<UnitOrder>(order));
+    const n_EnterStructure *enterOrder = std::get_if<n_EnterStructure>(&order);
+    if (m_orders.currentAs<UnloadSpiceOrder>() && enterOrder && enterOrder->intent == eUnitActionIntent::INTENT_UNLOAD_SPICE) {
+        carryOutEnterStructureOrder(*enterOrder);
         return;
     }
 
     // a unit leaving the map stays leaving: it carries out a move or attack it gets (ie, an ornithopter of a
     // defeated player that picks a target), and is removed at the next cell it reaches
-    if (m_orders.currentAs<LeaveMapOrder>() && std::holds_alternative<UnitOrder>(order)) {
-        carryOutUnitOrder(std::get<UnitOrder>(order));
+    if (m_orders.currentAs<LeaveMapOrder>() && isMoveOrAttackOrder(order)) {
+        carryOutMoveOrAttackOrder(order);
         return;
     }
 
@@ -944,8 +942,8 @@ void cUnit::carryOutCurrentOrder()
     if (!current) return;
 
     // a copy: carrying out an order may change the queue
-    if (const UnitOrder *unitOrder = std::get_if<UnitOrder>(current)) {
-        carryOutUnitOrder(UnitOrder(*unitOrder));
+    if (isMoveOrAttackOrder(*current)) {
+        carryOutMoveOrAttackOrder(QueuedOrder(*current));
     }
     else if (const PickupUnitOrder *pickupOrder = std::get_if<PickupUnitOrder>(current)) {
         carryOutPickupOrder(PickupUnitOrder(*pickupOrder));
@@ -967,8 +965,8 @@ void cUnit::carryOutCurrentOrder()
 void cUnit::carryOutHarvestOrder()
 {
     // the drive to the spice is part of this order: it stays the current order while the harvester harvests there
-    if (std::optional<UnitOrder> order = moveOrder(cUnit::findHarvestSpot(iID, m_objects), -1, -1, eUnitActionIntent::INTENT_MOVE)) {
-        carryOutMoveOrder(*order);
+    if (std::optional<QueuedOrder> order = moveOrder(cUnit::findHarvestSpot(iID, m_objects), -1, -1, eUnitActionIntent::INTENT_MOVE)) {
+        carryOutMoveOrder(std::get<n_MoveTo>(*order)); // no structure to enter, so always a move
     }
 }
 
@@ -991,15 +989,22 @@ void cUnit::carryOutDropOrder(const DropUnitOrder &order)
     setGoalCell(order.cell);
 }
 
-void cUnit::carryOutUnitOrder(const UnitOrder &order)
+bool cUnit::isMoveOrAttackOrder(const QueuedOrder &order)
 {
-    switch (order.kind) {
-        case eUnitOrderKind::MOVE:
-            carryOutMoveOrder(order);
-            break;
-        case eUnitOrderKind::ATTACK:
-            carryOutAttackOrder(order);
-            break;
+    return std::holds_alternative<n_MoveTo>(order) || std::holds_alternative<n_EnterStructure>(order) ||
+           std::holds_alternative<n_Attack>(order);
+}
+
+void cUnit::carryOutMoveOrAttackOrder(const QueuedOrder &order)
+{
+    if (const n_MoveTo *moveToOrder = std::get_if<n_MoveTo>(&order)) {
+        carryOutMoveOrder(*moveToOrder);
+    }
+    else if (const n_EnterStructure *enterOrder = std::get_if<n_EnterStructure>(&order)) {
+        carryOutEnterStructureOrder(*enterOrder);
+    }
+    else if (const n_Attack *attackOrder = std::get_if<n_Attack>(&order)) {
+        carryOutAttackOrder(*attackOrder);
     }
 }
 
@@ -1024,9 +1029,19 @@ void cUnit::carryOutLeaveMapOrder()
     setGoalCell(iFindCloseBorderCell(position.iCell, m_objects));
 }
 
-void cUnit::carryOutMoveOrder(const UnitOrder &order)
+void cUnit::carryOutMoveOrder(const n_MoveTo &order)
 {
-    setGoalCell(order.goalCell);
+    carryOutMoveOrder(order.cell, -1, order.unitToPickup, eUnitActionIntent::INTENT_MOVE);
+}
+
+void cUnit::carryOutEnterStructureOrder(const n_EnterStructure &order)
+{
+    carryOutMoveOrder(order.cell, order.structure, order.unitToPickup, order.intent);
+}
+
+void cUnit::carryOutMoveOrder(int goalCell, int structureToEnter, int unitToPickup, eUnitActionIntent orderIntent)
+{
+    setGoalCell(goalCell);
     if (m_harvest) {
         m_harvest->stayAtGoalCell(false);
     }
@@ -1039,16 +1054,16 @@ void cUnit::carryOutMoveOrder(const UnitOrder &order)
         tellCarryAllThatWouldPickMeUpToForgetAboutMe();
     }
 
-    iStructureID = order.structureToEnter;
+    iStructureID = structureToEnter;
 
-    if (order.structureToEnter > -1) {
-        cAbstractStructure *pStructure = m_objects->getStructure(order.structureToEnter);
+    if (structureToEnter > -1) {
+        cAbstractStructure *pStructure = m_objects->getStructure(structureToEnter);
         if (!pStructure->hasUnitHeadingTowards() && !pStructure->hasUnitWithin()) {
             pStructure->unitHeadsTowardsStructure(iID);
         }
     }
 
-    iUnitID = order.unitToPickup;
+    iUnitID = unitToPickup;
 
     combat.iAttackStructure = -1;
     combat.iAttackCell = -1;
@@ -1059,7 +1074,7 @@ void cUnit::carryOutMoveOrder(const UnitOrder &order)
     }
 
     setAction(eActionType::MOVE);
-    intent = order.intent;
+    intent = orderIntent;
 
     forgetAboutCurrentPathAndPrepareToCreateNewOne();
 
@@ -3986,8 +4001,7 @@ void cUnit::setAction(eActionType action)
 
     // back on guard: the unit is done with (or gave up) its order
     if (action == eActionType::GUARD) {
-        const UnitOrder *order = m_orders.currentAs<UnitOrder>();
-        if (order && (order->kind == eUnitOrderKind::MOVE || order->kind == eUnitOrderKind::ATTACK)) {
+        if (m_orders.current() && isMoveOrAttackOrder(*m_orders.current())) {
             m_orders.completeCurrent();
         }
     }
