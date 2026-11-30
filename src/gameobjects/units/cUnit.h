@@ -686,7 +686,7 @@ private:
     void carryOutDropOrder(const DropUnitOrder &order);
     void carryOutLeaveMapOrder();
     void carryOutHarvestOrder();
-    void carryOutUnloadSpiceOrder(const UnloadSpiceOrder &order);
+    void carryOutUnloadSpiceOrder(const n_UnloadSpice &order);
     // the move order to a cell, or nothing when the unit does not move now (ie, it is halfway into a structure)
     [[nodiscard]] std::optional<QueuedOrder> moveOrder(int iCll, int iStructureIdToEnter, int iUnitIdToPickup, eUnitActionIntent intent);
 
