@@ -909,6 +909,9 @@ bool cUnit::canCarryOut(const QueuedOrder &order) const
     if (std::holds_alternative<DropUnitOrder>(order)) {
         return isCarryingSomething();
     }
+    if (const WaitOrder *waitOrder = std::get_if<WaitOrder>(&order)) {
+        return waitOrder->thinkFastCycles > 0;
+    }
     return true;
 }
 
@@ -3662,6 +3665,14 @@ bool cUnit::isAbleToGuard()
 void cUnit::thinkFast()
 {
     thinkFast_position();
+
+    // a waiting unit does nothing else; once the wait is over it carries out its next order (if any)
+    if (WaitOrder *waitOrder = m_orders.currentAs<WaitOrder>()) {
+        if (waitOrder->countDown()) {
+            completeCurrentOrder();
+        }
+        return;
+    }
 
     // aircraft
     if (isAirbornUnit()) {

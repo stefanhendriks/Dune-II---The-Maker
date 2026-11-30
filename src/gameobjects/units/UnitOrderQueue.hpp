@@ -53,6 +53,13 @@ public:
         return std::get_if<T>(&m_orders.front());
     }
 
+    // the order the unit carries out now when it is of type T, else nullptr; to update it (ie, a wait counting down)
+    template <typename T>
+    [[nodiscard]] T *currentAs() {
+        if (m_orders.empty()) return nullptr;
+        return std::get_if<T>(&m_orders.front());
+    }
+
     // true when an order of type T is current or waits in the queue
     template <typename T>
     [[nodiscard]] bool contains() const {
