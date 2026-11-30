@@ -311,7 +311,7 @@ void cOrderProcesser::sendFrigate()
             m_objects->getUnit(unitId)->rendering.iHeadFacing = f;
 
             // STEP 3: the frigate drops its package at the starport, then leaves the map
-            m_objects->getUnit(unitId)->giveOrders({DropUnitOrder{.cell = destinationCell}, LeaveMapOrder{}});
+            m_objects->getUnit(unitId)->giveOrders({n_Drop{.cell = destinationCell}, n_LeaveMap{}});
             m_unitIdOfFrigateSent = unitId;
             m_frigateSent = true;
         }

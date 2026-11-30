@@ -474,16 +474,16 @@ public:
 
     void carryAll_transferUnitTo(int unitIdToTransfer, int destinationCell);
 
-    // a carry-all: it carries a new unit of this type (set down by a DropUnitOrder)
+    // a carry-all: it carries a new unit of this type (set down by an n_Drop)
     void loadNewUnit(int unitType);
     // replaces the unit's orders with this one and carries it out
     void giveOrder(const QueuedOrder &order);
     // replaces the unit's orders with these, carried out one after the other
     void giveOrders(std::initializer_list<QueuedOrder> orders);
 
-    // this Carry-All leaves the map once its transfer is done or cancelled (a LeaveMapOrder is queued), instead of staying
+    // this Carry-All leaves the map once its transfer is done or cancelled (an n_LeaveMap is queued), instead of staying
     [[nodiscard]] bool leavesMapAfterTransfer() const {
-        return m_orders.contains<LeaveMapOrder>();
+        return m_orders.contains<n_LeaveMap>();
     }
 
     // the name of the order this unit carries out now, "none" when it has none (debug output)
@@ -682,8 +682,8 @@ private:
     [[nodiscard]] bool canCarryOut(const QueuedOrder &order) const;
     [[nodiscard]] static bool isMoveOrAttackOrder(const QueuedOrder &order);   // n_MoveTo, n_EnterStructure or n_Attack
     void carryOutMoveOrAttackOrder(const QueuedOrder &order);
-    void carryOutPickupOrder(const PickupUnitOrder &order);
-    void carryOutDropOrder(const DropUnitOrder &order);
+    void carryOutPickupOrder(const n_Pickup &order);
+    void carryOutDropOrder(const n_Drop &order);
     void carryOutLeaveMapOrder();
     void carryOutHarvestOrder();
     void carryOutUnloadSpiceOrder(const n_UnloadSpice &order);
