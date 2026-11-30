@@ -854,7 +854,8 @@ std::optional<QueuedOrder> cUnit::moveOrder(int iCll, int iStructureIdToEnter, i
     if (iStructureIdToEnter > -1) {
         return n_EnterStructure{.structure = iStructureIdToEnter, .cell = goalCell, .intent = intent, .unitToPickup = iUnitIdToPickup};
     }
-    // without a structure to enter the intent does nothing (ie, a saboteur that moves to the unit it attacks)
+    // without a structure to enter the intent does nothing: only a saboteur (or another unit that attacks by entering)
+    // moving to a unit or cell it attacks gives one (INTENT_CAPTURE); repair and unload always come with a structure
     return n_MoveTo{.cell = goalCell, .unitToPickup = iUnitIdToPickup};
 }
 
@@ -966,7 +967,7 @@ void cUnit::carryOutHarvestOrder()
 {
     // the drive to the spice is part of this order: it stays the current order while the harvester harvests there
     if (std::optional<QueuedOrder> order = moveOrder(cUnit::findHarvestSpot(iID, m_objects), -1, -1, eUnitActionIntent::INTENT_MOVE)) {
-        carryOutMoveOrder(std::get<n_MoveTo>(*order)); // no structure to enter, so always a move
+        carryOutMoveOrAttackOrder(*order);
     }
 }
 
