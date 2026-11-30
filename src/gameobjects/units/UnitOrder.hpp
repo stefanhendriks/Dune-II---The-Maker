@@ -70,7 +70,8 @@ struct UnloadSpiceOrder {
     bool retreatToBaseWhenNoRefinery = false;   // ie, a harvester under attack while there is no refinery
 };
 
-// any unit: wait thinkFastCycles thinkFast cycles (5 ms each) before the next order; it does not move or guard meanwhile
+// any unit: wait thinkFastCycles thinkFast cycles (5 ms each) before the next order. Only thinkFast waits (no moving,
+// no guard scan); think() (100 ms: attacking, harvesting, ...) still runs for a waiting unit.
 struct WaitOrder {
     int thinkFastCycles = 0;
 
