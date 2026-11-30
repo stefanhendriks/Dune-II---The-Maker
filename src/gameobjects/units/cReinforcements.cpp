@@ -242,7 +242,7 @@ void REINFORCE(cGameObjectContext* objects, cInfoContext* infos, cEventEmitter* 
 
     Logger::info(COMP_UNITS, "cReinforcements", "REINFORCE: Bringing unit type {} for player {}. Starting from cell {}, going to cell {}", iTpe, iPlr, carryall->getCell(), iCll);
     carryall->loadNewUnit(iTpe);
-    carryall->giveOrders({DropUnitOrder{.cell = iCll}, LeaveMapOrder{}});
+    carryall->giveOrders({n_Drop{.cell = iCll}, n_LeaveMap{}});
 }
 
 void rescueUnitWithCarryAll(cGameObjectContext* objects, cInfoContext* infos, cEventEmitter* eventEmitter, int unitId, int dropCell)
@@ -252,7 +252,7 @@ void rescueUnitWithCarryAll(cGameObjectContext* objects, cInfoContext* infos, cE
     if (!carryall) return;
 
     Logger::info(COMP_UNITS, "cReinforcements", "Rescue: carryall {} brings boxed in unit {} of player {} from cell {} to cell {}", carryall->iID, unitId, unit->iPlayer, unit->getCell(), dropCell);
-    carryall->giveOrders({PickupUnitOrder{.unitId = unitId}, DropUnitOrder{.cell = dropCell}, LeaveMapOrder{}});
+    carryall->giveOrders({n_Pickup{.unitId = unitId}, n_Drop{.cell = dropCell}, n_LeaveMap{}});
 }
 
 void deliverNewUnitNearStructure(cGameObjectContext* objects, cInfoContext* infos, cEventEmitter* eventEmitter, cAbstractStructure *structure, int unitType, bool isReinforcement)
@@ -269,5 +269,5 @@ void deliverNewUnitNearStructure(cGameObjectContext* objects, cInfoContext* info
 
     Logger::info(COMP_UNITS, "cReinforcements", "Bringing unit type {} of boxed in structure {} to cell {}, then to rally point {}", unitType, structure->getStructureId(), dropCell, structure->getRallyPoint());
     carryall->loadNewUnit(unitType);
-    carryall->giveOrders({DropUnitOrder{.cell = dropCell, .unitMoveToCell = structure->getRallyPoint()}, LeaveMapOrder{}});
+    carryall->giveOrders({n_Drop{.cell = dropCell, .unitMoveToCell = structure->getRallyPoint()}, n_LeaveMap{}});
 }

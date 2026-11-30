@@ -876,7 +876,7 @@ void cUnit::giveOrder(const QueuedOrder &order)
 
     // a unit leaving the map stays leaving: it carries out a move or attack it gets (ie, an ornithopter of a
     // defeated player that picks a target), and is removed at the next cell it reaches
-    if (m_orders.currentAs<LeaveMapOrder>() && isMoveOrAttackOrder(order)) {
+    if (m_orders.currentAs<n_LeaveMap>() && isMoveOrAttackOrder(order)) {
         carryOutMoveOrAttackOrder(order);
         return;
     }
@@ -899,12 +899,12 @@ void cUnit::completeCurrentOrder()
 
 bool cUnit::canCarryOut(const QueuedOrder &order) const
 {
-    if (const PickupUnitOrder *pickupOrder = std::get_if<PickupUnitOrder>(&order)) {
+    if (const n_Pickup *pickupOrder = std::get_if<n_Pickup>(&order)) {
         // a unit already in a carry-all is not picked up again (#1830)
         return pickupOrder->unitId > -1 && m_objects->getUnit(pickupOrder->unitId)->isValid() &&
                !m_objects->getUnit(pickupOrder->unitId)->isCarried();
     }
-    if (std::holds_alternative<DropUnitOrder>(order)) {
+    if (std::holds_alternative<n_Drop>(order)) {
         return isCarryingSomething();
     }
     if (const WaitOrder *waitOrder = std::get_if<WaitOrder>(&order)) {
@@ -921,7 +921,7 @@ bool cUnit::isCarryingSomething() const
 
 bool cUnit::isTransferring() const
 {
-    return m_orders.currentAs<PickupUnitOrder>() || m_orders.currentAs<DropUnitOrder>();
+    return m_orders.currentAs<n_Pickup>() || m_orders.currentAs<n_Drop>();
 }
 
 void cUnit::loadNewUnit(int unitType)
@@ -945,13 +945,13 @@ void cUnit::carryOutCurrentOrder()
     if (isMoveOrAttackOrder(*current)) {
         carryOutMoveOrAttackOrder(QueuedOrder(*current));
     }
-    else if (const PickupUnitOrder *pickupOrder = std::get_if<PickupUnitOrder>(current)) {
-        carryOutPickupOrder(PickupUnitOrder(*pickupOrder));
+    else if (const n_Pickup *pickupOrder = std::get_if<n_Pickup>(current)) {
+        carryOutPickupOrder(n_Pickup(*pickupOrder));
     }
-    else if (const DropUnitOrder *dropOrder = std::get_if<DropUnitOrder>(current)) {
-        carryOutDropOrder(DropUnitOrder(*dropOrder));
+    else if (const n_Drop *dropOrder = std::get_if<n_Drop>(current)) {
+        carryOutDropOrder(n_Drop(*dropOrder));
     }
-    else if (std::holds_alternative<LeaveMapOrder>(*current)) {
+    else if (std::holds_alternative<n_LeaveMap>(*current)) {
         carryOutLeaveMapOrder();
     }
     else if (std::holds_alternative<n_Harvest>(*current)) {
@@ -984,7 +984,7 @@ void cUnit::carryOutUnloadSpiceOrder(const n_UnloadSpice &order)
     }
 }
 
-void cUnit::carryOutDropOrder(const DropUnitOrder &order)
+void cUnit::carryOutDropOrder(const n_Drop &order)
 {
     setGoalCell(order.cell);
 }
@@ -1008,7 +1008,7 @@ void cUnit::carryOutMoveOrAttackOrder(const QueuedOrder &order)
     }
 }
 
-void cUnit::carryOutPickupOrder(const PickupUnitOrder &order)
+void cUnit::carryOutPickupOrder(const n_Pickup &order)
 {
     // the carry-all flies to the unit to pick it up; the drop order that follows says where to bring it
     cUnit *pUnit = m_objects->getUnit(order.unitId);
@@ -1375,10 +1375,10 @@ cAbstractStructure *cUnit::findClosestStructureType(int structureType)
 void cUnit::think_carryAll()  // A carry-all has something when:
 {
 // - it carries a unit (iUnitIDWithinStructure > -1)
-// - it brings a new unit (a DropUnitOrder is current)
+// - it brings a new unit (an n_Drop is current)
 
-    bool picksUpUnit = m_orders.currentAs<PickupUnitOrder>() != nullptr;
-    if (picksUpUnit || iUnitID > -1 || m_orders.currentAs<DropUnitOrder>()) {
+    bool picksUpUnit = m_orders.currentAs<n_Pickup>() != nullptr;
+    if (picksUpUnit || iUnitID > -1 || m_orders.currentAs<n_Drop>()) {
 
         // when picking up a unit.. only draw when picked up
         if (picksUpUnit && bPickedUp)
@@ -1566,14 +1566,14 @@ void cUnit::thinkFast_move_airUnit()
         bool isWithinMapBoundaries = m_objects->getMapGeometry()->isWithinBoundaries(position.iCellX, position.iCellY);
 
         // reinforcement stuff happens here...
-        if (m_orders.currentAs<LeaveMapOrder>()) {
+        if (m_orders.currentAs<n_LeaveMap>()) {
             // kill (probably reached border or something)
             die(false, false);
             return;
         }
 
         // pick up a unit, or drop the unit this carry-all picked up
-        if (m_orders.currentAs<PickupUnitOrder>() || (iUnitID > -1 && m_orders.currentAs<DropUnitOrder>())) {
+        if (m_orders.currentAs<n_Pickup>() || (iUnitID > -1 && m_orders.currentAs<n_Drop>())) {
             if (iUnitID > -1) {
                 // Not yet picked up the unit
                 cUnit &unitToPickupOrDrop = getUnitToPickupOrDrop();
@@ -1760,7 +1760,7 @@ void cUnit::thinkFast_move_airUnit()
         }
 
         // set down the new unit this carry-all brings, or the package a frigate brings to a starport
-        if (const DropUnitOrder *dropOrder = m_orders.currentAs<DropUnitOrder>(); dropOrder && iUnitID < 0) {
+        if (const n_Drop *dropOrder = m_orders.currentAs<n_Drop>(); dropOrder && iUnitID < 0) {
             if (iType == FRIGATE) {
                 int iStrucId = m_map->getCellIdStructuresLayer(position.iCell);
 
@@ -1935,7 +1935,7 @@ void cUnit::forgetAboutUnitToPickUp()  // forget about this
 
     // stop picking up (the drop that follows is skipped, there is nothing to drop); a carry-all that is leaving
     // the map keeps leaving
-    if (m_orders.currentAs<PickupUnitOrder>()) {
+    if (m_orders.currentAs<n_Pickup>()) {
         setGoalCell(position.iCell);
         completeCurrentOrder();
     }
@@ -3535,10 +3535,10 @@ bool cUnit::findAndOrderCarryAllToBringMeToStructureAtCell(cAbstractStructure *c
 
 void cUnit::carryAll_transferUnitTo(int unitIdToTransfer, int destinationCell)
 {
-    if (isTransferring() || m_orders.contains<LeaveMapOrder>()) return; // we cannot do multiple things at a time
+    if (isTransferring() || m_orders.contains<n_LeaveMap>()) return; // we cannot do multiple things at a time
     if (unitIdToTransfer < 0 || !m_objects->getUnit(unitIdToTransfer)->isValid()) return;
 
-    giveOrders({PickupUnitOrder{.unitId = unitIdToTransfer}, DropUnitOrder{.cell = destinationCell}});
+    giveOrders({n_Pickup{.unitId = unitIdToTransfer}, n_Drop{.cell = destinationCell}});
 }
 
 void cUnit::awaitBeingPickedUpToBeTransferedByCarryAllToStructure(cAbstractStructure *candidate)
@@ -4009,7 +4009,7 @@ void cUnit::setAction(eActionType action)
 
 void cUnit::retreatToMapEdge()
 {
-    giveOrder(LeaveMapOrder{});
+    giveOrder(n_LeaveMap{});
 }
 
 void cUnit::retreatToNearbyBase()
