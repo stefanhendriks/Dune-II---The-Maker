@@ -907,7 +907,7 @@ bool cUnit::canCarryOut(const QueuedOrder &order) const
     if (std::holds_alternative<n_Drop>(order)) {
         return isCarryingSomething();
     }
-    if (const WaitOrder *waitOrder = std::get_if<WaitOrder>(&order)) {
+    if (const n_Wait *waitOrder = std::get_if<n_Wait>(&order)) {
         return waitOrder->thinkFastCycles > 0;
     }
     return true;
@@ -3682,7 +3682,7 @@ void cUnit::thinkFast()
     thinkFast_position();
 
     // a waiting unit does nothing else; once the wait is over it carries out its next order (if any)
-    if (WaitOrder *waitOrder = m_orders.currentAs<WaitOrder>()) {
+    if (n_Wait *waitOrder = m_orders.currentAs<n_Wait>()) {
         if (waitOrder->countDown()) {
             completeCurrentOrder();
         }
