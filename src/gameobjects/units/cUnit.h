@@ -486,10 +486,10 @@ public:
         return m_orders.contains<n_LeaveMap>();
     }
 
-    // the name of the order this unit carries out now, "none" when it has none (debug output)
+    // the name of the order this unit carries out now, n_None when it has none (debug output)
     [[nodiscard]] std::string_view currentOrderName() const {
         const QueuedOrder *order = m_orders.current();
-        if (!order) return "none";
+        if (!order) return "n_None";
         return orderName(*order);
     }
 
