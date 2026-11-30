@@ -70,8 +70,19 @@ struct UnloadSpiceOrder {
     bool retreatToBaseWhenNoRefinery = false;   // ie, a harvester under attack while there is no refinery
 };
 
+// any unit: wait thinkFastCycles thinkFast cycles (5 ms each) before the next order; it does not move or guard meanwhile
+struct WaitOrder {
+    int thinkFastCycles = 0;
+
+    // one thinkFast cycle has passed; true when the wait is over
+    bool countDown() {
+        thinkFastCycles--;
+        return thinkFastCycles <= 0;
+    }
+};
+
 // One order in a unit's queue; the variant is the kind of order
-using QueuedOrder = std::variant<UnitOrder, PickupUnitOrder, DropUnitOrder, LeaveMapOrder, HarvestOrder, UnloadSpiceOrder>;
+using QueuedOrder = std::variant<UnitOrder, PickupUnitOrder, DropUnitOrder, LeaveMapOrder, HarvestOrder, UnloadSpiceOrder, WaitOrder>;
 
 // the name of an order, for debug output (ie "HarvestOrder")
 [[nodiscard]] inline std::string_view orderName(const QueuedOrder &order)
@@ -85,6 +96,7 @@ using QueuedOrder = std::variant<UnitOrder, PickupUnitOrder, DropUnitOrder, Leav
         std::string_view operator()(const LeaveMapOrder &) const { return "LeaveMapOrder"; }
         std::string_view operator()(const HarvestOrder &) const { return "HarvestOrder"; }
         std::string_view operator()(const UnloadSpiceOrder &) const { return "UnloadSpiceOrder"; }
+        std::string_view operator()(const WaitOrder &) const { return "WaitOrder"; }
     };
     return std::visit(Namer{}, order);
 }

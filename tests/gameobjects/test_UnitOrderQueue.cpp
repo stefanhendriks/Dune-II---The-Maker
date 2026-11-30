@@ -146,4 +146,34 @@ TEST_CASE("orderName - each kind of order has its own name", "[units][orders]")
     REQUIRE(orderName(LeaveMapOrder{}) == "LeaveMapOrder");
     REQUIRE(orderName(HarvestOrder{}) == "HarvestOrder");
     REQUIRE(orderName(UnloadSpiceOrder{}) == "UnloadSpiceOrder");
+    REQUIRE(orderName(WaitOrder{}) == "WaitOrder");
+}
+
+TEST_CASE("UnitOrderQueue - a wait order is over after exactly its number of thinkFast cycles", "[units][orders]")
+{
+    WaitOrder wait{.thinkFastCycles = 5};
+
+    for (int cycle = 1; cycle < 5; cycle++) {
+        REQUIRE_FALSE(wait.countDown());
+    }
+    REQUIRE(wait.countDown());
+}
+
+TEST_CASE("UnitOrderQueue - a wait order of no cycles is over at the first cycle", "[units][orders]")
+{
+    WaitOrder wait{.thinkFastCycles = 0};
+    REQUIRE(wait.countDown());
+}
+
+TEST_CASE("UnitOrderQueue - a current wait order counts down in the queue, then the next order is carried out", "[units][orders]")
+{
+    UnitOrderQueue queue;
+    queue.replace({WaitOrder{.thinkFastCycles = 2}, moveOrder(10)});
+
+    REQUIRE_FALSE(queue.currentAs<WaitOrder>()->countDown());
+    REQUIRE(queue.currentAs<WaitOrder>()->thinkFastCycles == 1);
+    REQUIRE(queue.currentAs<WaitOrder>()->countDown());
+
+    queue.completeCurrent();
+    REQUIRE(queue.currentAs<UnitOrder>()->goalCell == 10);
 }
