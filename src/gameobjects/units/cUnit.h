@@ -236,6 +236,16 @@ public:
     void think();
 
     void thinkFast_move_airUnit();  // aircraft specific
+    void carryOutAirUnitOrderAtGoal();
+    bool carryOutPickupOrDropOfUnitAtGoal(bool isWithinMapBoundaries); // true when done for this thinkFast
+    bool pickUpUnit(cUnit &unitToPickup); // true when done for this thinkFast
+    bool dropCarriedUnit(cUnit &carriedUnit, bool isWithinMapBoundaries); // true when done for this thinkFast
+    void flyToAlternativeStructure(cUnit &carriedUnit, cAbstractStructure *takenStructure);
+    void setDownCarriedUnit(cUnit &carriedUnit, cAbstractStructure *structureUnitWantsToEnter);
+    void dropPackageAtStarport();
+    void setDownNewUnit(const n_Drop &dropOrder, bool isWithinMapBoundaries);
+    void createCarryPuff();
+    void flyTowardsGoal();
     void think_move_foot(); // soldiers specific
     void thinkFast_move();  // thinking about movement (which is called upon a faster rate)
     // for wheeled/tracked units
