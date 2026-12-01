@@ -97,7 +97,6 @@ void cUnit::init(int i)
     std::fill(std::begin(movement.waypointCells), std::end(movement.waypointCells), -1); // remembered waypoints on path
     movement.iPathIndex = -1;     // where are we?
     movement.iPathFails = 0;
-    movement.bCalculateNewPath = false;
 
     lastDroppedOffCell = -1;
 
@@ -3126,11 +3125,6 @@ eUnitMoveToCellResult cUnit::moveToNextCellLogic()
         }
 
         m_map->clearShroud(position.iCell, m_infos->getUnitInfo(iType).sight, iPlayer);
-
-        // The goal did change probably, or something else forces us to reconsider
-        if (movement.bCalculateNewPath) {
-            forgetAboutCurrentPathAndPrepareToCreateNewOne();
-        }
 
         if (iCarryAll > -1) {
             log("A carry all is after me...");

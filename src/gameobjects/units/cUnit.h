@@ -110,7 +110,6 @@ struct sMovement {
     int waypointCells[MAX_WAYPOINTS_SIZE]; // the cells that are waypoints (ie, where unit needs to turn)
     int iPathIndex;     // where are we?
     int iPathFails;     // failed...
-    bool bCalculateNewPath;  // calculate new path?
 };
 
 struct sRendering {

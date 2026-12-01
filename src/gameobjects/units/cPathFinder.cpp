@@ -632,7 +632,6 @@ int cPathFinder::createPath(int unitId)
     }
 
     m_activeUnit->updateCellXAndY();
-    m_activeUnit->movement.bCalculateNewPath = false;
 
     return 0;
 }
