@@ -124,7 +124,6 @@ void cUnit::init(int i)
     // iTempHitPoints = hp of unit when transfertype = 1
 
     iNewUnitType = -1;    // new unit that will be brought, will be this type
-    bPickedUp = false;    // carry-all/frigate: picked up the unit? (TODO: change this into states!)
 
     // harv
 
@@ -232,12 +231,12 @@ void cUnit::die(bool bBlowUp, bool bSquish, int originId, eBuildType originType,
     }
 
     if (isAirbornUnit()) {
-        if (iUnitID > -1) {
-            // we intended to pick up this unit
-            cUnit *pUnit = m_objects->getUnit(iUnitID);
+        if (unitToPickupOrDropId() > -1) {
+            // we intended to pick up this unit, or carry it
+            cUnit *pUnit = m_objects->getUnit(unitToPickupOrDropId());
             if (pUnit->isValid()) {
                 pUnit->m_carry.stopAwaiting(iID); // no longer being picked up by this one
-                if (bPickedUp && pUnit->m_carry.isCarriedBy(iID)) {
+                if (m_carry.isCarrying() && pUnit->m_carry.isCarriedBy(iID)) {
                     // the unit we carry goes down with us (else it stays hidden and 'alive' forever, #1837)
                     pUnit->m_carry.clear();
                     pUnit->die(false, false, originId, originType, 0);
@@ -515,11 +514,9 @@ void cUnit::unitWillNoLongerBeInteractingWithStructure() const
 
     if (pStructure->isValid()) {
         pStructure->unitIsNoLongerInteractingWithStructure(iID);
-        if (iUnitID > -1 && (isTransferring() || bPickedUp)) {
-            // in case I am a Carry-All picking up or carrying a unit; for any other unit iUnitID is an attack or
-            // follow target, and forgetting it would empty a structure that still hides that unit
-            // TODO - take the carried unit from the n_Pickup/n_Drop order instead of the overloaded iUnitID
-            pStructure->unitIsNoLongerInteractingWithStructure(iUnitID);
+        if (unitToPickupOrDropId() > -1) {
+            // in case I am a Carry-All picking up or carrying a unit
+            pStructure->unitIsNoLongerInteractingWithStructure(unitToPickupOrDropId());
         }
     }
 }
@@ -924,7 +921,7 @@ bool cUnit::canCarryOut(const QueuedOrder &order) const
 bool cUnit::isCarryingSomething() const
 {
     // a frigate always carries a package (for the starport)
-    return iNewUnitType > -1 || (iUnitID > -1 && bPickedUp) || iType == FRIGATE;
+    return iNewUnitType > -1 || m_carry.isCarrying() || iType == FRIGATE;
 }
 
 bool cUnit::isTransferring() const
@@ -934,8 +931,7 @@ bool cUnit::isTransferring() const
 
 void cUnit::loadNewUnit(int unitType)
 {
-    iUnitID = -1;
-    bPickedUp = false;
+    m_carry.clear();
     iNewUnitType = unitType;
 }
 
@@ -1023,10 +1019,7 @@ void cUnit::carryOutPickupOrder(const n_Pickup &order)
     setGoalCell(pUnit->position.iCell);
 
     iNewUnitType = -1;
-    bPickedUp = false;
-
-    // which unit do we intent to pick up?
-    iUnitID = order.unitId;
+    m_carry.clear(); // the unit to pick up is the one of the order
 
     // let the unit know we intent to pick it up
     pUnit->m_carry.awaitCarryAll(iID);
@@ -1386,13 +1379,10 @@ void cUnit::think_carryAll()  // A carry-all has something when:
 // - it brings a new unit (an n_Drop is current)
 
     bool picksUpUnit = m_orders.currentAs<n_Pickup>() != nullptr;
-    if (picksUpUnit || iUnitID > -1 || m_orders.currentAs<n_Drop>()) {
+    if (picksUpUnit || m_carry.isCarrying() || m_orders.currentAs<n_Drop>()) {
 
-        // when picking up a unit.. only draw when picked up
-        if (picksUpUnit && bPickedUp)
-            rendering.iFrame = 1;
-
-        // any other transfer, means it is filled from start...
+        // when picking up a unit.. only draw when picked up (then it carries the unit and the drop order is current),
+        // any other transfer means it is filled from start...
         if (!picksUpUnit)
             rendering.iFrame = 1;
     }
@@ -1590,12 +1580,12 @@ void cUnit::carryOutAirUnitOrderAtGoal()
     }
 
     // pick up a unit, or drop the unit this carry-all picked up
-    if (m_orders.currentAs<n_Pickup>() || (iUnitID > -1 && m_orders.currentAs<n_Drop>())) {
+    if (m_orders.currentAs<n_Pickup>() || (m_carry.isCarrying() && m_orders.currentAs<n_Drop>())) {
         if (carryOutPickupOrDropOfUnitAtGoal(isWithinMapBoundaries)) return;
     }
 
     // set down the new unit this carry-all brings, or the package a frigate brings to a starport
-    if (const n_Drop *dropOrder = m_orders.currentAs<n_Drop>(); dropOrder && iUnitID < 0) {
+    if (const n_Drop *dropOrder = m_orders.currentAs<n_Drop>(); dropOrder && !m_carry.isCarrying()) {
         if (iType == FRIGATE) {
             dropPackageAtStarport();
         }
@@ -1621,13 +1611,13 @@ void cUnit::carryOutAirUnitOrderAtGoal()
 
 bool cUnit::carryOutPickupOrDropOfUnitAtGoal(bool isWithinMapBoundaries)
 {
-    if (iUnitID < 0) {
+    if (unitToPickupOrDropId() < 0) {
         completeCurrentOrder(); // unit is not valid?
         return true;
     }
 
     cUnit &unitToPickupOrDrop = getUnitToPickupOrDrop();
-    if (!bPickedUp) {
+    if (!m_carry.isCarrying()) {
         return pickUpUnit(unitToPickupOrDrop);
     }
 
@@ -1635,7 +1625,7 @@ bool cUnit::carryOutPickupOrDropOfUnitAtGoal(bool isWithinMapBoundaries)
         // the slot no longer holds the unit this carry-all picked up (it was freed and given to another
         // unit, #1830): there is nothing to drop, carry on
         log("The unit I carried is gone, nothing to drop");
-        iUnitID = -1;
+        m_carry.clear();
         completeCurrentOrder();
         return true;
     }
@@ -1663,7 +1653,7 @@ bool cUnit::pickUpUnit(cUnit &unitToPickup)
     m_fly->speedUpSlowly();
 
     unitToPickup.m_carry.beCarriedBy(iID); // set state in aircraft, that it has picked up a unit
-    bPickedUp = true;
+    m_carry.carry(unitToPickup.iID);
 
     // the unit 'disappears' from the map without being really dead
     unitToPickup.hideUnit();
@@ -1695,7 +1685,7 @@ bool cUnit::dropCarriedUnit(cUnit &carriedUnit, bool isWithinMapBoundaries)
     lastDroppedOffCell = position.iCell; // remember this cell
 
     // check if its valid for this unit...
-    if (m_map->occupied(position.iCell, iUnitID) || !isWithinMapBoundaries) {
+    if (m_map->occupied(position.iCell, carriedUnit.iID) || !isWithinMapBoundaries) {
         // find a new spot
         updateCellXAndY();
         setGoalCell(findNewDropLocation(carriedUnit.iType, position.iCell));
@@ -1753,7 +1743,7 @@ void cUnit::setDownCarriedUnit(cUnit &carriedUnit, cAbstractStructure *structure
     }
     carriedUnit.updateCellXAndY(); // update cellx and celly
     carriedUnit.logIfInvalidWhenWrittenToCell("carry-all drop", position.iCell);
-    m_map->cellSetIdForLayer(position.iCell, MAPID_UNITS, iUnitID);
+    m_map->cellSetIdForLayer(position.iCell, MAPID_UNITS, carriedUnit.iID);
 
     carriedUnit.unhideUnit();
     carriedUnit.movewaitTimer.zero();
@@ -1769,7 +1759,7 @@ void cUnit::setDownCarriedUnit(cUnit &carriedUnit, cAbstractStructure *structure
     // clear spot
     m_map->clearShroud(position.iCell, carriedUnit.getUnitInfo().sight, iPlayer);
 
-    iUnitID = -1;         // reset this
+    m_carry.clear();      // reset this
     iTempHitPoints = -1; // reset this
     m_orders.completeCurrent(); // dropped
 
@@ -1871,7 +1861,7 @@ void cUnit::flyTowardsGoal()
     int goalCellY = m_objects->getMapGeometry()->getCellY(movement.iGoalCell);
 
     // use this when picking something up
-    if (iUnitID > -1 || isTransferring()) {
+    if (m_carry.isCarrying() || isTransferring()) {
         int iLength = ABS_length(position.iCellX, position.iCellY, goalCellX, goalCellY);
 
         // 'sand dust' when nearing target and hovering over sandy terrain
@@ -1938,14 +1928,13 @@ void cUnit::setPosY(float newVal)
 
 void cUnit::forgetAboutUnitToPickUp()  // forget about this
 {
-    if (iUnitID > -1) {
+    if (const n_Pickup *pickupOrder = m_orders.currentAs<n_Pickup>()) {
         // let the unit know it should no longer wait for us
-        cUnit *pUnit = m_objects->getUnit(iUnitID);
+        cUnit *pUnit = m_objects->getUnit(pickupOrder->unitId);
         if (pUnit->isValid()) {
             pUnit->m_carry.stopAwaiting(iID);
         }
     }
-    iUnitID = -1;
 
     // stop picking up (the drop that follows is skipped, there is nothing to drop); a carry-all that is leaving
     // the map keeps leaving
@@ -1957,8 +1946,17 @@ void cUnit::forgetAboutUnitToPickUp()  // forget about this
 
 cUnit &cUnit::getUnitToPickupOrDrop() const
 {
-    d2tm_assert(iUnitID > -1 && "cUnit::getUnitToPickupOrDrop() called for invalid iUnitIDWithinStructure!");
-    return *m_objects->getUnit(iUnitID);
+    d2tm_assert(unitToPickupOrDropId() > -1 && "cUnit::getUnitToPickupOrDrop() called without a unit to pick up or drop!");
+    return *m_objects->getUnit(unitToPickupOrDropId());
+}
+
+// the unit this carry-all is picking up (from its pickup order), or else the unit it carries (-1 = none)
+int cUnit::unitToPickupOrDropId() const
+{
+    if (const n_Pickup *pickupOrder = m_orders.currentAs<n_Pickup>()) {
+        return pickupOrder->unitId;
+    }
+    return m_carry.carriedUnitId();
 }
 
 cAbstractStructure *cUnit::getStructureUnitWantsToEnter() const
@@ -3616,7 +3614,7 @@ void cUnit::thinkFast()
         thinkFast_move_airUnit();
 
         // a carried unit is where its carry-all is (it stays off the map's unit layer, it is hidden)
-        if (isValid() && bPickedUp && iUnitID > -1) {
+        if (isValid() && m_carry.isCarrying()) {
             cUnit &carriedUnit = getUnitToPickupOrDrop();
             if (carriedUnit.m_carry.isCarriedBy(iID)) {
                 carriedUnit.position = position;
