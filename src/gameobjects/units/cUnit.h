@@ -605,6 +605,12 @@ private:
 
     eUnitMoveToCellResult moveToNextCellLogic();
     void leaveTracks(int cellType, int stepX, int stepY); // when about to leave a cell, step is -1, 0 or 1 on each axis
+    int groundMapIdLayer() const; // the map layer a non-airborne unit claims its cells in
+    void animateInfantryStep();
+    eUnitMoveToCellResult arriveAtNextCell(int slowDown); // the unit is fully on its next cell
+    void resumeAttackAfterChaseStep();
+    void squishInfantryAtMyCell();
+    void revealAroundMe(); // clears the shroud around the unit's cell
 
     cRectangle dimensions;
 
