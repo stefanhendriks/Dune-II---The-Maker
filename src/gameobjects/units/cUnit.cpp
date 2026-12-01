@@ -2975,14 +2975,10 @@ eUnitMoveToCellResult cUnit::moveToNextCellLogic()
     moveTimer.zero();
 
     // from here on, set the map id, so no other unit can take its place
-    if (!isSandworm()) {
-        // note, no AIRBORN here (27/03/2021 - I guess this is because this method is not called by thinkFast_move_airUnit())
+    if (groundMapIdLayer() == MAPID_UNITS) {
         logIfInvalidWhenWrittenToCell("move to next cell", movement.iNextCell);
-        m_map->cellSetIdForLayer(movement.iNextCell, MAPID_UNITS, iID);
     }
-    else {
-        m_map->cellSetIdForLayer(movement.iNextCell, MAPID_WORMS, iID);
-    }
+    m_map->cellSetIdForLayer(movement.iNextCell, groundMapIdLayer(), iID);
 
     // 100% on cell, no offset
     if (!isMovingBetweenCells()) {
@@ -2993,94 +2989,112 @@ eUnitMoveToCellResult cUnit::moveToNextCellLogic()
     setPosX(position.posX + stepX);
     setPosY(position.posY + stepY);
 
-    // When moving, infantry has some animation
     if (isInfantryUnit()) {
-
-        if (frameTimer.incrementUntil(3)) {
-            rendering.iFrame++;
-            if (rendering.iFrame > 3)
-                rendering.iFrame = 0;
-        }
+        animateInfantryStep();
     }
 
-    // movement is done, determine what to do with new state.
-    if (!isMovingBetweenCells()) {
-        // when we are chasing, we now set on attack...
-        if (m_action == eActionType::CHASE) {
-            // next time we think, will be checking for distance, etc
-            if (combat.iAttackUnit > -1) {
-                cUnit *attackUnit = m_objects->getUnit(combat.iAttackUnit);
-                if (attackUnit && attackUnit->isValid()) {
-                    setAction(eActionType::ATTACK_CHASE);
-                    if (attackUnit->getCell() != movement.iGoalCell) {
-                        forgetAboutCurrentPathAndPrepareToCreateNewOne(0);
-                    }
-                }
-            }
-            else if (combat.iAttackStructure > -1 || combat.iAttackCell > -1) {
-                // structure/cell targets also need to resume attack mode after each chase step
-                setAction(eActionType::ATTACK_CHASE);
-            }
-        }
-
-        // movement to cell complete
-        if (isSandworm()) {
-            m_map->cellResetIdFromLayer(position.iCell, MAPID_WORMS, iID);
-        }
-        else {
-            m_map->cellResetIdFromLayer(position.iCell, MAPID_UNITS, iID);
-        }
-
-        setCell(movement.iNextCell);
-        movement.iPathIndex++;
-        movement.iPathFails = 0; // we change this to 0... every cell
-
-        updateCellXAndY();
-
-        // check any units that are on our cell as well.
-        // perhaps this could be sped up if we had more than 1 unit on a cell possible (for now we don't have
-        // this). An alternative is to have a function return per 'segment' the units within it (so we don't need to
-        // iterate over all units)
-        if (canSquishInfantry()) {
-            for (int iq = 0; iq < m_objects->getUnitsSize(); iq++) {
-                cUnit *potentialDeadUnit = m_objects->getUnit(iq);
-                if (iq == iID) continue; // skip self
-                if (!potentialDeadUnit->isValid()) continue;
-                if (potentialDeadUnit->position.iCell != position.iCell) continue; // not on my cell
-                if (!potentialDeadUnit->canBeSquished()) continue;
-
-                if (potentialDeadUnit->isSaboteur()) {
-                    takeDamage(potentialDeadUnit->getUnitInfo().damageOnEnterStructure);
-                }
-
-                potentialDeadUnit->die(false, true, iID, eBuildType::UNIT);
-            }
-        }
-
-        if (iPlayer == AI_CPU5 && m_objects->getPlayer(HUMAN)->isHouse(ATREIDES)) {
-            // TODO: make this work for all allied forces
-            // hackish way to get Fog of war clearance by allied fremen units (super weapon).
-            m_map->clearShroud(position.iCell, m_infos->getUnitInfo(iType).sight, HUMAN);
-        }
-
-        m_map->clearShroud(position.iCell, m_infos->getUnitInfo(iType).sight, iPlayer);
-
-        if (iCarryAll > -1) {
-            log("A carry all is after me...");
-            // wait longer for the carry-all to arive before thinking of a new path
-            forgetAboutCurrentPathAndPrepareToCreateNewOne(10000);
-            return eUnitMoveToCellResult::MOVERESULT_WAIT_FOR_CARRYALL; // wait a second will ya!
-        }
-
-        // Just arrived at goal cell
-        if (position.iCell == movement.iGoalCell) {
-            return eUnitMoveToCellResult::MOVERESULT_AT_GOALCELL;
-        }
-
-        movewaitTimer.reset(2 + ((getUnitInfo().speed + iSlowDown) * 3));
-        return eUnitMoveToCellResult::MOVERESULT_AT_CELL;
+    if (isMovingBetweenCells()) {
+        return eUnitMoveToCellResult::MOVERESULT_BUSY_MOVING;
     }
-    return eUnitMoveToCellResult::MOVERESULT_BUSY_MOVING;
+    return arriveAtNextCell(iSlowDown);
+}
+
+int cUnit::groundMapIdLayer() const
+{
+    return isSandworm() ? MAPID_WORMS : MAPID_UNITS;
+}
+
+void cUnit::animateInfantryStep()
+{
+    if (frameTimer.incrementUntil(3)) {
+        rendering.iFrame++;
+        if (rendering.iFrame > 3)
+            rendering.iFrame = 0;
+    }
+}
+
+eUnitMoveToCellResult cUnit::arriveAtNextCell(int slowDown)
+{
+    if (m_action == eActionType::CHASE) {
+        resumeAttackAfterChaseStep();
+    }
+
+    m_map->cellResetIdFromLayer(position.iCell, groundMapIdLayer(), iID);
+
+    setCell(movement.iNextCell);
+    movement.iPathIndex++;
+    movement.iPathFails = 0; // we change this to 0... every cell
+
+    updateCellXAndY();
+
+    if (canSquishInfantry()) {
+        squishInfantryAtMyCell();
+    }
+
+    revealAroundMe();
+
+    if (iCarryAll > -1) {
+        log("A carry all is after me...");
+        // wait longer for the carry-all to arrive before thinking of a new path
+        forgetAboutCurrentPathAndPrepareToCreateNewOne(10000);
+        return eUnitMoveToCellResult::MOVERESULT_WAIT_FOR_CARRYALL;
+    }
+
+    if (position.iCell == movement.iGoalCell) {
+        return eUnitMoveToCellResult::MOVERESULT_AT_GOALCELL;
+    }
+
+    movewaitTimer.reset(2 + ((getUnitInfo().speed + slowDown) * 3));
+    return eUnitMoveToCellResult::MOVERESULT_AT_CELL;
+}
+
+void cUnit::resumeAttackAfterChaseStep()
+{
+    // next time we think, will be checking for distance, etc
+    if (combat.iAttackUnit > -1) {
+        cUnit *attackUnit = m_objects->getUnit(combat.iAttackUnit);
+        if (attackUnit && attackUnit->isValid()) {
+            setAction(eActionType::ATTACK_CHASE);
+            if (attackUnit->getCell() != movement.iGoalCell) {
+                forgetAboutCurrentPathAndPrepareToCreateNewOne(0);
+            }
+        }
+    }
+    else if (combat.iAttackStructure > -1 || combat.iAttackCell > -1) {
+        // structure/cell targets also need to resume attack mode after each chase step
+        setAction(eActionType::ATTACK_CHASE);
+    }
+}
+
+void cUnit::squishInfantryAtMyCell()
+{
+    // perhaps this could be sped up if we had more than 1 unit on a cell possible (for now we don't have
+    // this). An alternative is to have a function return per 'segment' the units within it (so we don't need to
+    // iterate over all units)
+    for (int iq = 0; iq < m_objects->getUnitsSize(); iq++) {
+        cUnit *potentialDeadUnit = m_objects->getUnit(iq);
+        if (iq == iID) continue; // skip self
+        if (!potentialDeadUnit->isValid()) continue;
+        if (potentialDeadUnit->position.iCell != position.iCell) continue; // not on my cell
+        if (!potentialDeadUnit->canBeSquished()) continue;
+
+        if (potentialDeadUnit->isSaboteur()) {
+            takeDamage(potentialDeadUnit->getUnitInfo().damageOnEnterStructure);
+        }
+
+        potentialDeadUnit->die(false, true, iID, eBuildType::UNIT);
+    }
+}
+
+void cUnit::revealAroundMe()
+{
+    if (iPlayer == AI_CPU5 && m_objects->getPlayer(HUMAN)->isHouse(ATREIDES)) {
+        // TODO: make this work for all allied forces
+        // hackish way to get Fog of war clearance by allied fremen units (super weapon).
+        m_map->clearShroud(position.iCell, m_infos->getUnitInfo(iType).sight, HUMAN);
+    }
+
+    m_map->clearShroud(position.iCell, m_infos->getUnitInfo(iType).sight, iPlayer);
 }
 
 void cUnit::leaveTracks(int cellType, int stepX, int stepY)
