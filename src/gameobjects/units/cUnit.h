@@ -75,6 +75,14 @@ struct sFindBestStructureResult {
     eFindBestStructureResultReason reason;
 };
 
+// what a ground unit does with the structure at the cell it is about to move to
+enum class eStructureAtNextCell {
+    NONE,               // there is no structure
+    ENTER,              // the unit enters it, the structure does not block
+    BLOCKS,             // the structure blocks the unit
+    ORDER_CHANGED,      // the unit heads elsewhere or waits instead, it does not move this time
+};
+
 enum class eHeadTowardsStructureResult {
     FAILED_NO_STRUCTURE_AVAILABLE,
     SUCCESS_AWAITING_CARRYALL,
@@ -604,6 +612,15 @@ private:
 
 
     eUnitMoveToCellResult moveToNextCellLogic();
+    void createPathToGoal();
+    bool findAlternativeForUnreachableGoal(); // true when the unit has a new goal (or none), path failures stay as they are
+    void giveUpCreatingPath();
+    bool isBlockedByUnit(int unitId);
+    bool isBlockedByTerrain(int cell);
+    eStructureAtNextCell approachStructureAtNextCell(int structureId);
+    eStructureAtNextCell approachStructureThatHoldsOneUnit(cAbstractStructure *pStructure);
+    void waitOrFindWayAroundBlockedNextCell(int idOfUnitAtNextCell, int idOfStructureAtNextCell);
+    void enterStructureAtMyCell();
     void leaveTracks(int cellType, int stepX, int stepY); // when about to leave a cell, step is -1, 0 or 1 on each axis
     int groundMapIdLayer() const; // the map layer a non-airborne unit claims its cells in
     void animateInfantryStep();
