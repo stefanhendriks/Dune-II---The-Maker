@@ -2956,29 +2956,10 @@ void cUnit::thinkFast_move()
  */
 eUnitMoveToCellResult cUnit::moveToNextCellLogic()
 {
-    // When we should move:
-    int bToLeft = -1;         // 0 = go left, 1 = go right
-    int bToDown = -1;         // 0 = go down, 1 = go up
+    // the pixel step towards the next cell: -1, 0 or 1 on each axis
+    const int stepX = std::clamp(m_objects->getMapGeometry()->getCellX(movement.iNextCell) - position.iCellX, -1, 1);
+    const int stepY = std::clamp(m_objects->getMapGeometry()->getCellY(movement.iNextCell) - position.iCellY, -1, 1);
 
-    int iNextX = m_objects->getMapGeometry()->getCellX(movement.iNextCell);
-    int iNextY = m_objects->getMapGeometry()->getCellY(movement.iNextCell);
-
-    // Compare X, Y coordinates
-    if (iNextX < position.iCellX)
-        bToLeft = 0; // we head to the left
-
-    if (iNextX > position.iCellX)
-        bToLeft = 1; // we head to the right
-
-    // we go up
-    if (iNextY < position.iCellY)
-        bToDown = 1;
-
-    // we go down
-    if (iNextY > position.iCellY)
-        bToDown = 0;
-
-    // done, since we already have the other stuff set
     moveTimer.increment();
 
 
@@ -3005,63 +2986,12 @@ eUnitMoveToCellResult cUnit::moveToNextCellLogic()
 
     // 100% on cell, no offset
     if (!isMovingBetweenCells()) {
-        int half = 16;
-        int iParX = pos_x() + half;
-        int iParY = pos_y() + half;
-
-        // add tracks in the sand
-        if (cellType != TERRAIN_ROCK &&
-                cellType != TERRAIN_MOUNTAIN &&
-                cellType != TERRAIN_WALL &&
-                cellType != TERRAIN_SLAB &&
-                !isInfantryUnit() &&
-                !isSandworm()) {
-
-            // horizontal when only going horizontal
-            if (bToLeft > -1 && bToDown < 0) {
-                cParticle::create(iParX, iParY, D2TM_PARTICLE_TRACK_HOR, -1, -1, m_objects, m_infos);
-            }
-
-            // vertical, when only going vertical
-            if (bToDown > -1 && bToLeft < 0) {
-                cParticle::create(iParX, iParY, D2TM_PARTICLE_TRACK_VER, -1, -1, m_objects, m_infos);
-            }
-
-            // diagonal when going both ways
-            if (bToDown > -1 && bToLeft > -1) {
-                if (bToDown == 0) {
-                    // going up
-                    if (bToLeft == 1) {
-                        cParticle::create(iParX, iParY, D2TM_PARTICLE_TRACK_DIA, -1, -1, m_objects, m_infos);
-                    }
-                    else {
-                        cParticle::create(iParX, iParY, D2TM_PARTICLE_TRACK_DIA2, -1, -1, m_objects, m_infos);
-                    }
-
-                }
-                else {
-                    if (bToLeft == 0) {
-                        cParticle::create(iParX, iParY, D2TM_PARTICLE_TRACK_DIA, -1, -1, m_objects, m_infos);
-                    }
-                    else {
-                        cParticle::create(iParX, iParY, D2TM_PARTICLE_TRACK_DIA2, -1, -1, m_objects, m_infos);
-                    }
-                }
-
-            }
-        }
+        leaveTracks(cellType, stepX, stepY);
     }
 
     // movement in pixels
-    if (bToLeft == 0)
-        setPosX(position.posX-1);
-    else if (bToLeft == 1)
-        setPosX(position.posX+1);
-
-    if (bToDown == 0)
-        setPosY(position.posY+1);
-    else if (bToDown == 1)
-        setPosY(position.posY-1);
+    setPosX(position.posX + stepX);
+    setPosY(position.posY + stepY);
 
     // When moving, infantry has some animation
     if (isInfantryUnit()) {
@@ -3151,6 +3081,23 @@ eUnitMoveToCellResult cUnit::moveToNextCellLogic()
         return eUnitMoveToCellResult::MOVERESULT_AT_CELL;
     }
     return eUnitMoveToCellResult::MOVERESULT_BUSY_MOVING;
+}
+
+void cUnit::leaveTracks(int cellType, int stepX, int stepY)
+{
+    // only vehicles leave tracks, and only in sand
+    if (isInfantryUnit() || isSandworm()) return;
+    if (cellType == TERRAIN_ROCK || cellType == TERRAIN_MOUNTAIN || cellType == TERRAIN_WALL || cellType == TERRAIN_SLAB) return;
+
+    int trackType = D2TM_PARTICLE_TRACK_HOR;
+    if (stepX == 0) {
+        trackType = D2TM_PARTICLE_TRACK_VER;
+    }
+    else if (stepY != 0) {
+        // DIA runs from top-left to bottom-right, DIA2 from top-right to bottom-left
+        trackType = stepX == stepY ? D2TM_PARTICLE_TRACK_DIA : D2TM_PARTICLE_TRACK_DIA2;
+    }
+    cParticle::create(pos_x() + 16, pos_y() + 16, trackType, -1, -1, m_objects, m_infos);
 }
 
 int cUnit::pos_y_centered()
