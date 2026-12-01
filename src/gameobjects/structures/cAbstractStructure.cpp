@@ -834,7 +834,7 @@ void cAbstractStructure::unitLeavesStructure()
     unitToLeave->thinkwaitTimer.zero();
 
     if (getRallyPoint() > -1) {
-        unitToLeave->move_to(getRallyPoint(), -1, -1);
+        unitToLeave->move_to(getRallyPoint(), -1);
     }
 
     unitToLeave->logIfInvalidWhenWrittenToCell("leave structure", unitToLeave->getCell());

@@ -116,7 +116,6 @@ void cUnit::init(int i)
     m_bSelected = false;
 
     // Action given code
-    iUnitID = -1;        // Unit ID to attack/pickup, etc
     iStructureID = -1;   // structure ID to attack/bring to (refinery)
 
     // Carry-All specific
@@ -760,7 +759,7 @@ void cUnit::attack(int goalCell, int unitId, int structureId, int attackCell, bo
 
     // TODO: We have somewhere else something with "intents", so this whole if statement should be removed / replaced?
     if (canAttackOnEnterStructure()) {
-        move_to(goalCell, structureId, -1, eUnitActionIntent::INTENT_CAPTURE);
+        move_to(goalCell, structureId, eUnitActionIntent::INTENT_CAPTURE);
         return;
     }
 
@@ -820,19 +819,19 @@ void cUnit::attackAt(int cell)
     attackCell(cell);
 }
 
-void cUnit::move_to(int iCll, int iStructureIdToEnter, int iUnitIdToPickup)
+void cUnit::move_to(int iCll, int iStructureIdToEnter)
 {
-    move_to(iCll, iStructureIdToEnter, iUnitIdToPickup, eUnitActionIntent::INTENT_MOVE);
+    move_to(iCll, iStructureIdToEnter, eUnitActionIntent::INTENT_MOVE);
 }
 
-void cUnit::move_to(int iCll, int iStructureIdToEnter, int iUnitIdToPickup, eUnitActionIntent intent)
+void cUnit::move_to(int iCll, int iStructureIdToEnter, eUnitActionIntent intent)
 {
-    if (std::optional<QueuedOrder> order = moveOrder(iCll, iStructureIdToEnter, iUnitIdToPickup, intent)) {
+    if (std::optional<QueuedOrder> order = moveOrder(iCll, iStructureIdToEnter, intent)) {
         giveOrder(*order);
     }
 }
 
-std::optional<QueuedOrder> cUnit::moveOrder(int iCll, int iStructureIdToEnter, int iUnitIdToPickup, eUnitActionIntent intent)
+std::optional<QueuedOrder> cUnit::moveOrder(int iCll, int iStructureIdToEnter, eUnitActionIntent intent)
 {
     if (isSandworm() && m_settings->isDisableWormAi()) {
         // don't do anything
@@ -850,17 +849,17 @@ std::optional<QueuedOrder> cUnit::moveOrder(int iCll, int iStructureIdToEnter, i
         }
     }
 
-    log(std::format("(move_to - START) : to cell [{}], iStructureIdToEnter[{}], iUnitIdToPickup[{}] (to attack, if > -1), intent[{}]",
-                    iCll, iStructureIdToEnter, iUnitIdToPickup, eUnitActionIntentString(intent)));
+    log(std::format("(move_to - START) : to cell [{}], iStructureIdToEnter[{}], intent[{}]",
+                    iCll, iStructureIdToEnter, eUnitActionIntentString(intent)));
 
     // never send a unit onto the invisible map border, it would sit outside the play area
     int goalCell = m_objects->getMapGeometry()->clampCellToPlayableMap(iCll);
     if (iStructureIdToEnter > -1) {
-        return n_EnterStructure{.structure = iStructureIdToEnter, .cell = goalCell, .intent = intent, .unitToPickup = iUnitIdToPickup};
+        return n_EnterStructure{.structure = iStructureIdToEnter, .cell = goalCell, .intent = intent};
     }
     // without a structure to enter the intent does nothing: only a saboteur (or another unit that attacks by entering)
     // moving to a unit or cell it attacks gives one (INTENT_CAPTURE); repair and unload always come with a structure
-    return n_MoveTo{.cell = goalCell, .unitToPickup = iUnitIdToPickup};
+    return n_MoveTo{.cell = goalCell};
 }
 
 void cUnit::giveOrder(const QueuedOrder &order)
@@ -969,7 +968,7 @@ void cUnit::carryOutCurrentOrder()
 void cUnit::carryOutHarvestOrder()
 {
     // the drive to the spice is part of this order: it stays the current order while the harvester harvests there
-    if (std::optional<QueuedOrder> order = moveOrder(cUnit::findHarvestSpot(iID, m_objects), -1, -1, eUnitActionIntent::INTENT_MOVE)) {
+    if (std::optional<QueuedOrder> order = moveOrder(cUnit::findHarvestSpot(iID, m_objects), -1, eUnitActionIntent::INTENT_MOVE)) {
         carryOutMoveOrAttackOrder(*order);
     }
 }
@@ -1032,15 +1031,15 @@ void cUnit::carryOutLeaveMapOrder()
 
 void cUnit::carryOutMoveOrder(const n_MoveTo &order)
 {
-    carryOutMoveOrder(order.cell, -1, order.unitToPickup, eUnitActionIntent::INTENT_MOVE);
+    carryOutMoveOrder(order.cell, -1, eUnitActionIntent::INTENT_MOVE);
 }
 
 void cUnit::carryOutEnterStructureOrder(const n_EnterStructure &order)
 {
-    carryOutMoveOrder(order.cell, order.structure, order.unitToPickup, order.intent);
+    carryOutMoveOrder(order.cell, order.structure, order.intent);
 }
 
-void cUnit::carryOutMoveOrder(int goalCell, int structureToEnter, int unitToPickup, eUnitActionIntent orderIntent)
+void cUnit::carryOutMoveOrder(int goalCell, int structureToEnter, eUnitActionIntent orderIntent)
 {
     setGoalCell(goalCell);
     if (m_harvest) {
@@ -1063,8 +1062,6 @@ void cUnit::carryOutMoveOrder(int goalCell, int structureToEnter, int unitToPick
             pStructure->unitHeadsTowardsStructure(iID);
         }
     }
-
-    iUnitID = unitToPickup;
 
     combat.iAttackStructure = -1;
     combat.iAttackCell = -1;
@@ -3196,10 +3193,8 @@ void cUnit::move_to(int iGoalCell)
     eUnitActionIntent intent = eUnitActionIntent::INTENT_MOVE;
 
     int structureID = -1;
-    int unitID = -1;
     if (iGoalCell > -1) {
         structureID = m_map->getCellIdStructuresLayer(iGoalCell);
-        unitID = m_map->getCellIdUnitLayer(iGoalCell);
     }
 
     if (structureID > -1) {
@@ -3237,7 +3232,7 @@ void cUnit::move_to(int iGoalCell)
         }
     }
 
-    move_to(iGoalCell, structureID, unitID, intent);
+    move_to(iGoalCell, structureID, intent);
 }
 
 void cUnit::setCell(int cll)
@@ -3338,7 +3333,7 @@ void cUnit::move_to_enter_structure(cAbstractStructure *pStructure, eUnitActionI
         // structure stuff.
         iStructureID = pStructure->getStructureId();
     }
-    move_to(pStructure->getRandomStructureCell(), pStructure->getStructureId(), -1, intent);
+    move_to(pStructure->getRandomStructureCell(), pStructure->getStructureId(), intent);
 }
 
 sFindBestStructureResult cUnit::findBestStructureCandidateToHeadTo(int structureType)

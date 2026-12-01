@@ -171,7 +171,6 @@ public:
     sCombat combat;
 
     // Action given code
-    int iUnitID;        // Unit ID to attack/pickup, etc
     int iStructureID;   // structure ID to attack/bring to (refinery)/capture
 
     int iNewUnitType;	// new unit that will be brought, will be this type
@@ -259,8 +258,8 @@ public:
     void move_to_enter_structure(cAbstractStructure *pStructure, eUnitActionIntent intent);
     void move_to(int iGoalCell);
     void move_to_and_stay(int iGoalCell); // player order: a harvester stays at the goal cell when it is not spice
-    void move_to(int iCll, int iStructureIdToEnter, int iUnitIdToPickup, eUnitActionIntent intent);
-    void move_to(int iCll, int iStructureIdToEnter, int iUnitIdToPickup);
+    void move_to(int iCll, int iStructureIdToEnter, eUnitActionIntent intent);
+    void move_to(int iCll, int iStructureIdToEnter);
 
     /**
      * Finds best structure type. This is based on distance and on availability.
@@ -725,7 +724,7 @@ private:
     void carryOutHarvestOrder();
     void carryOutUnloadSpiceOrder(const n_UnloadSpice &order);
     // the move order to a cell, or nothing when the unit does not move now (ie, it is halfway into a structure)
-    [[nodiscard]] std::optional<QueuedOrder> moveOrder(int iCll, int iStructureIdToEnter, int iUnitIdToPickup, eUnitActionIntent intent);
+    [[nodiscard]] std::optional<QueuedOrder> moveOrder(int iCll, int iStructureIdToEnter, eUnitActionIntent intent);
 
     // a carry-all or frigate: carries a new unit or a picked up unit
     [[nodiscard]] bool isCarryingSomething() const;
@@ -733,7 +732,7 @@ private:
     [[nodiscard]] bool isTransferring() const;
     void carryOutMoveOrder(const n_MoveTo &order);
     void carryOutEnterStructureOrder(const n_EnterStructure &order);
-    void carryOutMoveOrder(int goalCell, int structureToEnter, int unitToPickup, eUnitActionIntent orderIntent);
+    void carryOutMoveOrder(int goalCell, int structureToEnter, eUnitActionIntent orderIntent);
     void carryOutAttackOrder(const n_Attack &order);
 
     static int carryallFreeForTransfer(int iPlayer, cGameObjectContext* objects);
