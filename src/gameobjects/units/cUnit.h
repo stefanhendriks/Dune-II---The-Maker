@@ -604,6 +604,7 @@ private:
 
 
     eUnitMoveToCellResult moveToNextCellLogic();
+    void leaveTracks(int cellType, int stepX, int stepY); // when about to leave a cell, step is -1, 0 or 1 on each axis
 
     cRectangle dimensions;
 
