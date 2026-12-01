@@ -2609,345 +2609,295 @@ void cUnit::thinkFast_move()
     // not moving between cells, check if there is a new cell to move to
     if (!isMovingBetweenCells()) {
         movement.iNextCell = getNextCellToMoveTo();
-
-        // no next cell determined
         if (movement.iNextCell < 0) {
             forgetAboutCurrentPathAndPrepareToCreateNewOne(0);
-
-            // when we do have a different goal, we should get a path:
-            if (movement.iGoalCell != position.iCell) {
-                int iResult = m_pathFinder->createPath(iID); // do not take units into account yet
-                log(std::format("Create path ... result = {}", iResult));
-
-                // On fail:
-                if (iResult < 0 && isBoxedIn()) {
-                    // keep the order: a carry-all rescues this unit, after which it carries on
-                    movewaitTimer.reset(100);
-                    return;
-                }
-
-                if (iResult < 0) {
-                    // simply failed
-                    if (iResult == -1) {
-                        // Check why, is our goal cell occupied?
-                        int uID = m_map->getCellIdUnitLayer(movement.iGoalCell);
-                        int sID = m_map->getCellIdStructuresLayer(movement.iGoalCell);
-
-                        // Other unit is on goal cell, do something about it.
-
-                        // uh oh
-                        if (uID > -1 && uID != iID) {
-                            // occupied, not by self
-                            // find a goal cell near to it
-                            int iNewGoal = m_pathFinder->returnCloseGoal(movement.iGoalCell, position.iCell, iID);
-
-                            if (iNewGoal == movement.iGoalCell) {
-                                // same goal, cant find new, stop
-                                setGoalCell(position.iCell);
-                                log("Could not find alternative goal");
-                                movement.iPathIndex = -1;
-                                movement.iPathFails = 0;
-                                return;
-
-                            }
-                            else {
-                                setGoalCell(iNewGoal);
-                                movewaitTimer.reset(RNG::rnd(20));
-                                log("Found alternative goal");
-                                return;
-                            }
-                        }
-                        else if (sID > -1 && iStructureID > -1 && iStructureID != sID) {
-                            log("Want to enter structure, yet ID's do not match");
-                            log("Resetting structure id and such to redo what i was doing?");
-                            iStructureID = -1;
-                            setGoalCell(position.iCell);
-                            movement.iPathIndex = -1;
-                            movement.iPathFails = 0;
-                        }
-                        else {
-                            if (sID > -1 && iStructureID > -1 && sID == iStructureID) {
-                                log("Path failed toward target structure; will retry.");
-                            }
-                            else {
-                                log("Something else blocks path, but goal itself is not occupied.");
-                                setGoalCell(position.iCell);
-                                movement.iPathIndex = -1;
-                                movement.iPathFails = 0;
-                                iStructureID = -1;
-
-                                // random move around
-                                int iF = cUnit::freeAroundMove(iID, m_objects);
-
-                                if (iF > -1) {
-                                    move_to(iF);
-                                }
-                            }
-                        }
-                    }
-                    else if (iResult == -2) {
-                        // we have a problem here, units/stuff around us blocks the unit
-                        log("Units surround me, what to do?");
-                    }
-                    else if (iResult == -3) {
-                        log("I just failed, ugh");
-                    }
-
-                    // We failed
-                    movement.iPathFails++;
-
-                    if (movement.iPathFails > 2) {
-                        // notify that we can't create path, we should do something about this?
-                        // at this point we can still ready unit state about path goal, etc.
-                        const s_GameEvent event {
-                            .eventType = eGameEventType::GAME_EVENT_CANNOT_CREATE_PATH,
-                            .data = CommonEvent {
-                                .entityType = eBuildType::UNIT,
-                                .entityID = iID,
-                                .player = getPlayer(),
-                                .entitySpecificType = iType,
-                                .atCell = position.iCell,
-                                .isReinforce = isReinforcement
-                            }
-                        };
-                        m_eventEmitter->emit(event);
-
-                        // stop trying - forget about path stuff
-                        setGoalCell(position.iCell);
-                        movement.iPathFails = 0;
-                        movement.iPathIndex = -1;
-                        if (movewaitTimer.get() <= 0) {
-                            movewaitTimer.reset(100);
-                        }
-                    }
-                }
-                else {
-                    //log("SUCCES");
-                }
-            } // must go somewhere (has a goal)
+            createPathToGoal();
             return;
-        } // didn't get valid nextCell
+        }
     }
 
     // Update the 'should' facing (ideal facing) of body and head.
     rendering.iBodyShouldFace = getFaceAngleToCell(movement.iNextCell);
     rendering.iHeadShouldFace = getFaceAngleToCell(movement.iGoalCell);
 
-    // check
-    bool bOccupied = false;
+    const int idOfUnitAtNextCell = m_map->getCellIdUnitLayer(movement.iNextCell);
+    const int idOfStructureAtNextCell = m_map->getCellIdStructuresLayer(movement.iNextCell);
 
-    int idOfUnitAtNextCell = m_map->getCellIdUnitLayer(movement.iNextCell);
+    const eStructureAtNextCell structureAtNextCell = approachStructureAtNextCell(idOfStructureAtNextCell);
+    if (structureAtNextCell == eStructureAtNextCell::ORDER_CHANGED) return;
 
-    // Cell is occupied, not by self, so it is occupied...
-    if (idOfUnitAtNextCell > -1 && idOfUnitAtNextCell != iID) {
-        // get it
-        int iUID = idOfUnitAtNextCell;
-
-        bOccupied = true;
-        // unless... it is an enemy infantry unit and I can squish stuff
-        if (canSquishInfantry()) {
-            cUnit *unitAtCell = m_objects->getUnit(iUID);
-            if (unitAtCell->isValid() &&
-                    unitAtCell->iPlayer != iPlayer && // enemy player?
-                    unitAtCell->isInfantryUnit() // squishable?
-               ) {
-                bOccupied = false;
-            }
-        }
-    }
-
-    // structure is NOT matching our structure ID, then its blocking us
-    int idOfStructureAtNextCell = m_map->getCellIdStructuresLayer(movement.iNextCell);
-
-    if (idOfStructureAtNextCell > -1) {
-        if (iStructureID < 0) {
-            // not intended to go into a structure, so it blocks
-            bOccupied = true;
-        }
-        else if (iStructureID > -1) {
-            if (iStructureID == idOfStructureAtNextCell) {
-                // it is the structure this unit intents to go to...
-                cAbstractStructure *pStructure = m_objects->getStructure(iStructureID);
-                // we may enter, only if its empty
-                if (pStructure && pStructure->isValid()) {
-                    // repair/spice unloading structures can only 'contain' ONE unit. So if it is occupied, find another.
-                    if (intent == eUnitActionIntent::INTENT_UNLOAD_SPICE ||
-                            intent == eUnitActionIntent::INTENT_REPAIR) {
-                        bool findAlternativeStructure = false;
-
-                        // another unit is entering this structure (or it is occupied)
-                        if (pStructure->isInProcessOfBeingEnteredOrOccupiedByUnit(iID)) {
-                            findAlternativeStructure = true;
-                            bOccupied = true;
-                        }
-                        else {
-                            // start entering the structure at next cell
-                            pStructure->startEnteringStructure(iID);
-                            deselect();
-                        }
-
-                        // TODO: this should be done via events (EVENT_CAPTURED? and then make unit choose different structure)
-                        if (!pStructure->getPlayer()->isSameTeamAs(getPlayer())) { // no longer of my team
-                            findAlternativeStructure = true;
-                            bOccupied = true;
-                        }
-                        else {    // structure is occupied by unit
-                            // not occupied, continue!
-                        }
-
-                        if (findAlternativeStructure) {
-                            // find alternative structure type nearby
-                            const sFindBestStructureResult &result = findBestStructureCandidateToHeadTo(
-                                        pStructure->getType());
-
-                            cAbstractStructure *candidate = result.structure;
-                            if (candidate && candidate->getStructureId() != iStructureID) {
-                                // founder an alternative
-                                move_to_enter_structure(candidate, intent);
-                                return; // bail, else the logic below will kick of (ugh, bad code)
-                            }
-                            else {
-                                // wait, maybe we can enter later!
-                                movewaitTimer.reset(100); // we wait
-                                return; // bail, else the logic below will kick of (ugh, bad code)
-                            }
-                        }
-                    }
-                    else if (intent == eUnitActionIntent::INTENT_CAPTURE) {
-                        if (pStructure->getPlayer()->isSameTeamAs(getPlayer())) {
-                            iStructureID = -1;
-                            setGoalCell(position.iCell);
-                            movement.iNextCell = position.iCell;
-                            movewaitTimer.reset(100); // we wait
-                            bOccupied = true; // obviously - but will do nothing :S
-                            return; // bail, else the logic below will kick of (ugh, bad code)
-                        }
-                    }
-                    else {
-                        bOccupied = true;
-                    }
-                }
-                else {
-                    // structure is no longer valid, what now?
-                    // .. not occupied?
-                    bOccupied = true;
-                }
-            }
-            else {
-                // wrong structure, so blocks
-                bOccupied = true;
-            }
-        }
-    }
-
-    int cellTypeAtNextCell = m_map->getCellType(movement.iNextCell);
-    if (!isInfantryUnit()) {
-        if (cellTypeAtNextCell == TERRAIN_MOUNTAIN) {
-            bOccupied = true;
-        }
-    }
-
-    if (cellTypeAtNextCell == TERRAIN_WALL) {
-        bOccupied = true;
-    }
+    bool blocked = isBlockedByUnit(idOfUnitAtNextCell) ||
+                   structureAtNextCell == eStructureAtNextCell::BLOCKS ||
+                   isBlockedByTerrain(movement.iNextCell);
 
     // TODO: this "thinkFast_move" thing should be abstracted somewhere, so that "occupied" becomes an abstraction
     // as well and thus this kind of hack can be prevented.
     if (isSandworm()) {
-        bOccupied = !m_map->isCellPassableForWorm(movement.iNextCell);
+        blocked = !m_map->isCellPassableForWorm(movement.iNextCell);
     }
 
-    if (bOccupied) {
-        if (movement.iNextCell == movement.iGoalCell) {
-            // it is our goal cell, close enough
-            setGoalCell(position.iCell);
-            forgetAboutCurrentPathAndPrepareToCreateNewOne();
-            return;
-        }
-        else if (idOfStructureAtNextCell > -1) {
-            // blocked by structure
-                forgetAboutCurrentPathAndPrepareToCreateNewOne();
-        }
-        else if (idOfUnitAtNextCell > -1) {
-            // From here, assume a unit is standing in our way. First check if this unit will
-            // move. If so, we wait until it has moved.
-            int uID = idOfUnitAtNextCell;
-
-            // Wait when the obstacle is moving, perhaps it will clear our way
-            cUnit *unitOccupyingNextCell = m_objects->getUnit(uID);
-            if (unitOccupyingNextCell->isValid() &&
-                    unitOccupyingNextCell->movewaitTimer.get() <= 0 &&
-                    unitOccupyingNextCell->movement.iGoalCell != unitOccupyingNextCell->position.iCell) {
-                // this unit is also moving, so wait for it to move
-                movewaitTimer.reset(50);
-                return;
-            }
-            else {
-                // this unit has no intention to move away, so create path around it.
-                    forgetAboutCurrentPathAndPrepareToCreateNewOne();
-            }
-        }
-        else {
-            // all other cases (ie terrain blocking, etc)
-            forgetAboutCurrentPathAndPrepareToCreateNewOne();
-        }
+    if (blocked) {
+        waitOrFindWayAroundBlockedNextCell(idOfUnitAtNextCell, idOfStructureAtNextCell);
         return;
     }
 
     updateCellXAndY();
 
-    if (rendering.iBodyShouldFace == rendering.iBodyFacing) {
-        eUnitMoveToCellResult result = moveToNextCellLogic();
+    if (rendering.iBodyShouldFace != rendering.iBodyFacing) return;
 
-        if (result == eUnitMoveToCellResult::MOVERESULT_AT_GOALCELL ||
-                result == eUnitMoveToCellResult::MOVERESULT_AT_CELL) {
-            // not occupied cell;
-            int idOfStructureAtCurrentCell = m_map->getCellIdStructuresLayer(position.iCell);
+    eUnitMoveToCellResult result = moveToNextCellLogic();
+    if (result == eUnitMoveToCellResult::MOVERESULT_AT_GOALCELL ||
+            result == eUnitMoveToCellResult::MOVERESULT_AT_CELL) {
+        enterStructureAtMyCell();
+    }
+}
 
-            // we wanted to enter this structure
-            if (iStructureID > -1 &&
-                    idOfStructureAtCurrentCell > -1 && idOfStructureAtCurrentCell == iStructureID) {
-                cAbstractStructure *pStructure = m_objects->getStructure(iStructureID);
-                if (pStructure && pStructure->isValid()) {
-                    if (intent == eUnitActionIntent::INTENT_REPAIR ||
-                            intent == eUnitActionIntent::INTENT_UNLOAD_SPICE) {
-                        // when this structure is not occupied
-                        if (!pStructure->isInProcessOfBeingEnteredOrOccupiedByUnit(iID)) {
-                            pStructure->enterStructure(iID);
-                            return;
-                        } // enter..
-                        else {
-                            // looks like it is occupied, find alternative
-                            if (intent == eUnitActionIntent::INTENT_REPAIR) {
-                                // find alternative repair pad
-                            }
-                            else if (intent == eUnitActionIntent::INTENT_UNLOAD_SPICE) {
-                                // find alternative
-                            }
-                        }
-                    }
-                    else if (intent == eUnitActionIntent::INTENT_CAPTURE || intent == eUnitActionIntent::INTENT_MOVE) {
-                        if (canAttackOnEnterStructure()) {
-                            pStructure->damage(getUnitInfo().damageOnEnterStructure, iID, eBuildType::UNIT);
-                            die(true, false);
-                        }
-                        else {
-                            if (pStructure->getHitPoints() < pStructure->getCaptureHP()) {
-                                // make structure switch sides
-                                pStructure->getsCapturedBy(getPlayer());
-                                die(false, false);
-                            }
-                            else {
-                                // damage before die(), so this unit is still valid to credit as origin
-                                pStructure->damage(getUnitInfo().damageOnEnterStructure, iID, eBuildType::UNIT);
-                                die(true, false);
-                            }
-                        }
-                        return; // unit is dead, no need to go further
-                    }
-                }
-            }
+void cUnit::createPathToGoal()
+{
+    int iResult = m_pathFinder->createPath(iID); // do not take units into account yet
+    log(std::format("Create path ... result = {}", iResult));
+
+    if (iResult >= 0) return;
+
+    if (isBoxedIn()) {
+        // keep the order: a carry-all rescues this unit, after which it carries on
+        movewaitTimer.reset(100);
+        return;
+    }
+
+    if (iResult == -1) {
+        if (findAlternativeForUnreachableGoal()) return;
+    }
+    else if (iResult == -2) {
+        // we have a problem here, units/stuff around us blocks the unit
+        log("Units surround me, what to do?");
+    }
+    else if (iResult == -3) {
+        log("I just failed, ugh");
+    }
+
+    movement.iPathFails++;
+    if (movement.iPathFails > 2) {
+        giveUpCreatingPath();
+    }
+}
+
+bool cUnit::findAlternativeForUnreachableGoal()
+{
+    // Check why, is our goal cell occupied?
+    int uID = m_map->getCellIdUnitLayer(movement.iGoalCell);
+    int sID = m_map->getCellIdStructuresLayer(movement.iGoalCell);
+
+    if (uID > -1 && uID != iID) {
+        // occupied by another unit, find a goal cell near to it
+        int iNewGoal = m_pathFinder->returnCloseGoal(movement.iGoalCell, position.iCell, iID);
+
+        if (iNewGoal == movement.iGoalCell) {
+            // same goal, cant find new, stop
+            setGoalCell(position.iCell);
+            log("Could not find alternative goal");
+            movement.iPathIndex = -1;
+            movement.iPathFails = 0;
+            return true;
         }
+
+        setGoalCell(iNewGoal);
+        movewaitTimer.reset(RNG::rnd(20));
+        log("Found alternative goal");
+        return true;
+    }
+
+    if (sID > -1 && iStructureID > -1 && iStructureID != sID) {
+        log("Want to enter structure, yet ID's do not match");
+        log("Resetting structure id and such to redo what i was doing?");
+        iStructureID = -1;
+        setGoalCell(position.iCell);
+        movement.iPathIndex = -1;
+        movement.iPathFails = 0;
+        return false;
+    }
+
+    if (sID > -1 && iStructureID > -1 && sID == iStructureID) {
+        log("Path failed toward target structure; will retry.");
+        return false;
+    }
+
+    log("Something else blocks path, but goal itself is not occupied.");
+    setGoalCell(position.iCell);
+    movement.iPathIndex = -1;
+    movement.iPathFails = 0;
+    iStructureID = -1;
+
+    // random move around
+    int iF = cUnit::freeAroundMove(iID, m_objects);
+    if (iF > -1) {
+        move_to(iF);
+    }
+    return false;
+}
+
+void cUnit::giveUpCreatingPath()
+{
+    // notify that we can't create path, we should do something about this?
+    // at this point we can still ready unit state about path goal, etc.
+    const s_GameEvent event {
+        .eventType = eGameEventType::GAME_EVENT_CANNOT_CREATE_PATH,
+        .data = CommonEvent {
+            .entityType = eBuildType::UNIT,
+            .entityID = iID,
+            .player = getPlayer(),
+            .entitySpecificType = iType,
+            .atCell = position.iCell,
+            .isReinforce = isReinforcement
+        }
+    };
+    m_eventEmitter->emit(event);
+
+    // stop trying - forget about path stuff
+    setGoalCell(position.iCell);
+    movement.iPathFails = 0;
+    movement.iPathIndex = -1;
+    if (movewaitTimer.get() <= 0) {
+        movewaitTimer.reset(100);
+    }
+}
+
+bool cUnit::isBlockedByUnit(int unitId)
+{
+    if (unitId < 0 || unitId == iID) return false;
+
+    // an enemy infantry unit does not block me when I can squish it
+    if (!canSquishInfantry()) return true;
+    cUnit *unitAtCell = m_objects->getUnit(unitId);
+    return !(unitAtCell->isValid() && unitAtCell->iPlayer != iPlayer && unitAtCell->isInfantryUnit());
+}
+
+bool cUnit::isBlockedByTerrain(int cell)
+{
+    int cellType = m_map->getCellType(cell);
+    if (cellType == TERRAIN_WALL) return true;
+    return cellType == TERRAIN_MOUNTAIN && !isInfantryUnit();
+}
+
+eStructureAtNextCell cUnit::approachStructureAtNextCell(int structureId)
+{
+    if (structureId < 0) return eStructureAtNextCell::NONE;
+
+    // not intended to go into this structure, so it blocks
+    if (iStructureID < 0 || iStructureID != structureId) return eStructureAtNextCell::BLOCKS;
+
+    cAbstractStructure *pStructure = m_objects->getStructure(iStructureID);
+    if (!pStructure || !pStructure->isValid()) return eStructureAtNextCell::BLOCKS;
+
+    if (intent == eUnitActionIntent::INTENT_UNLOAD_SPICE || intent == eUnitActionIntent::INTENT_REPAIR) {
+        return approachStructureThatHoldsOneUnit(pStructure);
+    }
+
+    if (intent == eUnitActionIntent::INTENT_CAPTURE) {
+        if (pStructure->getPlayer()->isSameTeamAs(getPlayer())) {
+            // nothing to capture (anymore), stop here
+            iStructureID = -1;
+            setGoalCell(position.iCell);
+            movement.iNextCell = position.iCell;
+            movewaitTimer.reset(100); // we wait
+            return eStructureAtNextCell::ORDER_CHANGED;
+        }
+        return eStructureAtNextCell::ENTER;
+    }
+
+    return eStructureAtNextCell::BLOCKS;
+}
+
+eStructureAtNextCell cUnit::approachStructureThatHoldsOneUnit(cAbstractStructure *pStructure)
+{
+    // repair/spice unloading structures can only 'contain' ONE unit. So if it is occupied, find another.
+    bool findAlternativeStructure = false;
+
+    // another unit is entering this structure (or it is occupied)
+    if (pStructure->isInProcessOfBeingEnteredOrOccupiedByUnit(iID)) {
+        findAlternativeStructure = true;
+    }
+    else {
+        // start entering the structure at next cell
+        pStructure->startEnteringStructure(iID);
+        deselect();
+    }
+
+    // TODO: this should be done via events (EVENT_CAPTURED? and then make unit choose different structure)
+    if (!pStructure->getPlayer()->isSameTeamAs(getPlayer())) { // no longer of my team
+        findAlternativeStructure = true;
+    }
+
+    if (!findAlternativeStructure) return eStructureAtNextCell::ENTER;
+
+    // find alternative structure type nearby
+    const sFindBestStructureResult &result = findBestStructureCandidateToHeadTo(pStructure->getType());
+    cAbstractStructure *candidate = result.structure;
+    if (candidate && candidate->getStructureId() != iStructureID) {
+        move_to_enter_structure(candidate, intent);
+    }
+    else {
+        // wait, maybe we can enter later!
+        movewaitTimer.reset(100);
+    }
+    return eStructureAtNextCell::ORDER_CHANGED;
+}
+
+void cUnit::waitOrFindWayAroundBlockedNextCell(int idOfUnitAtNextCell, int idOfStructureAtNextCell)
+{
+    if (movement.iNextCell == movement.iGoalCell) {
+        // it is our goal cell, close enough
+        setGoalCell(position.iCell);
+        forgetAboutCurrentPathAndPrepareToCreateNewOne();
+        return;
+    }
+
+    if (idOfStructureAtNextCell < 0 && idOfUnitAtNextCell > -1) {
+        // a unit is standing in our way; when it is moving, wait for it, perhaps it will clear our way
+        cUnit *unitOccupyingNextCell = m_objects->getUnit(idOfUnitAtNextCell);
+        if (unitOccupyingNextCell->isValid() &&
+                unitOccupyingNextCell->movewaitTimer.get() <= 0 &&
+                unitOccupyingNextCell->movement.iGoalCell != unitOccupyingNextCell->position.iCell) {
+            movewaitTimer.reset(50);
+            return;
+        }
+    }
+
+    // blocked by a structure, terrain or a unit that has no intention to move away: create a path around it
+    forgetAboutCurrentPathAndPrepareToCreateNewOne();
+}
+
+void cUnit::enterStructureAtMyCell()
+{
+    // we wanted to enter this structure
+    if (iStructureID < 0 || m_map->getCellIdStructuresLayer(position.iCell) != iStructureID) return;
+
+    cAbstractStructure *pStructure = m_objects->getStructure(iStructureID);
+    if (!pStructure || !pStructure->isValid()) return;
+
+    if (intent == eUnitActionIntent::INTENT_REPAIR || intent == eUnitActionIntent::INTENT_UNLOAD_SPICE) {
+        // only when this structure is not occupied
+        if (!pStructure->isInProcessOfBeingEnteredOrOccupiedByUnit(iID)) {
+            pStructure->enterStructure(iID);
+        }
+        return;
+    }
+
+    if (intent != eUnitActionIntent::INTENT_CAPTURE && intent != eUnitActionIntent::INTENT_MOVE) return;
+
+    if (canAttackOnEnterStructure()) {
+        pStructure->damage(getUnitInfo().damageOnEnterStructure, iID, eBuildType::UNIT);
+        die(true, false);
+    }
+    else if (pStructure->getHitPoints() < pStructure->getCaptureHP()) {
+        // make structure switch sides
+        pStructure->getsCapturedBy(getPlayer());
+        die(false, false);
+    }
+    else {
+        // damage before die(), so this unit is still valid to credit as origin
+        pStructure->damage(getUnitInfo().damageOnEnterStructure, iID, eBuildType::UNIT);
+        die(true, false);
     }
 }
 
