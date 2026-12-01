@@ -516,8 +516,10 @@ void cUnit::unitWillNoLongerBeInteractingWithStructure() const
 
     if (pStructure->isValid()) {
         pStructure->unitIsNoLongerInteractingWithStructure(iID);
-        if (iUnitID > -1) {
-            // in case I am a Carry-All and Carry-ing a unit
+        if (iUnitID > -1 && isTransferring()) {
+            // in case I am a Carry-All picking up or carrying a unit; for any other unit iUnitID is an attack or
+            // follow target, and forgetting it would empty a structure that still hides that unit
+            // TODO - take the carried unit from the n_Pickup/n_Drop order instead of the overloaded iUnitID
             pStructure->unitIsNoLongerInteractingWithStructure(iUnitID);
         }
     }
