@@ -595,7 +595,6 @@ private:
     int iTempHitPoints; // temp hold back for 'reinforced' / 'dumping' and 'repairing' units
 
     CarryState m_carry;     // awaiting a carry-all, carried by one, or (carry-all) carrying a unit
-    bool bPickedUp;     // did this unit pick up a unit? (this unit is a carry-all or frigate)
 
     bool bRemoveMe; // if true, then this unit wants to be cleared (ie, is no longer valid)
 
@@ -676,6 +675,7 @@ private:
     cAbstractStructure *getStructureUnitWantsToEnter() const;
 
     cUnit &getUnitToPickupOrDrop() const;
+    [[nodiscard]] int unitToPickupOrDropId() const;
 
     bool findAndOrderCarryAllToBringMeToStructureAtCell(cAbstractStructure *candidate, int destCell);
 
