@@ -3102,6 +3102,7 @@ void cUnit::leaveTracks(int cellType, int stepX, int stepY)
     // only vehicles leave tracks, and only in sand
     if (isInfantryUnit() || isSandworm()) return;
     if (cellType == TERRAIN_ROCK || cellType == TERRAIN_MOUNTAIN || cellType == TERRAIN_WALL || cellType == TERRAIN_SLAB) return;
+    if (stepX == 0 && stepY == 0) return; // not moving to another cell
 
     int trackType = D2TM_PARTICLE_TRACK_HOR;
     if (stepX == 0) {
