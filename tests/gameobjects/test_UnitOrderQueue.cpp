@@ -62,11 +62,10 @@ TEST_CASE("n_ orders - each n_ order has its own name", "[units][orders]")
 TEST_CASE("n_ orders - a move order becomes the current order with its cell", "[units][orders]")
 {
     UnitOrderQueue queue;
-    queue.replace(n_MoveTo{.cell = 10, .unitToPickup = 2});
+    queue.replace(n_MoveTo{.cell = 10});
 
     REQUIRE(queue.size() == 1);
     REQUIRE(queue.currentAs<n_MoveTo>()->cell == 10);
-    REQUIRE(queue.currentAs<n_MoveTo>()->unitToPickup == 2);
 }
 
 TEST_CASE("n_ orders - an enter structure order keeps its structure, cell and intent", "[units][orders]")
@@ -78,7 +77,6 @@ TEST_CASE("n_ orders - an enter structure order keeps its structure, cell and in
     REQUIRE(queue.currentAs<n_EnterStructure>()->structure == 5);
     REQUIRE(queue.currentAs<n_EnterStructure>()->cell == 12);
     REQUIRE(queue.currentAs<n_EnterStructure>()->intent == INTENT_REPAIR);
-    REQUIRE(queue.currentAs<n_EnterStructure>()->unitToPickup == -1);
 }
 
 TEST_CASE("n_ orders - an attack order replaces a move order", "[units][orders]")

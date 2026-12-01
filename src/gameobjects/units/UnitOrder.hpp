@@ -27,7 +27,6 @@
 // any unit: drive to cell
 struct n_MoveTo {
     int cell = -1;
-    int unitToPickup = -1;      // the unit standing at cell when the order was given (see move_to)
 };
 
 // any unit: drive to structure (at cell) and enter it, for intent (ie repair, unload spice, capture)
@@ -35,7 +34,6 @@ struct n_EnterStructure {
     int structure = -1;
     int cell = -1;
     eUnitActionIntent intent = INTENT_MOVE;
-    int unitToPickup = -1;      // the unit standing at cell when the order was given (see move_to)
 };
 
 // any unit that can attack: attack a unit, a structure or a cell; goalCell is where the target is
