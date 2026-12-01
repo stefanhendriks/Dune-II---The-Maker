@@ -40,6 +40,14 @@ struct tCell {
     // 1 = structure
     // 2 = air
     // 3 = worm
+
+    // entityId leaves this cell on layer idLayer: the cell forgets it, unless another entity has claimed the cell since
+    // (ie, a tank drove through a cell an infantry unit then walked onto: the tank leaving must not clear the infantry)
+    void releaseId(int idLayer, int entityId) {
+        if (id[idLayer] == entityId) {
+            id[idLayer] = -1;
+        }
+    }
 };
 
 #endif /* CCELL_H_ */
