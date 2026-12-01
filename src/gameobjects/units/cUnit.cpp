@@ -1602,7 +1602,7 @@ void cUnit::thinkFast_move_airUnit()
                                 unitToPickupOrDrop.hideUnit();
 
                                 // remove unit from map id (so it wont block other units)
-                                m_map->cellResetIdFromLayer(position.iCell, MAPID_UNITS);
+                                m_map->cellResetIdFromLayer(position.iCell, MAPID_UNITS, unitToPickupOrDrop.iID);
 
                                 // picked up: carry out the drop order, which flies the unit to where it is brought
                                 completeCurrentOrder();
@@ -1890,7 +1890,7 @@ void cUnit::thinkFast_move_airUnit()
     rendering.iBodyShouldFace = step.facingToGoal;
     rendering.iHeadFacing = step.facingToGoal;
 
-    m_map->cellResetIdFromLayer(position.iCell, MAPID_AIR);
+    m_map->cellResetIdFromLayer(position.iCell, MAPID_AIR, iID);
 
     // the actual 'speed' is done by the delay above using moveTimer
     setPosX(step.posX);
@@ -3087,10 +3087,10 @@ eUnitMoveToCellResult cUnit::moveToNextCellLogic()
 
         // movement to cell complete
         if (isSandworm()) {
-            m_map->cellResetIdFromLayer(position.iCell, MAPID_WORMS);
+            m_map->cellResetIdFromLayer(position.iCell, MAPID_WORMS, iID);
         }
         else {
-            m_map->cellResetIdFromLayer(position.iCell, MAPID_UNITS);
+            m_map->cellResetIdFromLayer(position.iCell, MAPID_UNITS, iID);
         }
 
         setCell(movement.iNextCell);
