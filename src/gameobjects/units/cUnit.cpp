@@ -1570,293 +1570,303 @@ void cUnit::thinkFast_move_airUnit()
 
     // same cell (no goal specified or something)
     if (movement.iNextCell == position.iCell) {
-        bool isWithinMapBoundaries = m_objects->getMapGeometry()->isWithinBoundaries(position.iCellX, position.iCellY);
-
-        // reinforcement stuff happens here...
-        if (m_orders.currentAs<n_LeaveMap>()) {
-            // kill (probably reached border or something)
-            die(false, false);
-            return;
-        }
-
-        // pick up a unit, or drop the unit this carry-all picked up
-        if (m_orders.currentAs<n_Pickup>() || (iUnitID > -1 && m_orders.currentAs<n_Drop>())) {
-            if (iUnitID > -1) {
-                // Not yet picked up the unit
-                cUnit &unitToPickupOrDrop = getUnitToPickupOrDrop();
-                if (!bPickedUp) {
-                    // gone, or already in another carry-all (picking it up again would free its slot, #1830)
-                    if (!unitToPickupOrDrop.isValid() || unitToPickupOrDrop.isDead() || unitToPickupOrDrop.isCarried()) {
-                        forgetAboutUnitToPickUp();
-                        return;
-                    }
-
-                    // I believe this statement is always true, as we do not set flag
-                    // on unit that is being picked up!? (unit to pick up is not changed, the CARRY-ALL is though)
-                    if (unitToPickupOrDrop.bPickedUp == false) {
-                        // CARRY-ALL: when we are at the same cell as the unit to pick up
-                        if (position.iCell == unitToPickupOrDrop.position.iCell) {
-                            // when this unit is NOT moving
-                            if (!unitToPickupOrDrop.isMovingBetweenCells()) {
-                                m_fly->speedUpSlowly();
-
-                                unitToPickupOrDrop.willBePickedUpBy = -1; // set state in aircraft, that it has picked up a unit
-                                unitToPickupOrDrop.iCarryAll = iID;
-                                bPickedUp = true;
-
-                                // the unit 'disappears' from the map without being really dead
-                                unitToPickupOrDrop.hideUnit();
-
-                                // remove unit from map id (so it wont block other units)
-                                m_map->cellResetIdFromLayer(position.iCell, MAPID_UNITS, unitToPickupOrDrop.iID);
-
-                                // picked up: carry out the drop order, which flies the unit to where it is brought
-                                completeCurrentOrder();
-
-                                // a carried unit does not guard or attack, it is on its way to where it is dropped (#1837)
-                                unitToPickupOrDrop.combat.iAttackUnit = -1;
-                                unitToPickupOrDrop.combat.iAttackStructure = -1;
-                                unitToPickupOrDrop.combat.iAttackCell = -1;
-                                if (unitToPickupOrDrop.m_action != eActionType::MOVE) {
-                                    unitToPickupOrDrop.setAction(eActionType::MOVE);
-                                    unitToPickupOrDrop.setGoalCell(movement.iGoalCell);
-                                }
-
-                                // smoke puffs when picking up unit
-                                int pufX = (pos_x() + getBmpWidth() / 2);
-                                int pufY = (pos_y() + getBmpHeight() / 2);
-
-                                cParticle::create(pufX, pufY, D2TM_PARTICLE_CARRYPUFF, -1, -1, m_objects, m_infos);
-
-                                log("Pick up unit");
-                                return;
-                            }
-                        }
-                        else {
-                            // goal/unit not yet reached
-
-                            if (!unitToPickupOrDrop.bPickedUp) {
-                                // keep updating goal as long as unit has not been picked up yet.
-                                setGoalCell(unitToPickupOrDrop.position.iCell);
-                            }
-                            else {
-                                forgetAboutUnitToPickUp();
-                            }
-                            return;
-                        }
-                    } // is the unit to pick up, not yet picked up yet?
-                } // has the aircraft (this) not yet picked up unit?
-                else if (unitToPickupOrDrop.iCarryAll != iID) {
-                    // the slot no longer holds the unit this carry-all picked up (it was freed and given to another
-                    // unit, #1830): there is nothing to drop, carry on
-                    log("The unit I carried is gone, nothing to drop");
-                    iUnitID = -1;
-                    completeCurrentOrder();
-                    return;
-                }
-                else {
-                    // picked up unit! yay, we are at the destination where we had to
-                    // bring it... w00t
-                    if (position.iCell == movement.iGoalCell) {
-                        m_fly->speedUpSlowly();
-                        lastDroppedOffCell = position.iCell; // remember this cell
-
-                        // check if its valid for this unit...
-                        if (!m_map->occupied(position.iCell, iUnitID) && isWithinMapBoundaries) {
-                            // valid structure (a rescue only frees the unit, it does not bring it to a structure)
-                            cAbstractStructure *structureUnitWantsToEnter = leavesMapAfterTransfer() ? nullptr : unitToPickupOrDrop.getStructureUnitWantsToEnter();
-
-                            if (structureUnitWantsToEnter) {
-                                bool isAttemptingDeployingAtStructure = m_map->getCellIdStructuresLayer(position.iCell) == structureUnitWantsToEnter->getStructureId();
-
-                                if (isAttemptingDeployingAtStructure) {
-                                    if (structureUnitWantsToEnter->isInProcessOfBeingEnteredOrOccupiedByUnit(unitToPickupOrDrop.iID)) {
-                                        // TODO: Do this with events
-                                        // already became occupied, so try to find a different kind of structure
-                                        int type = structureUnitWantsToEnter->getType();
-                                        cAbstractStructure *alternative = findClosestAvailableStructureType(type);
-
-                                        if (alternative) {
-                                            setGoalCell(alternative->getRandomStructureCell());
-                                            unitToPickupOrDrop.awaitBeingPickedUpToBeTransferedByCarryAllToStructure(alternative);
-                                            return;
-                                        }
-                                        else {
-                                            // !?
-                                            int dropLocation = m_map->findNearByValidDropLocation(position.iCell, 3, unitToPickupOrDrop.iType);
-//                                            carryAll_transferUnitTo(iUnitID, dropLocation);
-                                            setGoalCell(dropLocation);
-                                            return;
-                                        }
-                                    } // structure is being occupied or just about to be occupied
-                                } // attempts to unload above structure
-                            }
-
-                            // a rescued unit carries on with its order (a goal elsewhere than where it was picked up)
-                            bool keepOrder = leavesMapAfterTransfer() && unitToPickupOrDrop.movement.iGoalCell != unitToPickupOrDrop.position.iCell;
-
-                            // dump it here (unload from carry-all)
-                            unitToPickupOrDrop.setCell(position.iCell);
-                            if (keepOrder) {
-                                unitToPickupOrDrop.forgetAboutCurrentPathAndPrepareToCreateNewOne(0);
-                            }
-                            else {
-                                unitToPickupOrDrop.setGoalCell(position.iCell);
-                            }
-                            unitToPickupOrDrop.updateCellXAndY(); // update cellx and celly
-                            unitToPickupOrDrop.logIfInvalidWhenWrittenToCell("carry-all drop", position.iCell);
-                            m_map->cellSetIdForLayer(position.iCell, MAPID_UNITS, iUnitID);
-
-                            unitToPickupOrDrop.unhideUnit();
-                            // unitToPickupOrDrop.TIMER_movewait = 0;
-                            unitToPickupOrDrop.movewaitTimer.zero();
-                            unitToPickupOrDrop.thinkwaitTimer.zero();
-                            unitToPickupOrDrop.iCarryAll = -1;
-
-                            // match facing of carryall
-                            unitToPickupOrDrop.rendering.iHeadFacing = rendering.iHeadFacing;
-                            unitToPickupOrDrop.rendering.iHeadShouldFace = rendering.iHeadShouldFace;
-                            unitToPickupOrDrop.rendering.iBodyFacing = rendering.iBodyFacing;
-                            unitToPickupOrDrop.rendering.iBodyShouldFace = rendering.iBodyShouldFace;
-
-                            // clear spot
-                            m_map->clearShroud(position.iCell, unitToPickupOrDrop.getUnitInfo().sight, iPlayer);
-                            int unitIdOfUnitThatHasBeenPickedUp = iUnitID;
-
-                            iUnitID = -1;         // reset this
-                            iTempHitPoints = -1; // reset this
-                            m_orders.completeCurrent(); // dropped
-
-                            // make it enter the structure instantly
-                            if (structureUnitWantsToEnter) {
-                                if (!structureUnitWantsToEnter->isInProcessOfBeingEnteredOrOccupiedByUnit(unitIdOfUnitThatHasBeenPickedUp)) {
-                                    structureUnitWantsToEnter->enterStructure(unitIdOfUnitThatHasBeenPickedUp);
-                                }
-                                else {
-                                    // still occupied (we got dropped nearby), keep heading for it instead of forgetting about it
-                                    // (carry-all transfers to a structure are only done for refineries and repair facilities)
-                                    eUnitActionIntent enterIntent = structureUnitWantsToEnter->getType() == REFINERY ?
-                                                                    eUnitActionIntent::INTENT_UNLOAD_SPICE :
-                                                                    eUnitActionIntent::INTENT_REPAIR;
-                                    unitToPickupOrDrop.move_to_enter_structure(structureUnitWantsToEnter, enterIntent);
-                                }
-                            }
-
-                            int pufX = (pos_x() + getBmpWidth() / 2);
-                            int pufY = (pos_y() + getBmpHeight() / 2);
-                            cParticle::create(pufX, pufY, D2TM_PARTICLE_CARRYPUFF, -1, -1, m_objects, m_infos);
-
-                            // dropped: carry out the next order, if any
-                            if (!m_orders.empty()) {
-                                carryOutCurrentOrder();
-                                return;
-                            }
-                        }
-                        else {
-                            // find a new spot
-                            updateCellXAndY();
-                            setGoalCell(findNewDropLocation(m_objects->getUnit(iUnitID)->iType, position.iCell));
-                            return;
-                        }
-                    }
-                }
-            }
-            else {
-                completeCurrentOrder(); // unit is not valid?
-                return;
-            }
-        }
-
-        // set down the new unit this carry-all brings, or the package a frigate brings to a starport
-        if (const n_Drop *dropOrder = m_orders.currentAs<n_Drop>(); dropOrder && iUnitID < 0) {
-            if (iType == FRIGATE) {
-                int iStrucId = m_map->getCellIdStructuresLayer(position.iCell);
-
-                if (iStrucId > -1) {
-                    m_objects->getStructure(iStrucId)->setFrame(4); // show package on this structure
-                    m_objects->getStructure(iStrucId)->setAnimating(true); // keep animating
-                    cStarPort *starport = dynamic_cast<cStarPort *>(m_objects->getStructure(iStrucId));
-                    if (starport) {
-                        starport->setFrigateDroppedPackage(true);
-                    }
-
-                    // dropped the package: carry out the next order (leave the map)
-                    completeCurrentOrder();
-                }
-                else {
-                    // we don't expect this to go wrong :/
-                    cAbstractStructure *starport = findClosestAvailableStructureTypeWhereNoUnitIsHeadingTo(STARPORT);
-
-                    // find closest Starport to deliver next (Starport got mid-way destroyed)
-                    if (!starport) {
-                        // not found, die
-                        die(true, false);
-                    }
-                    else {
-                        setGoalCell(starport->getCell());
-                        starport->setUnitIdHeadingTowards(iID);
-                    }
-                }
-
-                return; // override for frigates
-            }
-
-            int unitMoveToCell = dropOrder->unitMoveToCell;
-            bool canDeployAtCell = m_map->occupied(position.iCell, iID) == false;
-
-            if (iNewUnitType > -1) {
-                canDeployAtCell = m_map->canDeployUnitAtCell(position.iCell, iID);
-            }
-
-            if (canDeployAtCell && isWithinMapBoundaries) {
-                if (iNewUnitType > -1) {
-                    const s_GameEvent event {
-                        .eventType = eGameEventType::GAME_EVENT_CREATE_UNIT,
-                        .data = DeployUnitEvent {
-                            .iCell = position.iCell,
-                            .unitType = iNewUnitType,
-                            .iPlayer = getPlayer()->getId(),
-                            .bOnStart = true,
-                            .isReinforcement = isReinforcement,
-                            .moveToCell = unitMoveToCell
-                        }
-                    };
-                    m_eventEmitter->emit(event);
-                }
-
-                // now make sure this carry-all will not be drawn as having a unit:
-                iNewUnitType = -1;
-
-                // dropped: carry out the next order (ie, leave the map)
-                completeCurrentOrder();
-                return;
-            }
-
-            // find a new spot for delivery
-            updateCellXAndY();
-            setGoalCell(findNewDropLocation(iNewUnitType, position.iCell));
-            return;
-        }
-
-        // transfer done or cancelled
-        if (leavesMapAfterTransfer()) {
-            retreatToMapEdge();
-            return;
-        }
-
-        // move randomly
-        int cell = lastDroppedOffCell;
-        if (cell < 0) {
-            cell = getPlayer()->getFocusCell();
-        }
-        setGoalCell(m_objects->getMapGeometry()->getRandomCellFromWithRandomDistance(cell, 12));
+        carryOutAirUnitOrderAtGoal();
         return;
     }
 
-    // goal cell == next cell (move straight to it)
+    flyTowardsGoal();
+}
+
+void cUnit::carryOutAirUnitOrderAtGoal()
+{
+    // an air unit's next cell is its goal, so from here on the unit is at its goal
+    bool isWithinMapBoundaries = m_objects->getMapGeometry()->isWithinBoundaries(position.iCellX, position.iCellY);
+
+    if (m_orders.currentAs<n_LeaveMap>()) {
+        // kill (probably reached border or something)
+        die(false, false);
+        return;
+    }
+
+    // pick up a unit, or drop the unit this carry-all picked up
+    if (m_orders.currentAs<n_Pickup>() || (iUnitID > -1 && m_orders.currentAs<n_Drop>())) {
+        if (carryOutPickupOrDropOfUnitAtGoal(isWithinMapBoundaries)) return;
+    }
+
+    // set down the new unit this carry-all brings, or the package a frigate brings to a starport
+    if (const n_Drop *dropOrder = m_orders.currentAs<n_Drop>(); dropOrder && iUnitID < 0) {
+        if (iType == FRIGATE) {
+            dropPackageAtStarport();
+        }
+        else {
+            setDownNewUnit(*dropOrder, isWithinMapBoundaries);
+        }
+        return;
+    }
+
+    // transfer done or cancelled
+    if (leavesMapAfterTransfer()) {
+        retreatToMapEdge();
+        return;
+    }
+
+    // move randomly
+    int cell = lastDroppedOffCell;
+    if (cell < 0) {
+        cell = getPlayer()->getFocusCell();
+    }
+    setGoalCell(m_objects->getMapGeometry()->getRandomCellFromWithRandomDistance(cell, 12));
+}
+
+bool cUnit::carryOutPickupOrDropOfUnitAtGoal(bool isWithinMapBoundaries)
+{
+    if (iUnitID < 0) {
+        completeCurrentOrder(); // unit is not valid?
+        return true;
+    }
+
+    cUnit &unitToPickupOrDrop = getUnitToPickupOrDrop();
+    if (!bPickedUp) {
+        return pickUpUnit(unitToPickupOrDrop);
+    }
+
+    if (unitToPickupOrDrop.iCarryAll != iID) {
+        // the slot no longer holds the unit this carry-all picked up (it was freed and given to another
+        // unit, #1830): there is nothing to drop, carry on
+        log("The unit I carried is gone, nothing to drop");
+        iUnitID = -1;
+        completeCurrentOrder();
+        return true;
+    }
+
+    return dropCarriedUnit(unitToPickupOrDrop, isWithinMapBoundaries);
+}
+
+bool cUnit::pickUpUnit(cUnit &unitToPickup)
+{
+    // gone, or already in another carry-all (picking it up again would free its slot, #1830)
+    if (!unitToPickup.isValid() || unitToPickup.isDead() || unitToPickup.isCarried()) {
+        forgetAboutUnitToPickUp();
+        return true;
+    }
+
+    if (position.iCell != unitToPickup.position.iCell) {
+        // not there yet, keep following the unit until it is picked up
+        setGoalCell(unitToPickup.position.iCell);
+        return true;
+    }
+
+    // it can only be picked up when it is not moving
+    if (unitToPickup.isMovingBetweenCells()) return false;
+
+    m_fly->speedUpSlowly();
+
+    unitToPickup.willBePickedUpBy = -1; // set state in aircraft, that it has picked up a unit
+    unitToPickup.iCarryAll = iID;
+    bPickedUp = true;
+
+    // the unit 'disappears' from the map without being really dead
+    unitToPickup.hideUnit();
+
+    // remove unit from map id (so it wont block other units)
+    m_map->cellResetIdFromLayer(position.iCell, MAPID_UNITS, unitToPickup.iID);
+
+    // picked up: carry out the drop order, which flies the unit to where it is brought
+    completeCurrentOrder();
+
+    // a carried unit does not guard or attack, it is on its way to where it is dropped (#1837)
+    unitToPickup.combat.iAttackUnit = -1;
+    unitToPickup.combat.iAttackStructure = -1;
+    unitToPickup.combat.iAttackCell = -1;
+    if (unitToPickup.m_action != eActionType::MOVE) {
+        unitToPickup.setAction(eActionType::MOVE);
+        unitToPickup.setGoalCell(movement.iGoalCell);
+    }
+
+    createCarryPuff();
+
+    log("Pick up unit");
+    return true;
+}
+
+bool cUnit::dropCarriedUnit(cUnit &carriedUnit, bool isWithinMapBoundaries)
+{
+    m_fly->speedUpSlowly();
+    lastDroppedOffCell = position.iCell; // remember this cell
+
+    // check if its valid for this unit...
+    if (m_map->occupied(position.iCell, iUnitID) || !isWithinMapBoundaries) {
+        // find a new spot
+        updateCellXAndY();
+        setGoalCell(findNewDropLocation(carriedUnit.iType, position.iCell));
+        return true;
+    }
+
+    // valid structure (a rescue only frees the unit, it does not bring it to a structure)
+    cAbstractStructure *structureUnitWantsToEnter = leavesMapAfterTransfer() ? nullptr : carriedUnit.getStructureUnitWantsToEnter();
+
+    if (structureUnitWantsToEnter &&
+            m_map->getCellIdStructuresLayer(position.iCell) == structureUnitWantsToEnter->getStructureId() &&
+            structureUnitWantsToEnter->isInProcessOfBeingEnteredOrOccupiedByUnit(carriedUnit.iID)) {
+        flyToAlternativeStructure(carriedUnit, structureUnitWantsToEnter);
+        return true;
+    }
+
+    setDownCarriedUnit(carriedUnit, structureUnitWantsToEnter);
+
+    // dropped: carry out the next order, if any
+    if (!m_orders.empty()) {
+        carryOutCurrentOrder();
+        return true;
+    }
+    return false;
+}
+
+void cUnit::flyToAlternativeStructure(cUnit &carriedUnit, cAbstractStructure *takenStructure)
+{
+    // TODO: Do this with events
+    // already became occupied, so try to find a different kind of structure
+    cAbstractStructure *alternative = findClosestAvailableStructureType(takenStructure->getType());
+
+    if (alternative) {
+        setGoalCell(alternative->getRandomStructureCell());
+        carriedUnit.awaitBeingPickedUpToBeTransferedByCarryAllToStructure(alternative);
+        return;
+    }
+
+    // no alternative, drop it near this structure
+    setGoalCell(m_map->findNearByValidDropLocation(position.iCell, 3, carriedUnit.iType));
+}
+
+void cUnit::setDownCarriedUnit(cUnit &carriedUnit, cAbstractStructure *structureUnitWantsToEnter)
+{
+    // a rescued unit carries on with its order (a goal elsewhere than where it was picked up)
+    bool keepOrder = leavesMapAfterTransfer() && carriedUnit.movement.iGoalCell != carriedUnit.position.iCell;
+
+    // dump it here (unload from carry-all)
+    carriedUnit.setCell(position.iCell);
+    if (keepOrder) {
+        carriedUnit.forgetAboutCurrentPathAndPrepareToCreateNewOne(0);
+    }
+    else {
+        carriedUnit.setGoalCell(position.iCell);
+    }
+    carriedUnit.updateCellXAndY(); // update cellx and celly
+    carriedUnit.logIfInvalidWhenWrittenToCell("carry-all drop", position.iCell);
+    m_map->cellSetIdForLayer(position.iCell, MAPID_UNITS, iUnitID);
+
+    carriedUnit.unhideUnit();
+    carriedUnit.movewaitTimer.zero();
+    carriedUnit.thinkwaitTimer.zero();
+    carriedUnit.iCarryAll = -1;
+
+    // match facing of carryall
+    carriedUnit.rendering.iHeadFacing = rendering.iHeadFacing;
+    carriedUnit.rendering.iHeadShouldFace = rendering.iHeadShouldFace;
+    carriedUnit.rendering.iBodyFacing = rendering.iBodyFacing;
+    carriedUnit.rendering.iBodyShouldFace = rendering.iBodyShouldFace;
+
+    // clear spot
+    m_map->clearShroud(position.iCell, carriedUnit.getUnitInfo().sight, iPlayer);
+
+    iUnitID = -1;         // reset this
+    iTempHitPoints = -1; // reset this
+    m_orders.completeCurrent(); // dropped
+
+    // make it enter the structure instantly
+    if (structureUnitWantsToEnter) {
+        if (!structureUnitWantsToEnter->isInProcessOfBeingEnteredOrOccupiedByUnit(carriedUnit.iID)) {
+            structureUnitWantsToEnter->enterStructure(carriedUnit.iID);
+        }
+        else {
+            // still occupied (we got dropped nearby), keep heading for it instead of forgetting about it
+            // (carry-all transfers to a structure are only done for refineries and repair facilities)
+            eUnitActionIntent enterIntent = structureUnitWantsToEnter->getType() == REFINERY ?
+                                            eUnitActionIntent::INTENT_UNLOAD_SPICE :
+                                            eUnitActionIntent::INTENT_REPAIR;
+            carriedUnit.move_to_enter_structure(structureUnitWantsToEnter, enterIntent);
+        }
+    }
+
+    createCarryPuff();
+}
+
+void cUnit::dropPackageAtStarport()
+{
+    int iStrucId = m_map->getCellIdStructuresLayer(position.iCell);
+
+    if (iStrucId > -1) {
+        m_objects->getStructure(iStrucId)->setFrame(4); // show package on this structure
+        m_objects->getStructure(iStrucId)->setAnimating(true); // keep animating
+        cStarPort *starport = dynamic_cast<cStarPort *>(m_objects->getStructure(iStrucId));
+        if (starport) {
+            starport->setFrigateDroppedPackage(true);
+        }
+
+        // dropped the package: carry out the next order (leave the map)
+        completeCurrentOrder();
+        return;
+    }
+
+    // find closest Starport to deliver next (Starport got mid-way destroyed)
+    cAbstractStructure *starport = findClosestAvailableStructureTypeWhereNoUnitIsHeadingTo(STARPORT);
+    if (!starport) {
+        // not found, die
+        die(true, false);
+        return;
+    }
+    setGoalCell(starport->getCell());
+    starport->setUnitIdHeadingTowards(iID);
+}
+
+void cUnit::setDownNewUnit(const n_Drop &dropOrder, bool isWithinMapBoundaries)
+{
+    bool canDeployAtCell = m_map->occupied(position.iCell, iID) == false;
+
+    if (iNewUnitType > -1) {
+        canDeployAtCell = m_map->canDeployUnitAtCell(position.iCell, iID);
+    }
+
+    if (!canDeployAtCell || !isWithinMapBoundaries) {
+        // find a new spot for delivery
+        updateCellXAndY();
+        setGoalCell(findNewDropLocation(iNewUnitType, position.iCell));
+        return;
+    }
+
+    if (iNewUnitType > -1) {
+        const s_GameEvent event {
+            .eventType = eGameEventType::GAME_EVENT_CREATE_UNIT,
+            .data = DeployUnitEvent {
+                .iCell = position.iCell,
+                .unitType = iNewUnitType,
+                .iPlayer = getPlayer()->getId(),
+                .bOnStart = true,
+                .isReinforcement = isReinforcement,
+                .moveToCell = dropOrder.unitMoveToCell
+            }
+        };
+        m_eventEmitter->emit(event);
+    }
+
+    // now make sure this carry-all will not be drawn as having a unit:
+    iNewUnitType = -1;
+
+    // dropped: carry out the next order (ie, leave the map)
+    completeCurrentOrder();
+}
+
+void cUnit::createCarryPuff()
+{
+    int pufX = (pos_x() + getBmpWidth() / 2);
+    int pufY = (pos_y() + getBmpHeight() / 2);
+    cParticle::create(pufX, pufY, D2TM_PARTICLE_CARRYPUFF, -1, -1, m_objects, m_infos);
+}
+
+void cUnit::flyTowardsGoal()
+{
     moveTimer.increment();
 
-    // now move
     int goalCellX = m_objects->getMapGeometry()->getCellX(movement.iGoalCell);
     int goalCellY = m_objects->getMapGeometry()->getCellY(movement.iGoalCell);
 
@@ -1872,9 +1882,7 @@ void cUnit::thinkFast_move_airUnit()
                         cellType == TERRAIN_SPICE ||
                         cellType == TERRAIN_HILL ||
                         cellType == TERRAIN_SPICEHILL) {
-                    int pufX = (pos_x() + getBmpWidth() / 2);
-                    int pufY = (pos_y() + getBmpHeight() / 2);
-                    cParticle::create(pufX, pufY, D2TM_PARTICLE_CARRYPUFF, -1, -1, m_objects, m_infos);
+                    createCarryPuff();
                 }
             }
         }
@@ -1883,8 +1891,6 @@ void cUnit::thinkFast_move_airUnit()
     int iSlowDown = m_fly->takeSlowDown();
 
     cPlayerDifficultySettings *difficultySettings = getPlayer()->getDifficultySettings();
-
-    // if (TIMER_move < (difficultySettings->getMoveSpeed(iType, iSlowDown))) {
     if (moveTimer.get() < (difficultySettings->getMoveSpeed(iType, iSlowDown))) {
         return;
     }
