@@ -837,6 +837,7 @@ void cAbstractStructure::unitLeavesStructure()
         unitToLeave->move_to(getRallyPoint(), -1, -1);
     }
 
+    unitToLeave->logIfInvalidWhenWrittenToCell("leave structure", unitToLeave->getCell());
     m_objects->getMap()->cellSetIdForLayer(unitToLeave->getCell(), MAPID_UNITS, iUnitIDWithinStructure);
 
     setUnitIdWithin(-1);

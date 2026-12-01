@@ -523,6 +523,14 @@ void cUnit::unitWillNoLongerBeInteractingWithStructure() const
     }
 }
 
+void cUnit::logIfInvalidWhenWrittenToCell(std::string_view writer, int cell) const
+{
+    if (isValid()) return;
+    Logger::warn(eLogComponent::COMP_UNITS, "logIfInvalidWhenWrittenToCell",
+                 "Invalid unit {} written to cell {} by {}: type {}, player {}, own cell {}, hp {}, temp hp {}, remove {}",
+                 iID, cell, writer, iType, iPlayer, position.iCell, iHitPoints, iTempHitPoints, bRemoveMe);
+}
+
 /**
  * Returns true when it belongs to a player. If removeMe flag is set, it does not care if it is dead yet; and will return true.
  * Meaning, a dead unit still is valid when removeMe flag is set. This is usually done when a unit is in the process of
@@ -1696,6 +1704,7 @@ void cUnit::thinkFast_move_airUnit()
                                 unitToPickupOrDrop.setGoalCell(position.iCell);
                             }
                             unitToPickupOrDrop.updateCellXAndY(); // update cellx and celly
+                            unitToPickupOrDrop.logIfInvalidWhenWrittenToCell("carry-all drop", position.iCell);
                             m_map->cellSetIdForLayer(position.iCell, MAPID_UNITS, iUnitID);
 
                             unitToPickupOrDrop.unhideUnit();
@@ -2987,6 +2996,7 @@ eUnitMoveToCellResult cUnit::moveToNextCellLogic()
     // from here on, set the map id, so no other unit can take its place
     if (!isSandworm()) {
         // note, no AIRBORN here (27/03/2021 - I guess this is because this method is not called by thinkFast_move_airUnit())
+        logIfInvalidWhenWrittenToCell("move to next cell", movement.iNextCell);
         m_map->cellSetIdForLayer(movement.iNextCell, MAPID_UNITS, iID);
     }
     else {
