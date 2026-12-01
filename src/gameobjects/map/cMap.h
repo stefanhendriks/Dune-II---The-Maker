@@ -147,11 +147,12 @@ public:
         pCell->id[idLayer] = id;
     }
 
-    void cellResetIdFromLayer(int cellNr, int idLayer) {
+    // id leaves cellNr: see tCell::releaseId
+    void cellResetIdFromLayer(int cellNr, int idLayer, int id) {
         if (idLayer < 0 || idLayer >= 4) return; // safeguard layers
         tCell *pCell = getCell(cellNr);
         if (!pCell) return;
-        pCell->id[idLayer] = -1;
+        pCell->releaseId(idLayer, id);
     }
 
     [[nodiscard]] int getCellTile(int cellNr) {
