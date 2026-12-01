@@ -53,7 +53,6 @@ cUnitDrawer::cUnitDrawer(cUnit &unit, SDLDrawer *renderer, Graphics *gfxdata) :
         m_starTextures[i] = m_gfxdata->getTextureID(starTexturesNames[i]);
     }
 
-    m_texSymbPickmeup = m_gfxdata->getTextureID("SYMB_PICKMEUP");
     m_surfFocus = m_gfxdata->getSurfaceID("FOCUS");
     m_texFocus = m_gfxdata->getTextureID("FOCUS");
 }
@@ -281,11 +280,6 @@ void cUnitDrawer::draw()
         cRectangle src = {start_x, start_y, bmp_width, bmp_height};
         cRectangle dest = {ux, uy, static_cast<int>(round(m_unit.getMapCamera()->factorZoomLevel(bmp_width))), static_cast<int>(round(m_unit.getMapCamera()->factorZoomLevel(bmp_height)))};
         m_renderer->renderStrechSprite(top,src, dest);
-    }
-
-    // when we want to be picked up..
-    if (m_unit.bCarryMe) {
-        m_renderer->renderSprite(m_gfxdata->getTexture(m_texSymbPickmeup), ux, uy - 7);
     }
 
     if (m_unit.isSelected()) {

@@ -100,7 +100,6 @@ void cUnit::init(int i)
 
     lastDroppedOffCell = -1;
 
-    bCarryMe = false;        // carry this unit when moving it around?
     iCarryAll = -1;        // any carry-all that will pickup this unit... so this unit knows
     // it should wait when moving, etc, etc
 
