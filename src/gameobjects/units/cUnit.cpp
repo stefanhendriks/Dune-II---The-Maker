@@ -100,7 +100,7 @@ void cUnit::init(int i)
 
     lastDroppedOffCell = -1;
 
-    iCarryAll = -1;        // any carry-all that will pickup this unit... so this unit knows
+    m_carry.clear();
     // it should wait when moving, etc, etc
 
 
@@ -125,7 +125,6 @@ void cUnit::init(int i)
 
     iNewUnitType = -1;    // new unit that will be brought, will be this type
     bPickedUp = false;    // carry-all/frigate: picked up the unit? (TODO: change this into states!)
-    willBePickedUpBy = -1;// ID of the carry-all that will pick up this unit
 
     // harv
 
@@ -237,10 +236,10 @@ void cUnit::die(bool bBlowUp, bool bSquish, int originId, eBuildType originType,
             // we intended to pick up this unit
             cUnit *pUnit = m_objects->getUnit(iUnitID);
             if (pUnit->isValid()) {
-                pUnit->willBePickedUpBy = -1; // no longer being picked up by this one
-                if (bPickedUp && pUnit->iCarryAll == iID) {
+                pUnit->m_carry.stopAwaiting(iID); // no longer being picked up by this one
+                if (bPickedUp && pUnit->m_carry.isCarriedBy(iID)) {
                     // the unit we carry goes down with us (else it stays hidden and 'alive' forever, #1837)
-                    pUnit->iCarryAll = -1;
+                    pUnit->m_carry.clear();
                     pUnit->die(false, false, originId, originType, 0);
                 }
             }
@@ -1030,7 +1029,7 @@ void cUnit::carryOutPickupOrder(const n_Pickup &order)
     iUnitID = order.unitId;
 
     // let the unit know we intent to pick it up
-    pUnit->willBePickedUpBy = iID;
+    pUnit->m_carry.awaitCarryAll(iID);
 }
 
 void cUnit::carryOutLeaveMapOrder()
@@ -1091,18 +1090,18 @@ void cUnit::carryOutMoveOrder(int goalCell, int structureToEnter, int unitToPick
 }
 
 /**
- * If this unit would be picked up by a carry-all (identifiedby willBePickedUpBy ID), then let it know we no
+ * If this unit would be picked up by a carry-all (awaiting it in its carry state), then let it know we no
  * longer want to be picked up. Ie, we died, or we wanted to move away ourselves and the carry-all should not
  * interfere.
  */
 void cUnit::tellCarryAllThatWouldPickMeUpToForgetAboutMe()
 {
-    if (willBePickedUpBy > -1) {
-        cUnit *pUnit = m_objects->getUnit(willBePickedUpBy);
+    if (m_carry.isAwaitingCarryAll()) {
+        cUnit *pUnit = m_objects->getUnit(m_carry.carryAllId());
         if (pUnit->isValid()) {
             pUnit->forgetAboutUnitToPickUp();
         }
-        willBePickedUpBy = -1;
+        m_carry.clear();
     }
 }
 
@@ -1271,8 +1270,8 @@ int cUnit::findFreeCellToSetDown(cMap *map, const MapGeometry &geometry, int fro
 
 bool cUnit::isAwaitingRescue()
 {
-    if (willBePickedUpBy < 0) return false;
-    cUnit *carryAll = m_objects->getUnit(willBePickedUpBy);
+    if (!m_carry.isAwaitingCarryAll()) return false;
+    cUnit *carryAll = m_objects->getUnit(m_carry.carryAllId());
     return carryAll->isValid() && carryAll->leavesMapAfterTransfer();
 }
 
@@ -1285,7 +1284,7 @@ void cUnit::thinkNormal_rescueWhenBoxedIn()
 {
     if (!isAlive()) return; // dead, or hidden (inside a structure or carried by a carry-all)
     if (isAirbornUnit() || isSandworm()) return;
-    if (willBePickedUpBy > -1) return; // a carry-all is already on its way
+    if (m_carry.isAwaitingCarryAll()) return; // a carry-all is already on its way
     if (isMovingBetweenCells()) return;
     if (!isBoxedIn()) return;
 
@@ -1632,7 +1631,7 @@ bool cUnit::carryOutPickupOrDropOfUnitAtGoal(bool isWithinMapBoundaries)
         return pickUpUnit(unitToPickupOrDrop);
     }
 
-    if (unitToPickupOrDrop.iCarryAll != iID) {
+    if (!unitToPickupOrDrop.m_carry.isCarriedBy(iID)) {
         // the slot no longer holds the unit this carry-all picked up (it was freed and given to another
         // unit, #1830): there is nothing to drop, carry on
         log("The unit I carried is gone, nothing to drop");
@@ -1663,8 +1662,7 @@ bool cUnit::pickUpUnit(cUnit &unitToPickup)
 
     m_fly->speedUpSlowly();
 
-    unitToPickup.willBePickedUpBy = -1; // set state in aircraft, that it has picked up a unit
-    unitToPickup.iCarryAll = iID;
+    unitToPickup.m_carry.beCarriedBy(iID); // set state in aircraft, that it has picked up a unit
     bPickedUp = true;
 
     // the unit 'disappears' from the map without being really dead
@@ -1760,7 +1758,7 @@ void cUnit::setDownCarriedUnit(cUnit &carriedUnit, cAbstractStructure *structure
     carriedUnit.unhideUnit();
     carriedUnit.movewaitTimer.zero();
     carriedUnit.thinkwaitTimer.zero();
-    carriedUnit.iCarryAll = -1;
+    carriedUnit.m_carry.clear();
 
     // match facing of carryall
     carriedUnit.rendering.iHeadFacing = rendering.iHeadFacing;
@@ -1943,8 +1941,8 @@ void cUnit::forgetAboutUnitToPickUp()  // forget about this
     if (iUnitID > -1) {
         // let the unit know it should no longer wait for us
         cUnit *pUnit = m_objects->getUnit(iUnitID);
-        if (pUnit->isValid() && pUnit->willBePickedUpBy == iID) {
-            pUnit->willBePickedUpBy = -1;
+        if (pUnit->isValid()) {
+            pUnit->m_carry.stopAwaiting(iID);
         }
     }
     iUnitID = -1;
@@ -2605,7 +2603,7 @@ void cUnit::thinkFast_move()
     }
 
     // a carry-all is on its way to pick us up; it can only do so when we stand still on a cell
-    if (willBePickedUpBy > -1 && !isMovingBetweenCells()) return;
+    if (m_carry.isAwaitingCarryAll() && !isMovingBetweenCells()) return;
 
     // when there is a valid goal cell (differs), then we go further
     if (movement.iGoalCell == position.iCell) {
@@ -2991,7 +2989,7 @@ eUnitMoveToCellResult cUnit::arriveAtNextCell(int slowDown)
 
     revealAroundMe();
 
-    if (iCarryAll > -1) {
+    if (isCarried()) {
         log("A carry all is after me...");
         // wait longer for the carry-all to arrive before thinking of a new path
         forgetAboutCurrentPathAndPrepareToCreateNewOne(10000);
@@ -3620,7 +3618,7 @@ void cUnit::thinkFast()
         // a carried unit is where its carry-all is (it stays off the map's unit layer, it is hidden)
         if (isValid() && bPickedUp && iUnitID > -1) {
             cUnit &carriedUnit = getUnitToPickupOrDrop();
-            if (carriedUnit.iCarryAll == iID) {
+            if (carriedUnit.m_carry.isCarriedBy(iID)) {
                 carriedUnit.position = position;
             }
         }

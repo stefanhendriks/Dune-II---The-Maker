@@ -24,6 +24,7 @@
 #include "utils/cRectangle.h"
 #include "gameobjects/units/cTimer.h"
 #include "gameobjects/units/FlyCapability.h"
+#include "gameobjects/units/CarryState.hpp"
 #include "gameobjects/units/HarvestCapability.h"
 #include "gameobjects/units/UnitOrderQueue.hpp"
 
@@ -166,9 +167,6 @@ public:
     int iPlayer;        // belongs to player
 
     sMovement movement;
-
-    // carryall stuff
-    int  iCarryAll;		// the carry-all that carries this unit (-1 = none), set when it is picked up
 
     sCombat combat;
 
@@ -550,7 +548,12 @@ public:
 
     // inside a carry-all (picked up, not yet dropped)
     [[nodiscard]] bool isCarried() const {
-        return iCarryAll > -1;
+        return m_carry.isCarried();
+    }
+
+    // the carry-all that is on its way to pick this unit up, or that carries it (-1 = none)
+    [[nodiscard]] int carryAllId() const {
+        return m_carry.carryAllId();
     }
 
     bool isAlive() {
@@ -591,7 +594,7 @@ private:
 
     int iTempHitPoints; // temp hold back for 'reinforced' / 'dumping' and 'repairing' units
 
-    int willBePickedUpBy;	// is unit picked up (by carry-all), if so by which one?
+    CarryState m_carry;     // awaiting a carry-all, carried by one, or (carry-all) carrying a unit
     bool bPickedUp;     // did this unit pick up a unit? (this unit is a carry-all or frigate)
 
     bool bRemoveMe; // if true, then this unit wants to be cleared (ie, is no longer valid)
