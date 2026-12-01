@@ -236,6 +236,9 @@ int cUnits::unitCreate(cGameObjectContext* objects, cInfoContext* infos, cEventE
     }
 
     // Put on map too!:
+    if (mapIdIndex == MAPID_UNITS) {
+        newUnit->logIfInvalidWhenWrittenToCell("spawn", iCll);
+    }
     objects->getMap()->cellSetIdForLayer(iCll, mapIdIndex, iNewId);
 
     newUnit->updateCellXAndY();

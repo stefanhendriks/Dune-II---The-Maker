@@ -215,6 +215,8 @@ public:
     }
 
     bool isValid() const;     // valid unit?
+    // TODO - temporary, remove once the code that writes a dead unit id into a cell is found (minimap getPlayer crash)
+    void logIfInvalidWhenWrittenToCell(std::string_view writer, int cell) const;
 
     void shoot(int iTargetCell);  // shoot at goalcell
     void revealWhenAttackingHumanUnitAt(int targetCell);
