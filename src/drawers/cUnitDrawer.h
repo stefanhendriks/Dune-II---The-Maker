@@ -50,7 +50,6 @@ private:
     std::array<TextureID, 3> m_starTextures;
 private:
     // graphics resolved once from the pack
-    TextureID m_texSymbPickmeup = TextureID::invalid;
     SurfaceID m_surfFocus = SurfaceID::invalid;
     TextureID m_texFocus = TextureID::invalid;
 };

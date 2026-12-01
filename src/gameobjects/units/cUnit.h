@@ -160,7 +160,6 @@ public:
     sMovement movement;
 
     // carryall stuff
-    bool bCarryMe;		// carry this unit when moving it around?
     int  iCarryAll;		// the carry-all that carries this unit (-1 = none), set when it is picked up
 
     sCombat combat;
