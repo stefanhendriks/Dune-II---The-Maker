@@ -273,8 +273,8 @@ bool cMap::canDeployUnitAtCell(int iCell, int iUnitID)
     int structureIdOnMap = getCellIdStructuresLayer(iCell);
     if (structureIdOnMap > -1) {
         // the cell contains a structure that the unit wants to enter (for repairment?)
-        if (pUnit->iStructureID > -1) {
-            if (structureIdOnMap == pUnit->iStructureID) {
+        if (pUnit->structureToEnterId() > -1) {
+            if (structureIdOnMap == pUnit->structureToEnterId()) {
                 return true;
             }
         }
@@ -329,8 +329,8 @@ bool cMap::occupied(int iCll, int iUnitID)
     int structureIdOnMap = getCellIdStructuresLayer(iCll);
     if (structureIdOnMap > -1) {
         // the cell contains a structure that the unit wants to enter
-        if (pUnit->iStructureID > -1) {
-            if (structureIdOnMap == pUnit->iStructureID) {
+        if (pUnit->structureToEnterId() > -1) {
+            if (structureIdOnMap == pUnit->structureToEnterId()) {
                 // the unit wants to enter this structure, so it does not block the unit
                 return false;
             }

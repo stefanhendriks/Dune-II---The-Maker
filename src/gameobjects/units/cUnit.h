@@ -170,9 +170,6 @@ public:
 
     sCombat combat;
 
-    // Action given code
-    int iStructureID;   // structure ID to attack/bring to (refinery)/capture
-
     int iNewUnitType;	// new unit that will be brought, will be this type
     int lastDroppedOffCell; // last cell where we dropepd off a unit
 
@@ -256,6 +253,13 @@ public:
     int getNextCellToMoveTo(); // what is the next cell to move to
 
     void move_to_enter_structure(cAbstractStructure *pStructure, eUnitActionIntent intent);
+
+    // the unit gave up on (or is done with) the structure it was to enter: its order to enter it is over
+    void forgetStructureToEnter();
+
+    // the structure the unit is on its way to enter (-1 = none) and why, both from its current order to enter a structure
+    [[nodiscard]] int structureToEnterId() const;
+    [[nodiscard]] eUnitActionIntent intentToEnterStructure() const;
     void move_to(int iGoalCell);
     void move_to_and_stay(int iGoalCell); // player order: a harvester stays at the goal cell when it is not spice
     void move_to(int iCll, int iStructureIdToEnter, eUnitActionIntent intent);
@@ -407,7 +411,7 @@ public:
 
     // on its way to a Repair Facility; once the order is abandoned (ie, the facility is gone) the unit is idle again
     bool isHeadingForRepair() const {
-        return intent == eUnitActionIntent::INTENT_REPAIR && m_action != eActionType::GUARD;
+        return intentToEnterStructure() == eUnitActionIntent::INTENT_REPAIR && m_action != eActionType::GUARD;
     }
 
     bool isAttacking() const {
@@ -583,7 +587,6 @@ private:
     std::optional<HarvestCapability> m_harvest;
 
     eActionType m_action;
-    eUnitActionIntent intent;
 
     // The orders this unit was given, the front one is carried out now. A carry-all or frigate follows its pickup, drop
     // and leave-map orders (#1825). A move or attack order can lag behind the unit's own state: it only leaves when the
@@ -676,9 +679,9 @@ private:
     cUnit &getUnitToPickupOrDrop() const;
     [[nodiscard]] int unitToPickupOrDropId() const;
 
-    bool findAndOrderCarryAllToBringMeToStructureAtCell(cAbstractStructure *candidate, int destCell);
+    bool findAndOrderCarryAllToBringMeToStructureAtCell(cAbstractStructure *candidate, int destCell, eUnitActionIntent actionIntent);
 
-    void awaitBeingPickedUpToBeTransferedByCarryAllToStructure(cAbstractStructure *candidate);
+    void awaitBeingPickedUpToBeTransferedByCarryAllToStructure(cAbstractStructure *candidate, eUnitActionIntent intent);
 
     void unitWillNoLongerBeInteractingWithStructure() const;
 
@@ -732,7 +735,7 @@ private:
     [[nodiscard]] bool isTransferring() const;
     void carryOutMoveOrder(const n_MoveTo &order);
     void carryOutEnterStructureOrder(const n_EnterStructure &order);
-    void carryOutMoveOrder(int goalCell, int structureToEnter, eUnitActionIntent orderIntent);
+    void carryOutMoveOrder(int goalCell, int structureToEnter);
     void carryOutAttackOrder(const n_Attack &order);
 
     static int carryallFreeForTransfer(int iPlayer, cGameObjectContext* objects);
