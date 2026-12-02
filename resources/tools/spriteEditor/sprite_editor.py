@@ -1,5 +1,6 @@
 import sys
 import os
+from datetime import datetime
 from collections import deque
 import tkinter as tk
 from tkinter import messagebox, filedialog, simpledialog
@@ -508,6 +509,8 @@ class SpriteEditor:
         file_menu = tk.Menu(menu_bar, tearoff=0)
         file_menu.add_command(label="Open...", command=self.open_image_dialog)
         file_menu.add_command(label="Save...", command=self.save_image)
+        file_menu.add_separator()
+        file_menu.add_command(label="save_layers", command=self.save_layers)
         file_menu.add_separator()
         file_menu.add_command(label="Quit", command=self.on_exit)
         menu_bar.add_cascade(label="File", menu=file_menu)
@@ -1227,6 +1230,57 @@ class SpriteEditor:
             return True
         except Exception as e:
             messagebox.showerror("Error", f"Error on saving : {e}")
+            return False
+
+    def save_layers(self):
+        """Save palette and all layers as a text file."""
+        ext = ".txt"
+
+        self._ensure_valid_working_directory()
+
+        path = filedialog.asksaveasfilename(
+            initialfile=f"{os.path.splitext(os.path.basename(self.image_path))[0]}_layers",
+            initialdir=self._get_dialog_initial_dir(),
+            defaultextension=ext,
+            filetypes=[("Text", "*.txt")]
+        )
+
+        if not path:
+            return False
+
+        try:
+            lines = []
+            lines.append(f"sprite_editor {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+            lines.append("<palette>")
+
+            palette = self.layers[self.DEFAULT_DRAW_LAYER - 1].getpalette() or []
+            if len(palette) < 256 * 3:
+                palette.extend([0] * ((256 * 3) - len(palette)))
+
+            for index in range(256):
+                red = palette[index * 3]
+                green = palette[index * 3 + 1]
+                blue = palette[index * 3 + 2]
+                lines.append(f"{index}: {red} {green} {blue}")
+
+            lines.append(f"transparency: {self.TRANSPARENT_INDEX}")
+
+            for layer_number in range(1, self.LAYER_COUNT + 1):
+                layer = self.layers[layer_number - 1]
+                layer_pixels = layer.load()
+                lines.append(f"<layer {layer_number}>")
+
+                for y in range(self.height):
+                    row_values = [str(layer_pixels[x, y]) for x in range(self.width)]
+                    lines.append(" ".join(row_values))
+
+            with open(path, "w", encoding="utf-8") as file_handle:
+                file_handle.write("\n".join(lines))
+
+            messagebox.showinfo("Success", f"Layers saved in text format in:\n{path}")
+            return True
+        except Exception as e:
+            messagebox.showerror("Error", f"Error on layers saving : {e}")
             return False
 
 if __name__ == "__main__":
