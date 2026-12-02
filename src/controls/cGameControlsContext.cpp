@@ -152,38 +152,44 @@ void cGameControlsContext::determineHoveringOverUnitId()
             aUnit->rendering.bHovered = false;
         }
     }
-    m_mouseHoveringOverUnitId = -1;
-    int mc = getMouseCell();
-    tCell *cellOfMouse = m_objects->getMap()->getCell(mc);
-    if (cellOfMouse == nullptr) return; // mouse is not on battlefield
-
-    if (!m_objects->getMap()->isVisible(mc, this->m_player)) {
-        return; // cell not visible
-    }
-
-    if (cellOfMouse->id[MAPID_UNITS] > -1) {
-        int iUnitId = cellOfMouse->id[MAPID_UNITS];
-
-        if (!m_objects->getUnit(iUnitId)->isHidden()) {
-            m_mouseHoveringOverUnitId = iUnitId;
-        }
-
-    }
-    else if (cellOfMouse->id[MAPID_WORMS] > -1) {
-        int iUnitId = cellOfMouse->id[MAPID_WORMS];
-        m_mouseHoveringOverUnitId = iUnitId;
-    }
+    m_mouseHoveringOverUnitId = getIdOfUnitWhereMouseHovers();
 
     if (m_mouseHoveringOverUnitId > -1) {
         cUnit *aUnit = m_objects->getUnit(m_mouseHoveringOverUnitId);
-        if (m_objects->getMap()->isHiddenByFogOfWar(aUnit)) {
-            m_mouseHoveringOverUnitId = -1; // hidden in the fog of war
-            return;
-        }
         if (aUnit->isValid()) {
             aUnit->rendering.bHovered = true;
         }
     }
+}
+
+// Looked up on every call: a unit can die, hide or move while the mouse rests, so a remembered id goes stale.
+int cGameControlsContext::getIdOfUnitWhereMouseHovers() const
+{
+    int mc = getMouseCell();
+    tCell *cellOfMouse = m_objects->getMap()->getCell(mc);
+    if (cellOfMouse == nullptr) return -1; // mouse is not on battlefield
+
+    if (!m_objects->getMap()->isVisible(mc, this->m_player)) {
+        return -1; // cell not visible
+    }
+
+    int unitId = -1;
+    if (cellOfMouse->id[MAPID_UNITS] > -1) {
+        int iUnitId = cellOfMouse->id[MAPID_UNITS];
+
+        if (!m_objects->getUnit(iUnitId)->isHidden()) {
+            unitId = iUnitId;
+        }
+
+    }
+    else if (cellOfMouse->id[MAPID_WORMS] > -1) {
+        unitId = cellOfMouse->id[MAPID_WORMS];
+    }
+
+    if (unitId > -1 && m_objects->getMap()->isHiddenByFogOfWar(m_objects->getUnit(unitId))) {
+        return -1; // hidden in the fog of war
+    }
+    return unitId;
 }
 
 cAbstractStructure *cGameControlsContext::getStructurePointerWhereMouseHovers() const
@@ -208,7 +214,6 @@ void cGameControlsContext::onMouseMovedTo(const s_MouseEvent &event)
     }
     else {
         m_mouseHoveringOverStructureId = -1;
-        m_mouseHoveringOverUnitId = -1;
 
         if (m_prevTickMouseAtBattleField) {
             onBlurMouseStateEvent();

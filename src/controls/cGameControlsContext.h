@@ -71,9 +71,7 @@ public:
     int getIdOfStructureWhereMouseHovers() const {
         return m_mouseHoveringOverStructureId;
     }
-    int getIdOfUnitWhereMouseHovers() const {
-        return m_mouseHoveringOverUnitId;
-    }
+    int getIdOfUnitWhereMouseHovers() const;
 
     int getMouseCell() const {
         return m_mouseCell;
@@ -86,7 +84,7 @@ public:
         return m_mouseHoveringOverStructureId > -1;
     }
     bool isMouseOverUnit() const {
-        return m_mouseHoveringOverUnitId > -1;
+        return getIdOfUnitWhereMouseHovers() > -1;
     }
 
     bool isMouseOnSidebar() const {
@@ -131,7 +129,7 @@ protected:
 
 private:
     int m_mouseHoveringOverStructureId;
-    int m_mouseHoveringOverUnitId;
+    int m_mouseHoveringOverUnitId; // the unit marked as hovered at the last mouse move
     bool m_mouseOnBattleField;
 
     // on what cell is the mouse hovering
