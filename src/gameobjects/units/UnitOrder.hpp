@@ -29,7 +29,7 @@ struct n_MoveTo {
     int cell = -1;
 };
 
-// any unit: drive to structure (at cell) and enter it, for intent (ie repair, unload spice, capture)
+// any unit: drive to structure (at cell) and enter it, for intent (ie repair, return to refinery, capture)
 struct n_EnterStructure {
     int structure = -1;
     int cell = -1;
@@ -49,8 +49,8 @@ struct n_Attack {
 struct n_Harvest {
 };
 
-// harvester: bring the spice to the best refinery (drive there, or wait for a carry-all or a free refinery)
-// and unload it there
+// harvester: find the best refinery to bring the spice to; the harvester then gets an order to enter it (or waits for a
+// carry-all or a free refinery)
 struct n_UnloadSpice {
     bool retreatToBaseWhenNoRefinery = false;   // ie, a harvester under attack while there is no refinery
 };
