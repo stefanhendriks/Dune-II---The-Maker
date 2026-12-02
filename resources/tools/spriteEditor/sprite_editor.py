@@ -194,6 +194,26 @@ class SpriteEditor:
             self._mark_dirty()
             self.draw_sprite()
 
+    def _swap_layers(self, before_layer_index, after_layer_index):
+        """Swap two full layers, including their undo/redo history and visibility."""
+        if before_layer_index == after_layer_index:
+            return
+        if not (0 <= before_layer_index < self.LAYER_COUNT):
+            return
+        if not (0 <= after_layer_index < self.LAYER_COUNT):
+            return
+
+        self.layers[before_layer_index], self.layers[after_layer_index] = self.layers[after_layer_index], self.layers[before_layer_index]
+        self.layer_undo_stacks[before_layer_index], self.layer_undo_stacks[after_layer_index] = self.layer_undo_stacks[after_layer_index], self.layer_undo_stacks[before_layer_index]
+        self.layer_redo_stacks[before_layer_index], self.layer_redo_stacks[after_layer_index] = self.layer_redo_stacks[after_layer_index], self.layer_redo_stacks[before_layer_index]
+
+        before_visible = self.layer_display_vars[before_layer_index].get()
+        after_visible = self.layer_display_vars[after_layer_index].get()
+        self.layer_display_vars[before_layer_index].set(after_visible)
+        self.layer_display_vars[after_layer_index].set(before_visible)
+
+        self._set_active_layer(self.active_layer_index)
+        self.draw_sprite()
 
     def _open_single_layer_dialog(self, title, action_text, on_select):
         """Open a dialog with buttons 1..N and call on_select(layer_index)."""
@@ -256,6 +276,22 @@ class SpriteEditor:
 
         before_var = tk.IntVar(value=1)
         after_var = tk.IntVar(value=1)
+        before_buttons = []
+        after_buttons = []
+
+        def refresh_choice_buttons():
+            for button, layer_number in before_buttons:
+                button.config(relief=tk.SUNKEN if before_var.get() == layer_number else tk.RAISED)
+            for button, layer_number in after_buttons:
+                button.config(relief=tk.SUNKEN if after_var.get() == layer_number else tk.RAISED)
+
+        def set_before(layer_number):
+            before_var.set(layer_number)
+            refresh_choice_buttons()
+
+        def set_after(layer_number):
+            after_var.set(layer_number)
+            refresh_choice_buttons()
 
         frame = tk.Frame(dialog, padx=12, pady=12)
         frame.pack(fill=tk.BOTH, expand=True)
@@ -264,13 +300,19 @@ class SpriteEditor:
         before_row.pack(anchor="w", pady=(0, 8))
         tk.Label(before_row, text="Before").pack(side=tk.LEFT, padx=(0, 8))
         for layer_number in range(1, self.LAYER_COUNT + 1):
-            tk.Radiobutton(before_row, text=str(layer_number), variable=before_var, value=layer_number).pack(side=tk.LEFT, padx=(0, 6))
+            button = tk.Button(before_row, text=str(layer_number), width=4, command=lambda n=layer_number: set_before(n))
+            button.pack(side=tk.LEFT, padx=(0, 6))
+            before_buttons.append((button, layer_number))
 
         after_row = tk.Frame(frame)
         after_row.pack(anchor="w")
         tk.Label(after_row, text="After ").pack(side=tk.LEFT, padx=(0, 8))
         for layer_number in range(1, self.LAYER_COUNT + 1):
-            tk.Radiobutton(after_row, text=str(layer_number), variable=after_var, value=layer_number).pack(side=tk.LEFT, padx=(0, 6))
+            button = tk.Button(after_row, text=str(layer_number), width=4, command=lambda n=layer_number: set_after(n))
+            button.pack(side=tk.LEFT, padx=(0, 6))
+            after_buttons.append((button, layer_number))
+
+        refresh_choice_buttons()
 
         actions = tk.Frame(frame)
         actions.pack(fill=tk.X, pady=(12, 0))
@@ -484,6 +526,8 @@ class SpriteEditor:
         layer_menu.add_command(label="Copy...", command=self._open_copy_layer_dialog)
         layer_menu.add_command(label="Paste...", command=self._open_paste_layer_dialog)
         layer_menu.add_command(label="Reset...", command=self._open_reset_layer_dialog)
+        layer_menu.add_separator()
+        layer_menu.add_command(label="Change...", command=self._open_change_layers_dialog)
         menu_bar.add_cascade(label="Layer", menu=layer_menu)
 
         self.root.config(menu=menu_bar)
