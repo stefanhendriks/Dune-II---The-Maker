@@ -3170,6 +3170,7 @@ void cUnit::squishInfantryAtMyCell()
         if (!potentialDeadUnit->isValid()) continue;
         if (potentialDeadUnit->position.iCell != position.iCell) continue; // not on my cell
         if (!potentialDeadUnit->canBeSquished()) continue;
+        if (potentialDeadUnit->isHidden()) continue; // in a carry-all or structure: not on the map, so not under us
 
         if (potentialDeadUnit->isSaboteur()) {
             takeDamage(potentialDeadUnit->getUnitInfo().damageOnEnterStructure);
