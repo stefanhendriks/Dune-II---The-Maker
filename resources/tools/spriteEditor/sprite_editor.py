@@ -16,7 +16,7 @@ class SpriteEditor:
     ZOOM_MIN = 10
     PALETTE_CELL_SIZE = 20
     SCREEN_SIZE = "1920x1080"
-    LAYER_COUNT = 4
+    LAYER_COUNT = 5
     DEFAULT_DRAW_LAYER = 2
     TRANSPARENT_INDEX = 223
 
@@ -434,10 +434,12 @@ class SpriteEditor:
         self.root.bind("<KeyPress-2>", self._on_layer_shortcut)
         self.root.bind("<KeyPress-3>", self._on_layer_shortcut)
         self.root.bind("<KeyPress-4>", self._on_layer_shortcut)
+        self.root.bind("<KeyPress-5>", self._on_layer_shortcut)
         self.root.bind("<KeyPress-KP_1>", self._on_layer_shortcut)
         self.root.bind("<KeyPress-KP_2>", self._on_layer_shortcut)
         self.root.bind("<KeyPress-KP_3>", self._on_layer_shortcut)
         self.root.bind("<KeyPress-KP_4>", self._on_layer_shortcut)
+        self.root.bind("<KeyPress-KP_5>", self._on_layer_shortcut)
 
         # Right Zone : Palette
         right_frame = tk.Frame(self.main_frame)
