@@ -1325,6 +1325,8 @@ class SpriteEditor:
                 raise ValueError("Missing transparency line.")
 
             loaded_layers = {}
+            width = 0
+            height = 0
             index = transparency_line_index + 1
             while index < len(lines):
                 layer_index = self._parse_layer_header(lines[index])
@@ -1340,9 +1342,11 @@ class SpriteEditor:
                         break
 
                     row_values_text = next_line.split()
-                    if len(row_values_text) != self.width:
+                    if not width:
+                        width = len(row_values_text)
+                    if len(row_values_text) != width:
                         raise ValueError(
-                            f"Layer {layer_index + 1} row has {len(row_values_text)} values, expected {self.width}."
+                            f"Layer {layer_index + 1} row has {len(row_values_text)} values, expected {width}."
                         )
 
                     row_values = []
@@ -1357,9 +1361,11 @@ class SpriteEditor:
                     rows.append(row_values)
                     index += 1
 
-                if len(rows) != self.height:
+                if not height:
+                    height = len(rows)
+                if not rows or len(rows) != height:
                     raise ValueError(
-                        f"Layer {layer_index + 1} has {len(rows)} rows, expected {self.height}."
+                        f"Layer {layer_index + 1} has {len(rows)} rows, expected {height}."
                     )
 
                 loaded_layers[layer_index] = rows
@@ -1370,20 +1376,25 @@ class SpriteEditor:
 
             new_layers = []
             for layer_index in range(self.LAYER_COUNT):
-                layer_image = Image.new('P', (self.width, self.height), color=transparency_value)
+                layer_image = Image.new('P', (width, height), color=transparency_value)
                 layer_image.putpalette(palette_values)
                 pixels = layer_image.load()
 
                 layer_rows = loaded_layers[layer_index]
-                for y in range(self.height):
+                for y in range(height):
                     row_values = layer_rows[y]
-                    for x in range(self.width):
+                    for x in range(width):
                         pixels[x, y] = row_values[x]
 
                 new_layers.append(layer_image)
 
             self.TRANSPARENT_INDEX = transparency_value
             self.layers = new_layers
+            self.width, self.height = width, height
+            self.image_path = os.path.splitext(path)[0].removesuffix("_layers") + ".png"
+            self.image_abs_path = self._resolve_absolute_path(self.image_path)
+            self.root.title(f"D2TM Sprite Editor - {self.image_path}")
+            self.sprite_canvas.config(scrollregion=(0, 0, width * self.zoom, height * self.zoom))
             self.layer_undo_stacks = [[] for _ in range(self.LAYER_COUNT)]
             self.layer_redo_stacks = [[] for _ in range(self.LAYER_COUNT)]
             self.copied_layer_index = None
