@@ -1032,7 +1032,8 @@ class SpriteEditor:
         palette[index * 3] = r
         palette[index * 3 + 1] = g
         palette[index * 3 + 2] = b
-        self.image.putpalette(palette)
+        for layer in self.layers:
+            layer.putpalette(palette)
         self.draw_palette()
         self.draw_sprite()
         self._update_rgb_entries()
