@@ -511,6 +511,7 @@ class SpriteEditor:
         file_menu.add_command(label="Save...", command=self.save_image)
         file_menu.add_separator()
         file_menu.add_command(label="save_layers", command=self.save_layers)
+        file_menu.add_command(label="load_layers", command=self.load_layers)
         file_menu.add_separator()
         file_menu.add_command(label="Quit", command=self.on_exit)
         menu_bar.add_cascade(label="File", menu=file_menu)
@@ -1204,6 +1205,181 @@ class SpriteEditor:
                 output_pixels[x, y] = self._composited_pixel_index(x, y)
 
         return output
+
+    def _parse_layer_header(self, line):
+        """Return 0-based layer index for '<layer N>' lines, else None."""
+        cleaned = line.strip()
+        if not (cleaned.startswith("<") and cleaned.endswith(">")):
+            return None
+
+        content = cleaned[1:-1].strip().lower()
+        parts = content.split()
+        if len(parts) != 2 or parts[0] != "layer" or not parts[1].isdigit():
+            return None
+
+        layer_number = int(parts[1])
+        layer_index = layer_number - 1
+        if 0 <= layer_index < self.LAYER_COUNT:
+            return layer_index
+        return None
+
+    def load_layers(self):
+        """Load palette and all layers from a text file and overwrite current work."""
+        if not self._confirm_save_if_needed("loading layers"):
+            return False
+
+        self._ensure_valid_working_directory()
+
+        path = filedialog.askopenfilename(
+            title="Load layers",
+            initialdir=self._get_dialog_initial_dir(),
+            filetypes=[("Text", "*.txt")]
+        )
+
+        if not path:
+            return False
+
+        try:
+            with open(path, "r", encoding="utf-8") as file_handle:
+                lines = [line.strip() for line in file_handle if line.strip()]
+
+            if not lines:
+                raise ValueError("File is empty.")
+
+            try:
+                palette_header_index = lines.index("<palette>")
+            except ValueError as exc:
+                raise ValueError("Missing <palette> section.") from exc
+
+            palette_values = [0] * (256 * 3)
+            transparency_value = self.TRANSPARENT_INDEX
+            palette_entries = 0
+            transparency_line_index = None
+
+            for idx in range(palette_header_index + 1, len(lines)):
+                line = lines[idx]
+                if line.lower().startswith("transparency"):
+                    transparency_line_index = idx
+                    value_text = line.split(":", 1)[1].strip() if ":" in line else ""
+                    if not value_text.isdigit():
+                        raise ValueError("Invalid transparency line.")
+                    transparency_value = int(value_text)
+                    if not (0 <= transparency_value <= 255):
+                        raise ValueError("Transparency must be between 0 and 255.")
+                    break
+
+                if ":" not in line:
+                    raise ValueError(f"Invalid palette line: {line}")
+
+                left, right = line.split(":", 1)
+                left = left.strip()
+                if not left.isdigit():
+                    raise ValueError(f"Invalid palette index: {line}")
+
+                palette_index = int(left)
+                if not (0 <= palette_index <= 255):
+                    raise ValueError(f"Palette index out of range: {palette_index}")
+
+                rgb_text = right.strip().split()
+                if len(rgb_text) != 3:
+                    raise ValueError(f"Palette RGB must have 3 values: {line}")
+
+                rgb_values = []
+                for value_text in rgb_text:
+                    if not value_text.isdigit():
+                        raise ValueError(f"Invalid RGB value: {line}")
+                    value = int(value_text)
+                    if not (0 <= value <= 255):
+                        raise ValueError(f"RGB value out of range: {line}")
+                    rgb_values.append(value)
+
+                palette_values[palette_index * 3] = rgb_values[0]
+                palette_values[palette_index * 3 + 1] = rgb_values[1]
+                palette_values[palette_index * 3 + 2] = rgb_values[2]
+                palette_entries += 1
+
+            if palette_entries != 256:
+                raise ValueError("Palette section must contain exactly 256 entries.")
+            if transparency_line_index is None:
+                raise ValueError("Missing transparency line.")
+
+            loaded_layers = {}
+            index = transparency_line_index + 1
+            while index < len(lines):
+                layer_index = self._parse_layer_header(lines[index])
+                if layer_index is None:
+                    index += 1
+                    continue
+
+                index += 1
+                rows = []
+                while index < len(lines):
+                    next_line = lines[index]
+                    if self._parse_layer_header(next_line) is not None:
+                        break
+
+                    row_values_text = next_line.split()
+                    if len(row_values_text) != self.width:
+                        raise ValueError(
+                            f"Layer {layer_index + 1} row has {len(row_values_text)} values, expected {self.width}."
+                        )
+
+                    row_values = []
+                    for value_text in row_values_text:
+                        if not value_text.isdigit():
+                            raise ValueError(f"Invalid pixel value in layer {layer_index + 1}.")
+                        value = int(value_text)
+                        if not (0 <= value <= 255):
+                            raise ValueError(f"Pixel value out of range in layer {layer_index + 1}.")
+                        row_values.append(value)
+
+                    rows.append(row_values)
+                    index += 1
+
+                if len(rows) != self.height:
+                    raise ValueError(
+                        f"Layer {layer_index + 1} has {len(rows)} rows, expected {self.height}."
+                    )
+
+                loaded_layers[layer_index] = rows
+
+            missing_layers = [str(idx + 1) for idx in range(self.LAYER_COUNT) if idx not in loaded_layers]
+            if missing_layers:
+                raise ValueError(f"Missing layer sections: {', '.join(missing_layers)}")
+
+            new_layers = []
+            for layer_index in range(self.LAYER_COUNT):
+                layer_image = Image.new('P', (self.width, self.height), color=transparency_value)
+                layer_image.putpalette(palette_values)
+                pixels = layer_image.load()
+
+                layer_rows = loaded_layers[layer_index]
+                for y in range(self.height):
+                    row_values = layer_rows[y]
+                    for x in range(self.width):
+                        pixels[x, y] = row_values[x]
+
+                new_layers.append(layer_image)
+
+            self.TRANSPARENT_INDEX = transparency_value
+            self.layers = new_layers
+            self.layer_undo_stacks = [[] for _ in range(self.LAYER_COUNT)]
+            self.layer_redo_stacks = [[] for _ in range(self.LAYER_COUNT)]
+            self.copied_layer_index = None
+            self.selected_cells.clear()
+
+            for display_var in self.layer_display_vars:
+                display_var.set(True)
+
+            self._set_active_layer(self.DEFAULT_DRAW_LAYER - 1)
+            self.draw_palette()
+            self._update_rgb_entries()
+            self.has_unsaved_changes = False
+            messagebox.showinfo("Success", f"Layers loaded from:\n{path}")
+            return True
+        except Exception as e:
+            messagebox.showerror("Error", f"Error on layers loading : {e}")
+            return False
 
     def save_image(self):
         """Save the modified image. Returns True when the image is saved."""
