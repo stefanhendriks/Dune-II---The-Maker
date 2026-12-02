@@ -1823,7 +1823,7 @@ int cPlayer::getInfantryType()
         case SARDAUKAR:
             return TROOPERS;
         case FREMEN:
-            return UNIT_FREMEN_THREE;
+            return FREMENTROOPERS;
     }
 
     return INFANTRY;
@@ -1842,7 +1842,7 @@ int cPlayer::getSoldierType()
         case SARDAUKAR:
             return TROOPER;
         case FREMEN:
-            return UNIT_FREMEN_ONE;
+            return FREMENTROOPER;
     }
 
     return SOLDIER;

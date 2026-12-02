@@ -187,8 +187,8 @@ inline constexpr int SANDWORM = 17;
 
 // special units
 inline constexpr int SABOTEUR = 19;
-inline constexpr int UNIT_FREMEN_ONE = 20;
-inline constexpr int UNIT_FREMEN_THREE = 21;
+inline constexpr int FREMENTROOPER = 20;
+inline constexpr int FREMENTROOPERS = 21;
 
 // Frigate
 inline constexpr int FRIGATE = 29; // air unit (should be last!!)

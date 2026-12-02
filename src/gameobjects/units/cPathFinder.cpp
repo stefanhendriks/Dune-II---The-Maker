@@ -179,13 +179,13 @@ int cPathFinder::validateCreatePathInput(int unitId)
     // rock would yield a path that ends on rock.
     if (m_activeUnit->isSandworm() && !m_map->isCellPassableForWorm(goalCell)) {
         m_activeUnit->log("CREATE_PATH -- END invalid goal terrain for sandworm");
-        m_activeUnit->movewaitTimer.reset(50 + RNG::rnd(50));
+        m_activeUnit->waitBeforeMoving(50 + RNG::rnd(50));
         return -6;
     }
 
     if (m_pathsCreated > 40) {
         m_activeUnit->log("CREATE_PATH -- Too many paths END 3");
-        m_activeUnit->movewaitTimer.reset(50 + RNG::rnd(50));
+        m_activeUnit->waitBeforeMoving(50 + RNG::rnd(50));
         return -3;
     }
 
@@ -198,7 +198,7 @@ int cPathFinder::validateCreatePathInput(int unitId)
 
     if (m_activeUnit->isUnableToMove()) {
         m_activeUnit->log("CREATE_PATH -- END unit "+ std::to_string(unitId) + "cannot move");
-        m_activeUnit->movewaitTimer.reset(30 + RNG::rnd(50));
+        m_activeUnit->waitBeforeMoving(30 + RNG::rnd(50));
         return -2;
     }
 

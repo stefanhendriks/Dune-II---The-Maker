@@ -51,7 +51,7 @@ Height=48
 Bitmap=UNIT_ORNITHOPTER
 Shadow=UNIT_ORNITHOPTER_SHADOW
 ShadowOffsetX=2
-ShadowOffsetY=4
+ShadowOffsetY=16
 Icon=ICON_UNIT_ORNITHOPTER
 StartPixel=0
 Frames=4
@@ -632,7 +632,7 @@ BuildTime=100
 ; Unit: Single fremen (Atreides)
 ; the buildtime/cost etc is not used here!
 ; -----------------
-[ONEFREMEN]
+[FREMENTROOPER]
 Name=Fremen (1)
 Width=32
 Height=32
@@ -668,7 +668,7 @@ Cost=0
 ; this unit is used in the sidebar! (so the cost and buildtime of this one are
 ; used!)
 ; -----------------
-[THREEFREMEN]
+[FREMENTROOPERS]
 Name=Fremen (3)
 Width=32
 Height=32
@@ -740,7 +740,7 @@ DamageOnEnterStructure=9999.99
 Bitmap=UNIT_FRIGATE
 Shadow=UNIT_FRIGATE_SHADOW
 ShadowOffsetX=2
-ShadowOffsetY=4
+ShadowOffsetY=30
 Width=64
 Height=64
 StartPixel=0

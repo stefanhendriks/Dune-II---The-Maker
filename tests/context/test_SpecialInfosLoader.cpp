@@ -104,7 +104,7 @@ TEST_CASE("The shipped specials.ini holds the old values")
 
     const s_SpecialInfo& fremen = infos[SPECIAL_FREMEN];
     CHECK(fremen.house == eHouseBitFlag::Atreides);
-    CHECK(fremen.providesTypeId == UNIT_FREMEN_THREE);
+    CHECK(fremen.providesTypeId == FREMENTROOPERS);
     CHECK(fremen.deployFrom == eDeployFromType::AT_RANDOM_CELL);
     CHECK(fremen.deployAtStructure == PALACE);
     CHECK(fremen.units == 6);

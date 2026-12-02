@@ -154,15 +154,84 @@ TEST_CASE("n_ orders - a wait of no cycles is over at the first cycle", "[units]
     REQUIRE(wait.countDown());
 }
 
-TEST_CASE("n_ orders - a current wait counts down in the queue, then the next order is current", "[units][orders]")
+TEST_CASE("n_ orders - a wait is not an order, the order behind it stays current", "[units][orders]")
 {
     UnitOrderQueue queue;
-    queue.replace({n_Wait{.thinkFastCycles = 2}, n_MoveTo{.cell = 10}});
+    queue.replace(n_MoveTo{.cell = 10});
+    queue.waitFirst(2);
 
-    REQUIRE_FALSE(queue.currentAs<n_Wait>()->countDown());
-    REQUIRE(queue.currentAs<n_Wait>()->thinkFastCycles == 1);
-    REQUIRE(queue.currentAs<n_Wait>()->countDown());
+    REQUIRE(queue.isWaiting());
+    REQUIRE(queue.currentAs<n_MoveTo>()->cell == 10);
+    REQUIRE(queue.size() == 1);
+    REQUIRE_FALSE(queue.empty());
 
     queue.completeCurrent();
+    REQUIRE(queue.empty());
+    REQUIRE(queue.isWaiting());
+}
+
+TEST_CASE("n_ orders - a wait counts down per thinkFast cycle and then is over", "[units][orders]")
+{
+    UnitOrderQueue queue;
+    queue.replace(n_MoveTo{.cell = 10});
+    queue.waitFirst(2);
+
+    queue.countDownWait();
+    REQUIRE(queue.isWaiting());
+    REQUIRE(queue.waitCycles() == 1);
+
+    queue.countDownWait();
+    REQUIRE_FALSE(queue.isWaiting());
+    REQUIRE(queue.waitCycles() == 0);
     REQUIRE(queue.currentAs<n_MoveTo>()->cell == 10);
+}
+
+TEST_CASE("n_ orders - a new wait restarts the wait in progress, no cycles ends it", "[units][orders]")
+{
+    UnitOrderQueue queue;
+    queue.waitFirst(5);
+    queue.waitFirst(3);
+    REQUIRE(queue.waitCycles() == 3);
+
+    queue.waitFirst(0);
+    REQUIRE_FALSE(queue.isWaiting());
+    REQUIRE(queue.empty());
+}
+
+TEST_CASE("n_ orders - a new order does not end the wait in progress", "[units][orders]")
+{
+    UnitOrderQueue queue;
+    queue.replace(n_MoveTo{.cell = 10});
+    queue.waitFirst(4);
+
+    queue.replace(n_Attack{.attackUnit = 3});
+    REQUIRE(queue.waitCycles() == 4);
+    REQUIRE(queue.currentAs<n_Attack>()->attackUnit == 3);
+    REQUIRE(queue.size() == 1);
+
+    queue.replace({n_Pickup{.unitId = 2}, n_Drop{.cell = 9}});
+    REQUIRE(queue.waitCycles() == 4);
+    REQUIRE(queue.size() == 2);
+}
+
+TEST_CASE("n_ orders - orders that start with a wait replace the wait in progress", "[units][orders]")
+{
+    UnitOrderQueue queue;
+    queue.waitFirst(4);
+
+    queue.replace({n_Wait{.thinkFastCycles = 2}, n_MoveTo{.cell = 10}});
+    REQUIRE(queue.waitCycles() == 2);
+    REQUIRE(queue.currentAs<n_MoveTo>()->cell == 10);
+    REQUIRE(queue.size() == 1);
+}
+
+TEST_CASE("n_ orders - clearing the queue ends the wait too", "[units][orders]")
+{
+    UnitOrderQueue queue;
+    queue.replace(n_MoveTo{.cell = 10});
+    queue.waitFirst(4);
+
+    queue.clear();
+    REQUIRE_FALSE(queue.isWaiting());
+    REQUIRE(queue.empty());
 }
