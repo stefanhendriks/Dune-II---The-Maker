@@ -70,8 +70,9 @@ struct n_Drop {
 struct n_LeaveMap {
 };
 
-// any unit: wait thinkFastCycles thinkFast cycles (5 ms each) before the next order. Only thinkFast waits (no moving,
-// no guard scan); think() (100 ms: attacking, harvesting, ...) still runs for a waiting unit.
+// any unit: wait thinkFastCycles thinkFast cycles (5 ms each) in front of the order it is carrying out (see
+// UnitOrderQueue::waitFirst). Only thinkFast waits (no moving, no guard scan); think() (100 ms: attacking, harvesting,
+// ...) still runs for a waiting unit. It is not an order to carry out: the order behind it stays the current order.
 struct n_Wait {
     int thinkFastCycles = 0;
 
