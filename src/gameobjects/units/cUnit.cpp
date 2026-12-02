@@ -281,17 +281,69 @@ void cUnit::die(bool bBlowUp, bool bSquish, int originId, eBuildType originType,
     m_map->remove_id(iID, MAPID_WORMS);
 }
 
+namespace {
+
+// What happens when a unit of a type dies. A type can have more than one of these.
+enum DeathEffect : unsigned {
+    NO_EFFECT = 0,
+    QUICK_BOOM = 1,            // light wheeled vehicles
+    SIEGE_BOOM = 2,            // sometimes a special explosion
+    TANK_BOOM = 4,             // the explosion of most vehicles and aircraft
+    CIRCLE_OF_EXPLOSIONS = 8,  // explodes like a Devastator, damages everything around it
+    SINGLE_BODY = 16,          // one dead body (and one squished body)
+    GROUP_BODY = 32,           // three dead bodies (and a squished group)
+};
+
+unsigned deathEffectsOf(int unitType)
+{
+    switch (unitType) {
+        case TRIKE:
+        case RAIDER:
+        case QUAD:
+            return QUICK_BOOM;
+        case SIEGETANK:
+            return SIEGE_BOOM | TANK_BOOM;
+        case DEVASTATOR:
+            return SIEGE_BOOM | CIRCLE_OF_EXPLOSIONS;
+        case SABOTEUR:
+            return CIRCLE_OF_EXPLOSIONS;
+        case TANK:
+        case SONICTANK:
+        case LAUNCHER:
+        case DEVIATOR:
+        case HARVESTER:
+        case ORNITHOPTER:
+        case CARRYALL:
+        case MCV:
+        case FRIGATE:
+            return TANK_BOOM;
+        case TROOPER:
+        case SOLDIER:
+        case UNIT_FREMEN_ONE:
+            return SINGLE_BODY;
+        case TROOPERS:
+        case INFANTRY:
+        case UNIT_FREMEN_THREE:
+            return GROUP_BODY;
+        default:
+            return NO_EFFECT;
+    }
+}
+
+}
+
 void cUnit::createSquishedParticle()
 {
     int iDieX = pos_x_centered();
     int iDieY = pos_y_centered();
     // when we do not 'blow up', we died by something else. Only infantry will be 'squished' here now.
-    if (iType == SOLDIER || iType == TROOPER || iType == UNIT_FREMEN_ONE) {
+    const unsigned effects = deathEffectsOf(iType);
+    if (effects & SINGLE_BODY) {
         int iType1 = D2TM_PARTICLE_SQUISH01 + RNG::rnd(2);
         cParticle::create(iDieX, iDieY, iType1, iPlayer, rendering.iFrame, m_objects, m_infos);
         playSoundWithDistance(m_audioContext, m_mapCamera, m_objects, getUnitInfo().deathSound, distanceBetweenCellAndCenterOfScreen(position.iCell, m_objects, m_mapCamera));
     }
-    else if (iType == TROOPERS || iType == INFANTRY || iType == UNIT_FREMEN_THREE) {
+    else if (effects & GROUP_BODY) {
         cParticle::create(iDieX, iDieY, D2TM_PARTICLE_SQUISH03, iPlayer, rendering.iFrame, m_objects, m_infos);
         playSoundWithDistance(m_audioContext, m_mapCamera, m_objects, getUnitInfo().deathSound, distanceBetweenCellAndCenterOfScreen(position.iCell, m_objects, m_mapCamera));
     }
@@ -299,199 +351,224 @@ void cUnit::createSquishedParticle()
 
 void cUnit::createExplosionParticle()
 {
+    const unsigned effects = deathEffectsOf(iType);
+
+    if (effects & QUICK_BOOM) {
+        createQuickBoom();
+    }
+    if (effects & SIEGE_BOOM) {
+        createSiegeBoom();
+    }
+    if (effects & TANK_BOOM) {
+        createTankBoom();
+    }
+    if (effects & CIRCLE_OF_EXPLOSIONS) {
+        createCircleOfExplosions();
+    }
+    if (effects & SINGLE_BODY) {
+        createDeadBody(D2TM_PARTICLE_DEADINF02);
+    }
+    if (effects & GROUP_BODY) {
+        createDeadBody(D2TM_PARTICLE_DEADINF01);
+    }
+}
+
+void cUnit::createQuickBoom()
+{
+    int iDieX = pos_x_centered();
+    int iDieY = pos_y_centered();
+
+    // play quick 'boom' sound and show animation
+    cParticle::create(iDieX, iDieY, D2TM_PARTICLE_EXPLOSION_TRIKE, -1, -1, m_objects, m_infos);
+    playSoundWithDistance(m_audioContext, m_mapCamera, m_objects, getUnitInfo().deathSound, distanceBetweenCellAndCenterOfScreen(position.iCell, m_objects, m_mapCamera));
+
+    if (RNG::rnd(100) < 30) {
+        cParticle::create(iDieX, iDieY - 24, D2TM_PARTICLE_SMOKE_WITH_SHADOW, -1, -1, m_objects, m_infos);
+    }
+}
+
+void cUnit::createSiegeBoom()
+{
+    if (RNG::rnd(100) >= 25) return;
+
+    if (rendering.iBodyFacing == Facing::UPLEFT ||
+        rendering.iBodyFacing == Facing::DOWNRIGHT) {
+        cParticle::create(pos_x_centered(), pos_y_centered(), D2TM_PARTICLE_SIEGEDIE, iPlayer, -1, m_objects, m_infos);
+    }
+}
+
+void cUnit::createTankBoom()
+{
     int iDieX = pos_x_centered();
     int iDieY = pos_y_centered();
 
     auto mapEditor = cMapEditor(m_map);
 
-    if (iType == TRIKE || iType == RAIDER || iType == QUAD) {
-        // play quick 'boom' sound and show animation
-        cParticle::create(iDieX, iDieY, D2TM_PARTICLE_EXPLOSION_TRIKE, -1, -1, m_objects, m_infos);
-        playSoundWithDistance(m_audioContext, m_mapCamera, m_objects, getUnitInfo().deathSound, distanceBetweenCellAndCenterOfScreen(position.iCell, m_objects, m_mapCamera));
-
-        if (RNG::rnd(100) < 30) {
-            cParticle::create(iDieX, iDieY - 24, D2TM_PARTICLE_SMOKE_WITH_SHADOW, -1, -1, m_objects, m_infos);
-        }
+    // play quick 'boom' sound and show animation
+    if (RNG::rnd(100) < 50) {
+        cParticle::create(iDieX, iDieY, D2TM_PARTICLE_EXPLOSION_TANK_ONE, -1, -1, m_objects, m_infos);
+        playSoundWithDistance(m_audioContext, m_mapCamera, m_objects, soundpools::tankDie.at(1), distanceBetweenCellAndCenterOfScreen(position.iCell, m_objects, m_mapCamera));
+    }
+    else {
+        cParticle::create(iDieX, iDieY, D2TM_PARTICLE_EXPLOSION_TANK_TWO, -1, -1, m_objects, m_infos);
+        playSoundWithDistance(m_audioContext, m_mapCamera, m_objects, soundpools::tankDie.at(0), distanceBetweenCellAndCenterOfScreen(position.iCell, m_objects, m_mapCamera));
     }
 
-    if ((iType == SIEGETANK || iType == DEVASTATOR) && RNG::rnd(100) < 25) {
-        if (rendering.iBodyFacing == Facing::UPLEFT ||
-            rendering.iBodyFacing == Facing::DOWNRIGHT) {
-            cParticle::create(iDieX, iDieY, D2TM_PARTICLE_SIEGEDIE, iPlayer, -1, m_objects, m_infos);
-        }
+    if (RNG::rnd(100) < 30) {
+        cParticle::create(iDieX, iDieY - 24, D2TM_PARTICLE_SMOKE_WITH_SHADOW, -1, -1, m_objects, m_infos);
     }
 
-    if (iType == TANK || iType == SIEGETANK || iType == SONICTANK || iType == LAUNCHER || iType == DEVIATOR ||
-            iType == HARVESTER || iType == ORNITHOPTER || iType == CARRYALL || iType == MCV || iType == FRIGATE) {
-        // play quick 'boom' sound and show animation
-        if (RNG::rnd(100) < 50) {
-            cParticle::create(iDieX, iDieY, D2TM_PARTICLE_EXPLOSION_TANK_ONE, -1, -1, m_objects, m_infos);
-            playSoundWithDistance(m_audioContext, m_mapCamera, m_objects, soundpools::tankDie.at(1), distanceBetweenCellAndCenterOfScreen(position.iCell, m_objects, m_mapCamera));
-        }
-        else {
-            cParticle::create(iDieX, iDieY, D2TM_PARTICLE_EXPLOSION_TANK_TWO, -1, -1, m_objects, m_infos);
-            playSoundWithDistance(m_audioContext, m_mapCamera, m_objects, soundpools::tankDie.at(0), distanceBetweenCellAndCenterOfScreen(position.iCell, m_objects, m_mapCamera));
-        }
-
-        if (RNG::rnd(100) < 30) {
-            cParticle::create(iDieX, iDieY - 24, D2TM_PARTICLE_SMOKE_WITH_SHADOW, -1, -1, m_objects, m_infos);
-        }
-
-        if (m_harvest) {
-            m_screenShake->shake(25);
-            mapEditor.createRandomField(position.iCell, TERRAIN_SPICE, ((m_harvest->credits() + 1) / 7));
-        }
-
-        // For now carry-all and ornithopter share same death particle
-        if (iType == ORNITHOPTER) {
-            cParticle::create(iDieX, iDieY, D2TM_PARTICLE_EXPLOSION_ORNI, -1, -1, m_objects, m_infos);
-        }
-        // For now carry-all and ornithopter share same death particle
-        if (iType == CARRYALL) {
-            cParticle::create(iDieX, iDieY, D2TM_PARTICLE_EXPLOSION_CARRYALL, -1, -1, m_objects, m_infos);
-        }
-        // Frigate death particle? (doesnt exist in Dune 2, but would be cool to have)
+    if (m_harvest) {
+        m_screenShake->shake(25);
+        mapEditor.createRandomField(position.iCell, TERRAIN_SPICE, ((m_harvest->credits() + 1) / 7));
     }
 
-    // when Saboteur dies let it explode like Devastator!
-    if (iType == DEVASTATOR || iType == SABOTEUR) {
-        int iOrgDieX = iDieX;
-        int iOrgDieY = iDieY;
+    // For now carry-all and ornithopter share same death particle
+    if (iType == ORNITHOPTER) {
+        cParticle::create(iDieX, iDieY, D2TM_PARTICLE_EXPLOSION_ORNI, -1, -1, m_objects, m_infos);
+    }
+    // For now carry-all and ornithopter share same death particle
+    if (iType == CARRYALL) {
+        cParticle::create(iDieX, iDieY, D2TM_PARTICLE_EXPLOSION_CARRYALL, -1, -1, m_objects, m_infos);
+    }
+    // Frigate death particle? (doesnt exist in Dune 2, but would be cool to have)
+}
+
+void cUnit::createCircleOfExplosions()
+{
+    int iDieX = pos_x_centered();
+    int iDieY = pos_y_centered();
+
+    auto mapEditor = cMapEditor(m_map);
+
+    int iOrgDieX = iDieX;
+    int iOrgDieY = iDieY;
 
 
-        // create a cirlce of explosions (big ones)
-        iDieX -= 32;
-        iDieY -= 32;
+    // create a cirlce of explosions (big ones)
+    iDieX -= 32;
+    iDieY -= 32;
 
-        for (int cx = 0; cx < 3; cx++)
-            for (int cy = 0; cy < 3; cy++) {
+    for (int cx = 0; cx < 3; cx++)
+        for (int cy = 0; cy < 3; cy++) {
 
 
-                for (int i = 0; i < 2; i++) {
-                    int iType1 = D2TM_PARTICLE_EXPLOSION_STRUCTURE01 + RNG::rnd(2);
-                    cParticle::create(iDieX + (cx * 32), iDieY + (cy * 32), iType1, -1, -1, m_objects, m_infos);
+            for (int i = 0; i < 2; i++) {
+                int iType1 = D2TM_PARTICLE_EXPLOSION_STRUCTURE01 + RNG::rnd(2);
+                cParticle::create(iDieX + (cx * 32), iDieY + (cy * 32), iType1, -1, -1, m_objects, m_infos);
+            }
+
+            if (RNG::rnd(100) < 35)
+                playSoundWithDistance(m_audioContext, m_mapCamera, m_objects, soundpools::tankDie.pick(), distanceBetweenCellAndCenterOfScreen(position.iCell, m_objects, m_mapCamera));
+
+            // calculate cell and damage stuff around this
+            int cll = m_objects->getMapGeometry()->getCellWithMapBorders((position.iCellX - 1) + cx, (position.iCellY - 1) + cy);
+
+            if (cll < 0 || cll == position.iCell)
+                continue; // do not do own cell
+
+            if (m_map->getCellType(cll) == TERRAIN_WALL) {
+                // damage this type of wall...
+                m_map->cellTakeDamage(cll, 150);
+
+                if (m_map->getCellHealth(cll) < 0) {
+                    // remove wall, turn into smudge:
+                    mapEditor.createCell(cll, TERRAIN_ROCK, 0);
+
+                    mapEditor.smoothAroundCell(cll);
+
+                    m_map->smudge_increase(SmudgeType::S_WALL, cll);
                 }
+            }
 
-                if (RNG::rnd(100) < 35)
-                    playSoundWithDistance(m_audioContext, m_mapCamera, m_objects, soundpools::tankDie.pick(), distanceBetweenCellAndCenterOfScreen(position.iCell, m_objects, m_mapCamera));
+            // damage surrounding units
+            int idOfUnitAtCell = m_map->getCellIdUnitLayer(cll);
+            if (idOfUnitAtCell > -1) {
+                int id = idOfUnitAtCell;
+                cUnit *pHitUnit = m_objects->getUnit(id);
 
-                // calculate cell and damage stuff around this
-                int cll = m_objects->getMapGeometry()->getCellWithMapBorders((position.iCellX - 1) + cx, (position.iCellY - 1) + cy);
+                // Skip units already dying: a saboteur/devastator dies with positive HP (die() is
+                // called before taking damage), so the HP check alone does not guard against a
+                // recursive die() being triggered by a chained explosion (see #1404).
+                if (!pHitUnit->bRemoveMe && pHitUnit->iHitPoints > 0) {
+                    pHitUnit->iHitPoints -= 150; //TODO: make use of takeDamage or something
 
-                if (cll < 0 || cll == position.iCell)
-                    continue; // do not do own cell
-
-                if (m_map->getCellType(cll) == TERRAIN_WALL) {
-                    // damage this type of wall...
-                    m_map->cellTakeDamage(cll, 150);
-
-                    if (m_map->getCellHealth(cll) < 0) {
-                        // remove wall, turn into smudge:
-                        mapEditor.createCell(cll, TERRAIN_ROCK, 0);
-
-                        mapEditor.smoothAroundCell(cll);
-
-                        m_map->smudge_increase(SmudgeType::S_WALL, cll);
-                    }
-                }
-
-                // damage surrounding units
-                int idOfUnitAtCell = m_map->getCellIdUnitLayer(cll);
-                if (idOfUnitAtCell > -1) {
-                    int id = idOfUnitAtCell;
-                    cUnit *pHitUnit = m_objects->getUnit(id);
-
-                    // Skip units already dying: a saboteur/devastator dies with positive HP (die() is
-                    // called before taking damage), so the HP check alone does not guard against a
-                    // recursive die() being triggered by a chained explosion (see #1404).
-                    if (!pHitUnit->bRemoveMe && pHitUnit->iHitPoints > 0) {
-                        pHitUnit->iHitPoints -= 150; //TODO: make use of takeDamage or something
-
-                        // NO HP LEFT, DIE
-                        if (pHitUnit->iHitPoints <= 1) {
-                            //TODO: make use of takeDamage so that it determines then to call die
-                            // credit this unit as origin: still valid until init() at the end of die()
-                            pHitUnit->die(true, false, iID, eBuildType::UNIT);
-                        }
-                    } // only die when the unit is going to die
-                }
-
-                int idOfStructureAtCell = m_map->getCellIdStructuresLayer(cll);
-                if (idOfStructureAtCell > -1) {
-                    // structure hit!
-                    int id = idOfStructureAtCell;
-
-                    cAbstractStructure *pStructure = m_objects->getStructure(id);
-                    d2tm_assert(pStructure);
-                    if (pStructure->getHitPoints() > 0) {
-
-                        int iDamage = 150 + RNG::rnd(100);
+                    // NO HP LEFT, DIE
+                    if (pHitUnit->iHitPoints <= 1) {
+                        //TODO: make use of takeDamage so that it determines then to call die
                         // credit this unit as origin: still valid until init() at the end of die()
-                        pStructure->damage(iDamage, iID, eBuildType::UNIT);
-
-                        int iChance = 10;
-
-                        if (pStructure->getHitPoints() < (m_infos->getStructureInfo(pStructure->getType()).hp / 2)) {
-                            iChance = 30;
-                        }
-
-                        if (RNG::rnd(100) < iChance) {
-                            long x = pos_x() + 16 + (-8 + RNG::rnd(16));
-                            long y = pos_y() + 16 + (-8 + RNG::rnd(16));
-                            cParticle::create(x, y, D2TM_PARTICLE_SMOKE_WITH_SHADOW, -1, -1, m_objects, m_infos);
-                        }
+                        pHitUnit->die(true, false, iID, eBuildType::UNIT);
                     }
-                }
+                } // only die when the unit is going to die
+            }
 
+            int idOfStructureAtCell = m_map->getCellIdStructuresLayer(cll);
+            if (idOfStructureAtCell > -1) {
+                // structure hit!
+                int id = idOfStructureAtCell;
 
-                int cellType = m_map->getCellType(cll);
-                if (cellType == TERRAIN_ROCK) {
-                    if (cellType != TERRAIN_WALL)
-                        m_map->cellTakeDamage(cll, 30);
+                cAbstractStructure *pStructure = m_objects->getStructure(id);
+                d2tm_assert(pStructure);
+                if (pStructure->getHitPoints() > 0) {
 
-                    if (m_map->getCellHealth(cll) < -25) {
-                        m_map->smudge_increase(SmudgeType::S_ROCK, cll);
-                        m_map->cellGiveHealth(cll, RNG::rnd(25));
+                    int iDamage = 150 + RNG::rnd(100);
+                    // credit this unit as origin: still valid until init() at the end of die()
+                    pStructure->damage(iDamage, iID, eBuildType::UNIT);
+
+                    int iChance = 10;
+
+                    if (pStructure->getHitPoints() < (m_infos->getStructureInfo(pStructure->getType()).hp / 2)) {
+                        iChance = 30;
                     }
-                }
-                else if (cellType == TERRAIN_SAND ||
-                         cellType == TERRAIN_HILL ||
-                         cellType == TERRAIN_SPICE ||
-                         cellType == TERRAIN_SPICEHILL) {
-                    if (cellType != TERRAIN_WALL)
-                        m_map->cellTakeDamage(cll, 30);
 
-                    if (m_map->getCellHealth(cll) < -25) {
-                        m_map->smudge_increase(SmudgeType::S_SAND, cll);
-                        m_map->cellGiveHealth(cll, RNG::rnd(25));
+                    if (RNG::rnd(100) < iChance) {
+                        long x = pos_x() + 16 + (-8 + RNG::rnd(16));
+                        long y = pos_y() + 16 + (-8 + RNG::rnd(16));
+                        cParticle::create(x, y, D2TM_PARTICLE_SMOKE_WITH_SHADOW, -1, -1, m_objects, m_infos);
                     }
                 }
             }
 
 
-        cParticle::create(iOrgDieX, iOrgDieY, D2TM_PARTICLE_OBJECT_BOOM02, -1, -1, m_objects, m_infos);
+            int cellType = m_map->getCellType(cll);
+            if (cellType == TERRAIN_ROCK) {
+                if (cellType != TERRAIN_WALL)
+                    m_map->cellTakeDamage(cll, 30);
 
-        cParticle::create(iOrgDieX - 32, iOrgDieY, D2TM_PARTICLE_OBJECT_BOOM02, -1, -1, m_objects, m_infos);
-        cParticle::create(iOrgDieX + 32, iOrgDieY, D2TM_PARTICLE_OBJECT_BOOM02, -1, -1, m_objects, m_infos);
-        cParticle::create(iOrgDieX, iOrgDieY - 32, D2TM_PARTICLE_OBJECT_BOOM02, -1, -1, m_objects, m_infos);
-        cParticle::create(iOrgDieX, iOrgDieY + 32, D2TM_PARTICLE_OBJECT_BOOM02, -1, -1, m_objects, m_infos);
-    }
+                if (m_map->getCellHealth(cll) < -25) {
+                    m_map->smudge_increase(SmudgeType::S_ROCK, cll);
+                    m_map->cellGiveHealth(cll, RNG::rnd(25));
+                }
+            }
+            else if (cellType == TERRAIN_SAND ||
+                     cellType == TERRAIN_HILL ||
+                     cellType == TERRAIN_SPICE ||
+                     cellType == TERRAIN_SPICEHILL) {
+                if (cellType != TERRAIN_WALL)
+                    m_map->cellTakeDamage(cll, 30);
 
-    if (iType == TROOPER || iType == SOLDIER || iType == UNIT_FREMEN_ONE) {
-        // create particle of dead body
+                if (m_map->getCellHealth(cll) < -25) {
+                    m_map->smudge_increase(SmudgeType::S_SAND, cll);
+                    m_map->cellGiveHealth(cll, RNG::rnd(25));
+                }
+            }
+        }
 
-        cParticle::create(iDieX, iDieY, D2TM_PARTICLE_DEADINF02, iPlayer, -1, m_objects, m_infos);
 
-        playSoundWithDistance(m_audioContext, m_mapCamera, m_objects, soundpools::infantryDie.pick(), distanceBetweenCellAndCenterOfScreen(position.iCell, m_objects, m_mapCamera));
-    }
+    cParticle::create(iOrgDieX, iOrgDieY, D2TM_PARTICLE_OBJECT_BOOM02, -1, -1, m_objects, m_infos);
 
-    if (iType == TROOPERS || iType == INFANTRY || iType == UNIT_FREMEN_THREE) {
-        // create particle of dead body
+    cParticle::create(iOrgDieX - 32, iOrgDieY, D2TM_PARTICLE_OBJECT_BOOM02, -1, -1, m_objects, m_infos);
+    cParticle::create(iOrgDieX + 32, iOrgDieY, D2TM_PARTICLE_OBJECT_BOOM02, -1, -1, m_objects, m_infos);
+    cParticle::create(iOrgDieX, iOrgDieY - 32, D2TM_PARTICLE_OBJECT_BOOM02, -1, -1, m_objects, m_infos);
+    cParticle::create(iOrgDieX, iOrgDieY + 32, D2TM_PARTICLE_OBJECT_BOOM02, -1, -1, m_objects, m_infos);
+}
 
-        cParticle::create(iDieX, iDieY, D2TM_PARTICLE_DEADINF01, iPlayer, -1, m_objects, m_infos);
+void cUnit::createDeadBody(int particleType)
+{
+    // create particle of dead body
+    cParticle::create(pos_x_centered(), pos_y_centered(), particleType, iPlayer, -1, m_objects, m_infos);
 
-        playSoundWithDistance(m_audioContext, m_mapCamera, m_objects, soundpools::infantryDie.pick(), distanceBetweenCellAndCenterOfScreen(position.iCell, m_objects, m_mapCamera));
-    }
+    playSoundWithDistance(m_audioContext, m_mapCamera, m_objects, soundpools::infantryDie.pick(), distanceBetweenCellAndCenterOfScreen(position.iCell, m_objects, m_mapCamera));
 }
 
 /**

@@ -703,6 +703,11 @@ private:
     void think_attack_sandworm();
 
     void createExplosionParticle();
+    void createQuickBoom();
+    void createSiegeBoom();
+    void createTankBoom();
+    void createCircleOfExplosions();
+    void createDeadBody(int particleType);
 
     void createSquishedParticle();
 
