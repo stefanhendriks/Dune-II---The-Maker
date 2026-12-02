@@ -293,8 +293,8 @@ bool cPathFinder::isCellPassableForActiveUnit(int candidateCell) const
     }
 
     if (structureIdAtCandidateCell > -1) {
-        if (m_activeUnit->combat.iAttackStructure > -1 &&
-            structureIdAtCandidateCell == m_activeUnit->combat.iAttackStructure) {
+        if (m_activeUnit->attackStructureId() > -1 &&
+            structureIdAtCandidateCell == m_activeUnit->attackStructureId()) {
             candidateIsPassable = true;
         }
 
