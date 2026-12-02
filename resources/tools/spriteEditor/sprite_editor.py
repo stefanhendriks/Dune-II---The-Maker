@@ -342,10 +342,10 @@ class SpriteEditor:
 
         header = tk.Frame(layers_frame)
         header.pack(fill=tk.X, padx=6, pady=(6, 4))
-        tk.Label(header, text="Name", width=6, anchor="w").pack(side=tk.LEFT)
-        tk.Label(header, text="C", width=3).pack(side=tk.LEFT)
-        tk.Label(header, text="P", width=3).pack(side=tk.LEFT)
-        tk.Label(header, text="R", width=3).pack(side=tk.LEFT)
+        tk.Label(header, text="Name", width=9, anchor="w").pack(side=tk.LEFT)
+        tk.Label(header, text="Copy", width=5).pack(side=tk.LEFT)
+        tk.Label(header, text="Past", width=5).pack(side=tk.LEFT)
+        tk.Label(header, text="Reset", width=5).pack(side=tk.LEFT)
         tk.Label(header, text="Display", width=8, anchor="w").pack(side=tk.LEFT, padx=(4, 0))
 
         self.layer_display_vars = []
