@@ -87,4 +87,9 @@ enum eUnitMoveToCellResult {
      * the unit has to 'wait' (ie its slowdown is in effect)
      */
     MOVERESULT_SLOWDOWN,
+
+    /**
+     * the unit died while arriving at a cell (squished)
+     */
+    MOVERESULT_DIED,
 };
