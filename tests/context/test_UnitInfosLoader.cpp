@@ -135,7 +135,7 @@ TEST_CASE("The shipped units.ini describes every unit")
     REQUIRE(makeLoader().load(std::string(D2TM_SOURCE_DIR) + "/resources/units.ini.org", infos));
 
     for (const int type : {SOLDIER, TROOPER, INFANTRY, TROOPERS, TRIKE, RAIDER, QUAD, TANK, SIEGETANK, LAUNCHER, DEVASTATOR, DEVIATOR,
-                           SONICTANK, HARVESTER, MCV, CARRYALL, ORNITHOPTER, SANDWORM, SABOTEUR, UNIT_FREMEN_ONE, UNIT_FREMEN_THREE, FRIGATE}) {
+                           SONICTANK, HARVESTER, MCV, CARRYALL, ORNITHOPTER, SANDWORM, SABOTEUR, FREMENTROOPER, FREMENTROOPERS, FRIGATE}) {
         CHECK(infos[static_cast<std::size_t>(type)].configured);
         CHECK(infos[static_cast<std::size_t>(type)].bmp != nullptr);
     }

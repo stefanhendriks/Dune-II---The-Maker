@@ -140,10 +140,9 @@ const std::unordered_map<std::string, int> cIniUtils::unitNameMap = {
     {"Ornithopter", ORNITHOPTER},
     {"Sandworm", SANDWORM},
     {"Saboteur", SABOTEUR},
-    {"FREMEN", UNIT_FREMEN_ONE},
-    {"ONEFREMEN", UNIT_FREMEN_ONE},
+    {"FREMENTROOPER", FREMENTROOPER},
     {"FRIGATE", FRIGATE},
-    {"THREEFREMEN", UNIT_FREMEN_THREE}
+    {"FREMENTROOPERS", FREMENTROOPERS}
 };
 
 const std::unordered_map<int, char> cIniUtils::houseLetterMap = {
