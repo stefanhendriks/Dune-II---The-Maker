@@ -43,6 +43,7 @@ class SpriteEditor:
         self.active_layer_index = self.DEFAULT_DRAW_LAYER - 1
         self.layer_undo_stacks = []
         self.layer_redo_stacks = []
+        self.copied_layer_index = None
 
         if not self.load_image(image_path):
             sys.exit(1)
@@ -141,6 +142,36 @@ class SpriteEditor:
     def _on_layer_display_toggle(self):
         """Refresh sprite preview when layer visibility changes."""
         self.draw_sprite()
+
+    def _copy_layer_to_memory(self, layer_index):
+        """Store one layer index as source for layer paste operation."""
+        if 0 <= layer_index < self.LAYER_COUNT:
+            self.copied_layer_index = layer_index
+
+    def _paste_memory_to_layer(self, target_layer_index):
+        """Paste remembered layer into target layer by full overwrite."""
+        if self.copied_layer_index is None:
+            return
+        if not (0 <= target_layer_index < self.LAYER_COUNT):
+            return
+
+        source_layer = self.layers[self.copied_layer_index]
+        target_layer = self.layers[target_layer_index]
+        changes = {}
+
+        for y in range(self.height):
+            for x in range(self.width):
+                source_index = source_layer.getpixel((x, y))
+                target_index = target_layer.getpixel((x, y))
+                if source_index != target_index:
+                    changes[(x, y)] = target_index
+                    target_layer.putpixel((x, y), source_index)
+
+        if changes:
+            self.layer_undo_stacks[target_layer_index].append(changes)
+            self.layer_redo_stacks[target_layer_index].clear()
+            self._mark_dirty()
+            self.draw_sprite()
 
     def _on_layer_shortcut(self, event):
         """Copy selection to target layer or switch layer when no selection."""
@@ -307,8 +338,8 @@ class SpriteEditor:
             layer_button = tk.Button(row, text=str(layer_number), width=6, command=lambda idx=layer_index: self._set_active_layer(idx))
             layer_button.pack(side=tk.LEFT)
             self.layer_name_buttons.append(layer_button)
-            tk.Button(row, text="C", width=3, command=lambda: None).pack(side=tk.LEFT)
-            tk.Button(row, text="P", width=3, command=lambda: None).pack(side=tk.LEFT, padx=(2, 0))
+            tk.Button(row, text="C", width=3, command=lambda idx=layer_index: self._copy_layer_to_memory(idx)).pack(side=tk.LEFT)
+            tk.Button(row, text="P", width=3, command=lambda idx=layer_index: self._paste_memory_to_layer(idx)).pack(side=tk.LEFT, padx=(2, 0))
             tk.Button(row, text="R", width=3, command=lambda: None).pack(side=tk.LEFT, padx=(2, 0))
 
             display_var = tk.BooleanVar(value=True)
