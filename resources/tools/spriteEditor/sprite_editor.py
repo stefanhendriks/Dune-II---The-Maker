@@ -106,7 +106,7 @@ class SpriteEditor:
         return True
 
     def _initialize_layers(self, loaded_image):
-        """Set up 3 layers with layer 2 initialized from the loaded image."""
+        """Set up LAYER_COUNT layers with the default draw layer initialized from the loaded image."""
         self.layers = [self._create_blank_layer(loaded_image) for _ in range(self.LAYER_COUNT)]
         self.layers[self.DEFAULT_DRAW_LAYER - 1] = loaded_image
         self.layer_undo_stacks = [[] for _ in range(self.LAYER_COUNT)]
@@ -503,7 +503,7 @@ class SpriteEditor:
         header.pack(fill=tk.X, padx=6, pady=(6, 4))
         tk.Label(header, text="Name", width=9, anchor="w").pack(side=tk.LEFT)
         tk.Label(header, text="Copy", width=5).pack(side=tk.LEFT)
-        tk.Label(header, text="Past", width=5).pack(side=tk.LEFT)
+        tk.Label(header, text="Paste", width=5).pack(side=tk.LEFT)
         tk.Label(header, text="Reset", width=5).pack(side=tk.LEFT)
         tk.Label(header, text="Display", width=8, anchor="w").pack(side=tk.LEFT, padx=(4, 0))
 
