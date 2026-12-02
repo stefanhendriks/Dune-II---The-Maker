@@ -198,15 +198,15 @@ void cAbstractStructure::die(int originId, eBuildType originType, int killingDam
     // Destroy structure, take stuff in effect for the player
     pPlayer->decreaseStructureAmount(getType()); // remove from player building indexes
 
-    // UnitID > -1, means the unit inside will die too
+    // UnitID > -1, means a unit is inside: it is ejected (never left hidden, else its player can not be defeated)
     if (iUnitIDWithinStructure > -1) {
         cUnit *pUnit = m_objects->getUnit(iUnitIDWithinStructure);
         if (!pUnit->isMarkedForRemoval()) {
-            pUnit->init(iUnitIDWithinStructure); // die here... softly
+            ejectUnitWithin();
         }
         else {
             Logger::debug(COMP_STRUCTURES, "cAbstractStructure::die",
-                "Unit [{}] inside structure [{}] already marked for removal, skipping init.", iUnitIDWithinStructure, id);
+                "Unit [{}] inside structure [{}] already marked for removal, not ejecting it.", iUnitIDWithinStructure, id);
         }
     }
 
@@ -271,6 +271,8 @@ void cAbstractStructure::die(int originId, eBuildType originType, int killingDam
 
     // remove from the playground
     m_objects->getMap()->remove_id(id, MAPID_STRUCTURES);
+
+    spawnCrew();
 
     // screen shaking
     m_screenShake->shake((iWidth * iHeight) * 20);
@@ -842,6 +844,52 @@ void cAbstractStructure::unitLeavesStructure()
 
     setUnitIdWithin(-1);
     setUnitIdHeadingTowards(-1);
+}
+
+// The structure is destroyed: the unit inside survives next to it, as it is. Without room it is lost with the structure.
+void cAbstractStructure::ejectUnitWithin()
+{
+    const int unitId = iUnitIDWithinStructure;
+    cUnit *unit = m_objects->getUnit(unitId);
+    const int cell = getNonOccupiedCellAroundStructure();
+
+    setUnitIdWithin(-1);
+
+    if (cell < 0) {
+        Logger::warn(COMP_STRUCTURES, "cAbstractStructure::ejectUnitWithin", "No room to eject unit [{}], it is lost.", unitId);
+        unit->init(unitId); // die here... softly
+        return;
+    }
+
+    unit->setCell(cell);
+    unit->forgetStructureToEnter();
+    unit->restoreFromTempHitPoints();
+
+    unit->movement.iGoalCell = cell;
+    unit->movement.iPathIndex = -1;
+    unit->movewaitTimer.zero();
+    unit->thinkwaitTimer.zero();
+
+    unit->logIfInvalidWhenWrittenToCell("eject from destroyed structure", cell);
+    m_objects->getMap()->cellSetIdForLayer(cell, MAPID_UNITS, unitId);
+}
+
+static constexpr int CREW_ESCAPE_CHANCE_PERCENTAGE = 25; // per cell of a destroyed structure
+
+// The structure is destroyed: on each of its cells the crew can escape, as an infantry unit of the owner
+void cAbstractStructure::spawnCrew()
+{
+    if (getType() == WALL || getType() == SLAB1 || getType() == SLAB4) return; // nobody works there
+
+    const auto *mapGeometry = m_objects->getMapGeometry();
+    const int cellX = mapGeometry->getCellX(iCell);
+    const int cellY = mapGeometry->getCellY(iCell);
+    for (int w = 0; w < iWidth; w++) {
+        for (int h = 0; h < iHeight; h++) {
+            if (RNG::rnd(100) >= CREW_ESCAPE_CHANCE_PERCENTAGE) continue;
+            cUnits::unitCreate(m_objects, m_info, m_eventEmitter, mapGeometry->makeCell(cellX + w, cellY + h), SOLDIER, iPlayer, false);
+        }
+    }
 }
 
 void cAbstractStructure::startEnteringStructure(int unitId)
