@@ -252,6 +252,7 @@ public:
     [[nodiscard]] int attackCellId() const;
 
     // the unit gave up on (or is done with) what it attacked: its attack order is over
+    // (no order queued behind an attack is carried out here; none is queued today)
     void forgetAttackTarget();
 
     // the unit gave up on (or is done with) the structure it was to enter: its order to enter it is over
