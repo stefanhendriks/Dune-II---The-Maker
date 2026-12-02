@@ -3126,8 +3126,8 @@ eUnitMoveToCellResult cUnit::arriveAtNextCell(int slowDown)
 
     if (canSquishInfantry()) {
         squishInfantryAtMyCell();
-    } else if (canBeSquished()) {
-        getSquishedByUnitAtMyCell();
+    } else if (canBeSquished() && getSquishedByUnitAtMyCell()) {
+        return eUnitMoveToCellResult::MOVERESULT_DIED; // die() re-initialized us, don't touch this unit anymore
     }
 
     revealAroundMe();
@@ -3186,7 +3186,7 @@ void cUnit::squishInfantryAtMyCell()
     }
 }
 
-void cUnit::getSquishedByUnitAtMyCell()
+bool cUnit::getSquishedByUnitAtMyCell()
 {
     // Counterpart of squishInfantryAtMyCell(): a squisher only crushes what is on its cell when it arrives, so when
     // we arrive second on a cell that a squisher already took, we must be crushed too. Otherwise we would share the cell.
@@ -3203,8 +3203,9 @@ void cUnit::getSquishedByUnitAtMyCell()
         }
 
         die(false, true, squisher->iID, eBuildType::UNIT);
-        return;
+        return true;
     }
+    return false;
 }
 
 void cUnit::revealAroundMe()
