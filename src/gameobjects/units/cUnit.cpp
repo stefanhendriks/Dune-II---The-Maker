@@ -2358,7 +2358,7 @@ void cUnit::aiDefendWhileAttacking(cUnit &unitWhoShotMe)
 void cUnit::turnIntoSmallerInfantryWhenHurt()
 {
     if (!isInfantryUnit()) return;
-    if (iType != INFANTRY && iType != TROOPERS) return;
+    if (iType != INFANTRY && iType != TROOPERS && iType != UNIT_FREMEN_THREE) return;
     if (iHitPoints > (m_infos->getUnitInfo(iType).hp / 3)) return;
 
     // leave 2 dead bodies (of 3 ;))
@@ -2370,6 +2370,10 @@ void cUnit::turnIntoSmallerInfantryWhenHurt()
 
     if (iType == TROOPERS) {
         iType = TROOPER;
+    }
+
+    if (iType == UNIT_FREMEN_THREE) {
+        iType = UNIT_FREMEN_ONE;
     }
 
     iHitPoints = m_infos->getUnitInfo(iType).hp;
