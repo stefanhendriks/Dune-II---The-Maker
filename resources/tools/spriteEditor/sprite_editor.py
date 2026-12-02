@@ -1253,7 +1253,7 @@ class SpriteEditor:
         path = filedialog.askopenfilename(
             title="Load layers",
             initialdir=self._get_dialog_initial_dir(),
-            filetypes=[("Text", "*.txt")]
+            filetypes=[("DSP", "*.dsp")]
         )
 
         if not path:
@@ -1430,7 +1430,7 @@ class SpriteEditor:
 
     def save_layers(self):
         """Save palette and all layers as a text file."""
-        ext = ".txt"
+        ext = ".dsp"
 
         self._ensure_valid_working_directory()
 
@@ -1438,7 +1438,7 @@ class SpriteEditor:
             initialfile=f"{os.path.splitext(os.path.basename(self.image_path))[0]}_layers",
             initialdir=self._get_dialog_initial_dir(),
             defaultextension=ext,
-            filetypes=[("Text", "*.txt")]
+            filetypes=[("DSP", "*.dsp")]
         )
 
         if not path:
