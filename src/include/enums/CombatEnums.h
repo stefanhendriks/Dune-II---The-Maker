@@ -61,7 +61,7 @@ enum eUnitActionIntent {
     INTENT_ATTACK, // attack target
     INTENT_REPAIR, // repair at target
     INTENT_CAPTURE, // capture target
-    INTENT_UNLOAD_SPICE // deposit spice
+    INTENT_RETURN_TO_REFINERY // drive to a refinery to unload the spice there
 };
 
 enum eUnitMoveToCellResult {

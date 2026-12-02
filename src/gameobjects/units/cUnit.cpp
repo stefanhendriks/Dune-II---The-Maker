@@ -873,7 +873,7 @@ void cUnit::giveOrder(const QueuedOrder &order)
 
     // a harvester unloading its spice keeps that order while it heads for (another) refinery
     const n_EnterStructure *enterOrder = std::get_if<n_EnterStructure>(&order);
-    if (m_orders.currentAs<n_UnloadSpice>() && enterOrder && enterOrder->intent == eUnitActionIntent::INTENT_UNLOAD_SPICE) {
+    if (m_orders.currentAs<n_UnloadSpice>() && enterOrder && enterOrder->intent == eUnitActionIntent::INTENT_RETURN_TO_REFINERY) {
         carryOutEnterStructureOrder(*enterOrder);
         return;
     }
@@ -977,7 +977,7 @@ void cUnit::carryOutUnloadSpiceOrder(const n_UnloadSpice &order)
 {
     // the drive into the refinery is part of this order (see giveOrder), it stays current until the harvester
     // has unloaded and is given a new order
-    eHeadTowardsStructureResult result = findBestStructureCandidateAndHeadTowardsItOrWait(REFINERY, true, INTENT_UNLOAD_SPICE);
+    eHeadTowardsStructureResult result = findBestStructureCandidateAndHeadTowardsItOrWait(REFINERY, true, INTENT_RETURN_TO_REFINERY);
     if (result != eHeadTowardsStructureResult::FAILED_NO_STRUCTURE_AVAILABLE) return;
 
     // no refinery: a full harvester gives itself this order again until there is one
@@ -1769,7 +1769,7 @@ void cUnit::setDownCarriedUnit(cUnit &carriedUnit, cAbstractStructure *structure
             // still occupied (we got dropped nearby), keep heading for it instead of forgetting about it
             // (carry-all transfers to a structure are only done for refineries and repair facilities)
             eUnitActionIntent enterIntent = structureUnitWantsToEnter->getType() == REFINERY ?
-                                            eUnitActionIntent::INTENT_UNLOAD_SPICE :
+                                            eUnitActionIntent::INTENT_RETURN_TO_REFINERY :
                                             eUnitActionIntent::INTENT_REPAIR;
             carriedUnit.move_to_enter_structure(structureUnitWantsToEnter, enterIntent);
         }
@@ -2790,7 +2790,7 @@ eStructureAtNextCell cUnit::approachStructureAtNextCell(int structureId)
     cAbstractStructure *pStructure = m_objects->getStructure(iStructureID);
     if (!pStructure || !pStructure->isValid()) return eStructureAtNextCell::BLOCKS;
 
-    if (intent == eUnitActionIntent::INTENT_UNLOAD_SPICE || intent == eUnitActionIntent::INTENT_REPAIR) {
+    if (intent == eUnitActionIntent::INTENT_RETURN_TO_REFINERY || intent == eUnitActionIntent::INTENT_REPAIR) {
         return approachStructureThatHoldsOneUnit(pStructure);
     }
 
@@ -2876,7 +2876,7 @@ void cUnit::enterStructureAtMyCell()
     cAbstractStructure *pStructure = m_objects->getStructure(iStructureID);
     if (!pStructure || !pStructure->isValid()) return;
 
-    if (intent == eUnitActionIntent::INTENT_REPAIR || intent == eUnitActionIntent::INTENT_UNLOAD_SPICE) {
+    if (intent == eUnitActionIntent::INTENT_REPAIR || intent == eUnitActionIntent::INTENT_RETURN_TO_REFINERY) {
         // only when this structure is not occupied
         if (!pStructure->isInProcessOfBeingEnteredOrOccupiedByUnit(iID)) {
             pStructure->enterStructure(iID);
@@ -3207,7 +3207,7 @@ void cUnit::move_to(int iGoalCell)
                 }
                 else if (isHarvester()) {
                     if (pStructure->getType() == REFINERY) {
-                        intent = eUnitActionIntent::INTENT_UNLOAD_SPICE;
+                        intent = eUnitActionIntent::INTENT_RETURN_TO_REFINERY;
                     }
                     else if (pStructure->getType() == REPAIR) {
                         intent = eUnitActionIntent::INTENT_REPAIR;
@@ -3286,8 +3286,8 @@ std::string cUnit::eUnitActionIntentString(eUnitActionIntent intent)
             return "INTENT_NONE";
         case eUnitActionIntent::INTENT_REPAIR:
             return "INTENT_REPAIR";
-        case eUnitActionIntent::INTENT_UNLOAD_SPICE:
-            return "INTENT_UNLOAD_SPICE";
+        case eUnitActionIntent::INTENT_RETURN_TO_REFINERY:
+            return "INTENT_RETURN_TO_REFINERY";
         default:
             d2tm_assert(false);
             break;
