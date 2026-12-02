@@ -105,7 +105,6 @@ void cUnit::init(int i)
 
 
     m_action = eActionType::GUARD;
-    intent = INTENT_NONE;
     m_orders.clear();
 
     combat.iAttackUnit = -1;      // attacking unit id
@@ -114,9 +113,6 @@ void cUnit::init(int i)
 
     // selected
     m_bSelected = false;
-
-    // Action given code
-    iStructureID = -1;   // structure ID to attack/bring to (refinery)
 
     // Carry-All specific
     // iUnitIDWithinStructure = unit we CARRY (when TransferType == 1)
@@ -225,7 +221,7 @@ void cUnit::die(bool bBlowUp, bool bSquish, int originId, eBuildType originType,
         pUnit->actionGuard();
     }
 
-    if (iStructureID > -1) {
+    if (structureToEnterId() > -1) {
         unitWillNoLongerBeInteractingWithStructure();
     }
 
@@ -255,8 +251,8 @@ void cUnit::die(bool bBlowUp, bool bSquish, int originId, eBuildType originType,
         createSquishedParticle();
     }
 
-    if (iStructureID > -1) {
-        cAbstractStructure *pStructure = m_objects->getStructure(iStructureID);
+    if (structureToEnterId() > -1) {
+        cAbstractStructure *pStructure = m_objects->getStructure(structureToEnterId());
         if (pStructure && pStructure->isValid()) {
             // TODO: Use events, and let structure deal with this themselves!
         }
@@ -775,7 +771,6 @@ void cUnit::attack(int goalCell, int unitId, int structureId, int attackCell, bo
 void cUnit::carryOutAttackOrder(const n_Attack &order)
 {
     setAction(order.chaseWhenOutOfRange ? eActionType::ATTACK_CHASE : eActionType::ATTACK);
-    intent = eUnitActionIntent::INTENT_NONE; // no longer heading towards a structure (ie, to repair)
     setGoalCell(order.goalCell);
     combat.iAttackStructure = order.attackStructure;
     combat.iAttackUnit = order.attackUnit;
@@ -840,9 +835,9 @@ std::optional<QueuedOrder> cUnit::moveOrder(int iCll, int iStructureIdToEnter, e
 
     // halfway into the structure we are entering: finish entering, else we get stuck between two cells
     // (the structure cell would block us, while we only pick a new next cell once fully on a cell)
-    if (isMovingBetweenCells() && iStructureID > -1 &&
-            m_map->getCellIdStructuresLayer(movement.iNextCell) == iStructureID) {
-        cAbstractStructure *pStructure = m_objects->getStructure(iStructureID);
+    if (isMovingBetweenCells() && structureToEnterId() > -1 &&
+            m_map->getCellIdStructuresLayer(movement.iNextCell) == structureToEnterId()) {
+        cAbstractStructure *pStructure = m_objects->getStructure(structureToEnterId());
         if (pStructure && pStructure->isValid() && pStructure->getUnitIdEntering() == iID) {
             log("(move_to - IGNORED) : already entering structure");
             return std::nullopt;
@@ -886,12 +881,14 @@ void cUnit::giveOrder(const QueuedOrder &order)
         return;
     }
 
+    unitWillNoLongerBeInteractingWithStructure(); // the structure of the order it was carrying out
     m_orders.replace(order);
     carryOutCurrentOrder();
 }
 
 void cUnit::giveOrders(std::initializer_list<QueuedOrder> orders)
 {
+    unitWillNoLongerBeInteractingWithStructure();
     m_orders.replace(orders);
     carryOutCurrentOrder();
 }
@@ -1031,30 +1028,24 @@ void cUnit::carryOutLeaveMapOrder()
 
 void cUnit::carryOutMoveOrder(const n_MoveTo &order)
 {
-    carryOutMoveOrder(order.cell, -1, eUnitActionIntent::INTENT_MOVE);
+    carryOutMoveOrder(order.cell, -1);
 }
 
 void cUnit::carryOutEnterStructureOrder(const n_EnterStructure &order)
 {
-    carryOutMoveOrder(order.cell, order.structure, order.intent);
+    carryOutMoveOrder(order.cell, order.structure);
 }
 
-void cUnit::carryOutMoveOrder(int goalCell, int structureToEnter, eUnitActionIntent orderIntent)
+void cUnit::carryOutMoveOrder(int goalCell, int structureToEnter)
 {
     setGoalCell(goalCell);
     if (m_harvest) {
         m_harvest->stayAtGoalCell(false);
     }
-    if (iStructureID > -1) {
-        unitWillNoLongerBeInteractingWithStructure();
-    }
-
     // a rescue carry-all keeps coming: this unit cannot drive away, it carries out this order after the drop
     if (!isAwaitingRescue()) {
         tellCarryAllThatWouldPickMeUpToForgetAboutMe();
     }
-
-    iStructureID = structureToEnter;
 
     if (structureToEnter > -1) {
         cAbstractStructure *pStructure = m_objects->getStructure(structureToEnter);
@@ -1072,7 +1063,6 @@ void cUnit::carryOutMoveOrder(int goalCell, int structureToEnter, eUnitActionInt
     }
 
     setAction(eActionType::MOVE);
-    intent = orderIntent;
 
     forgetAboutCurrentPathAndPrepareToCreateNewOne();
 
@@ -1709,6 +1699,12 @@ bool cUnit::dropCarriedUnit(cUnit &carriedUnit, bool isWithinMapBoundaries)
     return false;
 }
 
+// a carry-all only brings units to a refinery (to unload spice) or a repair facility (to be repaired)
+static eUnitActionIntent intentForEntering(const cAbstractStructure &structure)
+{
+    return structure.getType() == REFINERY ? eUnitActionIntent::INTENT_RETURN_TO_REFINERY : eUnitActionIntent::INTENT_REPAIR;
+}
+
 void cUnit::flyToAlternativeStructure(cUnit &carriedUnit, cAbstractStructure *takenStructure)
 {
     // TODO: Do this with events
@@ -1717,7 +1713,7 @@ void cUnit::flyToAlternativeStructure(cUnit &carriedUnit, cAbstractStructure *ta
 
     if (alternative) {
         setGoalCell(alternative->getRandomStructureCell());
-        carriedUnit.awaitBeingPickedUpToBeTransferedByCarryAllToStructure(alternative);
+        carriedUnit.awaitBeingPickedUpToBeTransferedByCarryAllToStructure(alternative, intentForEntering(*alternative));
         return;
     }
 
@@ -1768,10 +1764,7 @@ void cUnit::setDownCarriedUnit(cUnit &carriedUnit, cAbstractStructure *structure
         else {
             // still occupied (we got dropped nearby), keep heading for it instead of forgetting about it
             // (carry-all transfers to a structure are only done for refineries and repair facilities)
-            eUnitActionIntent enterIntent = structureUnitWantsToEnter->getType() == REFINERY ?
-                                            eUnitActionIntent::INTENT_RETURN_TO_REFINERY :
-                                            eUnitActionIntent::INTENT_REPAIR;
-            carriedUnit.move_to_enter_structure(structureUnitWantsToEnter, enterIntent);
+            carriedUnit.move_to_enter_structure(structureUnitWantsToEnter, intentForEntering(*structureUnitWantsToEnter));
         }
     }
 
@@ -1956,11 +1949,34 @@ int cUnit::unitToPickupOrDropId() const
     return m_carry.carriedUnitId();
 }
 
+int cUnit::structureToEnterId() const
+{
+    if (const n_EnterStructure *enterOrder = m_orders.currentAs<n_EnterStructure>()) {
+        return enterOrder->structure;
+    }
+    return -1;
+}
+
+eUnitActionIntent cUnit::intentToEnterStructure() const
+{
+    if (const n_EnterStructure *enterOrder = m_orders.currentAs<n_EnterStructure>()) {
+        return enterOrder->intent;
+    }
+    return eUnitActionIntent::INTENT_NONE;
+}
+
+void cUnit::forgetStructureToEnter()
+{
+    if (m_orders.currentAs<n_EnterStructure>()) {
+        m_orders.completeCurrent();
+    }
+}
+
 cAbstractStructure *cUnit::getStructureUnitWantsToEnter() const
 {
     cAbstractStructure *structureUnitWantsToEnter = nullptr;
-    if (iStructureID > -1) {
-        structureUnitWantsToEnter = m_objects->getStructure(iStructureID);
+    if (structureToEnterId() > -1) {
+        structureUnitWantsToEnter = m_objects->getStructure(structureToEnterId());
         if (structureUnitWantsToEnter && !structureUnitWantsToEnter->isValid()) {
             structureUnitWantsToEnter = nullptr;
         }
@@ -2708,17 +2724,17 @@ bool cUnit::findAlternativeForUnreachableGoal()
         return true;
     }
 
-    if (sID > -1 && iStructureID > -1 && iStructureID != sID) {
+    if (sID > -1 && structureToEnterId() > -1 && structureToEnterId() != sID) {
         log("Want to enter structure, yet ID's do not match");
         log("Resetting structure id and such to redo what i was doing?");
-        iStructureID = -1;
+        forgetStructureToEnter();
         setGoalCell(position.iCell);
         movement.iPathIndex = -1;
         movement.iPathFails = 0;
         return false;
     }
 
-    if (sID > -1 && iStructureID > -1 && sID == iStructureID) {
+    if (sID > -1 && structureToEnterId() > -1 && sID == structureToEnterId()) {
         log("Path failed toward target structure; will retry.");
         return false;
     }
@@ -2727,7 +2743,7 @@ bool cUnit::findAlternativeForUnreachableGoal()
     setGoalCell(position.iCell);
     movement.iPathIndex = -1;
     movement.iPathFails = 0;
-    iStructureID = -1;
+    forgetStructureToEnter();
 
     // random move around
     int iF = cUnit::freeAroundMove(iID, m_objects);
@@ -2785,9 +2801,10 @@ eStructureAtNextCell cUnit::approachStructureAtNextCell(int structureId)
     if (structureId < 0) return eStructureAtNextCell::NONE;
 
     // not intended to go into this structure, so it blocks
-    if (iStructureID < 0 || iStructureID != structureId) return eStructureAtNextCell::BLOCKS;
+    if (structureToEnterId() < 0 || structureToEnterId() != structureId) return eStructureAtNextCell::BLOCKS;
 
-    cAbstractStructure *pStructure = m_objects->getStructure(iStructureID);
+    const eUnitActionIntent intent = intentToEnterStructure();
+    cAbstractStructure *pStructure = m_objects->getStructure(structureId);
     if (!pStructure || !pStructure->isValid()) return eStructureAtNextCell::BLOCKS;
 
     if (intent == eUnitActionIntent::INTENT_RETURN_TO_REFINERY || intent == eUnitActionIntent::INTENT_REPAIR) {
@@ -2797,7 +2814,7 @@ eStructureAtNextCell cUnit::approachStructureAtNextCell(int structureId)
     if (intent == eUnitActionIntent::INTENT_CAPTURE) {
         if (pStructure->getPlayer()->isSameTeamAs(getPlayer())) {
             // nothing to capture (anymore), stop here
-            iStructureID = -1;
+            forgetStructureToEnter();
             setGoalCell(position.iCell);
             movement.iNextCell = position.iCell;
             movewaitTimer.reset(100); // we wait
@@ -2813,6 +2830,7 @@ eStructureAtNextCell cUnit::approachStructureThatHoldsOneUnit(cAbstractStructure
 {
     // repair/spice unloading structures can only 'contain' ONE unit. So if it is occupied, find another.
     bool findAlternativeStructure = false;
+    const eUnitActionIntent intent = intentToEnterStructure();
 
     // another unit is entering this structure (or it is occupied)
     if (pStructure->isInProcessOfBeingEnteredOrOccupiedByUnit(iID)) {
@@ -2834,7 +2852,7 @@ eStructureAtNextCell cUnit::approachStructureThatHoldsOneUnit(cAbstractStructure
     // find alternative structure type nearby
     const sFindBestStructureResult &result = findBestStructureCandidateToHeadTo(pStructure->getType());
     cAbstractStructure *candidate = result.structure;
-    if (candidate && candidate->getStructureId() != iStructureID) {
+    if (candidate && candidate->getStructureId() != structureToEnterId()) {
         move_to_enter_structure(candidate, intent);
     }
     else {
@@ -2871,9 +2889,11 @@ void cUnit::waitOrFindWayAroundBlockedNextCell(int idOfUnitAtNextCell, int idOfS
 void cUnit::enterStructureAtMyCell()
 {
     // we wanted to enter this structure
-    if (iStructureID < 0 || m_map->getCellIdStructuresLayer(position.iCell) != iStructureID) return;
+    const int structureId = structureToEnterId();
+    const eUnitActionIntent intent = intentToEnterStructure();
+    if (structureId < 0 || m_map->getCellIdStructuresLayer(position.iCell) != structureId) return;
 
-    cAbstractStructure *pStructure = m_objects->getStructure(iStructureID);
+    cAbstractStructure *pStructure = m_objects->getStructure(structureId);
     if (!pStructure || !pStructure->isValid()) return;
 
     if (intent == eUnitActionIntent::INTENT_REPAIR || intent == eUnitActionIntent::INTENT_RETURN_TO_REFINERY) {
@@ -3146,8 +3166,6 @@ bool cUnit::isDamaged()
 void cUnit::restoreFromTempHitPoints()
 {
     unhideUnit();
-    // the unit left the structure, so the intent to enter it is done (else ordering it to repair again is ignored)
-    intent = eUnitActionIntent::INTENT_NONE;
 }
 
 void cUnit::setMaxHitPoints()
@@ -3320,18 +3338,11 @@ void cUnit::move_to_enter_structure(cAbstractStructure *pStructure, eUnitActionI
     if (!pStructure) return;
     if (!pStructure->isValid()) return;
 
-    // found a candidate, lets check if we can find a carry-all that will bring us
+    // found a candidate, claim it when no unit heads towards it. Else (more units than available structures are
+    // heading towards the same structure) we head for it anyway, the code that deals with "entering a structure"
+    // deals with any possibly already occupied structure.
     if (!pStructure->hasUnitHeadingTowards() && !pStructure->hasUnitWithin()) {
         pStructure->unitHeadsTowardsStructure(iID);
-        iStructureID = pStructure->getStructureId();
-    }
-    else {
-        // we chose to head towards this structure, but we can't claim it; this is
-        // the situation that more units than available structures are heading towards the same structure
-        // in this case we only remember the structureId, as we still have the intent to head towards it.
-        // we let the other code that with "entering a structure" deal with any possibly already occupied
-        // structure stuff.
-        iStructureID = pStructure->getStructureId();
     }
     move_to(pStructure->getRandomStructureCell(), pStructure->getStructureId(), intent);
 }
@@ -3387,7 +3398,7 @@ eHeadTowardsStructureResult cUnit::findBestStructureCandidateAndHeadTowardsItOrW
     // a unit inside a carry-all goes nowhere by itself, and must not get a second carry-all (#1830)
     if (isCarried()) return eHeadTowardsStructureResult::NOOP_ALREADY_BUSY;
 
-    if (intent == actionIntent) {
+    if (intentToEnterStructure() == actionIntent) {
         // same intent, so ignore?
         return eHeadTowardsStructureResult::NOOP_ALREADY_BUSY;
     }
@@ -3414,7 +3425,7 @@ eHeadTowardsStructureResult cUnit::findBestStructureCandidateAndHeadTowardsItOrW
         // try to get a carry-all to help when a bit bigger distance
         int distanceWeAllowDriving = 4;
         if (m_objects->getMapGeometry()->distance(position.iCell, destCell) > distanceWeAllowDriving) {
-            if (findAndOrderCarryAllToBringMeToStructureAtCell(pStructure, destCell)) {
+            if (findAndOrderCarryAllToBringMeToStructureAtCell(pStructure, destCell, actionIntent)) {
                 return eHeadTowardsStructureResult::SUCCESS_AWAITING_CARRYALL;
             }
         }
@@ -3426,7 +3437,7 @@ eHeadTowardsStructureResult cUnit::findBestStructureCandidateAndHeadTowardsItOrW
     return eHeadTowardsStructureResult::SUCCESS_RETURNING;
 }
 
-bool cUnit::findAndOrderCarryAllToBringMeToStructureAtCell(cAbstractStructure *candidate, int destCell)
+bool cUnit::findAndOrderCarryAllToBringMeToStructureAtCell(cAbstractStructure *candidate, int destCell, eUnitActionIntent actionIntent)
 {
     if (isCarried()) return false; // already in a carry-all
 
@@ -3442,9 +3453,7 @@ bool cUnit::findAndOrderCarryAllToBringMeToStructureAtCell(cAbstractStructure *c
     carryAll->carryAll_transferUnitTo(iID, destCell);
 
     // todo: "getCellWhereToBringUnit"? where to enter structure so to speak?
-    awaitBeingPickedUpToBeTransferedByCarryAllToStructure(candidate);
-
-    // TODO: somehow remember we want to do something here!?
+    awaitBeingPickedUpToBeTransferedByCarryAllToStructure(candidate, actionIntent);
     return true;
 }
 
@@ -3456,25 +3465,21 @@ void cUnit::carryAll_transferUnitTo(int unitIdToTransfer, int destinationCell)
     giveOrders({n_Pickup{.unitId = unitIdToTransfer}, n_Drop{.cell = destinationCell}});
 }
 
-void cUnit::awaitBeingPickedUpToBeTransferedByCarryAllToStructure(cAbstractStructure *candidate)
+void cUnit::awaitBeingPickedUpToBeTransferedByCarryAllToStructure(cAbstractStructure *candidate, eUnitActionIntent intent)
 {
     if (!isMovingBetweenCells()) {
         // when between cells, keep moving so the carry-all finds us standing on a cell
         movewaitTimer.reset(650); // wait for pickup!
     }
     thinkwaitTimer.reset(650);
+    unitWillNoLongerBeInteractingWithStructure(); // the structure it was heading for before
     if (!candidate->hasUnitHeadingTowards() && !candidate->hasUnitWithin()) {
         candidate->unitHeadsTowardsStructure(iID);
-        iStructureID = candidate->getStructureId();
     }
-    else {
-        // we chose to head towards this structure, but we can't claim it; this is
-        // the situation that more units than available structures are heading towards the same structure
-        // in this case we only remember the structureId, as we still have the intent to head towards it.
-        // we let the other code that with "entering a structure" deal with any possibly already occupied
-        // structure stuff.
-        iStructureID = candidate->getStructureId();
-    }
+    // We head for this structure anyway when we can't claim it (more units than available structures are heading
+    // towards the same structure), the code that deals with "entering a structure" deals with it being occupied.
+    // The carry-all brings us, so this order is not carried out (driven) until we are set down.
+    m_orders.replace(n_EnterStructure{.structure = candidate->getStructureId(), .cell = candidate->getCell(), .intent = intent});
 }
 
 // Off the map (in a carry-all or a structure) without being dead: the hit points are held back in

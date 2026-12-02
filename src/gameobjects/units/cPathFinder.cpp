@@ -298,8 +298,8 @@ bool cPathFinder::isCellPassableForActiveUnit(int candidateCell) const
             candidateIsPassable = true;
         }
 
-        if (m_activeUnit->iStructureID > -1 &&
-            structureIdAtCandidateCell == m_activeUnit->iStructureID) {
+        if (m_activeUnit->structureToEnterId() > -1 &&
+            structureIdAtCandidateCell == m_activeUnit->structureToEnterId()) {
             candidateIsPassable = true;
         }
     }

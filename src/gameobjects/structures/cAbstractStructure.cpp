@@ -215,8 +215,8 @@ void cAbstractStructure::die(int originId, eBuildType originType, int killingDam
     }
 
     if (iUnitIDHeadingForStructure > -1) {
-        // reset structure ID
-        m_objects->getUnit(iUnitIDHeadingForStructure)->iStructureID = -1;
+        // the unit no longer has a structure to enter
+        m_objects->getUnit(iUnitIDHeadingForStructure)->forgetStructureToEnter();
         iUnitIDHeadingForStructure = -1;
     }
 
@@ -823,7 +823,7 @@ void cAbstractStructure::unitLeavesStructure()
     if (HarvestCapability *harvest = unitToLeave->harvest()) {
         harvest->empty();
     }
-    unitToLeave->iStructureID = -1;
+    unitToLeave->forgetStructureToEnter(); // entered, done
 
     unitToLeave->restoreFromTempHitPoints();
 
