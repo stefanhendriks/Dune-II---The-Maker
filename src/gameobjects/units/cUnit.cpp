@@ -319,11 +319,11 @@ unsigned deathEffectsOf(int unitType)
             return TANK_BOOM;
         case TROOPER:
         case SOLDIER:
-        case UNIT_FREMEN_ONE:
+        case FREMENTROOPER:
             return SINGLE_BODY;
         case TROOPERS:
         case INFANTRY:
-        case UNIT_FREMEN_THREE:
+        case FREMENTROOPERS:
             return GROUP_BODY;
         default:
             return NO_EFFECT;
@@ -2358,7 +2358,7 @@ void cUnit::aiDefendWhileAttacking(cUnit &unitWhoShotMe)
 void cUnit::turnIntoSmallerInfantryWhenHurt()
 {
     if (!isInfantryUnit()) return;
-    if (iType != INFANTRY && iType != TROOPERS && iType != UNIT_FREMEN_THREE) return;
+    if (iType != INFANTRY && iType != TROOPERS && iType != FREMENTROOPERS) return;
     if (iHitPoints > (m_infos->getUnitInfo(iType).hp / 3)) return;
 
     // leave 2 dead bodies (of 3 ;))
@@ -2372,8 +2372,8 @@ void cUnit::turnIntoSmallerInfantryWhenHurt()
         iType = TROOPER;
     }
 
-    if (iType == UNIT_FREMEN_THREE) {
-        iType = UNIT_FREMEN_ONE;
+    if (iType == FREMENTROOPERS) {
+        iType = FREMENTROOPER;
     }
 
     iHitPoints = m_infos->getUnitInfo(iType).hp;
