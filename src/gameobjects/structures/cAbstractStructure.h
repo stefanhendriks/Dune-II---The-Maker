@@ -308,6 +308,10 @@ public:
      */
     void unitLeavesStructure();
 
+    // the structure is destroyed: the unit inside is placed next to it, the crew can escape as infantry
+    void ejectUnitWithin();
+    void spawnCrew();
+
     void unitHeadsTowardsStructure(int unitId);
 
     int getRandomStructureCell();
