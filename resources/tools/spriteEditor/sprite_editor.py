@@ -298,6 +298,10 @@ class SpriteEditor:
         """Return True when SHIFT is held during a mouse event."""
         return bool(event.state & 0x0001)
 
+    def _is_ctrl_pressed(self, event):
+        """Return True when CTRL is held during a mouse event."""
+        return bool(event.state & 0x0004)
+
     def select_connected_cells(self, start_x, start_y):
         """Select all 8-connected cells sharing the same palette index."""
         if not (0 <= start_x < self.width and 0 <= start_y < self.height):
@@ -326,6 +330,20 @@ class SpriteEditor:
                     if 0 <= nx < self.width and 0 <= ny < self.height and (nx, ny) not in visited:
                         visited.add((nx, ny))
                         queue.append((nx, ny))
+
+        if added:
+            self.draw_sprite()
+
+    def select_all_cells_with_index(self, index):
+        """Select all cells in the sprite matching one palette index."""
+        added = False
+        pixels = self.image.load()
+
+        for y in range(self.height):
+            for x in range(self.width):
+                if pixels[x, y] == index and (x, y) not in self.selected_cells:
+                    self.selected_cells.add((x, y))
+                    added = True
 
         if added:
             self.draw_sprite()
@@ -709,6 +727,11 @@ class SpriteEditor:
                 return # L'index 0 (souvent transparence) n'est pas sélectionnable
 
             self._select_palette_index(new_index)
+
+            if self._is_ctrl_pressed(event):
+                self.select_all_cells_with_index(new_index)
+                return
+
             self.apply_color_to_selection(new_index)
 
     def on_palette_right_click(self, event):
