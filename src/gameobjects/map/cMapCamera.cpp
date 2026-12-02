@@ -289,10 +289,17 @@ void cMapCamera::onMouseMovedTo(const s_MouseEvent &event)
         // a pad-driven cursor would constantly hit the edges (the right stick scrolls instead)
         const bool atEdges = !m_mouse->isDrivenByPad();
 
-        const bool atLeft = atEdges && mouseX <= 2;
-        const bool atRight = atEdges && mouseX >= (m_gameSettings->getScreenW() - 2);
-        const bool atTop = atEdges && mouseY <= 2;
-        const bool atBottom = atEdges && mouseY >= (m_gameSettings->getScreenH() - 2);
+        // edges are those of the map viewport (as in Dune II), not of the screen: the sidebar and top bar never scroll
+        const int mapRight = m_windowWidth;
+        const int mapTop = m_heightOfTopBar;
+        const int mapBottom = m_heightOfTopBar + m_windowHeight;
+        const bool withinMapX = mouseX >= 0 && mouseX < mapRight;
+        const bool withinMapY = mouseY >= mapTop && mouseY < mapBottom;
+
+        const bool atLeft = atEdges && withinMapY && mouseX <= 2;
+        const bool atRight = atEdges && withinMapY && mouseX < mapRight && mouseX >= (mapRight - 2);
+        const bool atTop = atEdges && withinMapX && mouseY >= mapTop && mouseY <= (mapTop + 2);
+        const bool atBottom = atEdges && withinMapX && mouseY < mapBottom && mouseY >= (mapBottom - 2);
 
         if (atLeft) {
             setMoveX(-kMapBoundaryScrollSpeed, m_moveSpeedBorderOrKeys);
