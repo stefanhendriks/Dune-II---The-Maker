@@ -124,11 +124,15 @@ class SpriteEditor:
         if not (0 <= layer_index < self.LAYER_COUNT):
             return
 
+        # Close a running stroke on its own layer, and continue it on the new one
+        if self.current_undo_data is not None:
+            self.on_sprite_release(None)
+            self.current_undo_data = {}
+
         self.active_layer_index = layer_index
         self.image = self.layers[layer_index]
         self.undo_stack = self.layer_undo_stacks[layer_index]
         self.redo_stack = self.layer_redo_stacks[layer_index]
-        self.current_undo_data = None
 
         if refresh_ui:
             self._refresh_layer_buttons()
