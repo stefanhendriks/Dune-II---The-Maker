@@ -130,12 +130,6 @@ struct sRendering {
     bool bHovered;      // mouse hovers over this unit or not?
 };
 
-struct sCombat {
-    int iAttackUnit;      // attacking unit id
-    int iAttackStructure; // attack structure id
-    int iAttackCell;      // attacking a cell (which is force attack)
-};
-
 class cPosition {
 public:
     explicit cPosition(): iCell(0), iCellX(0), iCellY(0), posX(0), posY(0) {}
@@ -167,8 +161,6 @@ public:
     int iPlayer;        // belongs to player
 
     sMovement movement;
-
-    sCombat combat;
 
     int iNewUnitType;	// new unit that will be brought, will be this type
     int lastDroppedOffCell; // last cell where we dropepd off a unit
@@ -253,6 +245,14 @@ public:
     int getNextCellToMoveTo(); // what is the next cell to move to
 
     void move_to_enter_structure(cAbstractStructure *pStructure, eUnitActionIntent intent);
+
+    // what the unit attacks (-1 = none): a unit, a structure or a cell (force attack), all from its current attack order
+    [[nodiscard]] int attackUnitId() const;
+    [[nodiscard]] int attackStructureId() const;
+    [[nodiscard]] int attackCellId() const;
+
+    // the unit gave up on (or is done with) what it attacked: its attack order is over
+    void forgetAttackTarget();
 
     // the unit gave up on (or is done with) the structure it was to enter: its order to enter it is over
     void forgetStructureToEnter();

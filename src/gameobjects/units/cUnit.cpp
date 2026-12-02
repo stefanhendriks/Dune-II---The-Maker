@@ -107,10 +107,6 @@ void cUnit::init(int i)
     m_action = eActionType::GUARD;
     m_orders.clear();
 
-    combat.iAttackUnit = -1;      // attacking unit id
-    combat.iAttackStructure = -1; // attack structure id
-    combat.iAttackCell = -1;
-
     // selected
     m_bSelected = false;
 
@@ -216,7 +212,7 @@ void cUnit::die(bool bBlowUp, bool bSquish, int originId, eBuildType originType,
     for (int i = 0; i < m_objects->getUnitsSize(); i++) {
         cUnit *pUnit = m_objects->getUnit(i);
         if (!pUnit->isValid()) continue; // skip invalid
-        if (pUnit->combat.iAttackUnit != iID) continue; // skip those who did not want to attack me
+        if (pUnit->attackUnitId() != iID) continue; // skip those who did not want to attack me
 
         pUnit->actionGuard();
     }
@@ -772,9 +768,6 @@ void cUnit::carryOutAttackOrder(const n_Attack &order)
 {
     setAction(order.chaseWhenOutOfRange ? eActionType::ATTACK_CHASE : eActionType::ATTACK);
     setGoalCell(order.goalCell);
-    combat.iAttackStructure = order.attackStructure;
-    combat.iAttackUnit = order.attackUnit;
-    combat.iAttackCell = order.attackCell;
     forgetAboutCurrentPathAndPrepareToCreateNewOne(RNG::rnd(5));
 }
 
@@ -1053,9 +1046,6 @@ void cUnit::carryOutMoveOrder(int goalCell, int structureToEnter)
             pStructure->unitHeadsTowardsStructure(iID);
         }
     }
-
-    combat.iAttackStructure = -1;
-    combat.iAttackCell = -1;
 
     // only when not moving (half on tile) reset nextcell
     if (!isMovingBetweenCells()) {
@@ -1387,7 +1377,7 @@ void cUnit::think_ornithopter()
         rendering.iFrame = 0;
     }
 
-    if (combat.iAttackUnit < 0 && combat.iAttackStructure < 0) {
+    if (attackUnitId() < 0 && attackStructureId() < 0) {
         selectTargetForOrnithopter(pPlayer);
     }
     else {
@@ -1652,9 +1642,7 @@ bool cUnit::pickUpUnit(cUnit &unitToPickup)
     completeCurrentOrder();
 
     // a carried unit does not guard or attack, it is on its way to where it is dropped (#1837)
-    unitToPickup.combat.iAttackUnit = -1;
-    unitToPickup.combat.iAttackStructure = -1;
-    unitToPickup.combat.iAttackCell = -1;
+    unitToPickup.forgetAttackTarget();
     if (unitToPickup.m_action != eActionType::MOVE) {
         unitToPickup.setAction(eActionType::MOVE);
         unitToPickup.setGoalCell(movement.iGoalCell);
@@ -1965,6 +1953,31 @@ eUnitActionIntent cUnit::intentToEnterStructure() const
     return eUnitActionIntent::INTENT_NONE;
 }
 
+int cUnit::attackUnitId() const
+{
+    const n_Attack *attackOrder = m_orders.currentAs<n_Attack>();
+    return attackOrder ? attackOrder->attackUnit : -1;
+}
+
+int cUnit::attackStructureId() const
+{
+    const n_Attack *attackOrder = m_orders.currentAs<n_Attack>();
+    return attackOrder ? attackOrder->attackStructure : -1;
+}
+
+int cUnit::attackCellId() const
+{
+    const n_Attack *attackOrder = m_orders.currentAs<n_Attack>();
+    return attackOrder ? attackOrder->attackCell : -1;
+}
+
+void cUnit::forgetAttackTarget()
+{
+    if (m_orders.currentAs<n_Attack>()) {
+        m_orders.completeCurrent();
+    }
+}
+
 void cUnit::forgetStructureToEnter()
 {
     if (m_orders.currentAs<n_EnterStructure>()) {
@@ -2028,12 +2041,12 @@ void cUnit::shoot(int iTargetCell)
     int iBull = createBullet(bulletType, position.iCell, iTargetCell, iID, -1, m_objects, m_infos, m_audioContext, m_mapCamera);
 
     cUnit *attackUnit = nullptr;
-    if (combat.iAttackUnit > -1) {
-        attackUnit = m_objects->getUnit(combat.iAttackUnit);
+    if (attackUnitId() > -1) {
+        attackUnit = m_objects->getUnit(attackUnitId());
         if (attackUnit && !attackUnit->isValid()) {
             // allowing homing bullets towards air units from the ground
             if (iBull > -1 && attackUnit->isAirbornUnit()) {
-                m_objects->getBullets()[iBull].iHoming = combat.iAttackUnit;
+                m_objects->getBullets()[iBull].iHoming = attackUnitId();
                 m_objects->getBullets()[iBull].TIMER_homing = 200;
             }
         }
@@ -2054,12 +2067,12 @@ void cUnit::revealWhenAttackingHumanUnitAt(int targetCell)
     // the shoot cell can be scattered (launchers) or the target may have moved, so also look at
     // what this unit is actually attacking
     bool attacksHuman = false;
-    if (combat.iAttackUnit > -1) {
-        cUnit *target = m_objects->getUnit(combat.iAttackUnit);
+    if (attackUnitId() > -1) {
+        cUnit *target = m_objects->getUnit(attackUnitId());
         attacksHuman = target && target->isValid() && human->isSameTeamAs(target->getPlayer());
     }
-    if (!attacksHuman && combat.iAttackStructure > -1) {
-        cAbstractStructure *target = m_objects->getStructure(combat.iAttackStructure);
+    if (!attacksHuman && attackStructureId() > -1) {
+        cAbstractStructure *target = m_objects->getStructure(attackStructureId());
         attacksHuman = target && target->isValid() && human->isSameTeamAs(target->getPlayer());
     }
 
@@ -2187,14 +2200,14 @@ void cUnit::think_hit(int iShotUnit, int iShotStructure)
                 else {
                     // we are attacking, but when target is very far away (out of range?) then we should not attack that but defend
                     // ourselves
-                    int iDestCell = combat.iAttackCell;
+                    int iDestCell = attackCellId();
 
                     if (iDestCell < 0) {
-                        if (combat.iAttackUnit > -1)
-                            iDestCell = m_objects->getUnit(combat.iAttackUnit)->position.iCell;
+                        if (attackUnitId() > -1)
+                            iDestCell = m_objects->getUnit(attackUnitId())->position.iCell;
 
-                        if (combat.iAttackStructure > -1) {
-                            cAbstractStructure *pStructure = m_objects->getStructure(combat.iAttackStructure);
+                        if (attackStructureId() > -1) {
+                            cAbstractStructure *pStructure = m_objects->getStructure(attackStructureId());
                             // it can become null, so check!
                             if (pStructure && pStructure->isValid()) {
                                 iDestCell = pStructure->getCell();
@@ -2279,8 +2292,8 @@ void cUnit::think_attack()
     }
 
     cUnit *attackUnit = nullptr;
-    if (combat.iAttackUnit > -1) {
-        attackUnit = m_objects->getUnit(combat.iAttackUnit);
+    if (attackUnitId() > -1) {
+        attackUnit = m_objects->getUnit(attackUnitId());
 
         // should be impossible
         if (!attackUnit) {
@@ -2298,14 +2311,13 @@ void cUnit::think_attack()
     }
 
     cAbstractStructure *pStructure = nullptr;
-    if (combat.iAttackStructure > -1) {
-        pStructure = m_objects->getStructure(combat.iAttackStructure);
+    if (attackStructureId() > -1) {
+        pStructure = m_objects->getStructure(attackStructureId());
         if (pStructure && pStructure->isValid()) {
             setGoalCell(pStructure->getCell());
         }
         else {
-            combat.iAttackUnit = -1;
-            combat.iAttackStructure = -1;
+            forgetAttackTarget();
             setGoalCell(position.iCell);
             setAction(eActionType::GUARD);
             return;
@@ -2318,15 +2330,15 @@ void cUnit::think_attack()
         }
     }
 
-    if (combat.iAttackCell > -1) {
-        setGoalCell(combat.iAttackCell);
+    if (attackCellId() > -1) {
+        setGoalCell(attackCellId());
 
         bool isBloomOrWallTerrain =
-            m_map->getCellType(combat.iAttackCell) == TERRAIN_BLOOM || m_map->getCellType(combat.iAttackCell) == TERRAIN_WALL;
+            m_map->getCellType(attackCellId()) == TERRAIN_BLOOM || m_map->getCellType(attackCellId()) == TERRAIN_WALL;
 
         if (isBloomOrWallTerrain) {
             // stop attacking a spice bloom or a wall when it got destroyed
-            if (m_map->getCellHealth(combat.iAttackCell) < 0) {
+            if (m_map->getCellHealth(attackCellId()) < 0) {
                 actionGuard();
                 return;
             }
@@ -2354,8 +2366,7 @@ void cUnit::think_attack()
                 int rx = m_objects->getMapGeometry()->getCellX(randomCellFrom);
                 int ry = m_objects->getMapGeometry()->getCellY(randomCellFrom);
 
-                combat.iAttackUnit = -1;
-                combat.iAttackStructure = -1;
+                forgetAttackTarget();
                 setAction(eActionType::MOVE);
                 setGoalCell(m_objects->getMapGeometry()->getCellWithMapDimensions(rx, ry));
             }
@@ -2363,8 +2374,7 @@ void cUnit::think_attack()
         else {
             // stop attacking, move instead?
             setAction(eActionType::MOVE);
-            combat.iAttackUnit = -1;
-            combat.iAttackStructure = -1;
+            forgetAttackTarget();
         }
 
         return; // bail, air-unit attack thinking finished
@@ -2398,13 +2408,13 @@ void cUnit::think_attack()
 
 void cUnit::think_attack_sandworm()
 {
-    if (combat.iAttackUnit < 0) {
+    if (attackUnitId() < 0) {
         // no attack unit
         actionGuard();
         return;
     }
 
-    cUnit *attackUnit = m_objects->getUnit(combat.iAttackUnit);
+    cUnit *attackUnit = m_objects->getUnit(attackUnitId());
 
     // should be impossible
     if (!attackUnit) {
@@ -2469,9 +2479,7 @@ void cUnit::think_attack_sandworm()
 void cUnit::actionGuard()
 {
     setAction(eActionType::GUARD);
-    combat.iAttackUnit = -1;
-    combat.iAttackCell = -1;
-    combat.iAttackStructure =-1;
+    forgetAttackTarget();
 }
 
 Facing cUnit::getFaceAngleToCell(int cell) const
@@ -2482,13 +2490,13 @@ Facing cUnit::getFaceAngleToCell(int cell) const
 
 void cUnit::startChasingTarget()
 {
-    if (combat.iAttackStructure > -1) {
+    if (attackStructureId() > -1) {
         setAction(eActionType::CHASE);
         // a structure does not move, so don't need to re-calculate path?
 //        forgetAboutCurrentPathAndPrepareToCreateNewOne();
     }
-    else if (combat.iAttackUnit > -1) {
-        cUnit *attackUnit = m_objects->getUnit(combat.iAttackUnit);
+    else if (attackUnitId() > -1) {
+        cUnit *attackUnit = m_objects->getUnit(attackUnitId());
         // chase unit, but only when ground unit
         if (!attackUnit->isAirbornUnit()) {
             setAction(eActionType::CHASE);
@@ -2504,7 +2512,7 @@ void cUnit::startChasingTarget()
             forgetAboutCurrentPathAndPrepareToCreateNewOne();
         }
     }
-    else if (combat.iAttackCell > -1) {
+    else if (attackCellId() > -1) {
         setAction(eActionType::CHASE);
     }
 }
@@ -3022,8 +3030,8 @@ eUnitMoveToCellResult cUnit::arriveAtNextCell(int slowDown)
 void cUnit::resumeAttackAfterChaseStep()
 {
     // next time we think, will be checking for distance, etc
-    if (combat.iAttackUnit > -1) {
-        cUnit *attackUnit = m_objects->getUnit(combat.iAttackUnit);
+    if (attackUnitId() > -1) {
+        cUnit *attackUnit = m_objects->getUnit(attackUnitId());
         if (attackUnit && attackUnit->isValid()) {
             setAction(eActionType::ATTACK_CHASE);
             if (attackUnit->getCell() != movement.iGoalCell) {
@@ -3031,7 +3039,7 @@ void cUnit::resumeAttackAfterChaseStep()
             }
         }
     }
-    else if (combat.iAttackStructure > -1 || combat.iAttackCell > -1) {
+    else if (attackStructureId() > -1 || attackCellId() > -1) {
         // structure/cell targets also need to resume attack mode after each chase step
         setAction(eActionType::ATTACK_CHASE);
     }
