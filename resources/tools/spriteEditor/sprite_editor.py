@@ -20,13 +20,15 @@ class SpriteEditor:
     LAYER_COUNT = 5
     DEFAULT_DRAW_LAYER = 2
     TRANSPARENT_INDEX = 223
+    DEFAULT_EMPTY_WIDTH = 64
+    DEFAULT_EMPTY_HEIGHT = 64
 
-    def __init__(self, root, image_path):
+    def __init__(self, root, image_path=None):
         self.root = root
         self.root.geometry(self.SCREEN_SIZE)
 
-        self.image_path = image_path
-        self.image_abs_path = image_path
+        self.image_path = image_path or "untitled.png"
+        self.image_abs_path = self._resolve_absolute_path(self.image_path)
         self.image = None
         self.width = 0
         self.height = 0
@@ -46,14 +48,32 @@ class SpriteEditor:
         self.layer_redo_stacks = []
         self.copied_layer_index = None
 
-        if not self.load_image(image_path):
-            sys.exit(1)
+        if image_path:
+            if not self.load_image(image_path):
+                sys.exit(1)
+        else:
+            self._initialize_empty_document()
         
         self.setup_ui()
         self.root.protocol("WM_DELETE_WINDOW", self.on_exit)
         self.draw_sprite()
         self.draw_palette()
         self._update_rgb_entries()
+
+    def _initialize_empty_document(self):
+        """Initialize an empty document with transparent layers and default palette."""
+        empty_image = Image.new('P', (self.DEFAULT_EMPTY_WIDTH, self.DEFAULT_EMPTY_HEIGHT), color=self.TRANSPARENT_INDEX)
+        default_palette = []
+        for _ in range(256):
+            default_palette.extend([255, 255, 255])
+        empty_image.putpalette(default_palette)
+
+        self.width, self.height = empty_image.size
+        self._initialize_layers(empty_image)
+        self.root.title("D2TM Sprite Editor - empty")
+        self.selected_cells.clear()
+        self.current_undo_data = None
+        self.has_unsaved_changes = False
 
     def load_image(self, image_path):
         """Load an image and normalize it to a complete 256-color palette."""
@@ -1465,15 +1485,7 @@ if __name__ == "__main__":
     if len(sys.argv) >= 2:
         image_path = sys.argv[1]
     else:
-        root.withdraw()
-        image_path = filedialog.askopenfilename(
-            title="Select a PNG sprite",
-            filetypes=[("PNG", "*.png")]
-        )
-        if not image_path:
-            root.destroy()
-            sys.exit(0)
-        root.deiconify()
+        image_path = None
 
     app = SpriteEditor(root, image_path)
     root.mainloop()
