@@ -16,6 +16,9 @@ class SpriteEditor:
     ZOOM_MIN = 10
     PALETTE_CELL_SIZE = 20
     SCREEN_SIZE = "1920x1080"
+    LAYER_COUNT = 3
+    DEFAULT_DRAW_LAYER = 2
+    TRANSPARENT_INDEX = 223
 
     def __init__(self, root, image_path):
         self.root = root
@@ -34,6 +37,12 @@ class SpriteEditor:
         self.redo_stack = []
         self.current_undo_data = None
         self.has_unsaved_changes = False
+        self.layers = []
+        self.layer_name_buttons = []
+        self.layer_display_vars = []
+        self.active_layer_index = self.DEFAULT_DRAW_LAYER - 1
+        self.layer_undo_stacks = []
+        self.layer_redo_stacks = []
 
         if not self.load_image(image_path):
             sys.exit(1)
@@ -66,15 +75,76 @@ class SpriteEditor:
 
         self.image_path = image_path
         self.image_abs_path = self._resolve_absolute_path(image_path)
-        self.image = image
-        self.width, self.height = self.image.size
+        self.width, self.height = image.size
+        self._initialize_layers(image)
         self.root.title(f"D2TM Sprite Editor - {self.image_path}")
-        self.undo_stack.clear()
-        self.redo_stack.clear()
         self.selected_cells.clear()
         self.current_undo_data = None
         self.has_unsaved_changes = False
         return True
+
+    def _initialize_layers(self, loaded_image):
+        """Set up 3 layers with layer 2 initialized from the loaded image."""
+        self.layers = [
+            self._create_blank_layer(loaded_image),
+            loaded_image,
+            self._create_blank_layer(loaded_image)
+        ]
+        self.layer_undo_stacks = [[] for _ in range(self.LAYER_COUNT)]
+        self.layer_redo_stacks = [[] for _ in range(self.LAYER_COUNT)]
+        self._set_active_layer(self.DEFAULT_DRAW_LAYER - 1, refresh_ui=False)
+
+    def _create_blank_layer(self, source_image):
+        """Create a blank palette layer matching source dimensions/palette."""
+        blank = Image.new('P', source_image.size, color=self.TRANSPARENT_INDEX)
+        blank.putpalette(source_image.getpalette())
+        return blank
+
+    def _set_active_layer(self, layer_index, refresh_ui=True):
+        """Switch active drawing layer and bind layer-local undo/redo stacks."""
+        if not (0 <= layer_index < self.LAYER_COUNT):
+            return
+
+        self.active_layer_index = layer_index
+        self.image = self.layers[layer_index]
+        self.undo_stack = self.layer_undo_stacks[layer_index]
+        self.redo_stack = self.layer_redo_stacks[layer_index]
+        self.current_undo_data = None
+        self.clear_selection()
+
+        if refresh_ui:
+            self._refresh_layer_buttons()
+            self.draw_sprite()
+
+    def _refresh_layer_buttons(self):
+        """Highlight active layer name button."""
+        for index, button in enumerate(self.layer_name_buttons):
+            if index == self.active_layer_index:
+                button.config(relief=tk.SUNKEN)
+            else:
+                button.config(relief=tk.RAISED)
+
+    def _is_layer_visible(self, layer_index):
+        """Return whether the given layer is currently visible."""
+        if not self.layer_display_vars:
+            return True
+        return bool(self.layer_display_vars[layer_index].get())
+
+    def _composited_pixel_index(self, x, y):
+        """Return final visible pixel index from top-most visible non-transparent layer."""
+        for layer_index in range(self.LAYER_COUNT - 1, -1, -1):
+            if not self._is_layer_visible(layer_index):
+                continue
+
+            color_index = self.layers[layer_index].getpixel((x, y))
+            if color_index != self.TRANSPARENT_INDEX:
+                return color_index
+
+        return self.TRANSPARENT_INDEX
+
+    def _on_layer_display_toggle(self):
+        """Refresh sprite preview when layer visibility changes."""
+        self.draw_sprite()
 
     def _resolve_absolute_path(self, path):
         """Resolve to an absolute path without relying on a valid current directory."""
@@ -160,6 +230,41 @@ class SpriteEditor:
             resolution=1
         )
         self.zoom_slider.pack(side=tk.LEFT, padx=5)
+
+        self._create_layers_panel(right_frame)
+        self._refresh_layer_buttons()
+
+    def _create_layers_panel(self, parent):
+        """Display layer controls and allow switching active drawing layer."""
+        layers_frame = tk.LabelFrame(parent, text="")
+        layers_frame.pack(fill=tk.X, pady=(12, 0))
+
+        header = tk.Frame(layers_frame)
+        header.pack(fill=tk.X, padx=6, pady=(6, 4))
+        tk.Label(header, text="Name", width=6, anchor="w").pack(side=tk.LEFT)
+        tk.Label(header, text="C", width=3).pack(side=tk.LEFT)
+        tk.Label(header, text="P", width=3).pack(side=tk.LEFT)
+        tk.Label(header, text="R", width=3).pack(side=tk.LEFT)
+        tk.Label(header, text="Display", width=8, anchor="w").pack(side=tk.LEFT, padx=(4, 0))
+
+        self.layer_display_vars = []
+        self.layer_name_buttons = []
+
+        for layer_number in range(1, 4):
+            row = tk.Frame(layers_frame)
+            row.pack(fill=tk.X, padx=6, pady=2)
+
+            layer_index = layer_number - 1
+            layer_button = tk.Button(row, text=str(layer_number), width=6, command=lambda idx=layer_index: self._set_active_layer(idx))
+            layer_button.pack(side=tk.LEFT)
+            self.layer_name_buttons.append(layer_button)
+            tk.Button(row, text="C", width=3, command=lambda: None).pack(side=tk.LEFT)
+            tk.Button(row, text="P", width=3, command=lambda: None).pack(side=tk.LEFT, padx=(2, 0))
+            tk.Button(row, text="R", width=3, command=lambda: None).pack(side=tk.LEFT, padx=(2, 0))
+
+            display_var = tk.BooleanVar(value=True)
+            self.layer_display_vars.append(display_var)
+            tk.Checkbutton(row, text="", variable=display_var, command=self._on_layer_display_toggle).pack(side=tk.LEFT, padx=(18, 0))
 
     def create_menus(self):
         """Create the top menu bar."""
@@ -408,10 +513,10 @@ class SpriteEditor:
         start_y = max(0, int(y_top // self.zoom))
         end_y = min(self.height, int(y_bottom // self.zoom) + 1)
 
-        pixels = self.image.load()
         for y in range(start_y, end_y):
             for x in range(start_x, end_x): # self.zoom is now update by the slider
-                self._draw_pixel_to_canvas(self.sprite_canvas, x, y, self.zoom, pixels[x, y], f"pixel_{x}_{y}")
+                color_index = self._composited_pixel_index(x, y)
+                self._draw_pixel_to_canvas(self.sprite_canvas, x, y, self.zoom, color_index, f"pixel_{x}_{y}")
 
         for x, y in self.selected_cells:
             if start_x <= x < end_x and start_y <= y < end_y:
@@ -799,10 +904,8 @@ class SpriteEditor:
             for (x, y), old_index in changes.items():
                 redo_changes[(x, y)] = self.image.getpixel((x, y))
                 self.image.putpixel((x, y), old_index)
-                tag = f"pixel_{x}_{y}"
-                self.sprite_canvas.delete(tag)
-                self._draw_pixel_to_canvas(self.sprite_canvas, x, y, self.zoom, old_index, tag)
             self.redo_stack.append(redo_changes)
+            self.draw_sprite()
 
     def redo(self, event=None):
         """Reapply the most recently undone change set."""
@@ -812,10 +915,8 @@ class SpriteEditor:
             for (x, y), new_index in changes.items():
                 undo_changes[(x, y)] = self.image.getpixel((x, y))
                 self.image.putpixel((x, y), new_index)
-                tag = f"pixel_{x}_{y}"
-                self.sprite_canvas.delete(tag)
-                self._draw_pixel_to_canvas(self.sprite_canvas, x, y, self.zoom, new_index, tag)
             self.undo_stack.append(undo_changes)
+            self.draw_sprite()
 
     def on_sprite_click(self, event):
         """Modify the pixel under the mouse on the sprite."""
@@ -839,10 +940,18 @@ class SpriteEditor:
                 self.current_undo_data[(x, y)] = old_index
 
             self.image.putpixel((x, y), self.current_color_index)
-            # We redraw the specific pixel (we delete the old one because 223 uses multiple objects)
-            tag = f"pixel_{x}_{y}"
-            self.sprite_canvas.delete(tag)
-            self._draw_pixel_to_canvas(self.sprite_canvas, x, y, self.zoom, self.current_color_index, tag)
+            self.draw_sprite()
+
+    def _build_composited_image(self):
+        """Create an image from currently visible layers."""
+        output = self._create_blank_layer(self.layers[0])
+        output_pixels = output.load()
+
+        for y in range(self.height):
+            for x in range(self.width):
+                output_pixels[x, y] = self._composited_pixel_index(x, y)
+
+        return output
 
     def save_image(self):
         """Save the modified image. Returns True when the image is saved."""
@@ -860,11 +969,10 @@ class SpriteEditor:
         if not path:
             return False
 
-        # The self.image object is maintained in 'P' (Palette) mode.
-        # Pillow therefore automatically saves in 8 bits indexed with the current palette.
         try:
-            self.image.info["transparency"] = 223
-            self.image.save(path)
+            output_image = self._build_composited_image()
+            output_image.info["transparency"] = self.TRANSPARENT_INDEX
+            output_image.save(path)
             self.has_unsaved_changes = False
             messagebox.showinfo("Success", f"Image saved in 8-bit indexed format in:\n{path}")
             return True
