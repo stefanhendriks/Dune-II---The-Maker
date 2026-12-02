@@ -1376,7 +1376,7 @@ class SpriteEditor:
 
             new_layers = []
             for layer_index in range(self.LAYER_COUNT):
-                layer_image = Image.new('P', (width, height), color=transparency_value)
+                layer_image = Image.new('P', (width, height))
                 layer_image.putpalette(palette_values)
                 pixels = layer_image.load()
 
@@ -1384,11 +1384,12 @@ class SpriteEditor:
                 for y in range(height):
                     row_values = layer_rows[y]
                     for x in range(width):
-                        pixels[x, y] = row_values[x]
+                        value = row_values[x]
+                        # The editor always uses TRANSPARENT_INDEX for transparency
+                        pixels[x, y] = self.TRANSPARENT_INDEX if value == transparency_value else value
 
                 new_layers.append(layer_image)
 
-            self.TRANSPARENT_INDEX = transparency_value
             self.layers = new_layers
             self.width, self.height = width, height
             self.image_path = os.path.splitext(path)[0].removesuffix("_layers") + ".png"
