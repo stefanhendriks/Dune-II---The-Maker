@@ -194,6 +194,96 @@ class SpriteEditor:
             self._mark_dirty()
             self.draw_sprite()
 
+
+    def _open_single_layer_dialog(self, title, action_text, on_select):
+        """Open a dialog with buttons 1..N and call on_select(layer_index)."""
+        dialog = tk.Toplevel(self.root)
+        dialog.title(title)
+        dialog.resizable(False, False)
+        dialog.transient(self.root)
+
+        dialog.update_idletasks()
+        try:
+            dialog.wait_visibility()
+            dialog.grab_set()
+        except tk.TclError:
+            pass
+
+        frame = tk.Frame(dialog, padx=12, pady=12)
+        frame.pack(fill=tk.BOTH, expand=True)
+
+        tk.Label(frame, text=action_text).pack(anchor="w", pady=(0, 8))
+
+        buttons_row = tk.Frame(frame)
+        buttons_row.pack(anchor="w")
+
+        for layer_number in range(1, self.LAYER_COUNT + 1):
+            layer_index = layer_number - 1
+
+            def choose_layer(idx=layer_index):
+                on_select(idx)
+                dialog.destroy()
+
+            tk.Button(buttons_row, text=str(layer_number), width=4, command=choose_layer).pack(side=tk.LEFT, padx=(0, 6))
+
+        tk.Button(frame, text="Cancel", command=dialog.destroy).pack(anchor="e", pady=(12, 0))
+
+    def _open_copy_layer_dialog(self):
+        """Choose source layer to store in copy memory."""
+        self._open_single_layer_dialog("Layer Copy", "Choose source layer:", self._copy_layer_to_memory)
+
+    def _open_paste_layer_dialog(self):
+        """Choose target layer to overwrite with the copied layer."""
+        self._open_single_layer_dialog("Layer Paste", "Choose target layer:", self._paste_memory_to_layer)
+
+    def _open_reset_layer_dialog(self):
+        """Choose target layer to reset to transparent."""
+        self._open_single_layer_dialog("Layer Reset", "Choose layer to reset:", self._reset_layer_to_transparent)
+
+    def _open_change_layers_dialog(self):
+        """Choose Before/After layers and swap them."""
+        dialog = tk.Toplevel(self.root)
+        dialog.title("Layer Change")
+        dialog.resizable(False, False)
+        dialog.transient(self.root)
+
+        dialog.update_idletasks()
+        try:
+            dialog.wait_visibility()
+            dialog.grab_set()
+        except tk.TclError:
+            pass
+
+        before_var = tk.IntVar(value=1)
+        after_var = tk.IntVar(value=1)
+
+        frame = tk.Frame(dialog, padx=12, pady=12)
+        frame.pack(fill=tk.BOTH, expand=True)
+
+        before_row = tk.Frame(frame)
+        before_row.pack(anchor="w", pady=(0, 8))
+        tk.Label(before_row, text="Before").pack(side=tk.LEFT, padx=(0, 8))
+        for layer_number in range(1, self.LAYER_COUNT + 1):
+            tk.Radiobutton(before_row, text=str(layer_number), variable=before_var, value=layer_number).pack(side=tk.LEFT, padx=(0, 6))
+
+        after_row = tk.Frame(frame)
+        after_row.pack(anchor="w")
+        tk.Label(after_row, text="After ").pack(side=tk.LEFT, padx=(0, 8))
+        for layer_number in range(1, self.LAYER_COUNT + 1):
+            tk.Radiobutton(after_row, text=str(layer_number), variable=after_var, value=layer_number).pack(side=tk.LEFT, padx=(0, 6))
+
+        actions = tk.Frame(frame)
+        actions.pack(fill=tk.X, pady=(12, 0))
+
+        def apply_change():
+            before_idx = before_var.get() - 1
+            after_idx = after_var.get() - 1
+            self._swap_layers(before_idx, after_idx)
+            dialog.destroy()
+
+        tk.Button(actions, text="Apply", command=apply_change).pack(side=tk.LEFT)
+        tk.Button(actions, text="Cancel", command=dialog.destroy).pack(side=tk.LEFT, padx=(8, 0))
+
     def _on_layer_shortcut(self, event):
         """Copy selection to target layer or switch layer when no selection."""
         layer_number = None
@@ -389,6 +479,12 @@ class SpriteEditor:
         palette_menu.add_command(label="Swap palette indexes...", command=self.swap_index_dialog)
         palette_menu.add_command(label="Select pixels by color...", command=self.select_pixels_by_color_dialog)
         menu_bar.add_cascade(label="Palette", menu=palette_menu)
+
+        layer_menu = tk.Menu(menu_bar, tearoff=0)
+        layer_menu.add_command(label="Copy...", command=self._open_copy_layer_dialog)
+        layer_menu.add_command(label="Paste...", command=self._open_paste_layer_dialog)
+        layer_menu.add_command(label="Reset...", command=self._open_reset_layer_dialog)
+        menu_bar.add_cascade(label="Layer", menu=layer_menu)
 
         self.root.config(menu=menu_bar)
 
