@@ -871,10 +871,11 @@ void cUnit::giveOrder(const QueuedOrder &order)
         return;
     }
 
-    // a harvester unloading its spice keeps that order while it heads for (another) refinery
-    const n_EnterStructure *enterOrder = std::get_if<n_EnterStructure>(&order);
-    if (m_orders.currentAs<n_UnloadSpice>() && enterOrder && enterOrder->intent == eUnitActionIntent::INTENT_RETURN_TO_REFINERY) {
-        carryOutEnterStructureOrder(*enterOrder);
+    // a harvester that is on its way to a refinery keeps going: it asks for a refinery again while it stands at its
+    // goal cell with a full load
+    const n_EnterStructure *enterCurrent = m_orders.currentAs<n_EnterStructure>();
+    if (std::holds_alternative<n_UnloadSpice>(order) && enterCurrent &&
+            enterCurrent->intent == eUnitActionIntent::INTENT_RETURN_TO_REFINERY) {
         return;
     }
 
@@ -975,8 +976,7 @@ void cUnit::carryOutHarvestOrder()
 
 void cUnit::carryOutUnloadSpiceOrder(const n_UnloadSpice &order)
 {
-    // the drive into the refinery is part of this order (see giveOrder), it stays current until the harvester
-    // has unloaded and is given a new order
+    // finding a refinery is all this order does: it is replaced by the order to enter the refinery that is found
     eHeadTowardsStructureResult result = findBestStructureCandidateAndHeadTowardsItOrWait(REFINERY, true, INTENT_RETURN_TO_REFINERY);
     if (result != eHeadTowardsStructureResult::FAILED_NO_STRUCTURE_AVAILABLE) return;
 
@@ -3815,10 +3815,6 @@ int cUnit::getTurnSpeed()
 
 bool cUnit::returnToSpiceAfterUnloading()
 {
-    if (m_orders.currentAs<n_UnloadSpice>()) {
-        m_orders.completeCurrent();
-    }
-
     int iHarvestCell = cUnit::findHarvestSpot(iID, m_objects);
     if (iHarvestCell < 0) return false;
 
