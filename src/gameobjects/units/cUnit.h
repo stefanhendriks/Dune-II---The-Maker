@@ -242,6 +242,14 @@ public:
 
     void think_hit(int iShotUnit, int iShotStructure);
 
+    // what think_hit does about a unit that shot at this unit
+    void reactToBeingShotByUnit(int iShotUnit);
+    void aiReactToBeingShotByUnit(cUnit &unitWhoShotMe);
+    void aiDefendWhileAttacking(cUnit &unitWhoShotMe);
+    void attackUnitUnlessAirborn(const cUnit &unit);
+    bool wantsToRunOver(const cUnit &unit);
+    void turnIntoSmallerInfantryWhenHurt();
+
     int getNextCellToMoveTo(); // what is the next cell to move to
 
     void move_to_enter_structure(cAbstractStructure *pStructure, eUnitActionIntent intent);

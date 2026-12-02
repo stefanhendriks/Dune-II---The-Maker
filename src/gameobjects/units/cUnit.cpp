@@ -2149,142 +2149,162 @@ void cUnit::think_hit(int iShotUnit, int iShotStructure)
     }
 
     if (iShotUnit > -1) {
-        cUnit *unitWhoShotMe = m_objects->getUnit(iShotUnit);
-        if (!unitWhoShotMe->isValid()) {
-            return;
-        }
-        if (unitWhoShotMe->getPlayer()->isSameTeamAs(getPlayer())) return; // ignore friendly fire
-
-        // an AI unit on its way to a Repair Facility keeps going instead of turning around to fight
-        if (!getPlayer()->isHuman() && isHeadingForRepair()) return;
-
-        bool unitWhoShotMeIsInfantry = unitWhoShotMe->isInfantryUnit();
-        bool unitWhoShotMeIsAirborn = unitWhoShotMe->isAirbornUnit();
-
-        // only act when we are doing 'nothing'...
-        if (m_action == eActionType::GUARD) {
-            // only auto attack back when it is not an airborn unit
-            // note: guard state already takes care of scanning for air units and attacking them
-            if (!unitWhoShotMeIsAirborn) {
-                attackUnit(iShotUnit); // by default chase unit in case it is out of range
-            }
-        }
-
-        if (!getPlayer()->isHuman()) {
-            int unitCellWhichShotMe = m_objects->getUnit(iShotUnit)->position.iCell;
-            if (isHarvester()) {
-                if (m_objects->getUnit(iShotUnit)->isInfantryUnit() && !isMovingBetweenCells()) {
-                    // this harvester will try to run over the infantry that attacks it
-                    move_to(unitCellWhichShotMe);
-                }
-                else {
-                    // under attack, retreat to base? find nearby units to help out?
-                }
-
-            }
-            else {
-                bool notAttacking = m_action != eActionType::ATTACK_CHASE && m_action != eActionType::ATTACK;
-                if (notAttacking) {
-                    if (canSquishInfantry() && unitWhoShotMeIsInfantry) {
-                        if (movement.iGoalCell != unitCellWhichShotMe) {
-                            double distance = 9999;
-                            if (movement.iGoalCell != position.iCell && m_action == eActionType::MOVE) {
-                                // moving towards a goal already
-                                distance = m_objects->getMapGeometry()->distance(position.iCell, unitCellWhichShotMe);
-                            }
-                            // found a unit closer to squish, so move towards it
-                            if (distance < m_objects->getMapGeometry()->distance(position.iCell, movement.iGoalCell)) {
-                                // AI tries to run over infantry units that attack it
-                                move_to(unitCellWhichShotMe);
-                            }
-                        }
-                    }
-                    else {
-                        if (!unitWhoShotMeIsAirborn) {
-                            if (isSandworm()) {
-                                if (m_map->isCellPassableForWorm(unitWhoShotMe->position.iCell)) {
-                                    attackUnit(iShotUnit);
-                                }
-                                else {
-                                    // tough luck :/
-                                }
-                            }
-                            else {
-                                attackUnit(iShotUnit);
-                            }
-                        }
-                    }
-                }
-                else {
-                    // we are attacking, but when target is very far away (out of range?) then we should not attack that but defend
-                    // ourselves
-                    int iDestCell = attackCellId();
-
-                    if (iDestCell < 0) {
-                        if (attackUnitId() > -1)
-                            iDestCell = m_objects->getUnit(attackUnitId())->position.iCell;
-
-                        if (attackStructureId() > -1) {
-                            cAbstractStructure *pStructure = m_objects->getStructure(attackStructureId());
-                            // it can become null, so check!
-                            if (pStructure && pStructure->isValid()) {
-                                iDestCell = pStructure->getCell();
-                            }
-                        }
-
-                        if (m_objects->getMapGeometry()->distance(position.iCell, iDestCell) < getRange()) {
-                            // within range, don't move (just prepare retaliation fire)
-                        }
-                        else {
-                            // out of range unit, attack it
-                            if (canSquishInfantry() && unitWhoShotMeIsInfantry) {
-                                // AI tries to run over infantry units that attack it
-                                move_to(unitCellWhichShotMe);
-                            }
-                            else {
-                                // else simply shoot it
-                                if (!unitWhoShotMeIsAirborn) {
-                                    attackUnit(iShotUnit);
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        reactToBeingShotByUnit(iShotUnit);
     }
     else if (iShotStructure > -1) {
         // TODO?
     }
 
-    // for infantry , infantry turns into soldier and troopers into trooper when on 50% damage.
-    if (isInfantryUnit()) {
-        if (iType == INFANTRY || iType == TROOPERS) {
-            // turn into soldier or trooper when on 50% health
-            if (iHitPoints <= (m_infos->getUnitInfo(iType).hp / 3)) {
-                // leave 2 dead bodies (of 3 ;))
+    turnIntoSmallerInfantryWhenHurt();
+}
 
-                // turn into single one
-                if (iType == INFANTRY)
-                    iType = SOLDIER;
+// a unit shot at me: fight back when I do nothing (and the AI reacts in more ways)
+void cUnit::reactToBeingShotByUnit(int iShotUnit)
+{
+    cUnit *unitWhoShotMe = m_objects->getUnit(iShotUnit);
+    if (!unitWhoShotMe || !unitWhoShotMe->isValid()) {
+        return;
+    }
+    if (unitWhoShotMe->getPlayer()->isSameTeamAs(getPlayer())) return; // ignore friendly fire
 
-                if (iType == TROOPERS)
-                    iType = TROOPER;
+    // an AI unit on its way to a Repair Facility keeps going instead of turning around to fight
+    if (!getPlayer()->isHuman() && isHeadingForRepair()) return;
 
-                iHitPoints = m_infos->getUnitInfo(iType).hp;
+    // only act when we are doing 'nothing'...
+    if (m_action == eActionType::GUARD) {
+        // only auto attack back when it is not an airborn unit
+        // note: guard state already takes care of scanning for air units and attacking them
+        attackUnitUnlessAirborn(*unitWhoShotMe); // by default chase unit in case it is out of range
+    }
 
-                int half = 16;
-                int iDieX = pos_x() + half;
-                int iDieY = pos_y() + half;
+    if (!getPlayer()->isHuman()) {
+        aiReactToBeingShotByUnit(*unitWhoShotMe);
+    }
+}
 
-                cParticle::create(iDieX, iDieY, D2TM_PARTICLE_DEADINF01, iPlayer, -1, m_objects, m_infos);
+void cUnit::attackUnitUnlessAirborn(const cUnit &unit)
+{
+    if (!unit.isAirbornUnit()) {
+        attackUnit(unit.iID);
+    }
+}
 
-                playSoundWithDistance(m_audioContext, m_mapCamera, m_objects, soundpools::infantryDie.pick(),
-                                           distanceBetweenCellAndCenterOfScreen(position.iCell, m_objects, m_mapCamera));
+bool cUnit::wantsToRunOver(const cUnit &unit)
+{
+    return canSquishInfantry() && unit.isInfantryUnit();
+}
 
+void cUnit::aiReactToBeingShotByUnit(cUnit &unitWhoShotMe)
+{
+    const int unitCellWhichShotMe = unitWhoShotMe.position.iCell;
+
+    if (isHarvester()) {
+        if (unitWhoShotMe.isInfantryUnit() && !isMovingBetweenCells()) {
+            // this harvester will try to run over the infantry that attacks it
+            move_to(unitCellWhichShotMe);
+        }
+        // else: under attack, retreat to base? find nearby units to help out?
+        return;
+    }
+
+    const bool attacking = m_action == eActionType::ATTACK_CHASE || m_action == eActionType::ATTACK;
+    if (attacking) {
+        aiDefendWhileAttacking(unitWhoShotMe);
+        return;
+    }
+
+    if (wantsToRunOver(unitWhoShotMe)) {
+        if (movement.iGoalCell != unitCellWhichShotMe) {
+            double distance = 9999;
+            if (movement.iGoalCell != position.iCell && m_action == eActionType::MOVE) {
+                // moving towards a goal already
+                distance = m_objects->getMapGeometry()->distance(position.iCell, unitCellWhichShotMe);
+            }
+            // found a unit closer to squish, so move towards it
+            if (distance < m_objects->getMapGeometry()->distance(position.iCell, movement.iGoalCell)) {
+                // AI tries to run over infantry units that attack it
+                move_to(unitCellWhichShotMe);
             }
         }
+        return;
     }
+
+    if (unitWhoShotMe.isAirbornUnit()) return;
+
+    // a sandworm only fights back what it can reach (tough luck otherwise)
+    if (isSandworm() && !m_map->isCellPassableForWorm(unitCellWhichShotMe)) return;
+
+    attackUnit(unitWhoShotMe.iID);
+}
+
+// we are attacking, but when target is very far away (out of range?) then we should not attack that but defend
+// ourselves
+void cUnit::aiDefendWhileAttacking(cUnit &unitWhoShotMe)
+{
+    // a force attack on a cell is carried on
+    if (attackCellId() > -1) return;
+
+    int iDestCell = -1;
+    if (attackUnitId() > -1) {
+        const cUnit *unitIAttack = m_objects->getUnit(attackUnitId());
+        if (unitIAttack) {
+            iDestCell = unitIAttack->position.iCell;
+        }
+    }
+
+    if (attackStructureId() > -1) {
+        cAbstractStructure *pStructure = m_objects->getStructure(attackStructureId());
+        // it can become null, so check!
+        if (pStructure && pStructure->isValid()) {
+            iDestCell = pStructure->getCell();
+        }
+    }
+
+    if (m_objects->getMapGeometry()->distance(position.iCell, iDestCell) < getRange()) {
+        // within range, don't move (just prepare retaliation fire)
+        return;
+    }
+
+    // out of range unit, attack it
+    if (wantsToRunOver(unitWhoShotMe)) {
+        // AI tries to run over infantry units that attack it
+        move_to(unitWhoShotMe.position.iCell);
+    }
+    else {
+        // else simply shoot it
+        attackUnitUnlessAirborn(unitWhoShotMe);
+    }
+}
+
+// infantry turns into soldier and troopers into trooper when on 50% damage (it is a third of the hit points
+// actually). The other one of the group is left as a dead body.
+void cUnit::turnIntoSmallerInfantryWhenHurt()
+{
+    if (!isInfantryUnit()) return;
+    if (iType != INFANTRY && iType != TROOPERS) return;
+    if (iHitPoints > (m_infos->getUnitInfo(iType).hp / 3)) return;
+
+    // leave 2 dead bodies (of 3 ;))
+
+    // turn into single one
+    if (iType == INFANTRY) {
+        iType = SOLDIER;
+    }
+
+    if (iType == TROOPERS) {
+        iType = TROOPER;
+    }
+
+    iHitPoints = m_infos->getUnitInfo(iType).hp;
+
+    int half = 16;
+    int iDieX = pos_x() + half;
+    int iDieY = pos_y() + half;
+
+    cParticle::create(iDieX, iDieY, D2TM_PARTICLE_DEADINF01, iPlayer, -1, m_objects, m_infos);
+
+    playSoundWithDistance(m_audioContext, m_mapCamera, m_objects, soundpools::infantryDie.pick(),
+                          distanceBetweenCellAndCenterOfScreen(position.iCell, m_objects, m_mapCamera));
 }
 
 void cUnit::log(const std::string &txt) const
