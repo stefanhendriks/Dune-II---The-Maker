@@ -128,7 +128,7 @@ void cUnit::init(int i)
 
     // TIMERS
     moveTimer.zero();
-    movewaitTimer.zero();
+    stopWaiting();
     thinkwaitTimer.zero();    // wait with normal thinking..
     turnTimer.zero();       // turning around
     frameTimer.zero();
@@ -1099,8 +1099,7 @@ void cUnit::thinkFast_guard()
     }
 
     guardTimer.decrementUntil(0);
-    movewaitTimer.decrementUntil(0);
-    if (movewaitTimer.get() > 0 || guardTimer.get() > 0) {
+    if (isWaiting() || guardTimer.get() > 0) {
         return;
     }
 
@@ -1506,8 +1505,7 @@ void cUnit::thinkFast_move_airUnit()
         return;
     }
 
-    if (movewaitTimer.get() > 0) {
-        movewaitTimer.decrement();
+    if (isWaiting()) {
         return;
     }
 
@@ -1727,7 +1725,7 @@ void cUnit::setDownCarriedUnit(cUnit &carriedUnit, cAbstractStructure *structure
     m_map->cellSetIdForLayer(position.iCell, MAPID_UNITS, carriedUnit.iID);
 
     carriedUnit.unhideUnit();
-    carriedUnit.movewaitTimer.zero();
+    carriedUnit.stopWaiting();
     carriedUnit.thinkwaitTimer.zero();
     carriedUnit.m_carry.clear();
 
@@ -1976,6 +1974,26 @@ void cUnit::forgetAttackTarget()
     if (m_orders.currentAs<n_Attack>()) {
         m_orders.completeCurrent();
     }
+}
+
+void cUnit::waitBeforeMoving(int thinkFastCycles)
+{
+    m_orders.waitFirst(thinkFastCycles);
+}
+
+void cUnit::stopWaiting()
+{
+    m_orders.stopWaiting();
+}
+
+bool cUnit::isWaiting() const
+{
+    return m_orders.isWaiting();
+}
+
+int cUnit::waitCycles() const
+{
+    return m_orders.waitCycles();
 }
 
 void cUnit::forgetStructureToEnter()
@@ -2456,7 +2474,7 @@ void cUnit::think_attack_sandworm()
         cParticle::create(x, y, D2TM_PARTICLE_WORMEAT, -1, -1, m_objects, m_infos);
         playSoundWithDistance(m_audioContext, m_mapCamera, m_objects, getUnitInfo().eatSound, distanceBetweenCellAndCenterOfScreen(position.iCell, m_objects, m_mapCamera));
         actionGuard();
-        movewaitTimer.reset((1000/5) * 4); // wait for 4 seconds before moving again
+        waitBeforeMoving((1000/5) * 4); // wait for 4 seconds before moving again
         guardTimer.reset((1000/5) * 4); // timer guard works other way around..
 
         if (unitsEaten >= getUnitInfo().appetite) {
@@ -2616,8 +2634,7 @@ void cUnit::thinkFast_move()
         return;
     }
 
-    if (movewaitTimer.get() > 0) {
-        movewaitTimer.decrement();
+    if (isWaiting()) {
         return;
     }
 
@@ -2686,7 +2703,7 @@ void cUnit::createPathToGoal()
 
     if (isBoxedIn()) {
         // keep the order: a carry-all rescues this unit, after which it carries on
-        movewaitTimer.reset(100);
+        waitBeforeMoving(100);
         return;
     }
 
@@ -2727,7 +2744,7 @@ bool cUnit::findAlternativeForUnreachableGoal()
         }
 
         setGoalCell(iNewGoal);
-        movewaitTimer.reset(RNG::rnd(20));
+        waitBeforeMoving(RNG::rnd(20));
         log("Found alternative goal");
         return true;
     }
@@ -2782,8 +2799,8 @@ void cUnit::giveUpCreatingPath()
     setGoalCell(position.iCell);
     movement.iPathFails = 0;
     movement.iPathIndex = -1;
-    if (movewaitTimer.get() <= 0) {
-        movewaitTimer.reset(100);
+    if (!isWaiting()) {
+        waitBeforeMoving(100);
     }
 }
 
@@ -2825,7 +2842,7 @@ eStructureAtNextCell cUnit::approachStructureAtNextCell(int structureId)
             forgetStructureToEnter();
             setGoalCell(position.iCell);
             movement.iNextCell = position.iCell;
-            movewaitTimer.reset(100); // we wait
+            waitBeforeMoving(100); // we wait
             return eStructureAtNextCell::ORDER_CHANGED;
         }
         return eStructureAtNextCell::ENTER;
@@ -2865,7 +2882,7 @@ eStructureAtNextCell cUnit::approachStructureThatHoldsOneUnit(cAbstractStructure
     }
     else {
         // wait, maybe we can enter later!
-        movewaitTimer.reset(100);
+        waitBeforeMoving(100);
     }
     return eStructureAtNextCell::ORDER_CHANGED;
 }
@@ -2883,9 +2900,9 @@ void cUnit::waitOrFindWayAroundBlockedNextCell(int idOfUnitAtNextCell, int idOfS
         // a unit is standing in our way; when it is moving, wait for it, perhaps it will clear our way
         cUnit *unitOccupyingNextCell = m_objects->getUnit(idOfUnitAtNextCell);
         if (unitOccupyingNextCell->isValid() &&
-                unitOccupyingNextCell->movewaitTimer.get() <= 0 &&
+                !unitOccupyingNextCell->isWaiting() &&
                 unitOccupyingNextCell->movement.iGoalCell != unitOccupyingNextCell->position.iCell) {
-            movewaitTimer.reset(50);
+            waitBeforeMoving(50);
             return;
         }
     }
@@ -3023,7 +3040,7 @@ eUnitMoveToCellResult cUnit::arriveAtNextCell(int slowDown)
         return eUnitMoveToCellResult::MOVERESULT_AT_GOALCELL;
     }
 
-    movewaitTimer.reset(2 + ((getUnitInfo().speed + slowDown) * 3));
+    waitBeforeMoving(2 + ((getUnitInfo().speed + slowDown) * 3));
     return eUnitMoveToCellResult::MOVERESULT_AT_CELL;
 }
 
@@ -3113,7 +3130,7 @@ void cUnit::forgetAboutCurrentPathAndPrepareToCreateNewOne(int timeToWait)
     std::fill(std::begin(movement.iPath), std::end(movement.iPath), -1);
     std::fill(std::begin(movement.waypointCells), std::end(movement.waypointCells), -1);
     movement.iPathIndex = -1;
-    movewaitTimer.reset(timeToWait);
+    waitBeforeMoving(timeToWait);
 }
 
 bool cUnit::isInfantryUnit() const
@@ -3441,7 +3458,7 @@ eHeadTowardsStructureResult cUnit::findBestStructureCandidateAndHeadTowardsItOrW
 
     // no Carry-all found/required, or we are close enough to drive
     move_to_enter_structure(pStructure, actionIntent);
-    movewaitTimer.zero();
+    stopWaiting();
     return eHeadTowardsStructureResult::SUCCESS_RETURNING;
 }
 
@@ -3477,7 +3494,7 @@ void cUnit::awaitBeingPickedUpToBeTransferedByCarryAllToStructure(cAbstractStruc
 {
     if (!isMovingBetweenCells()) {
         // when between cells, keep moving so the carry-all finds us standing on a cell
-        movewaitTimer.reset(650); // wait for pickup!
+        waitBeforeMoving(650); // wait for pickup!
     }
     thinkwaitTimer.reset(650);
     unitWillNoLongerBeInteractingWithStructure(); // the structure it was heading for before
@@ -3609,14 +3626,6 @@ void cUnit::thinkFast()
 {
     thinkFast_position();
 
-    // a waiting unit does nothing else; once the wait is over it carries out its next order (if any)
-    if (n_Wait *waitOrder = m_orders.currentAs<n_Wait>()) {
-        if (waitOrder->countDown()) {
-            completeCurrentOrder();
-        }
-        return;
-    }
-
     // aircraft
     if (isAirbornUnit()) {
         thinkFast_move_airUnit();
@@ -3640,6 +3649,9 @@ void cUnit::thinkFast()
     if (m_action == eActionType::GUARD) {
         thinkFast_guard();
     }
+
+    // this thinkFast cycle is over, so is one cycle of the wait (a waiting unit does not move, nor scan)
+    m_orders.countDownWait();
 }
 
 void cUnit::thinkFast_guard_sandworm()
@@ -3832,7 +3844,7 @@ bool cUnit::returnToSpiceAfterUnloading()
     if (iHarvestCell < 0) return false;
 
     if (cUnit::carryallTransfer(iID, iHarvestCell, m_objects) > -1) {
-        movewaitTimer.reset(500);
+        waitBeforeMoving(500);
         thinkwaitTimer.reset(500);
     }
     return true;

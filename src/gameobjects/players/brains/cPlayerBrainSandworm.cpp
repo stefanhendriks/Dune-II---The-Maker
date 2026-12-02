@@ -46,7 +46,7 @@ void cPlayerBrainSandworm::think()
         cUnit *pSandWorm = m_objects->getUnit(i);
 
         // when on guard
-        bool allowedToMove = pSandWorm->movewaitTimer.get() < 1;
+        bool allowedToMove = !pSandWorm->isWaiting();
         if (pSandWorm->isIdle() && allowedToMove) {
             findRandomValidLocationToMoveToAndGoThere(pSandWorm);
         }

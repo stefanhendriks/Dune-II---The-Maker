@@ -832,7 +832,7 @@ void cAbstractStructure::unitLeavesStructure()
     unitToLeave->movement.iGoalCell = unitToLeave->getCell();
     unitToLeave->movement.iPathIndex = -1;
 
-    unitToLeave->movewaitTimer.zero();
+    unitToLeave->stopWaiting();
     unitToLeave->thinkwaitTimer.zero();
 
     if (getRallyPoint() > -1) {
@@ -867,7 +867,7 @@ void cAbstractStructure::ejectUnitWithin()
 
     unit->movement.iGoalCell = cell;
     unit->movement.iPathIndex = -1;
-    unit->movewaitTimer.zero();
+    unit->stopWaiting();
     unit->thinkwaitTimer.zero();
 
     unit->logIfInvalidWhenWrittenToCell("eject from destroyed structure", cell);

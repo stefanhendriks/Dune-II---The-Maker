@@ -255,6 +255,13 @@ public:
     // (no order queued behind an attack is carried out here; none is queued today)
     void forgetAttackTarget();
 
+    // the unit does not move (nor scans for targets) for thinkFastCycles thinkFast cycles (5 ms each), in front of
+    // its current order; new orders do not end the wait
+    void waitBeforeMoving(int thinkFastCycles);
+    void stopWaiting();
+    [[nodiscard]] bool isWaiting() const;
+    [[nodiscard]] int waitCycles() const;
+
     // the unit gave up on (or is done with) the structure it was to enter: its order to enter it is over
     void forgetStructureToEnter();
 
@@ -302,7 +309,6 @@ public:
     cAbstractStructure *findClosestStructureType(int structureType);
 
     cTimer moveTimer;         // movement timer
-    cTimer movewaitTimer;     // wait for move think...
     cTimer turnTimer;       // turning around
     cTimer thinkwaitTimer;    // wait with normal thinking..
     cTimer frameTimer;
