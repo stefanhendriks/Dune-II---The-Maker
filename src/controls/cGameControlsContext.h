@@ -145,6 +145,7 @@ private:
     eMouseState m_state;
     eMouseState m_prevState;             // used to switch back previous state (ie from Place, or Repair mode)
     eMouseState m_prevStateBeforeRepair; // the state before repair mode only, used when Place/Repair mode is used
+    eMouseState m_prevStateBeforeDeploy; // the state before deploy mode only, used when Deploy->Place->Deploy happens
     // in conjunction
 
     cMouse *m_mouse;
