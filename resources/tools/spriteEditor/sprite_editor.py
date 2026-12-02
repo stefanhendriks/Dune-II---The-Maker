@@ -107,7 +107,6 @@ class SpriteEditor:
         self.undo_stack = self.layer_undo_stacks[layer_index]
         self.redo_stack = self.layer_redo_stacks[layer_index]
         self.current_undo_data = None
-        self.clear_selection()
 
         if refresh_ui:
             self._refresh_layer_buttons()
@@ -142,6 +141,51 @@ class SpriteEditor:
     def _on_layer_display_toggle(self):
         """Refresh sprite preview when layer visibility changes."""
         self.draw_sprite()
+
+    def _on_layer_shortcut(self, event):
+        """Copy selection to target layer or switch layer when no selection."""
+        layer_number = None
+        if event.char and event.char.isdigit():
+            layer_number = int(event.char)
+        elif event.keysym.startswith("KP_"):
+            numpad_digit = event.keysym.replace("KP_", "")
+            if numpad_digit.isdigit():
+                layer_number = int(numpad_digit)
+
+        if layer_number is None:
+            return
+
+        layer_index = layer_number - 1
+        if 0 <= layer_index < self.LAYER_COUNT:
+            if self.selected_cells:
+                self._copy_selection_to_layer(layer_index)
+            else:
+                self._set_active_layer(layer_index)
+
+    def _copy_selection_to_layer(self, target_layer_index):
+        """Copy selected pixels from active layer to target layer."""
+        if target_layer_index == self.active_layer_index:
+            return
+
+        source_layer = self.layers[self.active_layer_index]
+        target_layer = self.layers[target_layer_index]
+        changes = {}
+
+        for x, y in self.selected_cells:
+            if not (0 <= x < self.width and 0 <= y < self.height):
+                continue
+
+            source_index = source_layer.getpixel((x, y))
+            target_index = target_layer.getpixel((x, y))
+            if source_index != target_index:
+                changes[(x, y)] = target_index
+                target_layer.putpixel((x, y), source_index)
+
+        if changes:
+            self.layer_undo_stacks[target_layer_index].append(changes)
+            self.layer_redo_stacks[target_layer_index].clear()
+            self._mark_dirty()
+            self.draw_sprite()
 
     def _resolve_absolute_path(self, path):
         """Resolve to an absolute path without relying on a valid current directory."""
@@ -202,6 +246,14 @@ class SpriteEditor:
         self.root.bind("<Control-z>", self.undo)
         self.root.bind("<Control-y>", self.redo)
         self.root.bind("<Escape>", self.clear_selection)
+        self.root.bind("<KeyPress-1>", self._on_layer_shortcut)
+        self.root.bind("<KeyPress-2>", self._on_layer_shortcut)
+        self.root.bind("<KeyPress-3>", self._on_layer_shortcut)
+        self.root.bind("<KeyPress-4>", self._on_layer_shortcut)
+        self.root.bind("<KeyPress-KP_1>", self._on_layer_shortcut)
+        self.root.bind("<KeyPress-KP_2>", self._on_layer_shortcut)
+        self.root.bind("<KeyPress-KP_3>", self._on_layer_shortcut)
+        self.root.bind("<KeyPress-KP_4>", self._on_layer_shortcut)
 
         # Right Zone : Palette
         right_frame = tk.Frame(self.main_frame)
