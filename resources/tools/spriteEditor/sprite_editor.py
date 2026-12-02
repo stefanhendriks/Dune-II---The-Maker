@@ -183,6 +183,7 @@ class SpriteEditor:
         palette_menu.add_command(label="Edit color...", command=self.edit_palette_color_by_index_dialog)
         palette_menu.add_command(label="Replace color...", command=self.replace_index_dialog)
         palette_menu.add_command(label="Swap palette indexes...", command=self.swap_index_dialog)
+        palette_menu.add_command(label="Select pixels by color...", command=self.select_pixels_by_color_dialog)
         menu_bar.add_cascade(label="Palette", menu=palette_menu)
 
         self.root.config(menu=menu_bar)
@@ -601,6 +602,22 @@ class SpriteEditor:
             self.redo_stack.clear()
             self.draw_sprite()
             self._mark_dirty()
+
+    def select_pixels_by_color_dialog(self):
+        """Ask for a palette index, then select every matching pixel in the sprite."""
+        index = simpledialog.askinteger(
+            "Select pixels by color",
+            "Color index (0-255):",
+            parent=self.root,
+            minvalue=0,
+            maxvalue=255
+        )
+        if index is None:
+            return
+
+        if index != 0:
+            self._select_palette_index(index)
+        self.select_all_cells_with_index(index)
 
     def _select_palette_index(self, index):
         """Select one palette index and refresh related UI fields."""
