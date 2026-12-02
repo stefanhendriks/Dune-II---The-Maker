@@ -656,7 +656,7 @@ private:
     eUnitMoveToCellResult arriveAtNextCell(int slowDown); // the unit is fully on its next cell
     void resumeAttackAfterChaseStep();
     void squishInfantryAtMyCell();
-    void getSquishedByUnitAtMyCell();
+    bool getSquishedByUnitAtMyCell();
     void revealAroundMe(); // clears the shroud around the unit's cell
 
     cRectangle dimensions;
