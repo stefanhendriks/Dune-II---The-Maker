@@ -877,7 +877,7 @@ class SpriteEditor:
 
     def on_sprite_press(self, event):
         """Starts recording a new track for the history."""
-        if self._is_shift_pressed(event):
+        if self._is_shift_pressed(event) or self._is_ctrl_pressed(event):
             self.current_undo_data = None
             self.on_sprite_click(event)
             return
@@ -924,6 +924,12 @@ class SpriteEditor:
         x, y = int(canvas_x // self.zoom), int(canvas_y // self.zoom)
         
         if 0 <= x < self.width and 0 <= y < self.height:
+            if self._is_ctrl_pressed(event):
+                if (x, y) not in self.selected_cells:
+                    self.selected_cells.add((x, y))
+                    self.draw_sprite()
+                return
+
             if self._is_shift_pressed(event):
                 self.select_connected_cells(x, y)
                 return
