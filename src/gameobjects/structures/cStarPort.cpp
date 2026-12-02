@@ -107,7 +107,7 @@ void cStarPort::think_deploy()
 
                 if (cellToDeployTo >= 0) {
                     if (rallyPoint > -1) {
-                        m_objects->getUnit(id)->move_to(rallyPoint, -1, -1);
+                        m_objects->getUnit(id)->move_to(rallyPoint, -1);
                     }
                     if (m_objects->getPlayer(iPlayer)->isHuman()) {
                         m_audioContext->playVoice(soundpools::voice05, m_objects->getPlayer(iPlayer)->getHouse()); // unit deployed

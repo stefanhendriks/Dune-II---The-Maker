@@ -2515,7 +2515,7 @@ bool cPlayer::hasAliveUnit() {
         if (pUnit->isAirbornUnit()) continue; // do not count airborn units
         if (pUnit->isDead()) continue;
         if (!pUnit->belongsTo(this)) continue;
-        if (pUnit->isCarried() && !m_objects->getUnit(pUnit->iCarryAll)->isValid()) continue; // its carry-all is gone (#1837)
+        if (pUnit->isCarried() && !m_objects->getUnit(pUnit->carryAllId())->isValid()) continue; // its carry-all is gone (#1837)
         return true;
     }
     return false;

@@ -24,6 +24,7 @@
 #include "utils/cRectangle.h"
 #include "gameobjects/units/cTimer.h"
 #include "gameobjects/units/FlyCapability.h"
+#include "gameobjects/units/CarryState.hpp"
 #include "gameobjects/units/HarvestCapability.h"
 #include "gameobjects/units/UnitOrderQueue.hpp"
 
@@ -73,6 +74,14 @@ enum class eFindBestStructureResultReason {
 struct sFindBestStructureResult {
     cAbstractStructure *structure;
     eFindBestStructureResultReason reason;
+};
+
+// what a ground unit does with the structure at the cell it is about to move to
+enum class eStructureAtNextCell {
+    NONE,               // there is no structure
+    ENTER,              // the unit enters it, the structure does not block
+    BLOCKS,             // the structure blocks the unit
+    ORDER_CHANGED,      // the unit heads elsewhere or waits instead, it does not move this time
 };
 
 enum class eHeadTowardsStructureResult {
@@ -159,13 +168,9 @@ public:
 
     sMovement movement;
 
-    // carryall stuff
-    int  iCarryAll;		// the carry-all that carries this unit (-1 = none), set when it is picked up
-
     sCombat combat;
 
     // Action given code
-    int iUnitID;        // Unit ID to attack/pickup, etc
     int iStructureID;   // structure ID to attack/bring to (refinery)/capture
 
     int iNewUnitType;	// new unit that will be brought, will be this type
@@ -228,6 +233,16 @@ public:
     void think();
 
     void thinkFast_move_airUnit();  // aircraft specific
+    void carryOutAirUnitOrderAtGoal();
+    bool carryOutPickupOrDropOfUnitAtGoal(bool isWithinMapBoundaries); // true when done for this thinkFast
+    bool pickUpUnit(cUnit &unitToPickup); // true when done for this thinkFast
+    bool dropCarriedUnit(cUnit &carriedUnit, bool isWithinMapBoundaries); // true when done for this thinkFast
+    void flyToAlternativeStructure(cUnit &carriedUnit, cAbstractStructure *takenStructure);
+    void setDownCarriedUnit(cUnit &carriedUnit, cAbstractStructure *structureUnitWantsToEnter);
+    void dropPackageAtStarport();
+    void setDownNewUnit(const n_Drop &dropOrder, bool isWithinMapBoundaries);
+    void createCarryPuff();
+    void flyTowardsGoal();
     void think_move_foot(); // soldiers specific
     void thinkFast_move();  // thinking about movement (which is called upon a faster rate)
     // for wheeled/tracked units
@@ -243,8 +258,8 @@ public:
     void move_to_enter_structure(cAbstractStructure *pStructure, eUnitActionIntent intent);
     void move_to(int iGoalCell);
     void move_to_and_stay(int iGoalCell); // player order: a harvester stays at the goal cell when it is not spice
-    void move_to(int iCll, int iStructureIdToEnter, int iUnitIdToPickup, eUnitActionIntent intent);
-    void move_to(int iCll, int iStructureIdToEnter, int iUnitIdToPickup);
+    void move_to(int iCll, int iStructureIdToEnter, eUnitActionIntent intent);
+    void move_to(int iCll, int iStructureIdToEnter);
 
     /**
      * Finds best structure type. This is based on distance and on availability.
@@ -532,7 +547,12 @@ public:
 
     // inside a carry-all (picked up, not yet dropped)
     [[nodiscard]] bool isCarried() const {
-        return iCarryAll > -1;
+        return m_carry.isCarried();
+    }
+
+    // the carry-all that is on its way to pick this unit up, or that carries it (-1 = none)
+    [[nodiscard]] int carryAllId() const {
+        return m_carry.carryAllId();
     }
 
     bool isAlive() {
@@ -573,8 +593,7 @@ private:
 
     int iTempHitPoints; // temp hold back for 'reinforced' / 'dumping' and 'repairing' units
 
-    int willBePickedUpBy;	// is unit picked up (by carry-all), if so by which one?
-    bool bPickedUp;     // did this unit pick up a unit? (this unit is a carry-all or frigate)
+    CarryState m_carry;     // awaiting a carry-all, carried by one, or (carry-all) carrying a unit
 
     bool bRemoveMe; // if true, then this unit wants to be cleared (ie, is no longer valid)
 
@@ -604,6 +623,22 @@ private:
 
 
     eUnitMoveToCellResult moveToNextCellLogic();
+    void createPathToGoal();
+    bool findAlternativeForUnreachableGoal(); // true when the unit has a new goal (or none), path failures stay as they are
+    void giveUpCreatingPath();
+    bool isBlockedByUnit(int unitId);
+    bool isBlockedByTerrain(int cell);
+    eStructureAtNextCell approachStructureAtNextCell(int structureId);
+    eStructureAtNextCell approachStructureThatHoldsOneUnit(cAbstractStructure *pStructure);
+    void waitOrFindWayAroundBlockedNextCell(int idOfUnitAtNextCell, int idOfStructureAtNextCell);
+    void enterStructureAtMyCell();
+    void leaveTracks(int cellType, int stepX, int stepY); // when about to leave a cell, step is -1, 0 or 1 on each axis
+    int groundMapIdLayer() const; // the map layer a non-airborne unit claims its cells in
+    void animateInfantryStep();
+    eUnitMoveToCellResult arriveAtNextCell(int slowDown); // the unit is fully on its next cell
+    void resumeAttackAfterChaseStep();
+    void squishInfantryAtMyCell();
+    void revealAroundMe(); // clears the shroud around the unit's cell
 
     cRectangle dimensions;
 
@@ -639,6 +674,7 @@ private:
     cAbstractStructure *getStructureUnitWantsToEnter() const;
 
     cUnit &getUnitToPickupOrDrop() const;
+    [[nodiscard]] int unitToPickupOrDropId() const;
 
     bool findAndOrderCarryAllToBringMeToStructureAtCell(cAbstractStructure *candidate, int destCell);
 
@@ -688,7 +724,7 @@ private:
     void carryOutHarvestOrder();
     void carryOutUnloadSpiceOrder(const n_UnloadSpice &order);
     // the move order to a cell, or nothing when the unit does not move now (ie, it is halfway into a structure)
-    [[nodiscard]] std::optional<QueuedOrder> moveOrder(int iCll, int iStructureIdToEnter, int iUnitIdToPickup, eUnitActionIntent intent);
+    [[nodiscard]] std::optional<QueuedOrder> moveOrder(int iCll, int iStructureIdToEnter, eUnitActionIntent intent);
 
     // a carry-all or frigate: carries a new unit or a picked up unit
     [[nodiscard]] bool isCarryingSomething() const;
@@ -696,7 +732,7 @@ private:
     [[nodiscard]] bool isTransferring() const;
     void carryOutMoveOrder(const n_MoveTo &order);
     void carryOutEnterStructureOrder(const n_EnterStructure &order);
-    void carryOutMoveOrder(int goalCell, int structureToEnter, int unitToPickup, eUnitActionIntent orderIntent);
+    void carryOutMoveOrder(int goalCell, int structureToEnter, eUnitActionIntent orderIntent);
     void carryOutAttackOrder(const n_Attack &order);
 
     static int carryallFreeForTransfer(int iPlayer, cGameObjectContext* objects);

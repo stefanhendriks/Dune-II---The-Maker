@@ -100,7 +100,7 @@ void cUnit::init(int i)
 
     lastDroppedOffCell = -1;
 
-    iCarryAll = -1;        // any carry-all that will pickup this unit... so this unit knows
+    m_carry.clear();
     // it should wait when moving, etc, etc
 
 
@@ -116,7 +116,6 @@ void cUnit::init(int i)
     m_bSelected = false;
 
     // Action given code
-    iUnitID = -1;        // Unit ID to attack/pickup, etc
     iStructureID = -1;   // structure ID to attack/bring to (refinery)
 
     // Carry-All specific
@@ -124,8 +123,6 @@ void cUnit::init(int i)
     // iTempHitPoints = hp of unit when transfertype = 1
 
     iNewUnitType = -1;    // new unit that will be brought, will be this type
-    bPickedUp = false;    // carry-all/frigate: picked up the unit? (TODO: change this into states!)
-    willBePickedUpBy = -1;// ID of the carry-all that will pick up this unit
 
     // harv
 
@@ -233,14 +230,14 @@ void cUnit::die(bool bBlowUp, bool bSquish, int originId, eBuildType originType,
     }
 
     if (isAirbornUnit()) {
-        if (iUnitID > -1) {
-            // we intended to pick up this unit
-            cUnit *pUnit = m_objects->getUnit(iUnitID);
+        if (unitToPickupOrDropId() > -1) {
+            // we intended to pick up this unit, or carry it
+            cUnit *pUnit = m_objects->getUnit(unitToPickupOrDropId());
             if (pUnit->isValid()) {
-                pUnit->willBePickedUpBy = -1; // no longer being picked up by this one
-                if (bPickedUp && pUnit->iCarryAll == iID) {
+                pUnit->m_carry.stopAwaiting(iID); // no longer being picked up by this one
+                if (m_carry.isCarrying() && pUnit->m_carry.isCarriedBy(iID)) {
                     // the unit we carry goes down with us (else it stays hidden and 'alive' forever, #1837)
-                    pUnit->iCarryAll = -1;
+                    pUnit->m_carry.clear();
                     pUnit->die(false, false, originId, originType, 0);
                 }
             }
@@ -516,9 +513,9 @@ void cUnit::unitWillNoLongerBeInteractingWithStructure() const
 
     if (pStructure->isValid()) {
         pStructure->unitIsNoLongerInteractingWithStructure(iID);
-        if (iUnitID > -1) {
-            // in case I am a Carry-All and Carry-ing a unit
-            pStructure->unitIsNoLongerInteractingWithStructure(iUnitID);
+        if (unitToPickupOrDropId() > -1) {
+            // in case I am a Carry-All picking up or carrying a unit
+            pStructure->unitIsNoLongerInteractingWithStructure(unitToPickupOrDropId());
         }
     }
 }
@@ -762,7 +759,7 @@ void cUnit::attack(int goalCell, int unitId, int structureId, int attackCell, bo
 
     // TODO: We have somewhere else something with "intents", so this whole if statement should be removed / replaced?
     if (canAttackOnEnterStructure()) {
-        move_to(goalCell, structureId, -1, eUnitActionIntent::INTENT_CAPTURE);
+        move_to(goalCell, structureId, eUnitActionIntent::INTENT_CAPTURE);
         return;
     }
 
@@ -822,19 +819,19 @@ void cUnit::attackAt(int cell)
     attackCell(cell);
 }
 
-void cUnit::move_to(int iCll, int iStructureIdToEnter, int iUnitIdToPickup)
+void cUnit::move_to(int iCll, int iStructureIdToEnter)
 {
-    move_to(iCll, iStructureIdToEnter, iUnitIdToPickup, eUnitActionIntent::INTENT_MOVE);
+    move_to(iCll, iStructureIdToEnter, eUnitActionIntent::INTENT_MOVE);
 }
 
-void cUnit::move_to(int iCll, int iStructureIdToEnter, int iUnitIdToPickup, eUnitActionIntent intent)
+void cUnit::move_to(int iCll, int iStructureIdToEnter, eUnitActionIntent intent)
 {
-    if (std::optional<QueuedOrder> order = moveOrder(iCll, iStructureIdToEnter, iUnitIdToPickup, intent)) {
+    if (std::optional<QueuedOrder> order = moveOrder(iCll, iStructureIdToEnter, intent)) {
         giveOrder(*order);
     }
 }
 
-std::optional<QueuedOrder> cUnit::moveOrder(int iCll, int iStructureIdToEnter, int iUnitIdToPickup, eUnitActionIntent intent)
+std::optional<QueuedOrder> cUnit::moveOrder(int iCll, int iStructureIdToEnter, eUnitActionIntent intent)
 {
     if (isSandworm() && m_settings->isDisableWormAi()) {
         // don't do anything
@@ -852,17 +849,17 @@ std::optional<QueuedOrder> cUnit::moveOrder(int iCll, int iStructureIdToEnter, i
         }
     }
 
-    log(std::format("(move_to - START) : to cell [{}], iStructureIdToEnter[{}], iUnitIdToPickup[{}] (to attack, if > -1), intent[{}]",
-                    iCll, iStructureIdToEnter, iUnitIdToPickup, eUnitActionIntentString(intent)));
+    log(std::format("(move_to - START) : to cell [{}], iStructureIdToEnter[{}], intent[{}]",
+                    iCll, iStructureIdToEnter, eUnitActionIntentString(intent)));
 
     // never send a unit onto the invisible map border, it would sit outside the play area
     int goalCell = m_objects->getMapGeometry()->clampCellToPlayableMap(iCll);
     if (iStructureIdToEnter > -1) {
-        return n_EnterStructure{.structure = iStructureIdToEnter, .cell = goalCell, .intent = intent, .unitToPickup = iUnitIdToPickup};
+        return n_EnterStructure{.structure = iStructureIdToEnter, .cell = goalCell, .intent = intent};
     }
     // without a structure to enter the intent does nothing: only a saboteur (or another unit that attacks by entering)
     // moving to a unit or cell it attacks gives one (INTENT_CAPTURE); repair and unload always come with a structure
-    return n_MoveTo{.cell = goalCell, .unitToPickup = iUnitIdToPickup};
+    return n_MoveTo{.cell = goalCell};
 }
 
 void cUnit::giveOrder(const QueuedOrder &order)
@@ -923,7 +920,7 @@ bool cUnit::canCarryOut(const QueuedOrder &order) const
 bool cUnit::isCarryingSomething() const
 {
     // a frigate always carries a package (for the starport)
-    return iNewUnitType > -1 || (iUnitID > -1 && bPickedUp) || iType == FRIGATE;
+    return iNewUnitType > -1 || m_carry.isCarrying() || iType == FRIGATE;
 }
 
 bool cUnit::isTransferring() const
@@ -933,8 +930,7 @@ bool cUnit::isTransferring() const
 
 void cUnit::loadNewUnit(int unitType)
 {
-    iUnitID = -1;
-    bPickedUp = false;
+    m_carry.clear();
     iNewUnitType = unitType;
 }
 
@@ -972,7 +968,7 @@ void cUnit::carryOutCurrentOrder()
 void cUnit::carryOutHarvestOrder()
 {
     // the drive to the spice is part of this order: it stays the current order while the harvester harvests there
-    if (std::optional<QueuedOrder> order = moveOrder(cUnit::findHarvestSpot(iID, m_objects), -1, -1, eUnitActionIntent::INTENT_MOVE)) {
+    if (std::optional<QueuedOrder> order = moveOrder(cUnit::findHarvestSpot(iID, m_objects), -1, eUnitActionIntent::INTENT_MOVE)) {
         carryOutMoveOrAttackOrder(*order);
     }
 }
@@ -1022,13 +1018,10 @@ void cUnit::carryOutPickupOrder(const n_Pickup &order)
     setGoalCell(pUnit->position.iCell);
 
     iNewUnitType = -1;
-    bPickedUp = false;
-
-    // which unit do we intent to pick up?
-    iUnitID = order.unitId;
+    m_carry.clear(); // the unit to pick up is the one of the order
 
     // let the unit know we intent to pick it up
-    pUnit->willBePickedUpBy = iID;
+    pUnit->m_carry.awaitCarryAll(iID);
 }
 
 void cUnit::carryOutLeaveMapOrder()
@@ -1038,15 +1031,15 @@ void cUnit::carryOutLeaveMapOrder()
 
 void cUnit::carryOutMoveOrder(const n_MoveTo &order)
 {
-    carryOutMoveOrder(order.cell, -1, order.unitToPickup, eUnitActionIntent::INTENT_MOVE);
+    carryOutMoveOrder(order.cell, -1, eUnitActionIntent::INTENT_MOVE);
 }
 
 void cUnit::carryOutEnterStructureOrder(const n_EnterStructure &order)
 {
-    carryOutMoveOrder(order.cell, order.structure, order.unitToPickup, order.intent);
+    carryOutMoveOrder(order.cell, order.structure, order.intent);
 }
 
-void cUnit::carryOutMoveOrder(int goalCell, int structureToEnter, int unitToPickup, eUnitActionIntent orderIntent)
+void cUnit::carryOutMoveOrder(int goalCell, int structureToEnter, eUnitActionIntent orderIntent)
 {
     setGoalCell(goalCell);
     if (m_harvest) {
@@ -1070,8 +1063,6 @@ void cUnit::carryOutMoveOrder(int goalCell, int structureToEnter, int unitToPick
         }
     }
 
-    iUnitID = unitToPickup;
-
     combat.iAttackStructure = -1;
     combat.iAttackCell = -1;
 
@@ -1089,18 +1080,18 @@ void cUnit::carryOutMoveOrder(int goalCell, int structureToEnter, int unitToPick
 }
 
 /**
- * If this unit would be picked up by a carry-all (identifiedby willBePickedUpBy ID), then let it know we no
+ * If this unit would be picked up by a carry-all (awaiting it in its carry state), then let it know we no
  * longer want to be picked up. Ie, we died, or we wanted to move away ourselves and the carry-all should not
  * interfere.
  */
 void cUnit::tellCarryAllThatWouldPickMeUpToForgetAboutMe()
 {
-    if (willBePickedUpBy > -1) {
-        cUnit *pUnit = m_objects->getUnit(willBePickedUpBy);
+    if (m_carry.isAwaitingCarryAll()) {
+        cUnit *pUnit = m_objects->getUnit(m_carry.carryAllId());
         if (pUnit->isValid()) {
             pUnit->forgetAboutUnitToPickUp();
         }
-        willBePickedUpBy = -1;
+        m_carry.clear();
     }
 }
 
@@ -1269,8 +1260,8 @@ int cUnit::findFreeCellToSetDown(cMap *map, const MapGeometry &geometry, int fro
 
 bool cUnit::isAwaitingRescue()
 {
-    if (willBePickedUpBy < 0) return false;
-    cUnit *carryAll = m_objects->getUnit(willBePickedUpBy);
+    if (!m_carry.isAwaitingCarryAll()) return false;
+    cUnit *carryAll = m_objects->getUnit(m_carry.carryAllId());
     return carryAll->isValid() && carryAll->leavesMapAfterTransfer();
 }
 
@@ -1283,7 +1274,7 @@ void cUnit::thinkNormal_rescueWhenBoxedIn()
 {
     if (!isAlive()) return; // dead, or hidden (inside a structure or carried by a carry-all)
     if (isAirbornUnit() || isSandworm()) return;
-    if (willBePickedUpBy > -1) return; // a carry-all is already on its way
+    if (m_carry.isAwaitingCarryAll()) return; // a carry-all is already on its way
     if (isMovingBetweenCells()) return;
     if (!isBoxedIn()) return;
 
@@ -1385,13 +1376,10 @@ void cUnit::think_carryAll()  // A carry-all has something when:
 // - it brings a new unit (an n_Drop is current)
 
     bool picksUpUnit = m_orders.currentAs<n_Pickup>() != nullptr;
-    if (picksUpUnit || iUnitID > -1 || m_orders.currentAs<n_Drop>()) {
+    if (picksUpUnit || m_carry.isCarrying() || m_orders.currentAs<n_Drop>()) {
 
-        // when picking up a unit.. only draw when picked up
-        if (picksUpUnit && bPickedUp)
-            rendering.iFrame = 1;
-
-        // any other transfer, means it is filled from start...
+        // when picking up a unit.. only draw when picked up (then it carries the unit and the drop order is current),
+        // any other transfer means it is filled from start...
         if (!picksUpUnit)
             rendering.iFrame = 1;
     }
@@ -1570,298 +1558,307 @@ void cUnit::thinkFast_move_airUnit()
 
     // same cell (no goal specified or something)
     if (movement.iNextCell == position.iCell) {
-        bool isWithinMapBoundaries = m_objects->getMapGeometry()->isWithinBoundaries(position.iCellX, position.iCellY);
-
-        // reinforcement stuff happens here...
-        if (m_orders.currentAs<n_LeaveMap>()) {
-            // kill (probably reached border or something)
-            die(false, false);
-            return;
-        }
-
-        // pick up a unit, or drop the unit this carry-all picked up
-        if (m_orders.currentAs<n_Pickup>() || (iUnitID > -1 && m_orders.currentAs<n_Drop>())) {
-            if (iUnitID > -1) {
-                // Not yet picked up the unit
-                cUnit &unitToPickupOrDrop = getUnitToPickupOrDrop();
-                if (!bPickedUp) {
-                    // gone, or already in another carry-all (picking it up again would free its slot, #1830)
-                    if (!unitToPickupOrDrop.isValid() || unitToPickupOrDrop.isDead() || unitToPickupOrDrop.isCarried()) {
-                        forgetAboutUnitToPickUp();
-                        return;
-                    }
-
-                    // I believe this statement is always true, as we do not set flag
-                    // on unit that is being picked up!? (unit to pick up is not changed, the CARRY-ALL is though)
-                    if (unitToPickupOrDrop.bPickedUp == false) {
-                        // CARRY-ALL: when we are at the same cell as the unit to pick up
-                        if (position.iCell == unitToPickupOrDrop.position.iCell) {
-                            // when this unit is NOT moving
-                            if (!unitToPickupOrDrop.isMovingBetweenCells()) {
-                                m_fly->speedUpSlowly();
-
-                                unitToPickupOrDrop.willBePickedUpBy = -1; // set state in aircraft, that it has picked up a unit
-                                unitToPickupOrDrop.iCarryAll = iID;
-                                bPickedUp = true;
-
-                                // the unit 'disappears' from the map without being really dead
-                                unitToPickupOrDrop.hideUnit();
-
-                                // remove unit from map id (so it wont block other units)
-                                m_map->cellResetIdFromLayer(position.iCell, MAPID_UNITS, unitToPickupOrDrop.iID);
-
-                                // picked up: carry out the drop order, which flies the unit to where it is brought
-                                completeCurrentOrder();
-
-                                // a carried unit does not guard or attack, it is on its way to where it is dropped (#1837)
-                                unitToPickupOrDrop.combat.iAttackUnit = -1;
-                                unitToPickupOrDrop.combat.iAttackStructure = -1;
-                                unitToPickupOrDrop.combat.iAttackCell = -1;
-                                if (unitToPickupOrDrop.m_action != eActionType::MOVE) {
-                                    unitToPickupOrDrop.setAction(eActionType::MOVE);
-                                    unitToPickupOrDrop.setGoalCell(movement.iGoalCell);
-                                }
-
-                                // smoke puffs when picking up unit
-                                int pufX = (pos_x() + getBmpWidth() / 2);
-                                int pufY = (pos_y() + getBmpHeight() / 2);
-
-                                cParticle::create(pufX, pufY, D2TM_PARTICLE_CARRYPUFF, -1, -1, m_objects, m_infos);
-
-                                log("Pick up unit");
-                                return;
-                            }
-                        }
-                        else {
-                            // goal/unit not yet reached
-
-                            if (!unitToPickupOrDrop.bPickedUp) {
-                                // keep updating goal as long as unit has not been picked up yet.
-                                setGoalCell(unitToPickupOrDrop.position.iCell);
-                            }
-                            else {
-                                forgetAboutUnitToPickUp();
-                            }
-                            return;
-                        }
-                    } // is the unit to pick up, not yet picked up yet?
-                } // has the aircraft (this) not yet picked up unit?
-                else if (unitToPickupOrDrop.iCarryAll != iID) {
-                    // the slot no longer holds the unit this carry-all picked up (it was freed and given to another
-                    // unit, #1830): there is nothing to drop, carry on
-                    log("The unit I carried is gone, nothing to drop");
-                    iUnitID = -1;
-                    completeCurrentOrder();
-                    return;
-                }
-                else {
-                    // picked up unit! yay, we are at the destination where we had to
-                    // bring it... w00t
-                    if (position.iCell == movement.iGoalCell) {
-                        m_fly->speedUpSlowly();
-                        lastDroppedOffCell = position.iCell; // remember this cell
-
-                        // check if its valid for this unit...
-                        if (!m_map->occupied(position.iCell, iUnitID) && isWithinMapBoundaries) {
-                            // valid structure (a rescue only frees the unit, it does not bring it to a structure)
-                            cAbstractStructure *structureUnitWantsToEnter = leavesMapAfterTransfer() ? nullptr : unitToPickupOrDrop.getStructureUnitWantsToEnter();
-
-                            if (structureUnitWantsToEnter) {
-                                bool isAttemptingDeployingAtStructure = m_map->getCellIdStructuresLayer(position.iCell) == structureUnitWantsToEnter->getStructureId();
-
-                                if (isAttemptingDeployingAtStructure) {
-                                    if (structureUnitWantsToEnter->isInProcessOfBeingEnteredOrOccupiedByUnit(unitToPickupOrDrop.iID)) {
-                                        // TODO: Do this with events
-                                        // already became occupied, so try to find a different kind of structure
-                                        int type = structureUnitWantsToEnter->getType();
-                                        cAbstractStructure *alternative = findClosestAvailableStructureType(type);
-
-                                        if (alternative) {
-                                            setGoalCell(alternative->getRandomStructureCell());
-                                            unitToPickupOrDrop.awaitBeingPickedUpToBeTransferedByCarryAllToStructure(alternative);
-                                            return;
-                                        }
-                                        else {
-                                            // !?
-                                            int dropLocation = m_map->findNearByValidDropLocation(position.iCell, 3, unitToPickupOrDrop.iType);
-//                                            carryAll_transferUnitTo(iUnitID, dropLocation);
-                                            setGoalCell(dropLocation);
-                                            return;
-                                        }
-                                    } // structure is being occupied or just about to be occupied
-                                } // attempts to unload above structure
-                            }
-
-                            // a rescued unit carries on with its order (a goal elsewhere than where it was picked up)
-                            bool keepOrder = leavesMapAfterTransfer() && unitToPickupOrDrop.movement.iGoalCell != unitToPickupOrDrop.position.iCell;
-
-                            // dump it here (unload from carry-all)
-                            unitToPickupOrDrop.setCell(position.iCell);
-                            if (keepOrder) {
-                                unitToPickupOrDrop.forgetAboutCurrentPathAndPrepareToCreateNewOne(0);
-                            }
-                            else {
-                                unitToPickupOrDrop.setGoalCell(position.iCell);
-                            }
-                            unitToPickupOrDrop.updateCellXAndY(); // update cellx and celly
-                            unitToPickupOrDrop.logIfInvalidWhenWrittenToCell("carry-all drop", position.iCell);
-                            m_map->cellSetIdForLayer(position.iCell, MAPID_UNITS, iUnitID);
-
-                            unitToPickupOrDrop.unhideUnit();
-                            // unitToPickupOrDrop.TIMER_movewait = 0;
-                            unitToPickupOrDrop.movewaitTimer.zero();
-                            unitToPickupOrDrop.thinkwaitTimer.zero();
-                            unitToPickupOrDrop.iCarryAll = -1;
-
-                            // match facing of carryall
-                            unitToPickupOrDrop.rendering.iHeadFacing = rendering.iHeadFacing;
-                            unitToPickupOrDrop.rendering.iHeadShouldFace = rendering.iHeadShouldFace;
-                            unitToPickupOrDrop.rendering.iBodyFacing = rendering.iBodyFacing;
-                            unitToPickupOrDrop.rendering.iBodyShouldFace = rendering.iBodyShouldFace;
-
-                            // clear spot
-                            m_map->clearShroud(position.iCell, unitToPickupOrDrop.getUnitInfo().sight, iPlayer);
-                            int unitIdOfUnitThatHasBeenPickedUp = iUnitID;
-
-                            iUnitID = -1;         // reset this
-                            iTempHitPoints = -1; // reset this
-                            m_orders.completeCurrent(); // dropped
-
-                            // make it enter the structure instantly
-                            if (structureUnitWantsToEnter) {
-                                if (!structureUnitWantsToEnter->isInProcessOfBeingEnteredOrOccupiedByUnit(unitIdOfUnitThatHasBeenPickedUp)) {
-                                    structureUnitWantsToEnter->enterStructure(unitIdOfUnitThatHasBeenPickedUp);
-                                }
-                                else {
-                                    // still occupied (we got dropped nearby), keep heading for it instead of forgetting about it
-                                    // (carry-all transfers to a structure are only done for refineries and repair facilities)
-                                    eUnitActionIntent enterIntent = structureUnitWantsToEnter->getType() == REFINERY ?
-                                                                    eUnitActionIntent::INTENT_UNLOAD_SPICE :
-                                                                    eUnitActionIntent::INTENT_REPAIR;
-                                    unitToPickupOrDrop.move_to_enter_structure(structureUnitWantsToEnter, enterIntent);
-                                }
-                            }
-
-                            int pufX = (pos_x() + getBmpWidth() / 2);
-                            int pufY = (pos_y() + getBmpHeight() / 2);
-                            cParticle::create(pufX, pufY, D2TM_PARTICLE_CARRYPUFF, -1, -1, m_objects, m_infos);
-
-                            // dropped: carry out the next order, if any
-                            if (!m_orders.empty()) {
-                                carryOutCurrentOrder();
-                                return;
-                            }
-                        }
-                        else {
-                            // find a new spot
-                            updateCellXAndY();
-                            setGoalCell(findNewDropLocation(m_objects->getUnit(iUnitID)->iType, position.iCell));
-                            return;
-                        }
-                    }
-                }
-            }
-            else {
-                completeCurrentOrder(); // unit is not valid?
-                return;
-            }
-        }
-
-        // set down the new unit this carry-all brings, or the package a frigate brings to a starport
-        if (const n_Drop *dropOrder = m_orders.currentAs<n_Drop>(); dropOrder && iUnitID < 0) {
-            if (iType == FRIGATE) {
-                int iStrucId = m_map->getCellIdStructuresLayer(position.iCell);
-
-                if (iStrucId > -1) {
-                    m_objects->getStructure(iStrucId)->setFrame(4); // show package on this structure
-                    m_objects->getStructure(iStrucId)->setAnimating(true); // keep animating
-                    cStarPort *starport = dynamic_cast<cStarPort *>(m_objects->getStructure(iStrucId));
-                    if (starport) {
-                        starport->setFrigateDroppedPackage(true);
-                    }
-
-                    // dropped the package: carry out the next order (leave the map)
-                    completeCurrentOrder();
-                }
-                else {
-                    // we don't expect this to go wrong :/
-                    cAbstractStructure *starport = findClosestAvailableStructureTypeWhereNoUnitIsHeadingTo(STARPORT);
-
-                    // find closest Starport to deliver next (Starport got mid-way destroyed)
-                    if (!starport) {
-                        // not found, die
-                        die(true, false);
-                    }
-                    else {
-                        setGoalCell(starport->getCell());
-                        starport->setUnitIdHeadingTowards(iID);
-                    }
-                }
-
-                return; // override for frigates
-            }
-
-            int unitMoveToCell = dropOrder->unitMoveToCell;
-            bool canDeployAtCell = m_map->occupied(position.iCell, iID) == false;
-
-            if (iNewUnitType > -1) {
-                canDeployAtCell = m_map->canDeployUnitAtCell(position.iCell, iID);
-            }
-
-            if (canDeployAtCell && isWithinMapBoundaries) {
-                if (iNewUnitType > -1) {
-                    const s_GameEvent event {
-                        .eventType = eGameEventType::GAME_EVENT_CREATE_UNIT,
-                        .data = DeployUnitEvent {
-                            .iCell = position.iCell,
-                            .unitType = iNewUnitType,
-                            .iPlayer = getPlayer()->getId(),
-                            .bOnStart = true,
-                            .isReinforcement = isReinforcement,
-                            .moveToCell = unitMoveToCell
-                        }
-                    };
-                    m_eventEmitter->emit(event);
-                }
-
-                // now make sure this carry-all will not be drawn as having a unit:
-                iNewUnitType = -1;
-
-                // dropped: carry out the next order (ie, leave the map)
-                completeCurrentOrder();
-                return;
-            }
-
-            // find a new spot for delivery
-            updateCellXAndY();
-            setGoalCell(findNewDropLocation(iNewUnitType, position.iCell));
-            return;
-        }
-
-        // transfer done or cancelled
-        if (leavesMapAfterTransfer()) {
-            retreatToMapEdge();
-            return;
-        }
-
-        // move randomly
-        int cell = lastDroppedOffCell;
-        if (cell < 0) {
-            cell = getPlayer()->getFocusCell();
-        }
-        setGoalCell(m_objects->getMapGeometry()->getRandomCellFromWithRandomDistance(cell, 12));
+        carryOutAirUnitOrderAtGoal();
         return;
     }
 
-    // goal cell == next cell (move straight to it)
+    flyTowardsGoal();
+}
+
+void cUnit::carryOutAirUnitOrderAtGoal()
+{
+    // an air unit's next cell is its goal, so from here on the unit is at its goal
+    bool isWithinMapBoundaries = m_objects->getMapGeometry()->isWithinBoundaries(position.iCellX, position.iCellY);
+
+    if (m_orders.currentAs<n_LeaveMap>()) {
+        // kill (probably reached border or something)
+        die(false, false);
+        return;
+    }
+
+    // pick up a unit, or drop the unit this carry-all picked up
+    if (m_orders.currentAs<n_Pickup>() || (m_carry.isCarrying() && m_orders.currentAs<n_Drop>())) {
+        if (carryOutPickupOrDropOfUnitAtGoal(isWithinMapBoundaries)) return;
+    }
+
+    // set down the new unit this carry-all brings, or the package a frigate brings to a starport
+    if (const n_Drop *dropOrder = m_orders.currentAs<n_Drop>(); dropOrder && !m_carry.isCarrying()) {
+        if (iType == FRIGATE) {
+            dropPackageAtStarport();
+        }
+        else {
+            setDownNewUnit(*dropOrder, isWithinMapBoundaries);
+        }
+        return;
+    }
+
+    // transfer done or cancelled
+    if (leavesMapAfterTransfer()) {
+        retreatToMapEdge();
+        return;
+    }
+
+    // move randomly
+    int cell = lastDroppedOffCell;
+    if (cell < 0) {
+        cell = getPlayer()->getFocusCell();
+    }
+    setGoalCell(m_objects->getMapGeometry()->getRandomCellFromWithRandomDistance(cell, 12));
+}
+
+bool cUnit::carryOutPickupOrDropOfUnitAtGoal(bool isWithinMapBoundaries)
+{
+    if (unitToPickupOrDropId() < 0) {
+        completeCurrentOrder(); // unit is not valid?
+        return true;
+    }
+
+    cUnit &unitToPickupOrDrop = getUnitToPickupOrDrop();
+    if (!m_carry.isCarrying()) {
+        return pickUpUnit(unitToPickupOrDrop);
+    }
+
+    if (!unitToPickupOrDrop.m_carry.isCarriedBy(iID)) {
+        // the slot no longer holds the unit this carry-all picked up (it was freed and given to another
+        // unit, #1830): there is nothing to drop, carry on
+        log("The unit I carried is gone, nothing to drop");
+        m_carry.clear();
+        completeCurrentOrder();
+        return true;
+    }
+
+    return dropCarriedUnit(unitToPickupOrDrop, isWithinMapBoundaries);
+}
+
+bool cUnit::pickUpUnit(cUnit &unitToPickup)
+{
+    // gone, or already in another carry-all (picking it up again would free its slot, #1830)
+    if (!unitToPickup.isValid() || unitToPickup.isDead() || unitToPickup.isCarried()) {
+        forgetAboutUnitToPickUp();
+        return true;
+    }
+
+    if (position.iCell != unitToPickup.position.iCell) {
+        // not there yet, keep following the unit until it is picked up
+        setGoalCell(unitToPickup.position.iCell);
+        return true;
+    }
+
+    // it can only be picked up when it is not moving
+    if (unitToPickup.isMovingBetweenCells()) return false;
+
+    m_fly->speedUpSlowly();
+
+    unitToPickup.m_carry.beCarriedBy(iID); // set state in aircraft, that it has picked up a unit
+    m_carry.carry(unitToPickup.iID);
+
+    // the unit 'disappears' from the map without being really dead
+    unitToPickup.hideUnit();
+
+    // remove unit from map id (so it wont block other units)
+    m_map->cellResetIdFromLayer(position.iCell, MAPID_UNITS, unitToPickup.iID);
+
+    // picked up: carry out the drop order, which flies the unit to where it is brought
+    completeCurrentOrder();
+
+    // a carried unit does not guard or attack, it is on its way to where it is dropped (#1837)
+    unitToPickup.combat.iAttackUnit = -1;
+    unitToPickup.combat.iAttackStructure = -1;
+    unitToPickup.combat.iAttackCell = -1;
+    if (unitToPickup.m_action != eActionType::MOVE) {
+        unitToPickup.setAction(eActionType::MOVE);
+        unitToPickup.setGoalCell(movement.iGoalCell);
+    }
+
+    createCarryPuff();
+
+    log("Pick up unit");
+    return true;
+}
+
+bool cUnit::dropCarriedUnit(cUnit &carriedUnit, bool isWithinMapBoundaries)
+{
+    m_fly->speedUpSlowly();
+    lastDroppedOffCell = position.iCell; // remember this cell
+
+    // check if its valid for this unit...
+    if (m_map->occupied(position.iCell, carriedUnit.iID) || !isWithinMapBoundaries) {
+        // find a new spot
+        updateCellXAndY();
+        setGoalCell(findNewDropLocation(carriedUnit.iType, position.iCell));
+        return true;
+    }
+
+    // valid structure (a rescue only frees the unit, it does not bring it to a structure)
+    cAbstractStructure *structureUnitWantsToEnter = leavesMapAfterTransfer() ? nullptr : carriedUnit.getStructureUnitWantsToEnter();
+
+    if (structureUnitWantsToEnter &&
+            m_map->getCellIdStructuresLayer(position.iCell) == structureUnitWantsToEnter->getStructureId() &&
+            structureUnitWantsToEnter->isInProcessOfBeingEnteredOrOccupiedByUnit(carriedUnit.iID)) {
+        flyToAlternativeStructure(carriedUnit, structureUnitWantsToEnter);
+        return true;
+    }
+
+    setDownCarriedUnit(carriedUnit, structureUnitWantsToEnter);
+
+    // dropped: carry out the next order, if any
+    if (!m_orders.empty()) {
+        carryOutCurrentOrder();
+        return true;
+    }
+    return false;
+}
+
+void cUnit::flyToAlternativeStructure(cUnit &carriedUnit, cAbstractStructure *takenStructure)
+{
+    // TODO: Do this with events
+    // already became occupied, so try to find a different kind of structure
+    cAbstractStructure *alternative = findClosestAvailableStructureType(takenStructure->getType());
+
+    if (alternative) {
+        setGoalCell(alternative->getRandomStructureCell());
+        carriedUnit.awaitBeingPickedUpToBeTransferedByCarryAllToStructure(alternative);
+        return;
+    }
+
+    // no alternative, drop it near this structure
+    setGoalCell(m_map->findNearByValidDropLocation(position.iCell, 3, carriedUnit.iType));
+}
+
+void cUnit::setDownCarriedUnit(cUnit &carriedUnit, cAbstractStructure *structureUnitWantsToEnter)
+{
+    // a rescued unit carries on with its order (a goal elsewhere than where it was picked up)
+    bool keepOrder = leavesMapAfterTransfer() && carriedUnit.movement.iGoalCell != carriedUnit.position.iCell;
+
+    // dump it here (unload from carry-all)
+    carriedUnit.setCell(position.iCell);
+    if (keepOrder) {
+        carriedUnit.forgetAboutCurrentPathAndPrepareToCreateNewOne(0);
+    }
+    else {
+        carriedUnit.setGoalCell(position.iCell);
+    }
+    carriedUnit.updateCellXAndY(); // update cellx and celly
+    carriedUnit.logIfInvalidWhenWrittenToCell("carry-all drop", position.iCell);
+    m_map->cellSetIdForLayer(position.iCell, MAPID_UNITS, carriedUnit.iID);
+
+    carriedUnit.unhideUnit();
+    carriedUnit.movewaitTimer.zero();
+    carriedUnit.thinkwaitTimer.zero();
+    carriedUnit.m_carry.clear();
+
+    // match facing of carryall
+    carriedUnit.rendering.iHeadFacing = rendering.iHeadFacing;
+    carriedUnit.rendering.iHeadShouldFace = rendering.iHeadShouldFace;
+    carriedUnit.rendering.iBodyFacing = rendering.iBodyFacing;
+    carriedUnit.rendering.iBodyShouldFace = rendering.iBodyShouldFace;
+
+    // clear spot
+    m_map->clearShroud(position.iCell, carriedUnit.getUnitInfo().sight, iPlayer);
+
+    m_carry.clear();      // reset this
+    iTempHitPoints = -1; // reset this
+    m_orders.completeCurrent(); // dropped
+
+    // make it enter the structure instantly
+    if (structureUnitWantsToEnter) {
+        if (!structureUnitWantsToEnter->isInProcessOfBeingEnteredOrOccupiedByUnit(carriedUnit.iID)) {
+            structureUnitWantsToEnter->enterStructure(carriedUnit.iID);
+        }
+        else {
+            // still occupied (we got dropped nearby), keep heading for it instead of forgetting about it
+            // (carry-all transfers to a structure are only done for refineries and repair facilities)
+            eUnitActionIntent enterIntent = structureUnitWantsToEnter->getType() == REFINERY ?
+                                            eUnitActionIntent::INTENT_UNLOAD_SPICE :
+                                            eUnitActionIntent::INTENT_REPAIR;
+            carriedUnit.move_to_enter_structure(structureUnitWantsToEnter, enterIntent);
+        }
+    }
+
+    createCarryPuff();
+}
+
+void cUnit::dropPackageAtStarport()
+{
+    int iStrucId = m_map->getCellIdStructuresLayer(position.iCell);
+
+    if (iStrucId > -1) {
+        m_objects->getStructure(iStrucId)->setFrame(4); // show package on this structure
+        m_objects->getStructure(iStrucId)->setAnimating(true); // keep animating
+        cStarPort *starport = dynamic_cast<cStarPort *>(m_objects->getStructure(iStrucId));
+        if (starport) {
+            starport->setFrigateDroppedPackage(true);
+        }
+
+        // dropped the package: carry out the next order (leave the map)
+        completeCurrentOrder();
+        return;
+    }
+
+    // find closest Starport to deliver next (Starport got mid-way destroyed)
+    cAbstractStructure *starport = findClosestAvailableStructureTypeWhereNoUnitIsHeadingTo(STARPORT);
+    if (!starport) {
+        // not found, die
+        die(true, false);
+        return;
+    }
+    setGoalCell(starport->getCell());
+    starport->setUnitIdHeadingTowards(iID);
+}
+
+void cUnit::setDownNewUnit(const n_Drop &dropOrder, bool isWithinMapBoundaries)
+{
+    bool canDeployAtCell = m_map->occupied(position.iCell, iID) == false;
+
+    if (iNewUnitType > -1) {
+        canDeployAtCell = m_map->canDeployUnitAtCell(position.iCell, iID);
+    }
+
+    if (!canDeployAtCell || !isWithinMapBoundaries) {
+        // find a new spot for delivery
+        updateCellXAndY();
+        setGoalCell(findNewDropLocation(iNewUnitType, position.iCell));
+        return;
+    }
+
+    if (iNewUnitType > -1) {
+        const s_GameEvent event {
+            .eventType = eGameEventType::GAME_EVENT_CREATE_UNIT,
+            .data = DeployUnitEvent {
+                .iCell = position.iCell,
+                .unitType = iNewUnitType,
+                .iPlayer = getPlayer()->getId(),
+                .bOnStart = true,
+                .isReinforcement = isReinforcement,
+                .moveToCell = dropOrder.unitMoveToCell
+            }
+        };
+        m_eventEmitter->emit(event);
+    }
+
+    // now make sure this carry-all will not be drawn as having a unit:
+    iNewUnitType = -1;
+
+    // dropped: carry out the next order (ie, leave the map)
+    completeCurrentOrder();
+}
+
+void cUnit::createCarryPuff()
+{
+    int pufX = (pos_x() + getBmpWidth() / 2);
+    int pufY = (pos_y() + getBmpHeight() / 2);
+    cParticle::create(pufX, pufY, D2TM_PARTICLE_CARRYPUFF, -1, -1, m_objects, m_infos);
+}
+
+void cUnit::flyTowardsGoal()
+{
     moveTimer.increment();
 
-    // now move
     int goalCellX = m_objects->getMapGeometry()->getCellX(movement.iGoalCell);
     int goalCellY = m_objects->getMapGeometry()->getCellY(movement.iGoalCell);
 
     // use this when picking something up
-    if (iUnitID > -1 || isTransferring()) {
+    if (m_carry.isCarrying() || isTransferring()) {
         int iLength = ABS_length(position.iCellX, position.iCellY, goalCellX, goalCellY);
 
         // 'sand dust' when nearing target and hovering over sandy terrain
@@ -1872,9 +1869,7 @@ void cUnit::thinkFast_move_airUnit()
                         cellType == TERRAIN_SPICE ||
                         cellType == TERRAIN_HILL ||
                         cellType == TERRAIN_SPICEHILL) {
-                    int pufX = (pos_x() + getBmpWidth() / 2);
-                    int pufY = (pos_y() + getBmpHeight() / 2);
-                    cParticle::create(pufX, pufY, D2TM_PARTICLE_CARRYPUFF, -1, -1, m_objects, m_infos);
+                    createCarryPuff();
                 }
             }
         }
@@ -1883,8 +1878,6 @@ void cUnit::thinkFast_move_airUnit()
     int iSlowDown = m_fly->takeSlowDown();
 
     cPlayerDifficultySettings *difficultySettings = getPlayer()->getDifficultySettings();
-
-    // if (TIMER_move < (difficultySettings->getMoveSpeed(iType, iSlowDown))) {
     if (moveTimer.get() < (difficultySettings->getMoveSpeed(iType, iSlowDown))) {
         return;
     }
@@ -1932,14 +1925,13 @@ void cUnit::setPosY(float newVal)
 
 void cUnit::forgetAboutUnitToPickUp()  // forget about this
 {
-    if (iUnitID > -1) {
+    if (const n_Pickup *pickupOrder = m_orders.currentAs<n_Pickup>()) {
         // let the unit know it should no longer wait for us
-        cUnit *pUnit = m_objects->getUnit(iUnitID);
-        if (pUnit->isValid() && pUnit->willBePickedUpBy == iID) {
-            pUnit->willBePickedUpBy = -1;
+        cUnit *pUnit = m_objects->getUnit(pickupOrder->unitId);
+        if (pUnit->isValid()) {
+            pUnit->m_carry.stopAwaiting(iID);
         }
     }
-    iUnitID = -1;
 
     // stop picking up (the drop that follows is skipped, there is nothing to drop); a carry-all that is leaving
     // the map keeps leaving
@@ -1951,8 +1943,17 @@ void cUnit::forgetAboutUnitToPickUp()  // forget about this
 
 cUnit &cUnit::getUnitToPickupOrDrop() const
 {
-    d2tm_assert(iUnitID > -1 && "cUnit::getUnitToPickupOrDrop() called for invalid iUnitIDWithinStructure!");
-    return *m_objects->getUnit(iUnitID);
+    d2tm_assert(unitToPickupOrDropId() > -1 && "cUnit::getUnitToPickupOrDrop() called without a unit to pick up or drop!");
+    return *m_objects->getUnit(unitToPickupOrDropId());
+}
+
+// the unit this carry-all is picking up (from its pickup order), or else the unit it carries (-1 = none)
+int cUnit::unitToPickupOrDropId() const
+{
+    if (const n_Pickup *pickupOrder = m_orders.currentAs<n_Pickup>()) {
+        return pickupOrder->unitId;
+    }
+    return m_carry.carriedUnitId();
 }
 
 cAbstractStructure *cUnit::getStructureUnitWantsToEnter() const
@@ -2597,7 +2598,7 @@ void cUnit::thinkFast_move()
     }
 
     // a carry-all is on its way to pick us up; it can only do so when we stand still on a cell
-    if (willBePickedUpBy > -1 && !isMovingBetweenCells()) return;
+    if (m_carry.isAwaitingCarryAll() && !isMovingBetweenCells()) return;
 
     // when there is a valid goal cell (differs), then we go further
     if (movement.iGoalCell == position.iCell) {
@@ -2609,345 +2610,295 @@ void cUnit::thinkFast_move()
     // not moving between cells, check if there is a new cell to move to
     if (!isMovingBetweenCells()) {
         movement.iNextCell = getNextCellToMoveTo();
-
-        // no next cell determined
         if (movement.iNextCell < 0) {
             forgetAboutCurrentPathAndPrepareToCreateNewOne(0);
-
-            // when we do have a different goal, we should get a path:
-            if (movement.iGoalCell != position.iCell) {
-                int iResult = m_pathFinder->createPath(iID); // do not take units into account yet
-                log(std::format("Create path ... result = {}", iResult));
-
-                // On fail:
-                if (iResult < 0 && isBoxedIn()) {
-                    // keep the order: a carry-all rescues this unit, after which it carries on
-                    movewaitTimer.reset(100);
-                    return;
-                }
-
-                if (iResult < 0) {
-                    // simply failed
-                    if (iResult == -1) {
-                        // Check why, is our goal cell occupied?
-                        int uID = m_map->getCellIdUnitLayer(movement.iGoalCell);
-                        int sID = m_map->getCellIdStructuresLayer(movement.iGoalCell);
-
-                        // Other unit is on goal cell, do something about it.
-
-                        // uh oh
-                        if (uID > -1 && uID != iID) {
-                            // occupied, not by self
-                            // find a goal cell near to it
-                            int iNewGoal = m_pathFinder->returnCloseGoal(movement.iGoalCell, position.iCell, iID);
-
-                            if (iNewGoal == movement.iGoalCell) {
-                                // same goal, cant find new, stop
-                                setGoalCell(position.iCell);
-                                log("Could not find alternative goal");
-                                movement.iPathIndex = -1;
-                                movement.iPathFails = 0;
-                                return;
-
-                            }
-                            else {
-                                setGoalCell(iNewGoal);
-                                movewaitTimer.reset(RNG::rnd(20));
-                                log("Found alternative goal");
-                                return;
-                            }
-                        }
-                        else if (sID > -1 && iStructureID > -1 && iStructureID != sID) {
-                            log("Want to enter structure, yet ID's do not match");
-                            log("Resetting structure id and such to redo what i was doing?");
-                            iStructureID = -1;
-                            setGoalCell(position.iCell);
-                            movement.iPathIndex = -1;
-                            movement.iPathFails = 0;
-                        }
-                        else {
-                            if (sID > -1 && iStructureID > -1 && sID == iStructureID) {
-                                log("Path failed toward target structure; will retry.");
-                            }
-                            else {
-                                log("Something else blocks path, but goal itself is not occupied.");
-                                setGoalCell(position.iCell);
-                                movement.iPathIndex = -1;
-                                movement.iPathFails = 0;
-                                iStructureID = -1;
-
-                                // random move around
-                                int iF = cUnit::freeAroundMove(iID, m_objects);
-
-                                if (iF > -1) {
-                                    move_to(iF);
-                                }
-                            }
-                        }
-                    }
-                    else if (iResult == -2) {
-                        // we have a problem here, units/stuff around us blocks the unit
-                        log("Units surround me, what to do?");
-                    }
-                    else if (iResult == -3) {
-                        log("I just failed, ugh");
-                    }
-
-                    // We failed
-                    movement.iPathFails++;
-
-                    if (movement.iPathFails > 2) {
-                        // notify that we can't create path, we should do something about this?
-                        // at this point we can still ready unit state about path goal, etc.
-                        const s_GameEvent event {
-                            .eventType = eGameEventType::GAME_EVENT_CANNOT_CREATE_PATH,
-                            .data = CommonEvent {
-                                .entityType = eBuildType::UNIT,
-                                .entityID = iID,
-                                .player = getPlayer(),
-                                .entitySpecificType = iType,
-                                .atCell = position.iCell,
-                                .isReinforce = isReinforcement
-                            }
-                        };
-                        m_eventEmitter->emit(event);
-
-                        // stop trying - forget about path stuff
-                        setGoalCell(position.iCell);
-                        movement.iPathFails = 0;
-                        movement.iPathIndex = -1;
-                        if (movewaitTimer.get() <= 0) {
-                            movewaitTimer.reset(100);
-                        }
-                    }
-                }
-                else {
-                    //log("SUCCES");
-                }
-            } // must go somewhere (has a goal)
+            createPathToGoal();
             return;
-        } // didn't get valid nextCell
+        }
     }
 
     // Update the 'should' facing (ideal facing) of body and head.
     rendering.iBodyShouldFace = getFaceAngleToCell(movement.iNextCell);
     rendering.iHeadShouldFace = getFaceAngleToCell(movement.iGoalCell);
 
-    // check
-    bool bOccupied = false;
+    const int idOfUnitAtNextCell = m_map->getCellIdUnitLayer(movement.iNextCell);
+    const int idOfStructureAtNextCell = m_map->getCellIdStructuresLayer(movement.iNextCell);
 
-    int idOfUnitAtNextCell = m_map->getCellIdUnitLayer(movement.iNextCell);
+    const eStructureAtNextCell structureAtNextCell = approachStructureAtNextCell(idOfStructureAtNextCell);
+    if (structureAtNextCell == eStructureAtNextCell::ORDER_CHANGED) return;
 
-    // Cell is occupied, not by self, so it is occupied...
-    if (idOfUnitAtNextCell > -1 && idOfUnitAtNextCell != iID) {
-        // get it
-        int iUID = idOfUnitAtNextCell;
-
-        bOccupied = true;
-        // unless... it is an enemy infantry unit and I can squish stuff
-        if (canSquishInfantry()) {
-            cUnit *unitAtCell = m_objects->getUnit(iUID);
-            if (unitAtCell->isValid() &&
-                    unitAtCell->iPlayer != iPlayer && // enemy player?
-                    unitAtCell->isInfantryUnit() // squishable?
-               ) {
-                bOccupied = false;
-            }
-        }
-    }
-
-    // structure is NOT matching our structure ID, then its blocking us
-    int idOfStructureAtNextCell = m_map->getCellIdStructuresLayer(movement.iNextCell);
-
-    if (idOfStructureAtNextCell > -1) {
-        if (iStructureID < 0) {
-            // not intended to go into a structure, so it blocks
-            bOccupied = true;
-        }
-        else if (iStructureID > -1) {
-            if (iStructureID == idOfStructureAtNextCell) {
-                // it is the structure this unit intents to go to...
-                cAbstractStructure *pStructure = m_objects->getStructure(iStructureID);
-                // we may enter, only if its empty
-                if (pStructure && pStructure->isValid()) {
-                    // repair/spice unloading structures can only 'contain' ONE unit. So if it is occupied, find another.
-                    if (intent == eUnitActionIntent::INTENT_UNLOAD_SPICE ||
-                            intent == eUnitActionIntent::INTENT_REPAIR) {
-                        bool findAlternativeStructure = false;
-
-                        // another unit is entering this structure (or it is occupied)
-                        if (pStructure->isInProcessOfBeingEnteredOrOccupiedByUnit(iID)) {
-                            findAlternativeStructure = true;
-                            bOccupied = true;
-                        }
-                        else {
-                            // start entering the structure at next cell
-                            pStructure->startEnteringStructure(iID);
-                            deselect();
-                        }
-
-                        // TODO: this should be done via events (EVENT_CAPTURED? and then make unit choose different structure)
-                        if (!pStructure->getPlayer()->isSameTeamAs(getPlayer())) { // no longer of my team
-                            findAlternativeStructure = true;
-                            bOccupied = true;
-                        }
-                        else {    // structure is occupied by unit
-                            // not occupied, continue!
-                        }
-
-                        if (findAlternativeStructure) {
-                            // find alternative structure type nearby
-                            const sFindBestStructureResult &result = findBestStructureCandidateToHeadTo(
-                                        pStructure->getType());
-
-                            cAbstractStructure *candidate = result.structure;
-                            if (candidate && candidate->getStructureId() != iStructureID) {
-                                // founder an alternative
-                                move_to_enter_structure(candidate, intent);
-                                return; // bail, else the logic below will kick of (ugh, bad code)
-                            }
-                            else {
-                                // wait, maybe we can enter later!
-                                movewaitTimer.reset(100); // we wait
-                                return; // bail, else the logic below will kick of (ugh, bad code)
-                            }
-                        }
-                    }
-                    else if (intent == eUnitActionIntent::INTENT_CAPTURE) {
-                        if (pStructure->getPlayer()->isSameTeamAs(getPlayer())) {
-                            iStructureID = -1;
-                            setGoalCell(position.iCell);
-                            movement.iNextCell = position.iCell;
-                            movewaitTimer.reset(100); // we wait
-                            bOccupied = true; // obviously - but will do nothing :S
-                            return; // bail, else the logic below will kick of (ugh, bad code)
-                        }
-                    }
-                    else {
-                        bOccupied = true;
-                    }
-                }
-                else {
-                    // structure is no longer valid, what now?
-                    // .. not occupied?
-                    bOccupied = true;
-                }
-            }
-            else {
-                // wrong structure, so blocks
-                bOccupied = true;
-            }
-        }
-    }
-
-    int cellTypeAtNextCell = m_map->getCellType(movement.iNextCell);
-    if (!isInfantryUnit()) {
-        if (cellTypeAtNextCell == TERRAIN_MOUNTAIN) {
-            bOccupied = true;
-        }
-    }
-
-    if (cellTypeAtNextCell == TERRAIN_WALL) {
-        bOccupied = true;
-    }
+    bool blocked = isBlockedByUnit(idOfUnitAtNextCell) ||
+                   structureAtNextCell == eStructureAtNextCell::BLOCKS ||
+                   isBlockedByTerrain(movement.iNextCell);
 
     // TODO: this "thinkFast_move" thing should be abstracted somewhere, so that "occupied" becomes an abstraction
     // as well and thus this kind of hack can be prevented.
     if (isSandworm()) {
-        bOccupied = !m_map->isCellPassableForWorm(movement.iNextCell);
+        blocked = !m_map->isCellPassableForWorm(movement.iNextCell);
     }
 
-    if (bOccupied) {
-        if (movement.iNextCell == movement.iGoalCell) {
-            // it is our goal cell, close enough
-            setGoalCell(position.iCell);
-            forgetAboutCurrentPathAndPrepareToCreateNewOne();
-            return;
-        }
-        else if (idOfStructureAtNextCell > -1) {
-            // blocked by structure
-                forgetAboutCurrentPathAndPrepareToCreateNewOne();
-        }
-        else if (idOfUnitAtNextCell > -1) {
-            // From here, assume a unit is standing in our way. First check if this unit will
-            // move. If so, we wait until it has moved.
-            int uID = idOfUnitAtNextCell;
-
-            // Wait when the obstacle is moving, perhaps it will clear our way
-            cUnit *unitOccupyingNextCell = m_objects->getUnit(uID);
-            if (unitOccupyingNextCell->isValid() &&
-                    unitOccupyingNextCell->movewaitTimer.get() <= 0 &&
-                    unitOccupyingNextCell->movement.iGoalCell != unitOccupyingNextCell->position.iCell) {
-                // this unit is also moving, so wait for it to move
-                movewaitTimer.reset(50);
-                return;
-            }
-            else {
-                // this unit has no intention to move away, so create path around it.
-                    forgetAboutCurrentPathAndPrepareToCreateNewOne();
-            }
-        }
-        else {
-            // all other cases (ie terrain blocking, etc)
-            forgetAboutCurrentPathAndPrepareToCreateNewOne();
-        }
+    if (blocked) {
+        waitOrFindWayAroundBlockedNextCell(idOfUnitAtNextCell, idOfStructureAtNextCell);
         return;
     }
 
     updateCellXAndY();
 
-    if (rendering.iBodyShouldFace == rendering.iBodyFacing) {
-        eUnitMoveToCellResult result = moveToNextCellLogic();
+    if (rendering.iBodyShouldFace != rendering.iBodyFacing) return;
 
-        if (result == eUnitMoveToCellResult::MOVERESULT_AT_GOALCELL ||
-                result == eUnitMoveToCellResult::MOVERESULT_AT_CELL) {
-            // not occupied cell;
-            int idOfStructureAtCurrentCell = m_map->getCellIdStructuresLayer(position.iCell);
+    eUnitMoveToCellResult result = moveToNextCellLogic();
+    if (result == eUnitMoveToCellResult::MOVERESULT_AT_GOALCELL ||
+            result == eUnitMoveToCellResult::MOVERESULT_AT_CELL) {
+        enterStructureAtMyCell();
+    }
+}
 
-            // we wanted to enter this structure
-            if (iStructureID > -1 &&
-                    idOfStructureAtCurrentCell > -1 && idOfStructureAtCurrentCell == iStructureID) {
-                cAbstractStructure *pStructure = m_objects->getStructure(iStructureID);
-                if (pStructure && pStructure->isValid()) {
-                    if (intent == eUnitActionIntent::INTENT_REPAIR ||
-                            intent == eUnitActionIntent::INTENT_UNLOAD_SPICE) {
-                        // when this structure is not occupied
-                        if (!pStructure->isInProcessOfBeingEnteredOrOccupiedByUnit(iID)) {
-                            pStructure->enterStructure(iID);
-                            return;
-                        } // enter..
-                        else {
-                            // looks like it is occupied, find alternative
-                            if (intent == eUnitActionIntent::INTENT_REPAIR) {
-                                // find alternative repair pad
-                            }
-                            else if (intent == eUnitActionIntent::INTENT_UNLOAD_SPICE) {
-                                // find alternative
-                            }
-                        }
-                    }
-                    else if (intent == eUnitActionIntent::INTENT_CAPTURE || intent == eUnitActionIntent::INTENT_MOVE) {
-                        if (canAttackOnEnterStructure()) {
-                            pStructure->damage(getUnitInfo().damageOnEnterStructure, iID, eBuildType::UNIT);
-                            die(true, false);
-                        }
-                        else {
-                            if (pStructure->getHitPoints() < pStructure->getCaptureHP()) {
-                                // make structure switch sides
-                                pStructure->getsCapturedBy(getPlayer());
-                                die(false, false);
-                            }
-                            else {
-                                // damage before die(), so this unit is still valid to credit as origin
-                                pStructure->damage(getUnitInfo().damageOnEnterStructure, iID, eBuildType::UNIT);
-                                die(true, false);
-                            }
-                        }
-                        return; // unit is dead, no need to go further
-                    }
-                }
-            }
+void cUnit::createPathToGoal()
+{
+    int iResult = m_pathFinder->createPath(iID); // do not take units into account yet
+    log(std::format("Create path ... result = {}", iResult));
+
+    if (iResult >= 0) return;
+
+    if (isBoxedIn()) {
+        // keep the order: a carry-all rescues this unit, after which it carries on
+        movewaitTimer.reset(100);
+        return;
+    }
+
+    if (iResult == -1) {
+        if (findAlternativeForUnreachableGoal()) return;
+    }
+    else if (iResult == -2) {
+        // we have a problem here, units/stuff around us blocks the unit
+        log("Units surround me, what to do?");
+    }
+    else if (iResult == -3) {
+        log("I just failed, ugh");
+    }
+
+    movement.iPathFails++;
+    if (movement.iPathFails > 2) {
+        giveUpCreatingPath();
+    }
+}
+
+bool cUnit::findAlternativeForUnreachableGoal()
+{
+    // Check why, is our goal cell occupied?
+    int uID = m_map->getCellIdUnitLayer(movement.iGoalCell);
+    int sID = m_map->getCellIdStructuresLayer(movement.iGoalCell);
+
+    if (uID > -1 && uID != iID) {
+        // occupied by another unit, find a goal cell near to it
+        int iNewGoal = m_pathFinder->returnCloseGoal(movement.iGoalCell, position.iCell, iID);
+
+        if (iNewGoal == movement.iGoalCell) {
+            // same goal, cant find new, stop
+            setGoalCell(position.iCell);
+            log("Could not find alternative goal");
+            movement.iPathIndex = -1;
+            movement.iPathFails = 0;
+            return true;
         }
+
+        setGoalCell(iNewGoal);
+        movewaitTimer.reset(RNG::rnd(20));
+        log("Found alternative goal");
+        return true;
+    }
+
+    if (sID > -1 && iStructureID > -1 && iStructureID != sID) {
+        log("Want to enter structure, yet ID's do not match");
+        log("Resetting structure id and such to redo what i was doing?");
+        iStructureID = -1;
+        setGoalCell(position.iCell);
+        movement.iPathIndex = -1;
+        movement.iPathFails = 0;
+        return false;
+    }
+
+    if (sID > -1 && iStructureID > -1 && sID == iStructureID) {
+        log("Path failed toward target structure; will retry.");
+        return false;
+    }
+
+    log("Something else blocks path, but goal itself is not occupied.");
+    setGoalCell(position.iCell);
+    movement.iPathIndex = -1;
+    movement.iPathFails = 0;
+    iStructureID = -1;
+
+    // random move around
+    int iF = cUnit::freeAroundMove(iID, m_objects);
+    if (iF > -1) {
+        move_to(iF);
+    }
+    return false;
+}
+
+void cUnit::giveUpCreatingPath()
+{
+    // notify that we can't create path, we should do something about this?
+    // at this point we can still ready unit state about path goal, etc.
+    const s_GameEvent event {
+        .eventType = eGameEventType::GAME_EVENT_CANNOT_CREATE_PATH,
+        .data = CommonEvent {
+            .entityType = eBuildType::UNIT,
+            .entityID = iID,
+            .player = getPlayer(),
+            .entitySpecificType = iType,
+            .atCell = position.iCell,
+            .isReinforce = isReinforcement
+        }
+    };
+    m_eventEmitter->emit(event);
+
+    // stop trying - forget about path stuff
+    setGoalCell(position.iCell);
+    movement.iPathFails = 0;
+    movement.iPathIndex = -1;
+    if (movewaitTimer.get() <= 0) {
+        movewaitTimer.reset(100);
+    }
+}
+
+bool cUnit::isBlockedByUnit(int unitId)
+{
+    if (unitId < 0 || unitId == iID) return false;
+
+    // an enemy infantry unit does not block me when I can squish it
+    if (!canSquishInfantry()) return true;
+    cUnit *unitAtCell = m_objects->getUnit(unitId);
+    return !(unitAtCell->isValid() && unitAtCell->iPlayer != iPlayer && unitAtCell->isInfantryUnit());
+}
+
+bool cUnit::isBlockedByTerrain(int cell)
+{
+    int cellType = m_map->getCellType(cell);
+    if (cellType == TERRAIN_WALL) return true;
+    return cellType == TERRAIN_MOUNTAIN && !isInfantryUnit();
+}
+
+eStructureAtNextCell cUnit::approachStructureAtNextCell(int structureId)
+{
+    if (structureId < 0) return eStructureAtNextCell::NONE;
+
+    // not intended to go into this structure, so it blocks
+    if (iStructureID < 0 || iStructureID != structureId) return eStructureAtNextCell::BLOCKS;
+
+    cAbstractStructure *pStructure = m_objects->getStructure(iStructureID);
+    if (!pStructure || !pStructure->isValid()) return eStructureAtNextCell::BLOCKS;
+
+    if (intent == eUnitActionIntent::INTENT_UNLOAD_SPICE || intent == eUnitActionIntent::INTENT_REPAIR) {
+        return approachStructureThatHoldsOneUnit(pStructure);
+    }
+
+    if (intent == eUnitActionIntent::INTENT_CAPTURE) {
+        if (pStructure->getPlayer()->isSameTeamAs(getPlayer())) {
+            // nothing to capture (anymore), stop here
+            iStructureID = -1;
+            setGoalCell(position.iCell);
+            movement.iNextCell = position.iCell;
+            movewaitTimer.reset(100); // we wait
+            return eStructureAtNextCell::ORDER_CHANGED;
+        }
+        return eStructureAtNextCell::ENTER;
+    }
+
+    return eStructureAtNextCell::BLOCKS;
+}
+
+eStructureAtNextCell cUnit::approachStructureThatHoldsOneUnit(cAbstractStructure *pStructure)
+{
+    // repair/spice unloading structures can only 'contain' ONE unit. So if it is occupied, find another.
+    bool findAlternativeStructure = false;
+
+    // another unit is entering this structure (or it is occupied)
+    if (pStructure->isInProcessOfBeingEnteredOrOccupiedByUnit(iID)) {
+        findAlternativeStructure = true;
+    }
+    else {
+        // start entering the structure at next cell
+        pStructure->startEnteringStructure(iID);
+        deselect();
+    }
+
+    // TODO: this should be done via events (EVENT_CAPTURED? and then make unit choose different structure)
+    if (!pStructure->getPlayer()->isSameTeamAs(getPlayer())) { // no longer of my team
+        findAlternativeStructure = true;
+    }
+
+    if (!findAlternativeStructure) return eStructureAtNextCell::ENTER;
+
+    // find alternative structure type nearby
+    const sFindBestStructureResult &result = findBestStructureCandidateToHeadTo(pStructure->getType());
+    cAbstractStructure *candidate = result.structure;
+    if (candidate && candidate->getStructureId() != iStructureID) {
+        move_to_enter_structure(candidate, intent);
+    }
+    else {
+        // wait, maybe we can enter later!
+        movewaitTimer.reset(100);
+    }
+    return eStructureAtNextCell::ORDER_CHANGED;
+}
+
+void cUnit::waitOrFindWayAroundBlockedNextCell(int idOfUnitAtNextCell, int idOfStructureAtNextCell)
+{
+    if (movement.iNextCell == movement.iGoalCell) {
+        // it is our goal cell, close enough
+        setGoalCell(position.iCell);
+        forgetAboutCurrentPathAndPrepareToCreateNewOne();
+        return;
+    }
+
+    if (idOfStructureAtNextCell < 0 && idOfUnitAtNextCell > -1) {
+        // a unit is standing in our way; when it is moving, wait for it, perhaps it will clear our way
+        cUnit *unitOccupyingNextCell = m_objects->getUnit(idOfUnitAtNextCell);
+        if (unitOccupyingNextCell->isValid() &&
+                unitOccupyingNextCell->movewaitTimer.get() <= 0 &&
+                unitOccupyingNextCell->movement.iGoalCell != unitOccupyingNextCell->position.iCell) {
+            movewaitTimer.reset(50);
+            return;
+        }
+    }
+
+    // blocked by a structure, terrain or a unit that has no intention to move away: create a path around it
+    forgetAboutCurrentPathAndPrepareToCreateNewOne();
+}
+
+void cUnit::enterStructureAtMyCell()
+{
+    // we wanted to enter this structure
+    if (iStructureID < 0 || m_map->getCellIdStructuresLayer(position.iCell) != iStructureID) return;
+
+    cAbstractStructure *pStructure = m_objects->getStructure(iStructureID);
+    if (!pStructure || !pStructure->isValid()) return;
+
+    if (intent == eUnitActionIntent::INTENT_REPAIR || intent == eUnitActionIntent::INTENT_UNLOAD_SPICE) {
+        // only when this structure is not occupied
+        if (!pStructure->isInProcessOfBeingEnteredOrOccupiedByUnit(iID)) {
+            pStructure->enterStructure(iID);
+        }
+        return;
+    }
+
+    if (intent != eUnitActionIntent::INTENT_CAPTURE && intent != eUnitActionIntent::INTENT_MOVE) return;
+
+    if (canAttackOnEnterStructure()) {
+        pStructure->damage(getUnitInfo().damageOnEnterStructure, iID, eBuildType::UNIT);
+        die(true, false);
+    }
+    else if (pStructure->getHitPoints() < pStructure->getCaptureHP()) {
+        // make structure switch sides
+        pStructure->getsCapturedBy(getPlayer());
+        die(false, false);
+    }
+    else {
+        // damage before die(), so this unit is still valid to credit as origin
+        pStructure->damage(getUnitInfo().damageOnEnterStructure, iID, eBuildType::UNIT);
+        die(true, false);
     }
 }
 
@@ -2956,29 +2907,10 @@ void cUnit::thinkFast_move()
  */
 eUnitMoveToCellResult cUnit::moveToNextCellLogic()
 {
-    // When we should move:
-    int bToLeft = -1;         // 0 = go left, 1 = go right
-    int bToDown = -1;         // 0 = go down, 1 = go up
+    // the pixel step towards the next cell: -1, 0 or 1 on each axis
+    const int stepX = std::clamp(m_objects->getMapGeometry()->getCellX(movement.iNextCell) - position.iCellX, -1, 1);
+    const int stepY = std::clamp(m_objects->getMapGeometry()->getCellY(movement.iNextCell) - position.iCellY, -1, 1);
 
-    int iNextX = m_objects->getMapGeometry()->getCellX(movement.iNextCell);
-    int iNextY = m_objects->getMapGeometry()->getCellY(movement.iNextCell);
-
-    // Compare X, Y coordinates
-    if (iNextX < position.iCellX)
-        bToLeft = 0; // we head to the left
-
-    if (iNextX > position.iCellX)
-        bToLeft = 1; // we head to the right
-
-    // we go up
-    if (iNextY < position.iCellY)
-        bToDown = 1;
-
-    // we go down
-    if (iNextY > position.iCellY)
-        bToDown = 0;
-
-    // done, since we already have the other stuff set
     moveTimer.increment();
 
 
@@ -2994,163 +2926,144 @@ eUnitMoveToCellResult cUnit::moveToNextCellLogic()
     moveTimer.zero();
 
     // from here on, set the map id, so no other unit can take its place
-    if (!isSandworm()) {
-        // note, no AIRBORN here (27/03/2021 - I guess this is because this method is not called by thinkFast_move_airUnit())
+    if (groundMapIdLayer() == MAPID_UNITS) {
         logIfInvalidWhenWrittenToCell("move to next cell", movement.iNextCell);
-        m_map->cellSetIdForLayer(movement.iNextCell, MAPID_UNITS, iID);
     }
-    else {
-        m_map->cellSetIdForLayer(movement.iNextCell, MAPID_WORMS, iID);
-    }
+    m_map->cellSetIdForLayer(movement.iNextCell, groundMapIdLayer(), iID);
 
     // 100% on cell, no offset
     if (!isMovingBetweenCells()) {
-        int half = 16;
-        int iParX = pos_x() + half;
-        int iParY = pos_y() + half;
-
-        // add tracks in the sand
-        if (cellType != TERRAIN_ROCK &&
-                cellType != TERRAIN_MOUNTAIN &&
-                cellType != TERRAIN_WALL &&
-                cellType != TERRAIN_SLAB &&
-                !isInfantryUnit() &&
-                !isSandworm()) {
-
-            // horizontal when only going horizontal
-            if (bToLeft > -1 && bToDown < 0) {
-                cParticle::create(iParX, iParY, D2TM_PARTICLE_TRACK_HOR, -1, -1, m_objects, m_infos);
-            }
-
-            // vertical, when only going vertical
-            if (bToDown > -1 && bToLeft < 0) {
-                cParticle::create(iParX, iParY, D2TM_PARTICLE_TRACK_VER, -1, -1, m_objects, m_infos);
-            }
-
-            // diagonal when going both ways
-            if (bToDown > -1 && bToLeft > -1) {
-                if (bToDown == 0) {
-                    // going up
-                    if (bToLeft == 1) {
-                        cParticle::create(iParX, iParY, D2TM_PARTICLE_TRACK_DIA, -1, -1, m_objects, m_infos);
-                    }
-                    else {
-                        cParticle::create(iParX, iParY, D2TM_PARTICLE_TRACK_DIA2, -1, -1, m_objects, m_infos);
-                    }
-
-                }
-                else {
-                    if (bToLeft == 0) {
-                        cParticle::create(iParX, iParY, D2TM_PARTICLE_TRACK_DIA, -1, -1, m_objects, m_infos);
-                    }
-                    else {
-                        cParticle::create(iParX, iParY, D2TM_PARTICLE_TRACK_DIA2, -1, -1, m_objects, m_infos);
-                    }
-                }
-
-            }
-        }
+        leaveTracks(cellType, stepX, stepY);
     }
 
     // movement in pixels
-    if (bToLeft == 0)
-        setPosX(position.posX-1);
-    else if (bToLeft == 1)
-        setPosX(position.posX+1);
+    setPosX(position.posX + stepX);
+    setPosY(position.posY + stepY);
 
-    if (bToDown == 0)
-        setPosY(position.posY+1);
-    else if (bToDown == 1)
-        setPosY(position.posY-1);
-
-    // When moving, infantry has some animation
     if (isInfantryUnit()) {
-
-        if (frameTimer.incrementUntil(3)) {
-            rendering.iFrame++;
-            if (rendering.iFrame > 3)
-                rendering.iFrame = 0;
-        }
+        animateInfantryStep();
     }
 
-    // movement is done, determine what to do with new state.
-    if (!isMovingBetweenCells()) {
-        // when we are chasing, we now set on attack...
-        if (m_action == eActionType::CHASE) {
-            // next time we think, will be checking for distance, etc
-            if (combat.iAttackUnit > -1) {
-                cUnit *attackUnit = m_objects->getUnit(combat.iAttackUnit);
-                if (attackUnit && attackUnit->isValid()) {
-                    setAction(eActionType::ATTACK_CHASE);
-                    if (attackUnit->getCell() != movement.iGoalCell) {
-                        forgetAboutCurrentPathAndPrepareToCreateNewOne(0);
-                    }
-                }
-            }
-            else if (combat.iAttackStructure > -1 || combat.iAttackCell > -1) {
-                // structure/cell targets also need to resume attack mode after each chase step
-                setAction(eActionType::ATTACK_CHASE);
-            }
-        }
-
-        // movement to cell complete
-        if (isSandworm()) {
-            m_map->cellResetIdFromLayer(position.iCell, MAPID_WORMS, iID);
-        }
-        else {
-            m_map->cellResetIdFromLayer(position.iCell, MAPID_UNITS, iID);
-        }
-
-        setCell(movement.iNextCell);
-        movement.iPathIndex++;
-        movement.iPathFails = 0; // we change this to 0... every cell
-
-        updateCellXAndY();
-
-        // check any units that are on our cell as well.
-        // perhaps this could be sped up if we had more than 1 unit on a cell possible (for now we don't have
-        // this). An alternative is to have a function return per 'segment' the units within it (so we don't need to
-        // iterate over all units)
-        if (canSquishInfantry()) {
-            for (int iq = 0; iq < m_objects->getUnitsSize(); iq++) {
-                cUnit *potentialDeadUnit = m_objects->getUnit(iq);
-                if (iq == iID) continue; // skip self
-                if (!potentialDeadUnit->isValid()) continue;
-                if (potentialDeadUnit->position.iCell != position.iCell) continue; // not on my cell
-                if (!potentialDeadUnit->canBeSquished()) continue;
-
-                if (potentialDeadUnit->isSaboteur()) {
-                    takeDamage(potentialDeadUnit->getUnitInfo().damageOnEnterStructure);
-                }
-
-                potentialDeadUnit->die(false, true, iID, eBuildType::UNIT);
-            }
-        }
-
-        if (iPlayer == AI_CPU5 && m_objects->getPlayer(HUMAN)->isHouse(ATREIDES)) {
-            // TODO: make this work for all allied forces
-            // hackish way to get Fog of war clearance by allied fremen units (super weapon).
-            m_map->clearShroud(position.iCell, m_infos->getUnitInfo(iType).sight, HUMAN);
-        }
-
-        m_map->clearShroud(position.iCell, m_infos->getUnitInfo(iType).sight, iPlayer);
-
-        if (iCarryAll > -1) {
-            log("A carry all is after me...");
-            // wait longer for the carry-all to arive before thinking of a new path
-            forgetAboutCurrentPathAndPrepareToCreateNewOne(10000);
-            return eUnitMoveToCellResult::MOVERESULT_WAIT_FOR_CARRYALL; // wait a second will ya!
-        }
-
-        // Just arrived at goal cell
-        if (position.iCell == movement.iGoalCell) {
-            return eUnitMoveToCellResult::MOVERESULT_AT_GOALCELL;
-        }
-
-        movewaitTimer.reset(2 + ((getUnitInfo().speed + iSlowDown) * 3));
-        return eUnitMoveToCellResult::MOVERESULT_AT_CELL;
+    if (isMovingBetweenCells()) {
+        return eUnitMoveToCellResult::MOVERESULT_BUSY_MOVING;
     }
-    return eUnitMoveToCellResult::MOVERESULT_BUSY_MOVING;
+    return arriveAtNextCell(iSlowDown);
+}
+
+int cUnit::groundMapIdLayer() const
+{
+    return isSandworm() ? MAPID_WORMS : MAPID_UNITS;
+}
+
+void cUnit::animateInfantryStep()
+{
+    if (frameTimer.incrementUntil(3)) {
+        rendering.iFrame++;
+        if (rendering.iFrame > 3)
+            rendering.iFrame = 0;
+    }
+}
+
+eUnitMoveToCellResult cUnit::arriveAtNextCell(int slowDown)
+{
+    if (m_action == eActionType::CHASE) {
+        resumeAttackAfterChaseStep();
+    }
+
+    m_map->cellResetIdFromLayer(position.iCell, groundMapIdLayer(), iID);
+
+    setCell(movement.iNextCell);
+    movement.iPathIndex++;
+    movement.iPathFails = 0; // we change this to 0... every cell
+
+    updateCellXAndY();
+
+    if (canSquishInfantry()) {
+        squishInfantryAtMyCell();
+    }
+
+    revealAroundMe();
+
+    if (isCarried()) {
+        log("A carry all is after me...");
+        // wait longer for the carry-all to arrive before thinking of a new path
+        forgetAboutCurrentPathAndPrepareToCreateNewOne(10000);
+        return eUnitMoveToCellResult::MOVERESULT_WAIT_FOR_CARRYALL;
+    }
+
+    if (position.iCell == movement.iGoalCell) {
+        return eUnitMoveToCellResult::MOVERESULT_AT_GOALCELL;
+    }
+
+    movewaitTimer.reset(2 + ((getUnitInfo().speed + slowDown) * 3));
+    return eUnitMoveToCellResult::MOVERESULT_AT_CELL;
+}
+
+void cUnit::resumeAttackAfterChaseStep()
+{
+    // next time we think, will be checking for distance, etc
+    if (combat.iAttackUnit > -1) {
+        cUnit *attackUnit = m_objects->getUnit(combat.iAttackUnit);
+        if (attackUnit && attackUnit->isValid()) {
+            setAction(eActionType::ATTACK_CHASE);
+            if (attackUnit->getCell() != movement.iGoalCell) {
+                forgetAboutCurrentPathAndPrepareToCreateNewOne(0);
+            }
+        }
+    }
+    else if (combat.iAttackStructure > -1 || combat.iAttackCell > -1) {
+        // structure/cell targets also need to resume attack mode after each chase step
+        setAction(eActionType::ATTACK_CHASE);
+    }
+}
+
+void cUnit::squishInfantryAtMyCell()
+{
+    // perhaps this could be sped up if we had more than 1 unit on a cell possible (for now we don't have
+    // this). An alternative is to have a function return per 'segment' the units within it (so we don't need to
+    // iterate over all units)
+    for (int iq = 0; iq < m_objects->getUnitsSize(); iq++) {
+        cUnit *potentialDeadUnit = m_objects->getUnit(iq);
+        if (iq == iID) continue; // skip self
+        if (!potentialDeadUnit->isValid()) continue;
+        if (potentialDeadUnit->position.iCell != position.iCell) continue; // not on my cell
+        if (!potentialDeadUnit->canBeSquished()) continue;
+
+        if (potentialDeadUnit->isSaboteur()) {
+            takeDamage(potentialDeadUnit->getUnitInfo().damageOnEnterStructure);
+        }
+
+        potentialDeadUnit->die(false, true, iID, eBuildType::UNIT);
+    }
+}
+
+void cUnit::revealAroundMe()
+{
+    if (iPlayer == AI_CPU5 && m_objects->getPlayer(HUMAN)->isHouse(ATREIDES)) {
+        // TODO: make this work for all allied forces
+        // hackish way to get Fog of war clearance by allied fremen units (super weapon).
+        m_map->clearShroud(position.iCell, m_infos->getUnitInfo(iType).sight, HUMAN);
+    }
+
+    m_map->clearShroud(position.iCell, m_infos->getUnitInfo(iType).sight, iPlayer);
+}
+
+void cUnit::leaveTracks(int cellType, int stepX, int stepY)
+{
+    // only vehicles leave tracks, and only in sand
+    if (isInfantryUnit() || isSandworm()) return;
+    if (cellType == TERRAIN_ROCK || cellType == TERRAIN_MOUNTAIN || cellType == TERRAIN_WALL || cellType == TERRAIN_SLAB) return;
+    if (stepX == 0 && stepY == 0) return; // not moving to another cell
+
+    int trackType = D2TM_PARTICLE_TRACK_HOR;
+    if (stepX == 0) {
+        trackType = D2TM_PARTICLE_TRACK_VER;
+    }
+    else if (stepY != 0) {
+        // DIA runs from top-left to bottom-right, DIA2 from top-right to bottom-left
+        trackType = stepX == stepY ? D2TM_PARTICLE_TRACK_DIA : D2TM_PARTICLE_TRACK_DIA2;
+    }
+    cParticle::create(pos_x() + 16, pos_y() + 16, trackType, -1, -1, m_objects, m_infos);
 }
 
 int cUnit::pos_y_centered()
@@ -3280,10 +3193,8 @@ void cUnit::move_to(int iGoalCell)
     eUnitActionIntent intent = eUnitActionIntent::INTENT_MOVE;
 
     int structureID = -1;
-    int unitID = -1;
     if (iGoalCell > -1) {
         structureID = m_map->getCellIdStructuresLayer(iGoalCell);
-        unitID = m_map->getCellIdUnitLayer(iGoalCell);
     }
 
     if (structureID > -1) {
@@ -3321,7 +3232,7 @@ void cUnit::move_to(int iGoalCell)
         }
     }
 
-    move_to(iGoalCell, structureID, unitID, intent);
+    move_to(iGoalCell, structureID, intent);
 }
 
 void cUnit::setCell(int cll)
@@ -3422,7 +3333,7 @@ void cUnit::move_to_enter_structure(cAbstractStructure *pStructure, eUnitActionI
         // structure stuff.
         iStructureID = pStructure->getStructureId();
     }
-    move_to(pStructure->getRandomStructureCell(), pStructure->getStructureId(), -1, intent);
+    move_to(pStructure->getRandomStructureCell(), pStructure->getStructureId(), intent);
 }
 
 sFindBestStructureResult cUnit::findBestStructureCandidateToHeadTo(int structureType)
@@ -3698,9 +3609,9 @@ void cUnit::thinkFast()
         thinkFast_move_airUnit();
 
         // a carried unit is where its carry-all is (it stays off the map's unit layer, it is hidden)
-        if (isValid() && bPickedUp && iUnitID > -1) {
+        if (isValid() && m_carry.isCarrying()) {
             cUnit &carriedUnit = getUnitToPickupOrDrop();
-            if (carriedUnit.iCarryAll == iID) {
+            if (carriedUnit.m_carry.isCarriedBy(iID)) {
                 carriedUnit.position = position;
             }
         }
