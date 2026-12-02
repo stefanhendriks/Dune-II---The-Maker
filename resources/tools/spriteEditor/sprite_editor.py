@@ -789,6 +789,14 @@ class SpriteEditor:
             if start_x <= x < end_x and start_y <= y < end_y:
                 self._draw_selection_border(x, y)
 
+    def _redraw_cell(self, x, y):
+        """Redraw one sprite cell and its selection border."""
+        tag = f"pixel_{x}_{y}"
+        self.sprite_canvas.delete(tag, f"selection_{x}_{y}")
+        self._draw_pixel_to_canvas(self.sprite_canvas, x, y, self.zoom, self._composited_pixel_index(x, y), tag)
+        if (x, y) in self.selected_cells:
+            self._draw_selection_border(x, y)
+
     def draw_palette(self):
         """Draw the 8x32 grid of colours from the palette."""
         self.palette_canvas.delete("all")
@@ -1214,7 +1222,7 @@ class SpriteEditor:
                 self.current_undo_data[(x, y)] = old_index
 
             self.image.putpixel((x, y), self.current_color_index)
-            self.draw_sprite()
+            self._redraw_cell(x, y)
 
     def _build_composited_image(self):
         """Create an image from currently visible layers."""
