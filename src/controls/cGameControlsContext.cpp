@@ -49,6 +49,7 @@ cGameControlsContext::cGameControlsContext(cPlayer *player, cMouse *mouse) :
     m_state(MOUSESTATE_SELECT),
     m_prevState(MOUSESTATE_SELECT),
     m_prevStateBeforeRepair(MOUSESTATE_SELECT),
+    m_prevStateBeforeDeploy(MOUSESTATE_SELECT),
     m_mouse(mouse),
     m_mouseNormalState(std::make_unique<cMouseNormalState>(player, this, m_mouse)),
     m_mouseUnitsSelectedState(std::make_unique<cMouseUnitsSelectedState>(player, this, m_mouse)),
@@ -294,6 +295,9 @@ void cGameControlsContext::setMouseState(eMouseState newState)
             if (newState == eMouseState::MOUSESTATE_REPAIR) {
                 m_prevStateBeforeRepair = m_state;
             }
+            if (newState == eMouseState::MOUSESTATE_DEPLOY) {
+                m_prevStateBeforeDeploy = m_state;
+            }
         }
 
         // we might get into a situation where our previous state was repair state, and we get into
@@ -302,6 +306,12 @@ void cGameControlsContext::setMouseState(eMouseState newState)
         // since we don't have a real 'history' or 'stack' of mouse states, this is for now good enough.
         if (newState == m_prevState && newState == eMouseState::MOUSESTATE_REPAIR) {
             m_prevState = m_prevStateBeforeRepair;
+        }
+
+        // same for Deploy->Place->Deploy: the previous state must never equal the new state, otherwise
+        // going back to the previous state is a no-op and the mouse is stuck in deploy state.
+        if (newState == m_prevState && newState == eMouseState::MOUSESTATE_DEPLOY) {
+            m_prevState = m_prevStateBeforeDeploy;
         }
 
         Logger::info(COMP_NONE, "cGameControlsContext::setMouseState", "changing state from [{}] to [{}] (prevState=[{}], prevStateBeforeRepair=[{}])", mouseStateString(m_state), mouseStateString(newState), mouseStateString(m_prevState), mouseStateString(m_prevStateBeforeRepair));
