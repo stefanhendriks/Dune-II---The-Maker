@@ -16,7 +16,7 @@ class SpriteEditor:
     ZOOM_MIN = 10
     PALETTE_CELL_SIZE = 20
     SCREEN_SIZE = "1920x1080"
-    LAYER_COUNT = 3
+    LAYER_COUNT = 4
     DEFAULT_DRAW_LAYER = 2
     TRANSPARENT_INDEX = 223
 
@@ -85,11 +85,8 @@ class SpriteEditor:
 
     def _initialize_layers(self, loaded_image):
         """Set up 3 layers with layer 2 initialized from the loaded image."""
-        self.layers = [
-            self._create_blank_layer(loaded_image),
-            loaded_image,
-            self._create_blank_layer(loaded_image)
-        ]
+        self.layers = [self._create_blank_layer(loaded_image) for _ in range(self.LAYER_COUNT)]
+        self.layers[self.DEFAULT_DRAW_LAYER - 1] = loaded_image
         self.layer_undo_stacks = [[] for _ in range(self.LAYER_COUNT)]
         self.layer_redo_stacks = [[] for _ in range(self.LAYER_COUNT)]
         self._set_active_layer(self.DEFAULT_DRAW_LAYER - 1, refresh_ui=False)
@@ -250,7 +247,7 @@ class SpriteEditor:
         self.layer_display_vars = []
         self.layer_name_buttons = []
 
-        for layer_number in range(1, 4):
+        for layer_number in range(1, self.LAYER_COUNT + 1):
             row = tk.Frame(layers_frame)
             row.pack(fill=tk.X, padx=6, pady=2)
 
