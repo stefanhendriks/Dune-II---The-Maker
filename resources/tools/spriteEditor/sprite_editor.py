@@ -140,15 +140,13 @@ class SpriteEditor:
         right_frame = tk.Frame(self.main_frame)
         right_frame.pack(side=tk.RIGHT, fill=tk.Y, padx=10)
         
-        tk.Label(right_frame, text="Palette (256 colours)").pack()
+        self.selected_label = tk.Label(right_frame, text=f"Index selected : {self.current_color_index}")
+        self.selected_label.pack(pady=(0, 6))
         
         self.palette_canvas = tk.Canvas(right_frame, width=8 * self.PALETTE_CELL_SIZE, height=32 * self.PALETTE_CELL_SIZE, bg="white")
         self.palette_canvas.pack()
         self.palette_canvas.bind("<Button-1>", self.on_palette_click)
         self.palette_canvas.bind("<Button-3>", self.on_palette_right_click)
-
-        self.selected_label = tk.Label(right_frame, text=f"Index selection : {self.current_color_index}")
-        self.selected_label.pack(pady=10)
 
         # Zoom control
         zoom_frame = tk.Frame(right_frame)
@@ -446,7 +444,7 @@ class SpriteEditor:
         if is_protected:
             self.selected_label.config(text=f"Index {self.current_color_index} (Protected - Team Color)")
         else:
-            self.selected_label.config(text=f"Index Selection : {self.current_color_index}")
+            self.selected_label.config(text=f"Index selected : {self.current_color_index}")
 
     def replace_index_dialog(self):
         """Open a single-page dialog to replace one color index with another."""
