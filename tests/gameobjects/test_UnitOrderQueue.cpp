@@ -49,7 +49,10 @@ TEST_CASE("UnitOrderQueue - a sequence of orders replaces the current order", "[
 TEST_CASE("n_ orders - each n_ order has its own name", "[units][orders]")
 {
     REQUIRE(orderName(n_MoveTo{}) == "n_MoveTo");
-    REQUIRE(orderName(n_EnterStructure{}) == "n_EnterStructure");
+    REQUIRE(orderName(n_MoveToStructure{}) == "n_MoveToStructure");
+    REQUIRE(orderName(n_Capture{}) == "n_Capture");
+    REQUIRE(orderName(n_Repair{}) == "n_Repair");
+    REQUIRE(orderName(n_ReturnToRefinery{}) == "n_ReturnToRefinery");
     REQUIRE(orderName(n_Attack{}) == "n_Attack");
     REQUIRE(orderName(n_Harvest{}) == "n_Harvest");
     REQUIRE(orderName(n_UnloadSpice{}) == "n_UnloadSpice");
@@ -68,15 +71,26 @@ TEST_CASE("n_ orders - a move order becomes the current order with its cell", "[
     REQUIRE(queue.currentAs<n_MoveTo>()->cell == 10);
 }
 
-TEST_CASE("n_ orders - an enter structure order keeps its structure, cell and intent", "[units][orders]")
+TEST_CASE("n_ orders - an order to enter a structure keeps its structure and cell, and says why", "[units][orders]")
 {
     UnitOrderQueue queue;
-    queue.replace(n_EnterStructure{.structure = 5, .cell = 12, .intent = INTENT_REPAIR});
+    queue.replace(enterOrderFor(INTENT_REPAIR, 5, 12));
 
     REQUIRE(queue.currentAs<n_MoveTo>() == nullptr);
-    REQUIRE(queue.currentAs<n_EnterStructure>()->structure == 5);
-    REQUIRE(queue.currentAs<n_EnterStructure>()->cell == 12);
-    REQUIRE(queue.currentAs<n_EnterStructure>()->intent == INTENT_REPAIR);
+    REQUIRE(queue.currentAs<n_Repair>()->structure == 5);
+    REQUIRE(queue.currentAs<n_Repair>()->cell == 12);
+    REQUIRE(structureTargetOf(*queue.current())->structure == 5);
+    REQUIRE(intentOf(*queue.current()) == INTENT_REPAIR);
+}
+
+TEST_CASE("n_ orders - each intent has its own order to enter a structure", "[units][orders]")
+{
+    REQUIRE(std::holds_alternative<n_Capture>(enterOrderFor(INTENT_CAPTURE, 1, 2)));
+    REQUIRE(std::holds_alternative<n_Repair>(enterOrderFor(INTENT_REPAIR, 1, 2)));
+    REQUIRE(std::holds_alternative<n_ReturnToRefinery>(enterOrderFor(INTENT_RETURN_TO_REFINERY, 1, 2)));
+    REQUIRE(std::holds_alternative<n_MoveToStructure>(enterOrderFor(INTENT_MOVE, 1, 2)));
+    REQUIRE(intentOf(n_MoveTo{.cell = 3}) == INTENT_NONE);
+    REQUIRE_FALSE(structureTargetOf(n_MoveTo{.cell = 3}).has_value());
 }
 
 TEST_CASE("n_ orders - an attack order replaces a move order", "[units][orders]")

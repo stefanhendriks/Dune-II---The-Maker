@@ -419,7 +419,7 @@ public:
 
     // on its way to a Repair Facility; once the order is abandoned (ie, the facility is gone) the unit is idle again
     bool isHeadingForRepair() const {
-        return intentToEnterStructure() == eUnitActionIntent::INTENT_REPAIR && !isIdle();
+        return m_orders.currentAs<n_Repair>() && !isIdle();
     }
 
     bool isAttacking() const {
@@ -737,7 +737,7 @@ private:
     void carryOutCurrentOrder();
     void completeCurrentOrder();   // the current order is done (or abandoned), carry out the next one
     [[nodiscard]] bool canCarryOut(const QueuedOrder &order) const;
-    [[nodiscard]] static bool isMoveOrAttackOrder(const QueuedOrder &order);   // n_MoveTo, n_EnterStructure or n_Attack
+    [[nodiscard]] static bool isMoveOrAttackOrder(const QueuedOrder &order);   // n_MoveTo, an order to drive to a structure or n_Attack
     void carryOutMoveOrAttackOrder(const QueuedOrder &order);
     void carryOutPickupOrder(const n_Pickup &order);
     void carryOutDropOrder(const n_Drop &order);
@@ -752,7 +752,7 @@ private:
     // a carry-all or frigate: busy picking up or bringing a unit
     [[nodiscard]] bool isTransferring() const;
     void carryOutMoveOrder(const n_MoveTo &order);
-    void carryOutEnterStructureOrder(const n_EnterStructure &order);
+    void carryOutEnterStructureOrder(const StructureTarget &order);
     void carryOutMoveOrder(int goalCell, int structureToEnter);
     void carryOutAttackOrder(const n_Attack &order);
 
