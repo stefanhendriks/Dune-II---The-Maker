@@ -43,6 +43,7 @@ struct n_Attack {
     int attackStructure = -1;
     int attackCell = -1;
     bool chaseWhenOutOfRange = true;
+    bool chasing = false; // out of range and driving a step towards the target, not (yet) in firing position
 };
 
 // harvester: drive to the closest spice (around the spice cell it remembers first) and harvest there until full

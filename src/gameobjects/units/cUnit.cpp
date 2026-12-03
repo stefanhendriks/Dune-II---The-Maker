@@ -843,7 +843,7 @@ void cUnit::attack(int goalCell, int unitId, int structureId, int attackCell, bo
 
 void cUnit::carryOutAttackOrder(const n_Attack &order)
 {
-    setAction(order.chaseWhenOutOfRange ? eActionType::ATTACK_CHASE : eActionType::ATTACK);
+    setAction(eActionType::ATTACK);
     setGoalCell(order.goalCell);
     forgetAboutCurrentPathAndPrepareToCreateNewOne(RNG::rnd(5));
 }
@@ -2610,7 +2610,7 @@ Facing cUnit::getFaceAngleToCell(int cell) const
 void cUnit::startChasingTarget()
 {
     if (attackStructureId() > -1) {
-        setAction(eActionType::CHASE);
+        setChasing(true);
         // a structure does not move, so don't need to re-calculate path?
 //        forgetAboutCurrentPathAndPrepareToCreateNewOne();
     }
@@ -2618,7 +2618,7 @@ void cUnit::startChasingTarget()
         cUnit *attackUnit = m_objects->getUnit(attackUnitId());
         // chase unit, but only when ground unit
         if (!attackUnit->isAirbornUnit()) {
-            setAction(eActionType::CHASE);
+            setChasing(true);
             // only think of new path when our target moved
             if (attackUnit->getCell() != movement.iGoalCell) {
                 forgetAboutCurrentPathAndPrepareToCreateNewOne();
@@ -2632,7 +2632,7 @@ void cUnit::startChasingTarget()
         }
     }
     else if (attackCellId() > -1) {
-        setAction(eActionType::CHASE);
+        setChasing(true);
     }
 }
 
@@ -3147,13 +3147,24 @@ eUnitMoveToCellResult cUnit::arriveAtNextCell(int slowDown)
     return eUnitMoveToCellResult::MOVERESULT_AT_CELL;
 }
 
+void cUnit::setChasing(bool chasing)
+{
+    n_Attack *attackOrder = m_orders.currentAs<n_Attack>();
+    if (!attackOrder) return;
+    attackOrder->chasing = chasing;
+    // a unit that took a chase step goes on chasing, also when its order said to give up when out of range
+    if (!chasing) {
+        attackOrder->chaseWhenOutOfRange = true;
+    }
+}
+
 void cUnit::resumeAttackAfterChaseStep()
 {
     // next time we think, will be checking for distance, etc
     if (attackUnitId() > -1) {
         cUnit *attackUnit = m_objects->getUnit(attackUnitId());
         if (attackUnit && attackUnit->isValid()) {
-            setAction(eActionType::ATTACK_CHASE);
+            setChasing(false);
             if (attackUnit->getCell() != movement.iGoalCell) {
                 forgetAboutCurrentPathAndPrepareToCreateNewOne(0);
             }
@@ -3161,7 +3172,7 @@ void cUnit::resumeAttackAfterChaseStep()
     }
     else if (attackStructureId() > -1 || attackCellId() > -1) {
         // structure/cell targets also need to resume attack mode after each chase step
-        setAction(eActionType::ATTACK_CHASE);
+        setChasing(false);
     }
 }
 

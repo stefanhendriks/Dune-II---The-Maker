@@ -56,9 +56,7 @@ class cPathFinder;
 enum class eActionType {
     GUARD,                              // on guard (scanning for enemy activity)
     MOVE,                               // moving
-    CHASE,                              // chasing a unit to attack
-    ATTACK_CHASE,                       // attacking (not moving), will chase when target is out of range
-    ATTACK,                             // attacking (not moving), will revert to GUARD when target is out of range
+    ATTACK,                             // carrying out an attack order (n_Attack says if it chases, and if it is chasing now)
 };
 
 enum class eFindBestStructureResultReason {
@@ -97,14 +95,10 @@ inline std::string eActionTypeString(eActionType actionType)
     switch (actionType) {
         case eActionType::GUARD:
             return "GUARD";
-        case eActionType::ATTACK_CHASE:
-            return "ATTACK_CHASE";
         case eActionType::ATTACK:
             return "ATTACK";
         case eActionType::MOVE:
             return "MOVE";
-        case eActionType::CHASE:
-            return "CHASE";
         default:
             d2tm_assert(false);
             break;
@@ -431,12 +425,14 @@ public:
 
     // the unit takes a step towards what it attacks, because it is out of range
     bool isChasing() const {
-        return m_action == eActionType::CHASE;
+        const n_Attack *attackOrder = m_orders.currentAs<n_Attack>();
+        return attackOrder && attackOrder->chasing;
     }
 
     // the unit attacks and chases when what it attacks is out of range (isAttacking() is true as well)
     bool isAttackChase() const {
-        return m_action == eActionType::ATTACK_CHASE;
+        const n_Attack *attackOrder = m_orders.currentAs<n_Attack>();
+        return attackOrder && attackOrder->chaseWhenOutOfRange && !attackOrder->chasing;
     }
 
     // on its way to a Repair Facility; once the order is abandoned (ie, the facility is gone) the unit is idle again
@@ -445,7 +441,8 @@ public:
     }
 
     bool isAttacking() const {
-        return m_action == eActionType::ATTACK || m_action == eActionType::ATTACK_CHASE;
+        const n_Attack *attackOrder = m_orders.currentAs<n_Attack>();
+        return attackOrder && !attackOrder->chasing;
     }
 
     void takeDamage(int damage, int unitWhoDealsDamage, int structureWhoDealsDamage);
@@ -693,6 +690,8 @@ private:
     bool setAngleTowardsTargetAndFireBullets(int distance);
 
     void startChasingTarget();
+    // the attack order is taking a step towards its target, or is back in firing position
+    void setChasing(bool chasing);
 
     Facing getFaceAngleToCell(int cell) const;
 
