@@ -950,7 +950,7 @@ void cPlayer::dumpCredits(int amount)
  */
 void cPlayer::think()
 {
-    if (brain_) {
+    if (brain_ && !isBrainFrozen()) {
         brain_->think();
     }
 }
@@ -964,11 +964,17 @@ void cPlayer::thinkFast()
         sidebar->think();
     }
 
-    if (brain_) {
+    if (brain_ && !isBrainFrozen()) {
         brain_->thinkFast();
     }
 }
 
+
+bool cPlayer::isBrainFrozen() const
+{
+    // sandworms keep moving
+    return m_settings->isDebugMode() && m_settings->isAiFrozen() && getId() != AI_WORM;
+}
 
 void cPlayer::setBrain(std::unique_ptr<brains::cPlayerBrain> brain)
 {
@@ -1776,7 +1782,7 @@ void cPlayer::onNotifyGameEvent(const s_GameEvent &event)
             break;
     }
     // pass event to brain
-    if (brain_) {
+    if (brain_ && !isBrainFrozen()) {
         brain_->onNotifyGameEvent(event);
     }
 

@@ -64,6 +64,7 @@
 | TAB | Cycle debug visualization mode |
 | G (hold) | Show grid overlay |
 | D (hold, + TAB) | Show map without shroud |
+| SHIFT + TAB + F1 | Freeze/unfreeze the AI (sandworms keep moving) |
 | SHIFT + TAB + F2 | Win mission |
 | SHIFT + TAB + F3 | Lose mission |
 | SHIFT + TAB + F4 | Give 5000 credits to all players |

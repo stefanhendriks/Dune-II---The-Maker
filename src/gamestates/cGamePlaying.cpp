@@ -549,6 +549,17 @@ void cGamePlaying::onKeyPressedGamePlaying(const cKeyboardEvent &event)
 {
     cPlayer* humanPlayer = m_objects->getPlayer(HUMAN);
 
+    if (m_settings->isDebugMode() && event.isAction(eKeyAction::DEBUG_TOGGLE_AI_FREEZE)) {
+        m_settings->setAiFrozen(!m_settings->isAiFrozen());
+        m_eventEmitter->emit(s_GameEvent{
+            .eventType = eGameEventType::GAME_EVENT_NOTIFICATION,
+            .data = NotificationEvent{
+                .message = m_settings->isAiFrozen() ? "AI frozen" : "AI unfrozen",
+                .type = eNotificationType::PRIORITY,
+            }
+        });
+    }
+
     int bookmarkNumber = event.getSaveViewportBookmarkNumber();
     if (bookmarkNumber > 0) {
         m_eventEmitter->emit(s_GameEvent{

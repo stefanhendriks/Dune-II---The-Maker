@@ -120,6 +120,7 @@ void cKeyBindings::loadDefaults()
     bind(eKeyAction::MENU_CANCEL,  {SDL_SCANCODE_BACKSPACE});
 
     // Debug (all require Shift+Tab so they can't clash with plain/Alt-bound actions on the same F-key)
+    bind(eKeyAction::DEBUG_TOGGLE_AI_FREEZE,     {SDL_SCANCODE_F1},  false, false, true, true);
     bind(eKeyAction::DEBUG_WIN,                  {SDL_SCANCODE_F2},  false, false, true, true);
     bind(eKeyAction::DEBUG_LOSE,                 {SDL_SCANCODE_F3},  false, false, true, true);
     bind(eKeyAction::DEBUG_GIVE_CREDITS,         {SDL_SCANCODE_F4},  false, false, true, true);
@@ -222,6 +223,7 @@ const std::vector<std::pair<std::string, eKeyAction>>& cKeyBindings::getActionTa
         {"DEBUG_SWITCH_PLAYER_1",     eKeyAction::DEBUG_SWITCH_PLAYER_1},
         {"DEBUG_SWITCH_PLAYER_2",     eKeyAction::DEBUG_SWITCH_PLAYER_2},
         {"DEBUG_SWITCH_PLAYER_3",     eKeyAction::DEBUG_SWITCH_PLAYER_3},
+        {"DEBUG_TOGGLE_AI_FREEZE",    eKeyAction::DEBUG_TOGGLE_AI_FREEZE},
     };
     return TABLE;
 }
