@@ -205,7 +205,7 @@ int cUnits::unitCreate(cGameObjectContext* objects, cInfoContext* infos, cEventE
         newUnit->giveHarvestCapability(sUnitType.credit_capacity, sUnitType.harvesting_amount);
     }
     newUnit->setHp(sUnitType.hp * hpPercentage);
-    newUnit->movement.iGoalCell = iCll;
+    newUnit->setGoalCell(iCll);
 
     newUnit->deselect();
     newUnit->rendering.bHovered = false;

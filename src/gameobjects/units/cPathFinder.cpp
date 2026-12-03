@@ -155,7 +155,7 @@ int cPathFinder::validateCreatePathInput(int unitId)
         return -4;
     }
 
-    const int goalCell = m_activeUnit->movement.iGoalCell;
+    const int goalCell = m_activeUnit->goalCell();
     if (goalCell > -1) {
         int occupyingUnitId = m_map->getCellIdUnitLayer(goalCell);
         if (occupyingUnitId > -1 && occupyingUnitId != unitId) {
@@ -191,7 +191,7 @@ int cPathFinder::validateCreatePathInput(int unitId)
 
     m_currentCell = m_activeUnit->getCell();
 
-    if (m_currentCell == m_activeUnit->movement.iGoalCell) {
+    if (m_currentCell == m_activeUnit->goalCell()) {
         m_activeUnit->log("CREATE_PATH -- END 4 ODD: The goal = cell?");
         return -1;
     }
@@ -210,7 +210,7 @@ void cPathFinder::initializeCreatePathSearch()
     std::fill(std::begin(m_activeUnit->movement.iPath), std::end(m_activeUnit->movement.iPath), -1);
     m_activeUnit->movement.iPathIndex = -1;
 
-    m_goalCell = m_activeUnit->movement.iGoalCell;
+    m_goalCell = m_activeUnit->goalCell();
     m_controller = m_activeUnit->iPlayer;
 
     m_success = false;

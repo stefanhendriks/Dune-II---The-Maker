@@ -829,7 +829,7 @@ void cAbstractStructure::unitLeavesStructure()
 
     unitToLeave->restoreFromTempHitPoints();
 
-    unitToLeave->movement.iGoalCell = unitToLeave->getCell();
+    unitToLeave->setGoalCell(unitToLeave->getCell());
     unitToLeave->movement.iPathIndex = -1;
 
     unitToLeave->stopWaiting();
@@ -865,7 +865,7 @@ void cAbstractStructure::ejectUnitWithin()
     unit->forgetStructureToEnter();
     unit->restoreFromTempHitPoints();
 
-    unit->movement.iGoalCell = cell;
+    unit->setGoalCell(cell);
     unit->movement.iPathIndex = -1;
     unit->stopWaiting();
     unit->thinkwaitTimer.zero();

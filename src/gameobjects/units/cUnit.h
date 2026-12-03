@@ -86,7 +86,6 @@ enum class eHeadTowardsStructureResult {
 
 struct sMovement {
     int iNextCell;      // where to move to (next cell)
-    int iGoalCell;      // the goal cell (goal of path)
     int iPath[MAX_PATH_SIZE];    // path of unit
     int waypointCells[MAX_WAYPOINTS_SIZE]; // the cells that are waypoints (ie, where unit needs to turn)
     int iPathIndex;     // where are we?
@@ -252,6 +251,10 @@ public:
     // the structure the unit is on its way to enter (-1 = none) and why, both from its current order to enter a structure
     [[nodiscard]] int structureToEnterId() const;
     [[nodiscard]] eUnitActionIntent intentToEnterStructure() const;
+    // the goal of the unit's path. Written only by setGoalCell, read by everyone else (pathfinder, drawer) through here
+    [[nodiscard]] int goalCell() const { return m_goalCell; }
+    void setGoalCell(int goalCell);
+
     void move_to(int iGoalCell);
     void move_to_and_stay(int iGoalCell); // player order: a harvester stays at the goal cell when it is not spice
     void move_to(int iCll, int iStructureIdToEnter, eUnitActionIntent intent);
@@ -596,6 +599,7 @@ private:
     std::optional<HarvestCapability> m_harvest;
 
     bool m_driving;
+    int m_goalCell = -1; // goal of the path, see goalCell()
 
     // The orders this unit was given, the front one is carried out now. A carry-all or frigate follows its pickup, drop
     // and leave-map orders (#1825). Whether the unit attacks, and whether it chases, is what its attack order says.
@@ -732,8 +736,6 @@ private:
     void startDriving();
     // not driving and no order to drive or attack: the unit guards
     void backOnGuard();
-    void setGoalCell(int goalCell);
-
     void carryOutCurrentOrder();
     void completeCurrentOrder();   // the current order is done (or abandoned), carry out the next one
     [[nodiscard]] bool canCarryOut(const QueuedOrder &order) const;
