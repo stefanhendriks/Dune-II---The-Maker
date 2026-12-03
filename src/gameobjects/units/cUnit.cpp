@@ -3040,9 +3040,6 @@ void cUnit::enterStructureAtMyCell()
     }
 
     if (!m_orders.currentAs<n_Capture>() && !m_orders.currentAs<n_MoveToStructure>()) return;
-    if (m_orders.currentAs<n_MoveToStructure>()) {
-        logPreBug("enterStructureAtMyCell", "a unit that only had to drive to a structure stands inside it and captures or damages it (before: INTENT_MOVE did the same)");
-    }
 
     if (canAttackOnEnterStructure()) {
         pStructure->damage(getUnitInfo().damageOnEnterStructure, iID, eBuildType::UNIT);
