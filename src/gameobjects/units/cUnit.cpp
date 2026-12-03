@@ -2502,8 +2502,8 @@ void cUnit::think_attack()
         }
         else {
             // stop attacking, move instead?
-            startDriving();
             forgetAttackTarget();
+            startDriving();
         }
 
         return; // bail, air-unit attack thinking finished
