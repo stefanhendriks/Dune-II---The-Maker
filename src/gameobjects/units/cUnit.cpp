@@ -589,6 +589,13 @@ void cUnit::unitWillNoLongerBeInteractingWithStructure() const
     }
 }
 
+void cUnit::logPreBug(std::string_view where, std::string_view what) const
+{
+    Logger::warn(eLogComponent::COMP_UNITS, "pre_bug",
+                 "<pre_bug> {}: {} (unit {}, type {}, player {}, cell {}, goal {}, orders {})",
+                 where, what, iID, iType, iPlayer, position.iCell, movement.iGoalCell, m_orders.size());
+}
+
 void cUnit::logIfInvalidWhenWrittenToCell(std::string_view writer, int cell) const
 {
     if (isValid()) return;
@@ -843,6 +850,9 @@ void cUnit::attack(int goalCell, int unitId, int structureId, int attackCell, bo
 
 void cUnit::carryOutAttackOrder(const n_Attack &order)
 {
+    if (!m_orders.currentAs<n_Attack>()) {
+        logPreBug("carryOutAttackOrder", "attacking without the attack order being the current order (a unit leaving the map): before it had the action ATTACK, now isAttacking() is false");
+    }
     setAction(eActionType::ATTACK);
     setGoalCell(order.goalCell);
     forgetAboutCurrentPathAndPrepareToCreateNewOne(RNG::rnd(5));
@@ -3150,10 +3160,16 @@ eUnitMoveToCellResult cUnit::arriveAtNextCell(int slowDown)
 void cUnit::setChasing(bool chasing)
 {
     n_Attack *attackOrder = m_orders.currentAs<n_Attack>();
-    if (!attackOrder) return;
+    if (!attackOrder) {
+        logPreBug("setChasing", "no attack order to chase for (before, the unit had the action CHASE anyway)");
+        return;
+    }
     attackOrder->chasing = chasing;
     // a unit that took a chase step goes on chasing, also when its order said to give up when out of range
     if (!chasing) {
+        if (!attackOrder->chaseWhenOutOfRange) {
+            logPreBug("setChasing", "an attack order that gave up when out of range is made a chasing one");
+        }
         attackOrder->chaseWhenOutOfRange = true;
     }
 }
