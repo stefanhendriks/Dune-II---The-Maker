@@ -420,8 +420,23 @@ public:
 
     bool isMovingBetweenCells();
 
-    bool isIdle() {
+    bool isIdle() const {
         return m_action == eActionType::GUARD;
+    }
+
+    // the unit drives to its goal cell
+    bool isMoveAction() const {
+        return m_action == eActionType::MOVE;
+    }
+
+    // the unit takes a step towards what it attacks, because it is out of range
+    bool isChasing() const {
+        return m_action == eActionType::CHASE;
+    }
+
+    // the unit attacks and chases when what it attacks is out of range (isAttacking() is true as well)
+    bool isAttackChase() const {
+        return m_action == eActionType::ATTACK_CHASE;
     }
 
     // on its way to a Repair Facility; once the order is abandoned (ie, the facility is gone) the unit is idle again

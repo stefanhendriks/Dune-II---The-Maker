@@ -1276,7 +1276,7 @@ void cUnit::think()
     thinkActionAgnostic();
 
     // Think attack style
-    if (m_action == eActionType::ATTACK_CHASE || m_action == eActionType::ATTACK) {
+    if (isAttacking()) {
         think_attack();
     }
 
@@ -1718,7 +1718,7 @@ bool cUnit::pickUpUnit(cUnit &unitToPickup)
 
     // a carried unit does not guard or attack, it is on its way to where it is dropped (#1837)
     unitToPickup.forgetAttackTarget();
-    if (unitToPickup.m_action != eActionType::MOVE) {
+    if (!unitToPickup.isMoveAction()) {
         unitToPickup.setAction(eActionType::MOVE);
         unitToPickup.setGoalCell(movement.iGoalCell);
     }
@@ -2248,7 +2248,7 @@ void cUnit::reactToBeingShotByUnit(int iShotUnit)
     if (!getPlayer()->isHuman() && isHeadingForRepair()) return;
 
     // only act when we are doing 'nothing'...
-    if (m_action == eActionType::GUARD) {
+    if (isIdle()) {
         // only auto attack back when it is not an airborn unit
         // note: guard state already takes care of scanning for air units and attacking them
         attackUnitUnlessAirborn(*unitWhoShotMe); // by default chase unit in case it is out of range
@@ -2284,7 +2284,7 @@ void cUnit::aiReactToBeingShotByUnit(cUnit &unitWhoShotMe)
         return;
     }
 
-    const bool attacking = m_action == eActionType::ATTACK_CHASE || m_action == eActionType::ATTACK;
+    const bool attacking = isAttacking();
     if (attacking) {
         aiDefendWhileAttacking(unitWhoShotMe);
         return;
@@ -2293,7 +2293,7 @@ void cUnit::aiReactToBeingShotByUnit(cUnit &unitWhoShotMe)
     if (wantsToRunOver(unitWhoShotMe)) {
         if (movement.iGoalCell != unitCellWhichShotMe) {
             double distance = 9999;
-            if (movement.iGoalCell != position.iCell && m_action == eActionType::MOVE) {
+            if (movement.iGoalCell != position.iCell && isMoveAction()) {
                 // moving towards a goal already
                 distance = m_objects->getMapGeometry()->distance(position.iCell, unitCellWhichShotMe);
             }
@@ -2504,7 +2504,7 @@ void cUnit::think_attack()
             setAngleTowardsTargetAndFireBullets(distance);
         }
         else {   // not within distance
-            if (m_action == eActionType::ATTACK_CHASE) {
+            if (isAttackChase()) {
                 startChasingTarget();
             }
             else {
@@ -2515,7 +2515,7 @@ void cUnit::think_attack()
     else {
         if (distance > getRange()) {
             // atleast don't try to attack it
-            if (m_action == eActionType::ATTACK_CHASE) {
+            if (isAttackChase()) {
                 startChasingTarget();
             }
             else {
@@ -3112,7 +3112,7 @@ void cUnit::animateInfantryStep()
 
 eUnitMoveToCellResult cUnit::arriveAtNextCell(int slowDown)
 {
-    if (m_action == eActionType::CHASE) {
+    if (isChasing()) {
         resumeAttackAfterChaseStep();
     }
 
@@ -3766,13 +3766,13 @@ void cUnit::thinkFast()
     }
     else {
         // move
-        if (m_action == eActionType::MOVE || m_action == eActionType::CHASE || isMovingBetweenCells()) {
+        if (isMoveAction() || isChasing() || isMovingBetweenCells()) {
             thinkFast_move();
         }
     }
 
     // guard
-    if (m_action == eActionType::GUARD) {
+    if (isIdle()) {
         thinkFast_guard();
     }
 
