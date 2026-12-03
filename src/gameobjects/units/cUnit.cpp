@@ -87,7 +87,7 @@ void cUnit::init(int i)
 
     // Movement
     movement.iNextCell = -1;      // where to move to (next cell)
-    movement.iGoalCell = -1;      // the goal cell (goal of path)
+    m_goalCell = -1;
     position.iCell = -1;          // cell of unit
     position.iCellX = -1;
     position.iCellY = -1;
@@ -593,7 +593,7 @@ void cUnit::logPreBug(std::string_view where, std::string_view what) const
 {
     Logger::warn(eLogComponent::COMP_UNITS, "pre_bug",
                  "<pre_bug> {}: {} (unit {}, type {}, player {}, cell {}, goal {}, orders {})",
-                 where, what, iID, iType, iPlayer, position.iCell, movement.iGoalCell, m_orders.size());
+                 where, what, iID, iType, iPlayer, position.iCell, goalCell(), m_orders.size());
 }
 
 void cUnit::logIfInvalidWhenWrittenToCell(std::string_view writer, int cell) const
@@ -1549,7 +1549,7 @@ void cUnit::think_turn_to_desired_body_facing()
 
     float turnspeed = m_infos->getUnitInfo(iType).turnspeed;
     if (isAirbornUnit()) {
-        double distance = m_objects->getMapGeometry()->distance(position.iCell, movement.iGoalCell);
+        double distance = m_objects->getMapGeometry()->distance(position.iCell, goalCell());
         turnspeed = FlyCapability::turnSpeed(turnspeed, distance, position.iCellX, position.iCellY,
                                              m_map->getGeometry()->getWidth(), m_map->getGeometry()->getHeight());
     }
@@ -1619,7 +1619,7 @@ void cUnit::thinkFast_move_airUnit()
     if (!m_objects->getMapGeometry()->isValidCell(movement.iNextCell))
         movement.iNextCell = position.iCell;
 
-    if (!m_objects->getMapGeometry()->isValidCell(movement.iGoalCell)) {
+    if (!m_objects->getMapGeometry()->isValidCell(goalCell())) {
         setGoalCell(position.iCell);
     }
 
@@ -1732,7 +1732,7 @@ bool cUnit::pickUpUnit(cUnit &unitToPickup)
     unitToPickup.forgetAttackTarget();
     if (!unitToPickup.isDriving()) {
         unitToPickup.startDriving();
-        unitToPickup.setGoalCell(movement.iGoalCell);
+        unitToPickup.setGoalCell(goalCell());
     }
 
     createCarryPuff();
@@ -1799,7 +1799,7 @@ void cUnit::flyToAlternativeStructure(cUnit &carriedUnit, cAbstractStructure *ta
 void cUnit::setDownCarriedUnit(cUnit &carriedUnit, cAbstractStructure *structureUnitWantsToEnter)
 {
     // a rescued unit carries on with its order (a goal elsewhere than where it was picked up)
-    bool keepOrder = leavesMapAfterTransfer() && carriedUnit.movement.iGoalCell != carriedUnit.position.iCell;
+    bool keepOrder = leavesMapAfterTransfer() && carriedUnit.goalCell() != carriedUnit.position.iCell;
 
     // dump it here (unload from carry-all)
     carriedUnit.setCell(position.iCell);
@@ -1922,8 +1922,8 @@ void cUnit::flyTowardsGoal()
 {
     moveTimer.increment();
 
-    int goalCellX = m_objects->getMapGeometry()->getCellX(movement.iGoalCell);
-    int goalCellY = m_objects->getMapGeometry()->getCellY(movement.iGoalCell);
+    int goalCellX = m_objects->getMapGeometry()->getCellX(goalCell());
+    int goalCellY = m_objects->getMapGeometry()->getCellY(goalCell());
 
     // use this when picking something up
     if (m_carry.isCarrying() || isTransferring()) {
@@ -2198,11 +2198,11 @@ void cUnit::revealWhenAttackingHumanUnitAt(int targetCell)
 int cUnit::getNextCellToMoveTo()
 {
     if (isAirbornUnit()) {
-        if (movement.iGoalCell == position.iCell) {
+        if (goalCell() == position.iCell) {
             return position.iCell;
         }
 
-        return movement.iGoalCell; // return the goal
+        return goalCell(); // return the goal
     }
 
     if (movement.iPathIndex < 0) {
@@ -2302,14 +2302,14 @@ void cUnit::aiReactToBeingShotByUnit(cUnit &unitWhoShotMe)
     }
 
     if (wantsToRunOver(unitWhoShotMe)) {
-        if (movement.iGoalCell != unitCellWhichShotMe) {
+        if (goalCell() != unitCellWhichShotMe) {
             double distance = 9999;
-            if (movement.iGoalCell != position.iCell && isDriving()) {
+            if (goalCell() != position.iCell && isDriving()) {
                 // moving towards a goal already
                 distance = m_objects->getMapGeometry()->distance(position.iCell, unitCellWhichShotMe);
             }
             // found a unit closer to squish, so move towards it
-            if (distance < m_objects->getMapGeometry()->distance(position.iCell, movement.iGoalCell)) {
+            if (distance < m_objects->getMapGeometry()->distance(position.iCell, goalCell())) {
                 // AI tries to run over infantry units that attack it
                 move_to(unitCellWhichShotMe);
             }
@@ -2402,8 +2402,8 @@ void cUnit::turnIntoSmallerInfantryWhenHurt()
 void cUnit::log(const std::string &txt) const
 {
     // logs unit stuff, but gives unit information
-    m_objects->getPlayer(iPlayer)->log(std::format("[UNIT[{}]: type = {}(={}), iCell = {}, movement.iGoalCell = {}] '{}'",
-                                     iID, iType, m_infos->getUnitInfo(iType).name, position.iCell, movement.iGoalCell, txt));
+    m_objects->getPlayer(iPlayer)->log(std::format("[UNIT[{}]: type = {}(={}), iCell = {}, goalCell() = {}] '{}'",
+                                     iID, iType, m_infos->getUnitInfo(iType).name, position.iCell, goalCell(), txt));
 }
 
 /**
@@ -2483,7 +2483,7 @@ void cUnit::think_attack()
     }
 
     // Distance check
-    int distance = m_objects->getMapGeometry()->distance(position.iCell, movement.iGoalCell);
+    int distance = m_objects->getMapGeometry()->distance(position.iCell, goalCell());
 
     if (isAirbornUnit()) {
         // AIRBORN UNITS ATTACK THINKING
@@ -2492,7 +2492,7 @@ void cUnit::think_attack()
         if (distance > minDistance && distance <= getRange()) {
             // when this function returns true, it is done firing bullets
             if (setAngleTowardsTargetAndFireBullets(distance)) {
-                int randomCellFrom = m_objects->getMapGeometry()->getRandomCellFrom(movement.iGoalCell, 16);
+                int randomCellFrom = m_objects->getMapGeometry()->getRandomCellFrom(goalCell(), 16);
                 int rx = m_objects->getMapGeometry()->getCellX(randomCellFrom);
                 int ry = m_objects->getMapGeometry()->getCellY(randomCellFrom);
 
@@ -2564,7 +2564,7 @@ void cUnit::think_attack_sandworm()
         return;
     }
 
-    // update movement.iGoalCell with where the attacking unit is (chase)
+    // update goalCell() with where the attacking unit is (chase)
     setGoalCell(attackUnit->position.iCell);
 
     // Only eat when the worm center is within 2 pixels of the target center.
@@ -2631,7 +2631,7 @@ void cUnit::startChasingTarget()
         if (!attackUnit->isAirbornUnit()) {
             setChasing(true);
             // only think of new path when our target moved
-            if (attackUnit->getCell() != movement.iGoalCell) {
+            if (attackUnit->getCell() != goalCell()) {
                 forgetAboutCurrentPathAndPrepareToCreateNewOne();
             }
         }
@@ -2653,7 +2653,7 @@ bool cUnit::setAngleTowardsTargetAndFireBullets(int distance)
     // in range , fire and such
 
     // Facing
-    Facing angle = getFaceAngleToCell(movement.iGoalCell);
+    Facing angle = getFaceAngleToCell(goalCell());
 
     rendering.iBodyShouldFace = angle;
     rendering.iHeadShouldFace = angle;
@@ -2662,7 +2662,7 @@ bool cUnit::setAngleTowardsTargetAndFireBullets(int distance)
 
         attackTimer.increment();
         if (attackTimer.get() >= unitType.attack_frequency) {
-            int shootCell = movement.iGoalCell;
+            int shootCell = goalCell();
 
             if (iType == LAUNCHER || iType == DEVIATOR) {
                 if (distance < unitType.range) {
@@ -2754,7 +2754,7 @@ void cUnit::thinkFast_move()
     if (m_carry.isAwaitingCarryAll() && !isMovingBetweenCells()) return;
 
     // when there is a valid goal cell (differs), then we go further
-    if (movement.iGoalCell == position.iCell) {
+    if (goalCell() == position.iCell) {
         backOnGuard(); // do nothing
         forgetAboutCurrentPathAndPrepareToCreateNewOne();
         return;
@@ -2772,7 +2772,7 @@ void cUnit::thinkFast_move()
 
     // Update the 'should' facing (ideal facing) of body and head.
     rendering.iBodyShouldFace = getFaceAngleToCell(movement.iNextCell);
-    rendering.iHeadShouldFace = getFaceAngleToCell(movement.iGoalCell);
+    rendering.iHeadShouldFace = getFaceAngleToCell(goalCell());
 
     const int idOfUnitAtNextCell = m_map->getCellIdUnitLayer(movement.iNextCell);
     const int idOfStructureAtNextCell = m_map->getCellIdStructuresLayer(movement.iNextCell);
@@ -2839,14 +2839,14 @@ void cUnit::createPathToGoal()
 bool cUnit::findAlternativeForUnreachableGoal()
 {
     // Check why, is our goal cell occupied?
-    int uID = m_map->getCellIdUnitLayer(movement.iGoalCell);
-    int sID = m_map->getCellIdStructuresLayer(movement.iGoalCell);
+    int uID = m_map->getCellIdUnitLayer(goalCell());
+    int sID = m_map->getCellIdStructuresLayer(goalCell());
 
     if (uID > -1 && uID != iID) {
         // occupied by another unit, find a goal cell near to it
-        int iNewGoal = m_pathFinder->returnCloseGoal(movement.iGoalCell, position.iCell, iID);
+        int iNewGoal = m_pathFinder->returnCloseGoal(goalCell(), position.iCell, iID);
 
-        if (iNewGoal == movement.iGoalCell) {
+        if (iNewGoal == goalCell()) {
             // same goal, cant find new, stop
             setGoalCell(position.iCell);
             log("Could not find alternative goal");
@@ -3000,7 +3000,7 @@ eStructureAtNextCell cUnit::approachStructureThatHoldsOneUnit(cAbstractStructure
 
 void cUnit::waitOrFindWayAroundBlockedNextCell(int idOfUnitAtNextCell, int idOfStructureAtNextCell)
 {
-    if (movement.iNextCell == movement.iGoalCell) {
+    if (movement.iNextCell == goalCell()) {
         // it is our goal cell, close enough
         setGoalCell(position.iCell);
         forgetAboutCurrentPathAndPrepareToCreateNewOne();
@@ -3012,7 +3012,7 @@ void cUnit::waitOrFindWayAroundBlockedNextCell(int idOfUnitAtNextCell, int idOfS
         cUnit *unitOccupyingNextCell = m_objects->getUnit(idOfUnitAtNextCell);
         if (unitOccupyingNextCell->isValid() &&
                 !unitOccupyingNextCell->isWaiting() &&
-                unitOccupyingNextCell->movement.iGoalCell != unitOccupyingNextCell->position.iCell) {
+                unitOccupyingNextCell->goalCell() != unitOccupyingNextCell->position.iCell) {
             waitBeforeMoving(50);
             return;
         }
@@ -3148,7 +3148,7 @@ eUnitMoveToCellResult cUnit::arriveAtNextCell(int slowDown)
         return eUnitMoveToCellResult::MOVERESULT_WAIT_FOR_CARRYALL;
     }
 
-    if (position.iCell == movement.iGoalCell) {
+    if (position.iCell == goalCell()) {
         return eUnitMoveToCellResult::MOVERESULT_AT_GOALCELL;
     }
 
@@ -3180,7 +3180,7 @@ void cUnit::resumeAttackAfterChaseStep()
         cUnit *attackUnit = m_objects->getUnit(attackUnitId());
         if (attackUnit && attackUnit->isValid()) {
             setChasing(false);
-            if (attackUnit->getCell() != movement.iGoalCell) {
+            if (attackUnit->getCell() != goalCell()) {
                 forgetAboutCurrentPathAndPrepareToCreateNewOne(0);
             }
         }
@@ -4007,7 +4007,7 @@ void cUnit::think_harvester()
     bool bFindRefinery = false;
 
     // cell = goal cell (doing nothing)
-    if (position.iCell == movement.iGoalCell) {
+    if (position.iCell == goalCell()) {
         int cellType = m_map->getCellType(position.iCell);
         // when on spice, harvest
         if (cellType == TERRAIN_SPICE || cellType == TERRAIN_SPICEHILL) {
@@ -4078,8 +4078,13 @@ void cUnit::think_harvester()
 
 void cUnit::setGoalCell(int goalCell)
 {
-    log(std::format("setGoalCell() from {} to {}", movement.iGoalCell, goalCell));
-    movement.iGoalCell = goalCell;
+    log(std::format("setGoalCell() from {} to {}", m_goalCell, goalCell));
+    // the goal lives next to the move order (which carries the same cell), they must not drift apart
+    const n_MoveTo *moveOrder = m_orders.currentAs<n_MoveTo>();
+    if (moveOrder && moveOrder->cell != goalCell) {
+        logPreBug("setGoalCell", std::format("goal cell {} differs from the cell {} of the current move order", goalCell, moveOrder->cell));
+    }
+    m_goalCell = goalCell;
 }
 
 void cUnit::startDriving()

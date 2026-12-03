@@ -170,7 +170,7 @@ void cUnitDrawer::draw_experience()
 void cUnitDrawer::draw_path() const
 {
     // for debugging purposes
-    if (m_unit.movement.iGoalCell == m_unit.getCell())
+    if (m_unit.goalCell() == m_unit.getCell())
         return;
 
     if (m_unit.movement.iPath[0] < 0)
@@ -188,7 +188,7 @@ void cUnitDrawer::draw_path() const
         if (i == m_unit.movement.iPathIndex) { // current node we navigate to
             m_renderer->renderLine(iPrevX, iPrevY, iDx, iDy, Color{255, 255, 255,255});
         }
-        else if (m_unit.movement.iPath[i] == m_unit.movement.iGoalCell) {
+        else if (m_unit.movement.iPath[i] == m_unit.goalCell()) {
             // end of path (goal)
             m_renderer->renderLine(iPrevX, iPrevY, iDx, iDy, Color{255, 0, 0,255});
         }
