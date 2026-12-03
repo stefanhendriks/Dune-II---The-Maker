@@ -53,12 +53,6 @@ class cMap;
 class MapGeometry;
 class cPathFinder;
 
-enum class eActionType {
-    GUARD,                              // on guard (scanning for enemy activity)
-    MOVE,                               // moving
-    ATTACK,                             // carrying out an attack order (n_Attack says if it chases, and if it is chasing now)
-};
-
 enum class eFindBestStructureResultReason {
     FREE_STRUCTURE,                             // nobody is heading towards this structure, so we can freely occupy it
     OTHER_UNIT_ALSO_HEADS_TOWARDS_STRUCTURE,    // the structure found is also being chased by another unit
@@ -89,22 +83,6 @@ enum class eHeadTowardsStructureResult {
     NOOP_ALREADY_BUSY,
 };
 
-
-inline std::string eActionTypeString(eActionType actionType)
-{
-    switch (actionType) {
-        case eActionType::GUARD:
-            return "GUARD";
-        case eActionType::ATTACK:
-            return "ATTACK";
-        case eActionType::MOVE:
-            return "MOVE";
-        default:
-            d2tm_assert(false);
-            break;
-    }
-    return "";
-}
 
 struct sMovement {
     int iNextCell;      // where to move to (next cell)
@@ -419,12 +397,12 @@ public:
     bool isMovingBetweenCells();
 
     bool isIdle() const {
-        return m_action == eActionType::GUARD;
+        return !m_driving && !m_orders.currentAs<n_Attack>();
     }
 
-    // the unit drives to its goal cell
-    bool isMoveAction() const {
-        return m_action == eActionType::MOVE;
+    // the unit drives to its goal cell: by a move or enter order, but also by the harvest, pickup and drop orders
+    bool isDriving() const {
+        return m_driving;
     }
 
     // the unit takes a step towards what it attacks, because it is out of range
@@ -441,7 +419,7 @@ public:
 
     // on its way to a Repair Facility; once the order is abandoned (ie, the facility is gone) the unit is idle again
     bool isHeadingForRepair() const {
-        return intentToEnterStructure() == eUnitActionIntent::INTENT_REPAIR && m_action != eActionType::GUARD;
+        return intentToEnterStructure() == eUnitActionIntent::INTENT_REPAIR && !isIdle();
     }
 
     bool isAttacking() const {
@@ -617,12 +595,11 @@ private:
     std::optional<FlyCapability> m_fly;
     std::optional<HarvestCapability> m_harvest;
 
-    eActionType m_action;
+    bool m_driving;
 
     // The orders this unit was given, the front one is carried out now. A carry-all or frigate follows its pickup, drop
-    // and leave-map orders (#1825). A move or attack order can lag behind the unit's own state: it only leaves when the
-    // unit falls back to guard (code that sets the action directly does not touch it). Check such an order against the
-    // unit's state before acting on it.
+    // and leave-map orders (#1825). Whether the unit attacks, and whether it chases, is what its attack order says.
+    // A move or enter order stays until the unit is back on guard (backOnGuard()).
     UnitOrderQueue m_orders;
 
     int iTempHitPoints; // temp hold back for 'reinforced' / 'dumping' and 'repairing' units
@@ -752,7 +729,9 @@ private:
     void think_ornithopter();
     void think_harvester();
 
-    void setAction(eActionType action);
+    void startDriving();
+    // not driving and no order to drive or attack: the unit guards
+    void backOnGuard();
     void setGoalCell(int goalCell);
 
     void carryOutCurrentOrder();
