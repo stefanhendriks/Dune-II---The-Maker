@@ -234,6 +234,10 @@ public:
 
     void log(const std::string &txt) const;
 
+    // a spot where the order refactoring (#1825) may have changed behaviour: written to nlog.txt as a warning with the
+    // tag <pre_bug>, so a bug report can be matched to it. Over-logging is fine, remove when proven harmless.
+    void logPreBug(std::string_view where, std::string_view what) const;
+
     void think_hit(int iShotUnit, int iShotStructure);
 
     // what think_hit does about a unit that shot at this unit
