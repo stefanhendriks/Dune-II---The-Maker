@@ -426,6 +426,10 @@ void cGamePlaying::onPlayerDefeated(cPlayer *player)
 
 void cGamePlaying::evaluatePlayerStatus()
 {
+    // checked before the defeat evaluation: the win/lose screen keeps the last drawn frame as its
+    // background, so frames must be drawn after a defeated player is recoloured
+    m_missionFlow->checkWinOrFail();
+
     if (m_TIMER_evaluatePlayerStatus > 0) {
         m_TIMER_evaluatePlayerStatus--;
     }
@@ -448,8 +452,6 @@ void cGamePlaying::evaluatePlayerStatus()
         }
         m_TIMER_evaluatePlayerStatus = 5;
     }
-
-    m_missionFlow->checkWinOrFail();
 }
 
 void cGamePlaying::drawCombatMouse() const
