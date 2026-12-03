@@ -658,6 +658,8 @@ private:
 
     std::unique_ptr<brains::cPlayerBrain> brain_;
 
+    bool isBrainFrozen() const; // debug mode testing aid
+
     bool m_autoSlabStructures; // flag that will automatically place slabs beneath a structure when placed
 
     // A condition to win the mission
