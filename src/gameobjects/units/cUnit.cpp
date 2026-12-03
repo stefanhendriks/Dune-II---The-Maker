@@ -930,7 +930,11 @@ std::optional<QueuedOrder> cUnit::moveOrder(int iCll, int iStructureIdToEnter, e
     // never send a unit onto the invisible map border, it would sit outside the play area
     int goalCell = m_objects->getMapGeometry()->clampCellToPlayableMap(iCll);
     if (iStructureIdToEnter > -1) {
-        return n_EnterStructure{.structure = iStructureIdToEnter, .cell = goalCell, .intent = intent};
+        if (intent != eUnitActionIntent::INTENT_MOVE && intent != eUnitActionIntent::INTENT_CAPTURE &&
+                intent != eUnitActionIntent::INTENT_REPAIR && intent != eUnitActionIntent::INTENT_RETURN_TO_REFINERY) {
+            logPreBug("moveOrder", std::format("intent {} has no order of its own, the unit only drives to the structure", eUnitActionIntentString(intent)));
+        }
+        return enterOrderFor(intent, iStructureIdToEnter, goalCell);
     }
     // without a structure to enter the intent does nothing: only a saboteur (or another unit that attacks by entering)
     // moving to a unit or cell it attacks gives one (INTENT_CAPTURE); repair and unload always come with a structure
@@ -948,9 +952,7 @@ void cUnit::giveOrder(const QueuedOrder &order)
 
     // a harvester that is on its way to a refinery keeps going: it asks for a refinery again while it stands at its
     // goal cell with a full load
-    const n_EnterStructure *enterCurrent = m_orders.currentAs<n_EnterStructure>();
-    if (std::holds_alternative<n_UnloadSpice>(order) && enterCurrent &&
-            enterCurrent->intent == eUnitActionIntent::INTENT_RETURN_TO_REFINERY) {
+    if (std::holds_alternative<n_UnloadSpice>(order) && m_orders.currentAs<n_ReturnToRefinery>()) {
         return;
     }
 
@@ -1071,7 +1073,7 @@ void cUnit::carryOutDropOrder(const n_Drop &order)
 
 bool cUnit::isMoveOrAttackOrder(const QueuedOrder &order)
 {
-    return std::holds_alternative<n_MoveTo>(order) || std::holds_alternative<n_EnterStructure>(order) ||
+    return std::holds_alternative<n_MoveTo>(order) || structureTargetOf(order).has_value() ||
            std::holds_alternative<n_Attack>(order);
 }
 
@@ -1080,8 +1082,8 @@ void cUnit::carryOutMoveOrAttackOrder(const QueuedOrder &order)
     if (const n_MoveTo *moveToOrder = std::get_if<n_MoveTo>(&order)) {
         carryOutMoveOrder(*moveToOrder);
     }
-    else if (const n_EnterStructure *enterOrder = std::get_if<n_EnterStructure>(&order)) {
-        carryOutEnterStructureOrder(*enterOrder);
+    else if (const std::optional<StructureTarget> target = structureTargetOf(order)) {
+        carryOutEnterStructureOrder(*target);
     }
     else if (const n_Attack *attackOrder = std::get_if<n_Attack>(&order)) {
         carryOutAttackOrder(*attackOrder);
@@ -1111,7 +1113,7 @@ void cUnit::carryOutMoveOrder(const n_MoveTo &order)
     carryOutMoveOrder(order.cell, -1);
 }
 
-void cUnit::carryOutEnterStructureOrder(const n_EnterStructure &order)
+void cUnit::carryOutEnterStructureOrder(const StructureTarget &order)
 {
     carryOutMoveOrder(order.cell, order.structure);
 }
@@ -2024,18 +2026,17 @@ int cUnit::unitToPickupOrDropId() const
 
 int cUnit::structureToEnterId() const
 {
-    if (const n_EnterStructure *enterOrder = m_orders.currentAs<n_EnterStructure>()) {
-        return enterOrder->structure;
+    const QueuedOrder *current = m_orders.current();
+    if (const std::optional<StructureTarget> target = current ? structureTargetOf(*current) : std::nullopt) {
+        return target->structure;
     }
     return -1;
 }
 
 eUnitActionIntent cUnit::intentToEnterStructure() const
 {
-    if (const n_EnterStructure *enterOrder = m_orders.currentAs<n_EnterStructure>()) {
-        return enterOrder->intent;
-    }
-    return eUnitActionIntent::INTENT_NONE;
+    const QueuedOrder *current = m_orders.current();
+    return current ? intentOf(*current) : eUnitActionIntent::INTENT_NONE;
 }
 
 int cUnit::attackUnitId() const
@@ -2085,7 +2086,7 @@ int cUnit::waitCycles() const
 
 void cUnit::forgetStructureToEnter()
 {
-    if (m_orders.currentAs<n_EnterStructure>()) {
+    if (m_orders.current() && structureTargetOf(*m_orders.current())) {
         m_orders.completeCurrent();
     }
 }
@@ -2939,15 +2940,14 @@ eStructureAtNextCell cUnit::approachStructureAtNextCell(int structureId)
     // not intended to go into this structure, so it blocks
     if (structureToEnterId() < 0 || structureToEnterId() != structureId) return eStructureAtNextCell::BLOCKS;
 
-    const eUnitActionIntent intent = intentToEnterStructure();
     cAbstractStructure *pStructure = m_objects->getStructure(structureId);
     if (!pStructure || !pStructure->isValid()) return eStructureAtNextCell::BLOCKS;
 
-    if (intent == eUnitActionIntent::INTENT_RETURN_TO_REFINERY || intent == eUnitActionIntent::INTENT_REPAIR) {
+    if (m_orders.currentAs<n_ReturnToRefinery>() || m_orders.currentAs<n_Repair>()) {
         return approachStructureThatHoldsOneUnit(pStructure);
     }
 
-    if (intent == eUnitActionIntent::INTENT_CAPTURE) {
+    if (m_orders.currentAs<n_Capture>()) {
         if (pStructure->getPlayer()->isSameTeamAs(getPlayer())) {
             // nothing to capture (anymore), stop here
             forgetStructureToEnter();
@@ -3026,13 +3026,12 @@ void cUnit::enterStructureAtMyCell()
 {
     // we wanted to enter this structure
     const int structureId = structureToEnterId();
-    const eUnitActionIntent intent = intentToEnterStructure();
     if (structureId < 0 || m_map->getCellIdStructuresLayer(position.iCell) != structureId) return;
 
     cAbstractStructure *pStructure = m_objects->getStructure(structureId);
     if (!pStructure || !pStructure->isValid()) return;
 
-    if (intent == eUnitActionIntent::INTENT_REPAIR || intent == eUnitActionIntent::INTENT_RETURN_TO_REFINERY) {
+    if (m_orders.currentAs<n_Repair>() || m_orders.currentAs<n_ReturnToRefinery>()) {
         // only when this structure is not occupied
         if (!pStructure->isInProcessOfBeingEnteredOrOccupiedByUnit(iID)) {
             pStructure->enterStructure(iID);
@@ -3040,7 +3039,10 @@ void cUnit::enterStructureAtMyCell()
         return;
     }
 
-    if (intent != eUnitActionIntent::INTENT_CAPTURE && intent != eUnitActionIntent::INTENT_MOVE) return;
+    if (!m_orders.currentAs<n_Capture>() && !m_orders.currentAs<n_MoveToStructure>()) return;
+    if (m_orders.currentAs<n_MoveToStructure>()) {
+        logPreBug("enterStructureAtMyCell", "a unit that only had to drive to a structure stands inside it and captures or damages it (before: INTENT_MOVE did the same)");
+    }
 
     if (canAttackOnEnterStructure()) {
         pStructure->damage(getUnitInfo().damageOnEnterStructure, iID, eBuildType::UNIT);
@@ -3657,7 +3659,7 @@ void cUnit::awaitBeingPickedUpToBeTransferedByCarryAllToStructure(cAbstractStruc
     // We head for this structure anyway when we can't claim it (more units than available structures are heading
     // towards the same structure), the code that deals with "entering a structure" deals with it being occupied.
     // The carry-all brings us, so this order is not carried out (driven) until we are set down.
-    m_orders.replace(n_EnterStructure{.structure = candidate->getStructureId(), .cell = candidate->getCell(), .intent = intent});
+    m_orders.replace(enterOrderFor(intent, candidate->getStructureId(), candidate->getCell()));
 }
 
 // Off the map (in a carry-all or a structure) without being dead: the hit points are held back in
