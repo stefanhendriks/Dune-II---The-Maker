@@ -104,7 +104,7 @@ void cUnit::init(int i)
     // it should wait when moving, etc, etc
 
 
-    m_action = eActionType::GUARD;
+    m_driving = false;
     m_orders.clear();
 
     // selected
@@ -792,7 +792,7 @@ void cUnit::attackCell(int cell)
 
 void cUnit::attack(int goalCell, int unitId, int structureId, int attackCell, bool chaseWhenOutOfRange)
 {
-    // basically the same as move, but since we use m_action as ATTACK
+    // basically the same as move, but since the unit does not drive to the target but attacks
     // it will think first in attack mode, determining if it will be CHASE now or not.
     // if not, it will just fire.
 
@@ -853,7 +853,7 @@ void cUnit::carryOutAttackOrder(const n_Attack &order)
     if (!m_orders.currentAs<n_Attack>()) {
         logPreBug("carryOutAttackOrder", "attacking without the attack order being the current order (a unit leaving the map): before it had the action ATTACK, now isAttacking() is false");
     }
-    setAction(eActionType::ATTACK);
+    m_driving = false; // attacking is not driving, it chases by its own steps
     setGoalCell(order.goalCell);
     forgetAboutCurrentPathAndPrepareToCreateNewOne(RNG::rnd(5));
 }
@@ -1139,7 +1139,7 @@ void cUnit::carryOutMoveOrder(int goalCell, int structureToEnter)
         movement.iNextCell = -1;
     }
 
-    setAction(eActionType::MOVE);
+    startDriving();
 
     forgetAboutCurrentPathAndPrepareToCreateNewOne();
 
@@ -1728,8 +1728,8 @@ bool cUnit::pickUpUnit(cUnit &unitToPickup)
 
     // a carried unit does not guard or attack, it is on its way to where it is dropped (#1837)
     unitToPickup.forgetAttackTarget();
-    if (!unitToPickup.isMoveAction()) {
-        unitToPickup.setAction(eActionType::MOVE);
+    if (!unitToPickup.isDriving()) {
+        unitToPickup.startDriving();
         unitToPickup.setGoalCell(movement.iGoalCell);
     }
 
@@ -2303,7 +2303,7 @@ void cUnit::aiReactToBeingShotByUnit(cUnit &unitWhoShotMe)
     if (wantsToRunOver(unitWhoShotMe)) {
         if (movement.iGoalCell != unitCellWhichShotMe) {
             double distance = 9999;
-            if (movement.iGoalCell != position.iCell && isMoveAction()) {
+            if (movement.iGoalCell != position.iCell && isDriving()) {
                 // moving towards a goal already
                 distance = m_objects->getMapGeometry()->distance(position.iCell, unitCellWhichShotMe);
             }
@@ -2448,7 +2448,7 @@ void cUnit::think_attack()
         else {
             forgetAttackTarget();
             setGoalCell(position.iCell);
-            setAction(eActionType::GUARD);
+            backOnGuard();
             return;
         }
 
@@ -2496,13 +2496,13 @@ void cUnit::think_attack()
                 int ry = m_objects->getMapGeometry()->getCellY(randomCellFrom);
 
                 forgetAttackTarget();
-                setAction(eActionType::MOVE);
+                startDriving();
                 setGoalCell(m_objects->getMapGeometry()->getCellWithMapDimensions(rx, ry));
             }
         }
         else {
             // stop attacking, move instead?
-            setAction(eActionType::MOVE);
+            startDriving();
             forgetAttackTarget();
         }
 
@@ -2607,7 +2607,7 @@ void cUnit::think_attack_sandworm()
 
 void cUnit::actionGuard()
 {
-    setAction(eActionType::GUARD);
+    backOnGuard();
     forgetAttackTarget();
 }
 
@@ -2636,7 +2636,7 @@ void cUnit::startChasingTarget()
         }
         else {
             // do not chase air units, very ... inconvenient
-            setAction(eActionType::GUARD);
+            backOnGuard();
             setGoalCell(position.iCell);
             forgetAboutCurrentPathAndPrepareToCreateNewOne();
         }
@@ -2754,7 +2754,7 @@ void cUnit::thinkFast_move()
 
     // when there is a valid goal cell (differs), then we go further
     if (movement.iGoalCell == position.iCell) {
-        setAction(eActionType::GUARD); // do nothing
+        backOnGuard(); // do nothing
         forgetAboutCurrentPathAndPrepareToCreateNewOne();
         return;
     }
@@ -3793,7 +3793,7 @@ void cUnit::thinkFast()
     }
     else {
         // move
-        if (isMoveAction() || isChasing() || isMovingBetweenCells()) {
+        if (isDriving() || isChasing() || isMovingBetweenCells()) {
             thinkFast_move();
         }
     }
@@ -4083,16 +4083,28 @@ void cUnit::setGoalCell(int goalCell)
     movement.iGoalCell = goalCell;
 }
 
-void cUnit::setAction(eActionType action)
+void cUnit::startDriving()
 {
-    log(std::format("setAction() from {} to {}", eActionTypeString(m_action), eActionTypeString(action)));
-    m_action = action;
+    log("startDriving()");
+    if (m_orders.currentAs<n_Attack>()) {
+        logPreBug("startDriving", "driving while an attack order is current: the attack order is still there, so the unit also counts as attacking");
+    } else if (!m_orders.current()) {
+        logPreBug("startDriving", "driving without any order (an air unit that gave up its attack, a unit picked up by a carry-all): only the driving flag says so");
+    }
+    m_driving = true;
+}
 
-    // back on guard: the unit is done with (or gave up) its order
-    if (action == eActionType::GUARD) {
-        if (m_orders.current() && isMoveOrAttackOrder(*m_orders.current())) {
-            m_orders.completeCurrent();
-        }
+void cUnit::backOnGuard()
+{
+    log("backOnGuard()");
+    if (m_orders.current() && !isMoveOrAttackOrder(*m_orders.current())) {
+        logPreBug("backOnGuard", "back on guard while the current order is not a move, enter or attack order (ie harvest): the order stays, the unit now counts as idle");
+    }
+    m_driving = false;
+
+    // the unit is done with (or gave up) its order
+    if (m_orders.current() && isMoveOrAttackOrder(*m_orders.current())) {
+        m_orders.completeCurrent();
     }
 }
 
