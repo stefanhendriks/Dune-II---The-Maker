@@ -3422,14 +3422,9 @@ void cUnit::move_to(int iGoalCell)
                 }
             }
             else {
-                // if capturable... (TODO)
-                if (isInfantryUnit() || canAttackOnEnterStructure()) {
-                    intent = eUnitActionIntent::INTENT_CAPTURE;
-                }
-                else {
-                    //
-                    intent = eUnitActionIntent::INTENT_MOVE;
-                }
+                // a plain move order never enters (captures) an enemy structure, also not when the ordered cell is
+                // hidden by shroud (#1905): the unit moves and stands guard once it cannot get closer
+                structureID = -1;
             }
         }
     }
