@@ -52,6 +52,13 @@
 #include "gameobjects/players/cPlayerDifficultySettings.h"
 #include <algorithm>
 
+namespace {
+// ticks a unit pauses its thinking (and, for the waits, its moving) after a failed search or a carry-all was called
+constexpr int THINK_PAUSE_NO_STRUCTURE_FOUND = 10;           // no refinery/repair facility found, look again later
+constexpr int WAIT_FOR_PICKUP = 650;                         // carry-all was called to bring the unit to a structure
+constexpr int WAIT_FOR_CARRYALL_TO_HARVEST_SPOT = 500;       // carry-all was called to bring a harvester to spice
+}
+
 
 
 // Class specific on top
@@ -3587,8 +3594,7 @@ eHeadTowardsStructureResult cUnit::findBestStructureCandidateAndHeadTowardsItOrW
 
     // No structure found, so bail
     if (result.reason == eFindBestStructureResultReason::NO_RESULT) {
-        // TIMER_thinkwait = 10;
-        thinkwaitTimer.reset(10);
+        pauseThinking(THINK_PAUSE_NO_STRUCTURE_FOUND);
         return eHeadTowardsStructureResult::FAILED_NO_STRUCTURE_AVAILABLE;
     }
 
@@ -3646,9 +3652,9 @@ void cUnit::awaitBeingPickedUpToBeTransferedByCarryAllToStructure(cAbstractStruc
 {
     if (!isMovingBetweenCells()) {
         // when between cells, keep moving so the carry-all finds us standing on a cell
-        waitBeforeMoving(650); // wait for pickup!
+        waitBeforeMoving(WAIT_FOR_PICKUP); // wait for pickup!
     }
-    thinkwaitTimer.reset(650);
+    pauseThinking(WAIT_FOR_PICKUP);
     unitWillNoLongerBeInteractingWithStructure(); // the structure it was heading for before
     if (!candidate->hasUnitHeadingTowards() && !candidate->hasUnitWithin()) {
         candidate->unitHeadsTowardsStructure(iID);
@@ -3996,8 +4002,8 @@ bool cUnit::returnToSpiceAfterUnloading()
     if (iHarvestCell < 0) return false;
 
     if (cUnit::carryallTransfer(iID, iHarvestCell, m_objects) > -1) {
-        waitBeforeMoving(500);
-        thinkwaitTimer.reset(500);
+        waitBeforeMoving(WAIT_FOR_CARRYALL_TO_HARVEST_SPOT);
+        pauseThinking(WAIT_FOR_CARRYALL_TO_HARVEST_SPOT);
     }
     return true;
 }
@@ -4085,6 +4091,14 @@ void cUnit::setGoalCell(int goalCell)
         logPreBug("setGoalCell", std::format("goal cell {} differs from the cell {} of the current move order", goalCell, moveOrder->cell));
     }
     m_goalCell = goalCell;
+}
+
+void cUnit::pauseThinking(int ticks)
+{
+    if (thinkwaitTimer.get() > 0) {
+        logPreBug("pauseThinking", std::format("think pause of {} replaces a running one of {}", ticks, thinkwaitTimer.get()));
+    }
+    thinkwaitTimer.reset(ticks);
 }
 
 void cUnit::startDriving()

@@ -297,7 +297,10 @@ public:
 
     cTimer moveTimer;         // movement timer
     cTimer turnTimer;       // turning around
-    cTimer thinkwaitTimer;    // wait with normal thinking..
+    // The think pause: while it runs, think() does nothing at all (no AI, no attack decisions). Counted down in think().
+    // Not the same as the wait order n_Wait / waitBeforeMoving(), which only holds the unit back from moving and is counted
+    // down in thinkFast(); a unit can have both. Use pauseThinking() to start it.
+    cTimer thinkwaitTimer;
     cTimer frameTimer;
     cTimer guardTimer;        // guard scanning timer
     cTimer boredTimer;        // how long are we bored?
@@ -734,6 +737,7 @@ private:
     void think_harvester();
 
     void startDriving();
+    void pauseThinking(int ticks);
     // not driving and no order to drive or attack: the unit guards
     void backOnGuard();
     void carryOutCurrentOrder();
