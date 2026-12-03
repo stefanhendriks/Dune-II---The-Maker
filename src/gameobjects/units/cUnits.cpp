@@ -205,7 +205,6 @@ int cUnits::unitCreate(cGameObjectContext* objects, cInfoContext* infos, cEventE
         newUnit->giveHarvestCapability(sUnitType.credit_capacity, sUnitType.harvesting_amount);
     }
     newUnit->setHp(sUnitType.hp * hpPercentage);
-    newUnit->setGoalCell(iCll);
 
     newUnit->deselect();
     newUnit->rendering.bHovered = false;
@@ -224,6 +223,7 @@ int cUnits::unitCreate(cGameObjectContext* objects, cInfoContext* infos, cEventE
     }
 
     newUnit->iPlayer = iPlayer;
+    newUnit->setGoalCell(iCll); // after the player is set: setGoalCell logs to that player
 
     // AI player immediately moves unit away
     if (iPlayer > 0 && iPlayer < AI_WORM && !sUnitType.airborn && !bOnStart) {
