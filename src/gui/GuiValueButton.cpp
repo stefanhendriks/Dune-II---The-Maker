@@ -57,13 +57,13 @@ void GuiValueButton::onNotifyMouseEvent(const s_MouseEvent &event)
             break;
         case MOUSE_LEFT_BUTTON_PRESSED:
         case MOUSE_RIGHT_BUTTON_PRESSED:
-            m_pressed = m_rect.isPointWithin(event.coords);
+            m_pressed = m_hovered;
             if (m_pressed) {
                 m_visualState = VisualState::Pressed;
             }
             break;
         case MOUSE_LEFT_BUTTON_CLICKED:
-            if (m_rect.isPointWithin(event.coords)) {
+            if (m_hovered) {
                 increaseValue();
                 if (m_onLeftMouseButtonClickedAction) {
                     m_onLeftMouseButtonClickedAction();
@@ -73,7 +73,7 @@ void GuiValueButton::onNotifyMouseEvent(const s_MouseEvent &event)
             m_visualState = m_hovered ? VisualState::Hover : VisualState::Normal;
             break;
         case MOUSE_RIGHT_BUTTON_CLICKED:
-            if (m_rect.isPointWithin(event.coords)) {
+            if (m_hovered) {
                 decreaseValue();
                 if (m_onRightMouseButtonClickedAction) {
                     m_onRightMouseButtonClickedAction();
