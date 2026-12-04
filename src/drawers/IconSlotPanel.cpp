@@ -75,11 +75,13 @@ void IconSlotPanel::onNotifyMouseEvent(const s_MouseEvent &event) const
     }
 }
 
-void IconSlotPanel::draw(Texture *horizontalCandybar, Texture *tinyCandybarBall) const
+void IconSlotPanel::draw(Texture *horizontalCandybar, Texture *leftEnd, Texture *rightEnd, Texture *tinyCandybarBall) const
 {
     m_sdlDrawer->renderRectFillColor(m_x, m_y, cSideBar::SidebarWidthWithoutCandyBar, PanelHeight, Color{48, 28, 0, 255});
     // one pixel to the left, so it connects to the vertical candybar (like the bar below the minimap)
     m_sdlDrawer->renderSprite(horizontalCandybar, m_x - 1, m_y);
+    m_sdlDrawer->renderSprite(leftEnd, m_x - 1, m_y);
+    m_sdlDrawer->renderSprite(rightEnd, m_x + cSideBar::SidebarWidthWithoutCandyBar - rightEnd->w, m_y);
     // orb where it meets the vertical candybar, centered on both bars
     const int orbX = m_x - (cSideBar::VerticalCandyBarWidth / 2) - (tinyCandybarBall->w / 2);
     const int orbY = m_y + (cSideBar::HorizontalCandyBarHeight / 2) - (tinyCandybarBall->h / 2);
