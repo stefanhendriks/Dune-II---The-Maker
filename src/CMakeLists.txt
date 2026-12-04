@@ -40,6 +40,7 @@ set(D2TM_SOURCES
     drawers/cParticleDrawer.cpp
     drawers/cPlaceItDrawer.cpp
     drawers/CreditsDrawer.cpp
+    drawers/IconSlotPanel.cpp
     drawers/cSideBarDrawer.cpp
     drawers/cStructureDrawer.cpp
     drawers/cTextDrawer.cpp

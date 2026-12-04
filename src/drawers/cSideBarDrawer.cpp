@@ -39,6 +39,7 @@ cSideBarDrawer::cSideBarDrawer(GameContext *ctx, cPlayer *player, sGameServices 
     m_ctx(ctx),
     m_services(services),
     m_buildingListDrawer(ctx, player),
+    m_iconSlotPanel(ctx->getSDLDrawer(), services->settings->getScreenW(), services->settings->getScreenH()),
     m_sidebar(nullptr),
     m_sidebarColor(Color{214, 149, 20,255})
 {
@@ -104,6 +105,8 @@ void cSideBarDrawer::draw()
     drawMinimap();
     drawCapacities();
     drawBuildingLists();
+    // last, so it covers the build menu where they overlap
+    m_iconSlotPanel.draw(m_candyHorizonBar.get());
 }
 
 void cSideBarDrawer::setPlayer(cPlayer *pPlayer)

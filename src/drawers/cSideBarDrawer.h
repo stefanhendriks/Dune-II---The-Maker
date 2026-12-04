@@ -18,6 +18,7 @@
 #include "utils/GraphicsID.hpp"
 #include "cBuildingListDrawer.h"
 #include "cTextDrawer.h"
+#include "IconSlotPanel.hpp"
 class cKeyboardEvent;
 #include "observers/cInputObserver.h"
 struct s_MouseEvent;
@@ -68,6 +69,7 @@ private:
     cMouse* m_mouse = nullptr;
     sGameServices* m_services = nullptr;
     cBuildingListDrawer m_buildingListDrawer;
+    IconSlotPanel m_iconSlotPanel;
     cSideBar *m_sidebar;
     Color m_sidebarColor;
 
