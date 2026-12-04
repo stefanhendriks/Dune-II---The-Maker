@@ -93,6 +93,7 @@ private:
     TextureID m_texBmpSelectHouseHarkonnen = TextureID::invalid;
     TextureID m_texBmpSelectHouseOrdos = TextureID::invalid;
     TextureID m_texBmpSelectHouseSardaukar = TextureID::invalid;
+    TextureID m_texBmpGeraldCandybarBallTiny = TextureID::invalid;
     TextureID m_texBmpGeraldCandybarTop = TextureID::invalid;
     TextureID m_texBmpGeraldCandybarBottom = TextureID::invalid;
     TextureID m_texIconPowerHigh = TextureID::invalid;
