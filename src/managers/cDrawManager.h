@@ -17,6 +17,7 @@
 
 #include "utils/GraphicsID.hpp"
 class cKeyboardEvent;
+class cPoint;
 class cBuildingListDrawer;
 class cMapDrawer;
 class cMessageDrawer;
@@ -83,6 +84,8 @@ public:
     }
 
     cBuildingListDrawer *getBuildingListDrawer();
+
+    bool isOverPanelIcon(const cPoint &point) const;
 
     void drawMouse();
 

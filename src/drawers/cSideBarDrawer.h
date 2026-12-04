@@ -19,6 +19,7 @@
 #include "cBuildingListDrawer.h"
 #include "cTextDrawer.h"
 class cKeyboardEvent;
+class cPoint;
 #include "observers/cInputObserver.h"
 struct s_MouseEvent;
 
@@ -45,6 +46,8 @@ public:
     void onNotifyKeyboardEvent(const cKeyboardEvent &event) override;
 
     void draw();
+
+    bool isOverPanelIcon(const cPoint &point) const;
 
     cBuildingListDrawer *getBuildingListDrawer() {
         return &m_buildingListDrawer;

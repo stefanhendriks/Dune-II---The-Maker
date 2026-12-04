@@ -119,6 +119,9 @@ public:
 
     void toPreviousState();
 
+    // keeps the move cursor while the mouse is off the battlefield, until it reaches the battlefield
+    void showMoveCursor();
+
     bool isState(eMouseState other) const;
 
     void onFocusMouseStateEvent();
@@ -131,6 +134,7 @@ private:
     int m_mouseHoveringOverStructureId;
     int m_mouseHoveringOverUnitId; // the unit marked as hovered at the last mouse move
     bool m_mouseOnBattleField;
+    bool m_showMoveCursor = false;
 
     // on what cell is the mouse hovering
     int m_mouseCell;
