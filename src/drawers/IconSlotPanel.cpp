@@ -19,6 +19,7 @@
 #include "drawers/SDLDrawer.hpp"
 #include "include/cAssert.h"
 #include "include/Texture.hpp"
+#include "include/Texture.hpp"
 #include "sidebar/cSideBar.h"
 
 #include <utility>
@@ -74,13 +75,15 @@ void IconSlotPanel::onNotifyMouseEvent(const s_MouseEvent &event) const
     }
 }
 
-void IconSlotPanel::draw(Texture *horizontalCandybar, Texture *candybarBall) const
+void IconSlotPanel::draw(Texture *horizontalCandybar, Texture *tinyCandybarBall) const
 {
     m_sdlDrawer->renderRectFillColor(m_x, m_y, cSideBar::SidebarWidthWithoutCandyBar, PanelHeight, Color{48, 28, 0, 255});
     // one pixel to the left, so it connects to the vertical candybar (like the bar below the minimap)
     m_sdlDrawer->renderSprite(horizontalCandybar, m_x - 1, m_y);
-    // orb where it meets the vertical candybar, placed like the one below the minimap
-    m_sdlDrawer->renderSprite(candybarBall, m_x - cSideBar::VerticalCandyBarWidth, m_y - 8);
+    // orb where it meets the vertical candybar, centered on both bars
+    const int orbX = m_x - (cSideBar::VerticalCandyBarWidth / 2) - (tinyCandybarBall->w / 2);
+    const int orbY = m_y + (cSideBar::HorizontalCandyBarHeight / 2) - (tinyCandybarBall->h / 2);
+    m_sdlDrawer->renderSprite(tinyCandybarBall, orbX, orbY);
 
     for (const auto &slot : m_slots) {
         if (slot.texture) {
