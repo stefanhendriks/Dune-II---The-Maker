@@ -157,3 +157,28 @@ TEST_CASE("cKeyBindings::getActionTable - every action has an ini name", "[keybi
     // DEBUG_TOGGLE_AI_FREEZE is the last value of eKeyAction
     REQUIRE(named.size() == static_cast<size_t>(eKeyAction::DEBUG_TOGGLE_AI_FREEZE) + 1);
 }
+
+TEST_CASE("settings.ini - the [KEYS] section lists every action with its code default", "[keybindings]")
+{
+    const cIniFile settings(std::string(D2TM_SOURCE_DIR) + "/resources/bin/settings.ini");
+    REQUIRE(settings.isLoadSuccess());
+    const cSection keys = settings.getSection("KEYS");
+
+    const auto expected = defaults();
+    auto loaded = defaults();
+    loaded.loadFromSection(keys);
+
+    for (const auto &[name, action] : cKeyBindings::getActionTable()) {
+        INFO(name);
+        REQUIRE(keys.hasValue(name));
+        const s_KeyBinding *a = expected.getBinding(action);
+        const s_KeyBinding *b = loaded.getBinding(action);
+        REQUIRE(a != nullptr);
+        REQUIRE(b != nullptr);
+        CHECK(a->keys == b->keys);
+        CHECK(a->requireCtrl == b->requireCtrl);
+        CHECK(a->requireAlt == b->requireAlt);
+        CHECK(a->requireShift == b->requireShift);
+        CHECK(a->requireTab == b->requireTab);
+    }
+}
