@@ -35,7 +35,7 @@ public:
 
     IconSlotPanel(SDLDrawer *sdlDrawer, int screenWidth, int screenHeight);
 
-    void draw(Texture *horizontalCandybar, Texture *candybarBall) const;
+    void draw(Texture *horizontalCandybar, Texture *tinyCandybarBall) const;
 
     // slot is 0 to SlotCount-1, row by row; the texture is not owned by the panel
     void setIcon(int slot, Texture *texture, Action action);
