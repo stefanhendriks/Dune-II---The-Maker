@@ -27,6 +27,7 @@
 #include "context/cInfoContext.h"
 #include "context/cGameObjectContext.h"
 #include "controls/cMouse.h"
+#include "controls/cGameControlsContext.h"
 #include <SDL3/SDL.h>
 #include <algorithm>
 #include "include/cAssert.h"
@@ -70,6 +71,11 @@ cSideBarDrawer::cSideBarDrawer(GameContext *ctx, cPlayer *player, sGameServices 
 
     createPlayerCandyBar();
     m_iconSlotPanel = new IconSlotPanel(m_sdlDrawer, m_services->settings->getScreenW(), m_services->settings->getScreenH());
+    // dummy icon, to try out the panel
+    Graphics *gfxdata = ctx->getGraphicsContext()->gfxdata.get();
+    m_iconSlotPanel->setIcon(0, gfxdata->getTexture(gfxdata->getTextureID("MOUSE_MOVE")), [this](int) {
+        m_player->getGameControlsContext()->showMoveCursor();
+    });
 }
 
 cSideBarDrawer::~cSideBarDrawer()
@@ -118,6 +124,11 @@ void cSideBarDrawer::draw()
                           m_gfxinter->getTexture(m_texBmpGeraldCandybarHorizEndLeft),
                           m_gfxinter->getTexture(m_texBmpGeraldCandybarHorizEndRight),
                           m_gfxinter->getTexture(m_texBmpGeraldCandybarBallTiny));
+}
+
+bool cSideBarDrawer::isOverPanelIcon(const cPoint &point) const
+{
+    return m_iconSlotPanel->isOverIcon(point);
 }
 
 void cSideBarDrawer::setPlayer(cPlayer *pPlayer)

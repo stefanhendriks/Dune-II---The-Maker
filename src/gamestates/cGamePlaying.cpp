@@ -319,11 +319,19 @@ void cGamePlaying::onNotifyMouseEvent(const s_MouseEvent &event)
     cGameControlsContext *pContext = m_controlledPlayer->getGameControlsContext();
     pContext->onNotifyMouseEvent(event); // must be first because other classes rely on this context
 
-    m_controlledPlayer->getSideBar()->onNotifyMouseEvent(event);
+    // a click on a panel icon must not also reach what the panel covers
+    const bool clickOnPanelIcon = event.eventType != eMouseEventType::MOUSE_MOVED_TO &&
+                                  m_drawManager->isOverPanelIcon(event.coords);
+
+    if (!clickOnPanelIcon) {
+        m_controlledPlayer->getSideBar()->onNotifyMouseEvent(event);
+    }
     m_mapCamera->onNotifyMouseEvent(event);
 
     m_drawManager->getMiniMapDrawer()->onNotifyMouseEvent(event);
-    m_drawManager->getOrderDrawer()->onNotify(event);
+    if (!clickOnPanelIcon) {
+        m_drawManager->getOrderDrawer()->onNotify(event);
+    }
     m_drawManager->onNotifyMouseEvent(event);
 
     cItemBuilder *pBuilder = m_controlledPlayer->getItemBuilder();

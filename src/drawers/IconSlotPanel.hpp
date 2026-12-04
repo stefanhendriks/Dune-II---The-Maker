@@ -44,6 +44,9 @@ public:
 
     void onNotifyMouseEvent(const s_MouseEvent &event) const;
 
+    // true when the point is on a slot which holds an icon
+    bool isOverIcon(const cPoint &point) const;
+
 private:
     struct s_Slot {
         cRectangle area;

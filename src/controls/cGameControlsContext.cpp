@@ -233,8 +233,13 @@ void cGameControlsContext::onNotifyMouseEvent(const s_MouseEvent &event)
     // mouse states only apply to battlefield (for now)
     onNotifyMouseStateEvent(event);
 
+    if (isMouseOnBattleField() || m_state != MOUSESTATE_UNITS_SELECTED ||
+        event.eventType == eMouseEventType::MOUSE_RIGHT_BUTTON_CLICKED) {
+        m_showMoveCursor = false;
+    }
+
     if (!isMouseOnBattleField()) {
-        m_mouse->setTile(eMouseTile::NORMAL);
+        m_mouse->setTile(m_showMoveCursor ? eMouseTile::MOVE : eMouseTile::NORMAL);
     }
 
 }
@@ -289,6 +294,13 @@ void cGameControlsContext::onNotifyKeyboardEvent(const cKeyboardEvent &event)
             m_mouseDeployState->onNotifyKeyboardEvent(event);
             break;
     }
+}
+
+void cGameControlsContext::showMoveCursor()
+{
+    if (m_state != MOUSESTATE_UNITS_SELECTED) return;
+    m_showMoveCursor = true;
+    m_mouse->setTile(eMouseTile::MOVE);
 }
 
 void cGameControlsContext::setMouseState(eMouseState newState)
