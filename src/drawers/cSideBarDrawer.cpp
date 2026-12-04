@@ -110,7 +110,7 @@ void cSideBarDrawer::draw()
     drawCapacities();
     drawBuildingLists();
     // last, so it covers the build menu where they overlap
-    m_iconSlotPanel->draw(m_candyHorizonBar.get());
+    m_iconSlotPanel->draw(m_candyHorizonBar.get(), m_candyBarBall.get());
 }
 
 void cSideBarDrawer::setPlayer(cPlayer *pPlayer)
