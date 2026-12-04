@@ -18,6 +18,7 @@
 #include "drawers/SDLDrawer.hpp"
 #include "drawers/cOrderDrawer.h"
 #include "managers/cDrawManager.h"
+#include "drawers/IconSlotPanel.hpp"
 #include "gameobjects/players/cPlayer.h"
 #include "utils/Graphics.hpp"
 #include "utils/texture_utils.h"
@@ -39,7 +40,6 @@ cSideBarDrawer::cSideBarDrawer(GameContext *ctx, cPlayer *player, sGameServices 
     m_ctx(ctx),
     m_services(services),
     m_buildingListDrawer(ctx, player),
-    m_iconSlotPanel(ctx->getSDLDrawer(), services->settings->getScreenW(), services->settings->getScreenH()),
     m_sidebar(nullptr),
     m_sidebarColor(Color{214, 149, 20,255})
 {
@@ -66,10 +66,12 @@ cSideBarDrawer::cSideBarDrawer(GameContext *ctx, cPlayer *player, sGameServices 
     m_texIconSolaris = m_gfxinter->getTextureID("ICON_SOLARIS");
 
     createPlayerCandyBar();
+    m_iconSlotPanel = new IconSlotPanel(m_sdlDrawer, m_services->settings->getScreenW(), m_services->settings->getScreenH());
 }
 
 cSideBarDrawer::~cSideBarDrawer()
 {
+    delete m_iconSlotPanel;
     // smart pointers handle cleanup
     // delete m_candyBarBall; --- IGNORE ---
     // delete m_candyBarPiece; --- IGNORE ---
@@ -106,7 +108,7 @@ void cSideBarDrawer::draw()
     drawCapacities();
     drawBuildingLists();
     // last, so it covers the build menu where they overlap
-    m_iconSlotPanel.draw(m_candyHorizonBar.get());
+    m_iconSlotPanel->draw(m_candyHorizonBar.get());
 }
 
 void cSideBarDrawer::setPlayer(cPlayer *pPlayer)
