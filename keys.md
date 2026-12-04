@@ -27,6 +27,7 @@
 | Arrow keys (hold) | Scroll map |
 | T | Track selected units (press again or scroll map to stop) |
 | F (hold) | Show FPS counter |
+| \ | Toggle time display |
 | ALT + F1–F5 | Save current viewport position/zoom to bookmark 1–5 |
 | F1–F5 | Jump to viewport bookmark 1–5 (no-op if that bookmark was never saved) |
 
@@ -43,8 +44,7 @@
 | 1–6 | Select unit group 1–6 |
 | CTRL + 1–6 | Assign selected units to group 1–6 |
 | SHIFT + 1–6 (units selected) | Add group to current selection |
-| CTRL + Z (1 unit selected) | Select all of same unit type on screen |
-| CTRL + Z | Select all units of the same type on the map (see #1522: `settings.ini` also binds the on-screen variant to CTRL + Z) |
+| CTRL + Z (1 unit selected) | Select all units of the same type on screen; if it is the only one on screen, all of that type on the map |
 | CTRL + I / SHIFT + I | Select all infantry on the map / on screen |
 | CTRL + W / SHIFT + W | Select all wheeled units on the map / on screen |
 | CTRL + T / SHIFT + T | Select all tanks on the map / on screen |
@@ -106,6 +106,8 @@
 | ESCAPE | Select Conquest | Return to options |
 | Arrow keys | Setup Skirmish | Move map cursor (wraps rows, changes page at edges) |
 | ENTER | Setup Skirmish | Start game with selected map |
+| ENTER | Mentat (yes / no question) | Yes |
+| BACKSPACE | Mentat (yes / no question) | No |
 
 ---
 
