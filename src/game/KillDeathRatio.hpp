@@ -15,7 +15,7 @@
 
 #pragma once
 
-#include <format>
+#include <cstdio>
 #include <string>
 
 // Kill-death ratio (units destroyed / units lost) as text with one decimal, e.g. "6.0".
@@ -23,6 +23,12 @@
 inline std::string killDeathRatioText(int unitsDestroyed, int unitsLost)
 {
     if (unitsLost == 0 && unitsDestroyed == 0) return "-";
-    if (unitsLost == 0) return std::format("{:.1f}", static_cast<double>(unitsDestroyed));
-    return std::format("{:.1f}", static_cast<double>(unitsDestroyed) / unitsLost);
+    double ratio = unitsDestroyed;
+    if (unitsLost != 0) {
+        ratio /= unitsLost;
+    }
+    // snprintf, not std::format: running std::format in a test makes the CI coverage job fail in lcov
+    char text[32];
+    std::snprintf(text, sizeof(text), "%.1f", ratio);
+    return text;
 }
