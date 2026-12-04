@@ -89,6 +89,7 @@ void cSideBarDrawer::serviceInit(sGameServices* services)
 void cSideBarDrawer::onNotifyMouseEvent(const s_MouseEvent &event)
 {
     m_buildingListDrawer.onNotifyMouseEvent(event);
+    m_iconSlotPanel->onNotifyMouseEvent(event);
 }
 
 void cSideBarDrawer::onNotifyKeyboardEvent(const cKeyboardEvent &event)
@@ -107,6 +108,8 @@ void cSideBarDrawer::draw()
     drawMinimap();
     drawCapacities();
     drawBuildingLists();
+    const std::vector<int> selectedUnits = m_player->getSelectedUnits();
+    m_iconSlotPanel->setSelectedUnit(selectedUnits.empty() ? std::nullopt : std::optional<int>(selectedUnits.front()));
     // last, so it covers the build menu where they overlap
     m_iconSlotPanel->draw(m_candyHorizonBar.get(), m_candyBarBall.get());
 }

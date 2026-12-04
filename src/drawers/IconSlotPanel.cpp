@@ -15,14 +15,18 @@
 
 #include "IconSlotPanel.hpp"
 
+#include "controls/sMouseEvent.h"
 #include "drawers/SDLDrawer.hpp"
+#include "include/cAssert.h"
 #include "include/Texture.hpp"
 #include "sidebar/cSideBar.h"
+
+#include <utility>
 
 namespace {
 
 constexpr int Columns = 3;
-constexpr int Rows = 3;
+constexpr int Rows = IconSlotPanel::SlotCount / Columns;
 constexpr int IconWidth = 63;
 constexpr int IconHeight = 47;
 constexpr int SlotWidth = 66;  // same spacing as the build menu
@@ -36,6 +40,38 @@ IconSlotPanel::IconSlotPanel(SDLDrawer *sdlDrawer, int screenWidth, int screenHe
     m_x(screenWidth - cSideBar::SidebarWidthWithoutCandyBar),
     m_y(screenHeight - PanelHeight)
 {
+    const int gridY = m_y + cSideBar::HorizontalCandyBarHeight;
+    for (int i = 0; i < SlotCount; i++) {
+        const int iconX = m_x + 2 + ((i % Columns) * SlotWidth);
+        const int iconY = gridY + 1 + ((i / Columns) * SlotHeight);
+        m_slots[i].area = cRectangle(iconX, iconY, IconWidth, IconHeight);
+    }
+}
+
+void IconSlotPanel::setIcon(int slot, Texture *texture, Action action)
+{
+    d2tm_assert(slot >= 0 && slot < SlotCount);
+    m_slots[slot].texture = texture;
+    m_slots[slot].action = std::move(action);
+}
+
+void IconSlotPanel::setSelectedUnit(std::optional<int> unitId)
+{
+    m_selectedUnitId = unitId;
+}
+
+void IconSlotPanel::onNotifyMouseEvent(const s_MouseEvent &event) const
+{
+    const bool leftClick = event.eventType == eMouseEventType::MOUSE_LEFT_BUTTON_CLICKED ||
+                           event.eventType == eMouseEventType::MOUSE_LEFT_BUTTON_DOUBLE_CLICKED;
+    if (!leftClick || !m_selectedUnitId) return;
+
+    for (const auto &slot : m_slots) {
+        if (slot.action && slot.area.isPointWithin(event.coords.x, event.coords.y)) {
+            slot.action(*m_selectedUnitId);
+            return;
+        }
+    }
 }
 
 void IconSlotPanel::draw(Texture *horizontalCandybar, Texture *candybarBall) const
@@ -46,14 +82,13 @@ void IconSlotPanel::draw(Texture *horizontalCandybar, Texture *candybarBall) con
     // orb where it meets the vertical candybar, placed like the one below the minimap
     m_sdlDrawer->renderSprite(candybarBall, m_x - cSideBar::VerticalCandyBarWidth, m_y - 8);
 
-    const int gridY = m_y + cSideBar::HorizontalCandyBarHeight;
-    for (int row = 0; row < Rows; row++) {
-        for (int column = 0; column < Columns; column++) {
-            const int iconX = m_x + 2 + (column * SlotWidth);
-            const int iconY = gridY + 1 + (row * SlotHeight);
+    for (const auto &slot : m_slots) {
+        if (slot.texture) {
+            m_sdlDrawer->renderStrechFullSprite(slot.texture, slot.area);
+        } else {
             // dummy icon
-            m_sdlDrawer->renderRectFillColor(iconX, iconY, IconWidth, IconHeight, Color{89, 56, 0, 255});
-            m_sdlDrawer->renderRectColor(iconX, iconY, IconWidth, IconHeight, Color{214, 149, 20, 255});
+            m_sdlDrawer->renderRectFillColor(slot.area, Color{89, 56, 0, 255});
+            m_sdlDrawer->renderRectColor(slot.area, Color{214, 149, 20, 255});
         }
     }
 }

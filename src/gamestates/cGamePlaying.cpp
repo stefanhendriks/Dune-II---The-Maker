@@ -324,6 +324,7 @@ void cGamePlaying::onNotifyMouseEvent(const s_MouseEvent &event)
 
     m_drawManager->getMiniMapDrawer()->onNotifyMouseEvent(event);
     m_drawManager->getOrderDrawer()->onNotify(event);
+    m_drawManager->onNotifyMouseEvent(event);
 
     cItemBuilder *pBuilder = m_controlledPlayer->getItemBuilder();
     if (pBuilder) {
