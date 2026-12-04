@@ -23,7 +23,7 @@ class IconSlotPanel {
 public:
     IconSlotPanel(SDLDrawer *sdlDrawer, int screenWidth, int screenHeight);
 
-    void draw(Texture *horizontalCandybar) const;
+    void draw(Texture *horizontalCandybar, Texture *candybarBall) const;
 
 private:
     SDLDrawer *m_sdlDrawer;
