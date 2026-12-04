@@ -119,5 +119,6 @@ enum class eKeyAction {
     DEBUG_SWITCH_PLAYER_1,
     DEBUG_SWITCH_PLAYER_2,
     DEBUG_SWITCH_PLAYER_3,
+    // test_cKeyBindings.cpp counts the actions up to the last value here, update it when appending one
     DEBUG_TOGGLE_AI_FREEZE,
 };
