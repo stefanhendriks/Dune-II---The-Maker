@@ -9,6 +9,8 @@
 
 #include <catch2/catch_test_macros.hpp>
 #include <bitset>
+#include <set>
+#include <string>
 #include "controls/cKeyBindings.h"
 
 namespace {
@@ -144,4 +146,14 @@ TEST_CASE("cKeyBindings::containsActionKey - ignores modifiers that make matches
     const s_KeysCombo combo{.altPressed = true, .ctrlPressed = false, .shiftPressed = false};
     REQUIRE_FALSE(bindings.matches(keys, combo, eKeyAction::ADD_TO_SELECTION));
     REQUIRE(bindings.containsActionKey(keys, eKeyAction::ADD_TO_SELECTION));
+}
+
+TEST_CASE("cKeyBindings::getActionTable - every action has an ini name", "[keybindings]")
+{
+    std::set<eKeyAction> named;
+    for (const auto &[name, action] : cKeyBindings::getActionTable()) {
+        named.insert(action);
+    }
+    // DEBUG_TOGGLE_AI_FREEZE is the last value of eKeyAction
+    REQUIRE(named.size() == static_cast<size_t>(eKeyAction::DEBUG_TOGGLE_AI_FREEZE) + 1);
 }
