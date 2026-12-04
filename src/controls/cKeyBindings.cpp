@@ -68,7 +68,7 @@ void cKeyBindings::loadDefaults()
     bind(eKeyAction::RETURN_TO_BASE,            {SDL_SCANCODE_F});
     bind(eKeyAction::SEND_TO_REFINERY,          {SDL_SCANCODE_D});
     bind(eKeyAction::SELECT_SAME_TYPE_ON_MAP,   {SDL_SCANCODE_Z}, true, false, false);
-    bind(eKeyAction::SELECT_SAME_TYPE_ON_SCREEN,{SDL_SCANCODE_Z}, false, false, true);
+    bind(eKeyAction::SELECT_SAME_TYPE_ON_SCREEN,{SDL_SCANCODE_Z}, true, false, false);
     bind(eKeyAction::SELECT_INFANTRY_ON_MAP,    {SDL_SCANCODE_I}, true, false, false);
     bind(eKeyAction::SELECT_INFANTRY_ON_SCREEN, {SDL_SCANCODE_I}, false, false, true);
     bind(eKeyAction::SELECT_WHEELS_ON_MAP,      {SDL_SCANCODE_W}, true, false, false);
