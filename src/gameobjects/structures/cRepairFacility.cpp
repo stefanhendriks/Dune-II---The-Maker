@@ -51,7 +51,7 @@ void cRepairFacility::think_repairUnit()  // must repair...
     cUnit *unitToRepair = m_objects->getUnit(iUnitID);
 //    int maxHpForUnitType = game.m_infoContext->getUnitInfo(unitToRepair->iType).hp;
 
-    if (unitToRepair->requiresRepairing()) {
+    if (unitToRepair->isDamaged()) {
         TIMER_repairunit++;
 
         // TODO: move to structure info? (or unit info?)

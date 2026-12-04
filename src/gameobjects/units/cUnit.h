@@ -38,6 +38,9 @@
 static constexpr int MAX_PATH_SIZE = 512;
 static constexpr int MAX_WAYPOINTS_SIZE = 48;
 
+// where a unit is: on the map, or off it (and out of reach) without being dead
+enum class eUnitPresence { ON_MAP, IN_STRUCTURE, CARRIED };
+
 class cPlayer;
 class cAbstractStructure;
 struct sGameServices;
@@ -317,12 +320,6 @@ public:
     float getHealthNormalized();
 
     /**
-     * Return temp health hitpoints normalized (between 0.0 and 1.0) (when unit is 'hidden')
-     * @return
-     */
-    float getTempHealthNormalized();
-
-    /**
      * is this unit an airborn unit?
      * @return
      */
@@ -440,12 +437,10 @@ public:
     }
 
     bool isDead() {
-        return iHitPoints <= 0 && iTempHitPoints < 0;
+        return iHitPoints <= 0 && !isHidden();
     }
 
     bool isDamaged();
-
-    void restoreFromTempHitPoints();
 
     void setMaxHitPoints();
 
@@ -538,7 +533,8 @@ public:
     // a rescue carry-all is on its way to pick this unit up
     bool isAwaitingRescue();
 
-    void hideUnit();
+    // takes the unit off the map, into a structure or a carry-all
+    void hideUnit(eUnitPresence presence);
     void unhideUnit();
 
     void actionGuard();
@@ -562,7 +558,7 @@ public:
     std::string getUnitStatusForMessageBar();
     std::string getHarvesterStatusForMessageBar();
 
-    bool isHidden();
+    bool isHidden() const;
 
     // inside a carry-all (picked up, not yet dropped)
     [[nodiscard]] bool isCarried() const {
@@ -577,8 +573,6 @@ public:
     bool isAlive() {
         return isValid() && !isDead() && !isHidden();
     }
-
-    bool requiresRepairing();
 
     void repair(int hp);
 
@@ -609,7 +603,7 @@ private:
     // A move or enter order stays until the unit is back on guard (backOnGuard()).
     UnitOrderQueue m_orders;
 
-    int iTempHitPoints; // temp hold back for 'reinforced' / 'dumping' and 'repairing' units
+    eUnitPresence m_presence = eUnitPresence::ON_MAP;
 
     CarryState m_carry;     // awaiting a carry-all, carried by one, or (carry-all) carrying a unit
 

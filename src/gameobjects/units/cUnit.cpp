@@ -84,7 +84,7 @@ void cUnit::init(int i)
     iType = 0;          // type of unit
 
     iHitPoints = -1;     // hitpoints of unit
-    iTempHitPoints = -1; // temp hold back for 'reinforced' / 'dumping' and 'repairing' units
+    m_presence = eUnitPresence::ON_MAP;
 
     iPlayer = -1;        // belongs to player
 
@@ -119,7 +119,6 @@ void cUnit::init(int i)
 
     // Carry-All specific
     // iUnitIDWithinStructure = unit we CARRY (when TransferType == 1)
-    // iTempHitPoints = hp of unit when transfertype = 1
 
     iNewUnitType = -1;    // new unit that will be brought, will be this type
 
@@ -497,7 +496,7 @@ void cUnit::createCircleOfExplosions()
                 // Skip units already dying: a saboteur/devastator dies with positive HP (die() is
                 // called before taking damage), so the HP check alone does not guard against a
                 // recursive die() being triggered by a chained explosion (see #1404).
-                if (!pHitUnit->bRemoveMe && pHitUnit->iHitPoints > 0) {
+                if (!pHitUnit->bRemoveMe && !pHitUnit->isHidden() && pHitUnit->iHitPoints > 0) {
                     pHitUnit->iHitPoints -= 150; //TODO: make use of takeDamage or something
 
                     // NO HP LEFT, DIE
@@ -607,8 +606,8 @@ void cUnit::logIfInvalidWhenWrittenToCell(std::string_view writer, int cell) con
 {
     if (isValid()) return;
     Logger::warn(eLogComponent::COMP_UNITS, "logIfInvalidWhenWrittenToCell",
-                 "Invalid unit {} written to cell {} by {}: type {}, player {}, own cell {}, hp {}, temp hp {}, remove {}",
-                 iID, cell, writer, iType, iPlayer, position.iCell, iHitPoints, iTempHitPoints, bRemoveMe);
+                 "Invalid unit {} written to cell {} by {}: type {}, player {}, own cell {}, hp {}, presence {}, remove {}",
+                 iID, cell, writer, iType, iPlayer, position.iCell, iHitPoints, static_cast<int>(m_presence), bRemoveMe);
 }
 
 /**
@@ -629,7 +628,7 @@ bool cUnit::isValid() const
     // not marked (not dying) so do a health check. Else, don't care about health check.
     if (bRemoveMe == false) {
         // no hitpoints (dead) and not in a structure
-        if (iHitPoints < 0 && iTempHitPoints < 0)
+        if (iHitPoints < 0 && !isHidden())
             return false;
     }
 
@@ -702,13 +701,6 @@ float cUnit::getHealthNormalized()
     s_UnitInfo &unitType = getUnitInfo();
     float flMAX = unitType.hp;
     return (iHitPoints / flMAX);
-}
-
-float cUnit::getTempHealthNormalized()
-{
-    s_UnitInfo &unitType = getUnitInfo();
-    float flMAX = unitType.hp;
-    return (iTempHitPoints / flMAX);
 }
 
 // this method returns the amount of percent extra damage may be done
@@ -1727,7 +1719,7 @@ bool cUnit::pickUpUnit(cUnit &unitToPickup)
     m_carry.carry(unitToPickup.iID);
 
     // the unit 'disappears' from the map without being really dead
-    unitToPickup.hideUnit();
+    unitToPickup.hideUnit(eUnitPresence::CARRIED);
 
     // remove unit from map id (so it wont block other units)
     m_map->cellResetIdFromLayer(position.iCell, MAPID_UNITS, unitToPickup.iID);
@@ -1835,7 +1827,6 @@ void cUnit::setDownCarriedUnit(cUnit &carriedUnit, cAbstractStructure *structure
     m_map->clearShroud(position.iCell, carriedUnit.getUnitInfo().sight, iPlayer);
 
     m_carry.clear();      // reset this
-    iTempHitPoints = -1; // reset this
     m_orders.completeCurrent(); // dropped
 
     // make it enter the structure instantly
@@ -3347,11 +3338,6 @@ bool cUnit::isDamaged()
     return iHitPoints < getUnitInfo().hp;
 }
 
-void cUnit::restoreFromTempHitPoints()
-{
-    unhideUnit();
-}
-
 void cUnit::setMaxHitPoints()
 {
     iHitPoints = getUnitInfo().hp;
@@ -3660,18 +3646,15 @@ void cUnit::awaitBeingPickedUpToBeTransferedByCarryAllToStructure(cAbstractStruc
     m_orders.replace(enterOrderFor(intent, candidate->getStructureId(), candidate->getCell()));
 }
 
-// Off the map (in a carry-all or a structure) without being dead: the hit points are held back in
-// iTempHitPoints (TODO: use a state for this instead of the hit points hack)
-void cUnit::hideUnit()
+void cUnit::hideUnit(eUnitPresence presence)
 {
-    iTempHitPoints = iHitPoints;
-    iHitPoints = -1; // 'kill' unit
+    m_presence = presence;
 }
 
 void cUnit::unhideUnit()
 {
-    iHitPoints = std::min(iTempHitPoints, getUnitInfo().hp); // a repair may have gone past the maximum
-    iTempHitPoints = -1;
+    iHitPoints = std::min(iHitPoints, getUnitInfo().hp); // a repair may have gone past the maximum
+    m_presence = eUnitPresence::ON_MAP;
 }
 
 bool cUnit::belongsTo(const cPlayer *pPlayer) const
@@ -3693,6 +3676,9 @@ bool cUnit::isWithinViewport(cRectangle *viewport) const
 
 void cUnit::takeDamage(int damage, int unitWhoDealsDamage, int structureWhoDealsDamage)
 {
+    // off the map, out of reach
+    if (isHidden()) return;
+
     iHitPoints -= damage;
 
     // Resolved upfront regardless of outcome: needed both to attribute a kill (below) and to
@@ -4180,21 +4166,14 @@ void cUnit::takeDamage(int damage)
     takeDamage(damage, -1, -1);
 }
 
-bool cUnit::isHidden()
+bool cUnit::isHidden() const
 {
-    // hidden (entered structure, etc).
-    return iTempHitPoints > -1;
-}
-
-// Hacky function that checks temp hitpoints (if it requires repairing)
-bool cUnit::requiresRepairing()
-{
-    return iTempHitPoints < getUnitInfo().hp;
+    return m_presence != eUnitPresence::ON_MAP;
 }
 
 void cUnit::repair(int hp)
 {
-    iTempHitPoints += hp;
+    iHitPoints += hp;
 }
 
 int cUnit::findHarvestSpot(int id, cGameObjectContext* objects)

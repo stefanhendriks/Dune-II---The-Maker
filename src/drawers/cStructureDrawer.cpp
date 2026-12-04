@@ -400,7 +400,7 @@ void cStructureDrawer::renderIconOfUnitBeingRepaired(cAbstractStructure *structu
 
     int height_y = 5;
 
-    float healthNormalized = pUnit->getTempHealthNormalized();
+    float healthNormalized = pUnit->getHealthNormalized();
 
     int w = healthNormalized * width_x;
     int r = (1.1 - healthNormalized) * 255;

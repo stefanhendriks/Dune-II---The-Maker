@@ -801,7 +801,7 @@ void cAbstractStructure::enterStructure(int unitId)
 
     cUnit *pUnit = m_objects->getUnit(unitId);
 
-    pUnit->hideUnit();
+    pUnit->hideUnit(eUnitPresence::IN_STRUCTURE);
     pUnit->setCell(getCell());
     pUnit->updateCellXAndY();
 
@@ -827,7 +827,7 @@ void cAbstractStructure::unitLeavesStructure()
     }
     unitToLeave->forgetStructureToEnter(); // entered, done
 
-    unitToLeave->restoreFromTempHitPoints();
+    unitToLeave->unhideUnit();
 
     unitToLeave->setGoalCell(unitToLeave->getCell());
     unitToLeave->movement.iPathIndex = -1;
@@ -863,7 +863,7 @@ void cAbstractStructure::ejectUnitWithin()
 
     unit->setCell(cell);
     unit->forgetStructureToEnter();
-    unit->restoreFromTempHitPoints();
+    unit->unhideUnit();
 
     unit->setGoalCell(cell);
     unit->movement.iPathIndex = -1;
