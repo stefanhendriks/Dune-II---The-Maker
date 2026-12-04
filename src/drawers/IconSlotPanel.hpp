@@ -15,18 +15,45 @@
 
 #pragma once
 
+#include "utils/cRectangle.h"
+
+#include <array>
+#include <functional>
+#include <optional>
+
 class SDLDrawer;
 class Texture;
+struct s_MouseEvent;
 
-// Panel in the bottom right corner of the screen with a 3x3 grid of (for now dummy) icon slots.
+// Panel in the bottom right corner of the screen with a 3x3 grid of icon slots. Empty slots show a dummy.
 class IconSlotPanel {
 public:
+    static constexpr int SlotCount = 9;
+
+    // run when an icon is clicked, receives the id of the selected unit
+    using Action = std::function<void(int unitId)>;
+
     IconSlotPanel(SDLDrawer *sdlDrawer, int screenWidth, int screenHeight);
 
     void draw(Texture *horizontalCandybar, Texture *candybarBall) const;
 
+    // slot is 0 to SlotCount-1, row by row; the texture is not owned by the panel
+    void setIcon(int slot, Texture *texture, Action action);
+
+    void setSelectedUnit(std::optional<int> unitId);
+
+    void onNotifyMouseEvent(const s_MouseEvent &event) const;
+
 private:
+    struct s_Slot {
+        cRectangle area;
+        Texture *texture = nullptr;
+        Action action;
+    };
+
     SDLDrawer *m_sdlDrawer;
     int m_x;
     int m_y;
+    std::array<s_Slot, SlotCount> m_slots;
+    std::optional<int> m_selectedUnitId;
 };
