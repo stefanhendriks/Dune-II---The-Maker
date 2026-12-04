@@ -38,11 +38,13 @@ IconSlotPanel::IconSlotPanel(SDLDrawer *sdlDrawer, int screenWidth, int screenHe
 {
 }
 
-void IconSlotPanel::draw(Texture *horizontalCandybar) const
+void IconSlotPanel::draw(Texture *horizontalCandybar, Texture *candybarBall) const
 {
     m_sdlDrawer->renderRectFillColor(m_x, m_y, cSideBar::SidebarWidthWithoutCandyBar, PanelHeight, Color{48, 28, 0, 255});
     // one pixel to the left, so it connects to the vertical candybar (like the bar below the minimap)
     m_sdlDrawer->renderSprite(horizontalCandybar, m_x - 1, m_y);
+    // orb where it meets the vertical candybar, placed like the one below the minimap
+    m_sdlDrawer->renderSprite(candybarBall, m_x - cSideBar::VerticalCandyBarWidth, m_y - 8);
 
     const int gridY = m_y + cSideBar::HorizontalCandyBarHeight;
     for (int row = 0; row < Rows; row++) {
