@@ -58,6 +58,8 @@ cSideBarDrawer::cSideBarDrawer(GameContext *ctx, cPlayer *player, sGameServices 
     m_texBmpSelectHouseOrdos = m_gfxinter->getTextureID("BMP_SELECT_HOUSE_ORDOS");
     m_texBmpSelectHouseSardaukar = m_gfxinter->getTextureID("BMP_SELECT_HOUSE_SARDAUKAR");
     m_texBmpGeraldCandybarBallTiny = m_gfxinter->getTextureID("BMP_GERALD_CANDYBAR_BALL_TINY");
+    m_texBmpGeraldCandybarHorizEndLeft = m_gfxinter->getTextureID("BMP_GERALD_CANDYBAR_HORIZ_END_LEFT");
+    m_texBmpGeraldCandybarHorizEndRight = m_gfxinter->getTextureID("BMP_GERALD_CANDYBAR_HORIZ_END_RIGHT");
     m_texBmpGeraldCandybarTop = m_gfxinter->getTextureID("BMP_GERALD_CANDYBAR_TOP");
     m_texBmpGeraldCandybarBottom = m_gfxinter->getTextureID("BMP_GERALD_CANDYBAR_BOTTOM");
     m_texIconPowerHigh = m_gfxinter->getTextureID("ICON_POWER_HIGH");
@@ -112,7 +114,10 @@ void cSideBarDrawer::draw()
     const std::vector<int> selectedUnits = m_player->getSelectedUnits();
     m_iconSlotPanel->setSelectedUnit(selectedUnits.empty() ? std::nullopt : std::optional<int>(selectedUnits.front()));
     // last, so it covers the build menu where they overlap
-    m_iconSlotPanel->draw(m_candyHorizonBar.get(), m_gfxinter->getTexture(m_texBmpGeraldCandybarBallTiny));
+    m_iconSlotPanel->draw(m_candyHorizonBar.get(),
+                          m_gfxinter->getTexture(m_texBmpGeraldCandybarHorizEndLeft),
+                          m_gfxinter->getTexture(m_texBmpGeraldCandybarHorizEndRight),
+                          m_gfxinter->getTexture(m_texBmpGeraldCandybarBallTiny));
 }
 
 void cSideBarDrawer::setPlayer(cPlayer *pPlayer)
