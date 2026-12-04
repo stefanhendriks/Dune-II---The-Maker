@@ -97,3 +97,11 @@ void IconSlotPanel::draw(Texture *horizontalCandybar, Texture *leftEnd, Texture 
         }
     }
 }
+
+bool IconSlotPanel::isOverIcon(const cPoint &point) const
+{
+    for (const auto &slot : m_slots) {
+        if (slot.texture && slot.area.isPointWithin(point.x, point.y)) return true;
+    }
+    return false;
+}
