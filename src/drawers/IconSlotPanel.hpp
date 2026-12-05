@@ -45,7 +45,7 @@ public:
     // top of the panel, where its horizontal candybar is
     int getY() const { return m_y; }
 
-    void onNotifyMouseEvent(const s_MouseEvent &event) const;
+    void onNotifyMouseEvent(const s_MouseEvent &event);
 
     // true when the point is on a slot which holds an icon
     bool isOverIcon(const cPoint &point) const;
@@ -62,4 +62,5 @@ private:
     int m_y;
     std::array<s_Slot, SlotCount> m_slots;
     std::optional<int> m_selectedUnitId;
+    std::optional<int> m_lastClickedSlot; // gets a yellow border
 };
