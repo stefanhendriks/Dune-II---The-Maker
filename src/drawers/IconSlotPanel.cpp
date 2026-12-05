@@ -61,15 +61,19 @@ void IconSlotPanel::setSelectedUnit(std::optional<int> unitId)
     m_selectedUnitId = unitId;
 }
 
-void IconSlotPanel::onNotifyMouseEvent(const s_MouseEvent &event) const
+void IconSlotPanel::onNotifyMouseEvent(const s_MouseEvent &event)
 {
     const bool leftClick = event.eventType == eMouseEventType::MOUSE_LEFT_BUTTON_CLICKED ||
                            event.eventType == eMouseEventType::MOUSE_LEFT_BUTTON_DOUBLE_CLICKED;
-    if (!leftClick || !m_selectedUnitId) return;
+    if (!leftClick) return;
 
-    for (const auto &slot : m_slots) {
-        if (slot.action && slot.area.isPointWithin(event.coords.x, event.coords.y)) {
-            slot.action(*m_selectedUnitId);
+    for (int i = 0; i < SlotCount; i++) {
+        const auto &slot = m_slots[i];
+        if (slot.texture && slot.area.isPointWithin(event.coords.x, event.coords.y)) {
+            m_lastClickedSlot = i;
+            if (slot.action && m_selectedUnitId) {
+                slot.action(*m_selectedUnitId);
+            }
             return;
         }
     }
@@ -96,6 +100,10 @@ void IconSlotPanel::draw(Texture *horizontalCandybar, Texture *leftEnd, Texture 
             m_sdlDrawer->renderRectFillColor(slot.area, Color{89, 56, 0, 255});
             m_sdlDrawer->renderRectColor(slot.area, Color{214, 149, 20, 255});
         }
+    }
+
+    if (m_lastClickedSlot) {
+        m_sdlDrawer->renderRectColor(m_slots[*m_lastClickedSlot].area, Color{255, 255, 0, 255});
     }
 }
 
