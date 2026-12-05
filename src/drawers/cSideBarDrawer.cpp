@@ -73,38 +73,38 @@ cSideBarDrawer::cSideBarDrawer(GameContext *ctx, cPlayer *player, sGameServices 
 
     createPlayerCandyBar();
     m_iconSlotPanel = std::make_unique<IconSlotPanel>(m_sdlDrawer, m_services->settings->getScreenW(), m_services->settings->getScreenH());
-    // order buttons, row by row; Stop, Guard, Enter structure and Capture are pictures only so far
-    const std::array<std::string, IconSlotPanel::SlotCount> orders = {
-        "MOVE", "ATTACK", "STOP",
-        "GUARD", "HARVEST", "ENTERSTRUCTURE",
-        "CAPTURE", "REPAIR", "SELFDESTRUCT"
-    };
-    for (int slot = 0; slot < IconSlotPanel::SlotCount; slot++) {
-        IconSlotPanel::Action action;
-        if (orders[slot] == "MOVE") {
-            action = [this](int) { m_player->getGameControlsContext()->showMoveCursor(); };
-        }
-        else if (orders[slot] == "ATTACK") {
-            action = [this](int) { m_player->getGameControlsContext()->orderAttack(); };
-        }
-        else if (orders[slot] == "HARVEST") {
-            // a harvester sent to spice with a move order starts harvesting there
-            action = [this](int) {
-                if (hasSelectedHarvester()) {
-                    m_player->getGameControlsContext()->showMoveCursor();
-                }
-            };
-        }
-        else if (orders[slot] == "REPAIR") {
-            action = [this](int) { m_player->getGameControlsContext()->orderRepair(); };
-        }
-        else if (orders[slot] == "SELFDESTRUCT") {
-            action = [this](int) { m_player->getGameControlsContext()->orderSelfDestruct(); };
-        }
-        const std::string name = "BTN_ORDER_" + orders[slot];
-        Texture *unpressed = m_gfxinter->getTexture(m_gfxinter->getTextureID(name + "_UNPRESSED"));
-        Texture *pressed = m_gfxinter->getTexture(m_gfxinter->getTextureID(name + "_PRESSED"));
-        m_iconSlotPanel->setIcon(slot, unpressed, pressed, action);
+    // order buttons, row by row; Stop, Guard, Enter structure and Capture are pictures only so far.
+    // Slot 4 is empty: Harvest shares the Attack slot.
+    setOrderButton(0, "MOVE", [this](int) { m_player->getGameControlsContext()->showMoveCursor(); });
+    setOrderButton(2, "STOP");
+    setOrderButton(3, "GUARD");
+    setOrderButton(5, "ENTERSTRUCTURE");
+    setOrderButton(6, "CAPTURE");
+    setOrderButton(7, "REPAIR", [this](int) { m_player->getGameControlsContext()->orderRepair(); });
+    setOrderButton(8, "SELFDESTRUCT", [this](int) { m_player->getGameControlsContext()->orderSelfDestruct(); });
+}
+
+void cSideBarDrawer::setOrderButton(int slot, const std::string &order, std::function<void(int)> action)
+{
+    const std::string name = "BTN_ORDER_" + order;
+    Texture *unpressed = m_gfxinter->getTexture(m_gfxinter->getTextureID(name + "_UNPRESSED"));
+    Texture *pressed = m_gfxinter->getTexture(m_gfxinter->getTextureID(name + "_PRESSED"));
+    m_iconSlotPanel->setIcon(slot, unpressed, pressed, std::move(action));
+}
+
+// Harvest when most of the selected units are harvesters, else Attack (also on a tie)
+void cSideBarDrawer::updateAttackOrHarvestButton(const std::vector<int> &selectedUnits)
+{
+    const auto harvesters = std::ranges::count_if(selectedUnits, [this](int id) {
+        return m_services->objects->getUnit(id)->isHarvester();
+    });
+
+    if (harvesters * 2 > std::ssize(selectedUnits)) {
+        // a move order: a harvester sent to spice starts harvesting there
+        setOrderButton(1, "HARVEST", [this](int) { m_player->getGameControlsContext()->showMoveCursor(); });
+    }
+    else {
+        setOrderButton(1, "ATTACK", [this](int) { m_player->getGameControlsContext()->orderAttack(); });
     }
 }
 
@@ -144,6 +144,7 @@ void cSideBarDrawer::draw()
     // first, the vertical candybar and power bar depend on whether the panel is visible
     const std::vector<int> selectedUnits = m_player->getSelectedUnits();
     m_iconSlotPanel->setSelectedUnit(selectedUnits.empty() ? std::nullopt : std::optional<int>(selectedUnits.front()));
+    updateAttackOrHarvestButton(selectedUnits);
     drawCandybar();
     drawPanelJunction();
 
@@ -312,14 +313,6 @@ void cSideBarDrawer::drawPanelJunction()
     m_sdlDrawer->renderSprite(m_gfxinter->getTexture(m_texBmpGeraldCandybarBottom), x, y - 10);
     m_sdlDrawer->renderRectFillColor(x, y, cSideBar::VerticalCandyBarWidth, cSideBar::HorizontalCandyBarHeight, Color::Black);
     m_sdlDrawer->renderSprite(m_gfxinter->getTexture(m_texBmpGeraldCandybarTop), x, y + cSideBar::HorizontalCandyBarHeight);
-}
-
-bool cSideBarDrawer::hasSelectedHarvester() const
-{
-    const std::vector<int> selectedUnits = m_player->getSelectedUnits();
-    return std::ranges::any_of(selectedUnits, [this](int id) {
-        return m_services->objects->getUnit(id)->isHarvester();
-    });
 }
 
 void cSideBarDrawer::drawMinimap()
