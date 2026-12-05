@@ -235,11 +235,14 @@ void cGameControlsContext::onNotifyMouseEvent(const s_MouseEvent &event)
 
     if (isMouseOnBattleField() || m_state != MOUSESTATE_UNITS_SELECTED ||
         event.eventType == eMouseEventType::MOUSE_RIGHT_BUTTON_CLICKED) {
-        m_showMoveCursor = false;
+        m_orderCursor.reset();
     }
 
     if (!isMouseOnBattleField()) {
-        m_mouse->setTile(m_showMoveCursor ? eMouseTile::MOVE : eMouseTile::NORMAL);
+        if (event.eventType == eMouseEventType::MOUSE_RIGHT_BUTTON_CLICKED) {
+            m_mouseUnitsSelectedState->cancelAttackOrder();
+        }
+        m_mouse->setTile(m_orderCursor.value_or(eMouseTile::NORMAL));
     }
 
 }
@@ -299,8 +302,29 @@ void cGameControlsContext::onNotifyKeyboardEvent(const cKeyboardEvent &event)
 void cGameControlsContext::showMoveCursor()
 {
     if (m_state != MOUSESTATE_UNITS_SELECTED) return;
-    m_showMoveCursor = true;
+    m_mouseUnitsSelectedState->cancelAttackOrder();
+    m_orderCursor = eMouseTile::MOVE;
     m_mouse->setTile(eMouseTile::MOVE);
+}
+
+void cGameControlsContext::orderAttack()
+{
+    if (m_state != MOUSESTATE_UNITS_SELECTED) return;
+    m_mouseUnitsSelectedState->orderAttack();
+    m_orderCursor = eMouseTile::ATTACK;
+    m_mouse->setTile(eMouseTile::ATTACK);
+}
+
+void cGameControlsContext::orderRepair()
+{
+    if (m_state != MOUSESTATE_UNITS_SELECTED) return;
+    m_mouseUnitsSelectedState->repairSelectedUnits();
+}
+
+void cGameControlsContext::orderSelfDestruct()
+{
+    if (m_state != MOUSESTATE_UNITS_SELECTED) return;
+    m_mouseUnitsSelectedState->selfDestructSelectedDevastators();
 }
 
 void cGameControlsContext::setMouseState(eMouseState newState)
