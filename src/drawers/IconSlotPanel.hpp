@@ -26,6 +26,7 @@ class Texture;
 struct s_MouseEvent;
 
 // Panel in the bottom right corner of the screen with a 3x3 grid of icon slots. Empty slots show a dummy.
+// Only visible, and only clickable, while a unit is selected.
 class IconSlotPanel {
 public:
     static constexpr int SlotCount = 9;
@@ -42,6 +43,8 @@ public:
     void setIcon(int slot, Texture *texture, Texture *pressed, Action action);
 
     void setSelectedUnit(std::optional<int> unitId);
+
+    bool isVisible() const { return m_selectedUnitId.has_value(); }
 
     // top of the panel, where its horizontal candybar is
     int getY() const { return m_y; }

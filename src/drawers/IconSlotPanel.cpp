@@ -60,19 +60,22 @@ void IconSlotPanel::setIcon(int slot, Texture *texture, Texture *pressed, Action
 void IconSlotPanel::setSelectedUnit(std::optional<int> unitId)
 {
     m_selectedUnitId = unitId;
+    if (!unitId) {
+        m_lastClickedSlot.reset();
+    }
 }
 
 void IconSlotPanel::onNotifyMouseEvent(const s_MouseEvent &event)
 {
     const bool leftClick = event.eventType == eMouseEventType::MOUSE_LEFT_BUTTON_CLICKED ||
                            event.eventType == eMouseEventType::MOUSE_LEFT_BUTTON_DOUBLE_CLICKED;
-    if (!leftClick) return;
+    if (!leftClick || !isVisible()) return;
 
     for (int i = 0; i < SlotCount; i++) {
         const auto &slot = m_slots[i];
         if (slot.texture && slot.area.isPointWithin(event.coords.x, event.coords.y)) {
             m_lastClickedSlot = i;
-            if (slot.action && m_selectedUnitId) {
+            if (slot.action) {
                 slot.action(*m_selectedUnitId);
             }
             return;
@@ -82,6 +85,8 @@ void IconSlotPanel::onNotifyMouseEvent(const s_MouseEvent &event)
 
 void IconSlotPanel::draw(Texture *horizontalCandybar, Texture *leftEnd, Texture *rightEnd, Texture *tinyCandybarBall) const
 {
+    if (!isVisible()) return;
+
     m_sdlDrawer->renderRectFillColor(m_x, m_y, cSideBar::SidebarWidthWithoutCandyBar, PanelHeight, Color{48, 28, 0, 255});
     // same position as the bar below the minimap: one pixel to the right of the vertical candybar
     m_sdlDrawer->renderRectFillColor(m_x, m_y, 1, cSideBar::HorizontalCandyBarHeight, Color::Black);
@@ -108,6 +113,8 @@ void IconSlotPanel::draw(Texture *horizontalCandybar, Texture *leftEnd, Texture 
 
 bool IconSlotPanel::isOverIcon(const cPoint &point) const
 {
+    if (!isVisible()) return false;
+
     for (const auto &slot : m_slots) {
         if (slot.texture && slot.area.isPointWithin(point.x, point.y)) return true;
     }
