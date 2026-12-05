@@ -72,7 +72,7 @@ private:
     cMouse* m_mouse = nullptr;
     sGameServices* m_services = nullptr;
     cBuildingListDrawer m_buildingListDrawer;
-    IconSlotPanel *m_iconSlotPanel = nullptr;
+    std::unique_ptr<IconSlotPanel> m_iconSlotPanel;
     cSideBar *m_sidebar;
     Color m_sidebarColor;
 

@@ -71,7 +71,7 @@ cSideBarDrawer::cSideBarDrawer(GameContext *ctx, cPlayer *player, sGameServices 
     m_texIconSolaris = m_gfxinter->getTextureID("ICON_SOLARIS");
 
     // before the candybar, which is split where the panel starts
-    m_iconSlotPanel = new IconSlotPanel(m_sdlDrawer, m_services->settings->getScreenW(), m_services->settings->getScreenH());
+    m_iconSlotPanel = std::make_unique<IconSlotPanel>(m_sdlDrawer, m_services->settings->getScreenW(), m_services->settings->getScreenH());
     createPlayerCandyBar();
     // order buttons, row by row; only Move does something so far
     const std::array<std::string, IconSlotPanel::SlotCount> orders = {
@@ -93,7 +93,6 @@ cSideBarDrawer::cSideBarDrawer(GameContext *ctx, cPlayer *player, sGameServices 
 
 cSideBarDrawer::~cSideBarDrawer()
 {
-    delete m_iconSlotPanel;
     // smart pointers handle cleanup
     // delete m_candyBarBall; --- IGNORE ---
     // delete m_candyBarPiece; --- IGNORE ---
