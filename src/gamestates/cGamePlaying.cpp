@@ -625,28 +625,7 @@ void cGamePlaying::onKeyPressedGamePlaying(const cKeyboardEvent &event)
     }
 
     if (event.isAction(eKeyAction::DEPLOY_UNIT)) {
-        for (int i = 0; i < m_objects->getUnitsSize(); i++) {
-            cUnit *u = m_objects->getUnit(i);
-            if (u->isSelected() && u->iType == MCV && u->getPlayer()->isHuman()) {
-                bool canPlace = u->getPlayer()->canPlaceStructureAt(u->getCell(), CONSTYARD, u->iID).success;
-                if (canPlace) {
-                    // at the structure cap the Construction Yard can't be created; keep the MCV (and any other selected ones)
-                    if (m_structureFactory->isStructureLimitReached()) {
-                        m_eventEmitter->emit(s_GameEvent{
-                            .eventType = eGameEventType::GAME_EVENT_NOTIFICATION,
-                            .data = NotificationEvent{
-                                .message = "Cannot deploy: maximum number of structures reached.",
-                                .type = eNotificationType::BAD,
-                            }
-                        });
-                        break;
-                    }
-                    int iLocation = u->getCell();
-                    u->die(false, false);
-                    humanPlayer->placeStructure(iLocation, CONSTYARD, 100);
-                }
-            }
-        }
+        humanPlayer->deploySelectedUnits();
     }
 
     if (event.isAction(eKeyAction::CENTER_ON_HOME)) {

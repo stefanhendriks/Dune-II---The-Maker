@@ -143,3 +143,33 @@ TEST_CASE("The shipped units.ini describes every unit")
     CHECK(infos[SOLDIER].canBeSquished);
     CHECK(infos[FRIGATE].airborn);
 }
+
+TEST_CASE("UnitInfosLoader gives unit types their orders, with defaults when SpecialOrders is missing")
+{
+    const auto path = writeTempFile(
+        "[DEVASTATOR]\n"
+        "CanAttackUnits=true\n"
+        "[MCV]\n"
+        "Name=MCV\n"
+        "[TRIKE]\n"
+        "SpecialOrders=Deploy\n"
+        "[SOLDIER]\n"
+        "IsInfantry=true\n"
+        "CanAttackUnits=true\n"
+        "[HARVESTER]\n"
+        "SpecialOrders=None\n");
+    cUnitInfos infos;
+
+    REQUIRE(makeLoader().load(path.string(), infos));
+    std::filesystem::remove(path);
+
+    CHECK(infos[DEVASTATOR].canGive(eUnitOrder::SelfDestruct));
+    CHECK(infos[DEVASTATOR].canGive(eUnitOrder::Attack));
+    CHECK(infos[DEVASTATOR].canGive(eUnitOrder::Repair));
+    CHECK(infos[MCV].canGive(eUnitOrder::Deploy));
+    CHECK_FALSE(infos[MCV].canGive(eUnitOrder::Attack));
+    CHECK_FALSE(infos[HARVESTER].canGive(eUnitOrder::Harvest)); // None clears the default
+    CHECK(infos[TRIKE].canGive(eUnitOrder::Deploy));
+    CHECK(infos[SOLDIER].canGive(eUnitOrder::Move));
+    CHECK_FALSE(infos[SOLDIER].canGive(eUnitOrder::Repair));
+}
