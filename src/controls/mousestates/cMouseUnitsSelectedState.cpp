@@ -208,7 +208,7 @@ void cMouseUnitsSelectedState::onMouseLeftButtonClicked()
         else if (m_state == SELECTED_STATE_ATTACK || m_state == SELECTED_STATE_FORCE_ATTACK) {
             for (auto id: m_selectedUnits) {
                 cUnit *pUnit = m_context->getObjects()->getUnit(id);
-                if (pUnit->isHarvester()) {
+                if (!pUnit->canGive(eUnitOrder::Attack)) {
                     continue;
                 }
                 if (pUnit->isInfantryUnit()) {
@@ -667,7 +667,7 @@ void cMouseUnitsSelectedState::selfDestructSelectedDevastators()
 {
     for (auto id: m_player->getSelectedUnits()) {
         cUnit *pUnit = m_context->getObjects()->getUnit(id);
-        if (pUnit->isType(unitTypeID::DEVASTATOR)) {
+        if (pUnit->canGive(eUnitOrder::SelfDestruct)) {
             pUnit->die(true, false);
         }
     }
