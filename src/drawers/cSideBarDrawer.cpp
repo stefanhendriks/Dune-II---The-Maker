@@ -30,6 +30,7 @@
 #include "controls/cGameControlsContext.h"
 #include <SDL3/SDL.h>
 #include <algorithm>
+#include <array>
 #include "include/cAssert.h"
 #include "game/cGameSettings.h"
 #include "include/Texture.hpp"
@@ -72,11 +73,20 @@ cSideBarDrawer::cSideBarDrawer(GameContext *ctx, cPlayer *player, sGameServices 
     // before the candybar, which is split where the panel starts
     m_iconSlotPanel = new IconSlotPanel(m_sdlDrawer, m_services->settings->getScreenW(), m_services->settings->getScreenH());
     createPlayerCandyBar();
-    // dummy icon, to try out the panel
-    Graphics *gfxdata = ctx->getGraphicsContext()->gfxdata.get();
-    m_iconSlotPanel->setIcon(0, gfxdata->getTexture(gfxdata->getTextureID("MOUSE_MOVE")), [this](int) {
-        m_player->getGameControlsContext()->showMoveCursor();
-    });
+    // order buttons, row by row; only Move does something so far
+    const std::array<const char *, IconSlotPanel::SlotCount> orderIcons = {
+        "BTN_ORDER_MOVE_UNPRESSED", "BTN_ORDER_ATTACK_UNPRESSED", "BTN_ORDER_STOP_UNPRESSED",
+        "BTN_ORDER_GUARD_UNPRESSED", "BTN_ORDER_HARVEST_UNPRESSED", "BTN_ORDER_ENTERSTRUCTURE_UNPRESSED",
+        "BTN_ORDER_CAPTURE_UNPRESSED", "BTN_ORDER_REPAIR_UNPRESSED", "BTN_ORDER_SELFDESTRUCT_UNPRESSED"
+    };
+    for (int slot = 0; slot < IconSlotPanel::SlotCount; slot++) {
+        IconSlotPanel::Action action;
+        if (slot == 0) {
+            action = [this](int) { m_player->getGameControlsContext()->showMoveCursor(); };
+        }
+        Texture *icon = m_gfxinter->getTexture(m_gfxinter->getTextureID(orderIcons[slot]));
+        m_iconSlotPanel->setIcon(slot, icon, action);
+    }
 }
 
 cSideBarDrawer::~cSideBarDrawer()
