@@ -37,8 +37,9 @@ public:
 
     void draw(Texture *horizontalCandybar, Texture *leftEnd, Texture *rightEnd, Texture *tinyCandybarBall) const;
 
-    // slot is 0 to SlotCount-1, row by row; the texture is not owned by the panel
-    void setIcon(int slot, Texture *texture, Action action);
+    // slot is 0 to SlotCount-1, row by row; the textures are not owned by the panel.
+    // pressed is shown while this is the slot clicked last
+    void setIcon(int slot, Texture *texture, Texture *pressed, Action action);
 
     void setSelectedUnit(std::optional<int> unitId);
 
@@ -54,6 +55,7 @@ private:
     struct s_Slot {
         cRectangle area;
         Texture *texture = nullptr;
+        Texture *pressed = nullptr;
         Action action;
     };
 
@@ -62,5 +64,5 @@ private:
     int m_y;
     std::array<s_Slot, SlotCount> m_slots;
     std::optional<int> m_selectedUnitId;
-    std::optional<int> m_lastClickedSlot; // gets a yellow border
+    std::optional<int> m_lastClickedSlot; // shown pressed
 };
