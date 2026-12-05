@@ -358,6 +358,10 @@ public:
     // to the spice (by a free carry-all, else it drives there by itself). False when there is no spice to go to.
     bool returnToSpiceAfterUnloading();
 
+    bool canGive(eUnitOrder order) const {
+        return getUnitInfo().canGive(order);
+    }
+
     bool isType(int value) const {
         return iType == value;
     }

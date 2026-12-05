@@ -23,6 +23,7 @@
 #include <string>
 
 #include "include/enums/ListEnums.h"
+#include "gameobjects/units/UnitOrders.hpp"
 
 #include <SDL3/SDL.h>
 class Texture;
@@ -104,7 +105,13 @@ struct s_UnitInfo {
     float smokeHpFactor; // 0.5 = 50% health, etc. When health is getting lower than this and unit is damaged, spawn smoke particle,
     bool canGuard; // if true, the unit has guarding behavior (will try to attack nearby enemy units)
 
+    eUnitOrder orders = eUnitOrder::None;
+
     bool configured = false;
+
+    bool canGive(eUnitOrder order) const {
+        return contains(orders, order);
+    }
 };
 
 

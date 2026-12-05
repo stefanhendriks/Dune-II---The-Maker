@@ -18,6 +18,7 @@
 #include "drawers/SDLDrawer.hpp"
 #include "drawers/cOrderDrawer.h"
 #include "managers/cDrawManager.h"
+#include "drawers/IconSlotPanel.hpp"
 #include "gameobjects/players/cPlayer.h"
 #include "utils/Graphics.hpp"
 #include "utils/texture_utils.h"
@@ -25,9 +26,12 @@
 #include "context/GraphicsContext.hpp"
 #include "context/cInfoContext.h"
 #include "context/cGameObjectContext.h"
+#include "gameobjects/units/cUnits.h"
 #include "controls/cMouse.h"
+#include "controls/cGameControlsContext.h"
 #include <SDL3/SDL.h>
 #include <algorithm>
+#include <array>
 #include "include/cAssert.h"
 #include "game/cGameSettings.h"
 #include "include/Texture.hpp"
@@ -56,6 +60,9 @@ cSideBarDrawer::cSideBarDrawer(GameContext *ctx, cPlayer *player, sGameServices 
     m_texBmpSelectHouseHarkonnen = m_gfxinter->getTextureID("BMP_SELECT_HOUSE_HARKONNEN");
     m_texBmpSelectHouseOrdos = m_gfxinter->getTextureID("BMP_SELECT_HOUSE_ORDOS");
     m_texBmpSelectHouseSardaukar = m_gfxinter->getTextureID("BMP_SELECT_HOUSE_SARDAUKAR");
+    m_texBmpGeraldCandybarBallTiny = m_gfxinter->getTextureID("BMP_GERALD_CANDYBAR_BALL_TINY");
+    m_texBmpGeraldCandybarHorizEndLeft = m_gfxinter->getTextureID("BMP_GERALD_CANDYBAR_HORIZ_END_LEFT");
+    m_texBmpGeraldCandybarHorizEndRight = m_gfxinter->getTextureID("BMP_GERALD_CANDYBAR_HORIZ_END_RIGHT");
     m_texBmpGeraldCandybarTop = m_gfxinter->getTextureID("BMP_GERALD_CANDYBAR_TOP");
     m_texBmpGeraldCandybarBottom = m_gfxinter->getTextureID("BMP_GERALD_CANDYBAR_BOTTOM");
     m_texIconPowerHigh = m_gfxinter->getTextureID("ICON_POWER_HIGH");
@@ -65,6 +72,70 @@ cSideBarDrawer::cSideBarDrawer(GameContext *ctx, cPlayer *player, sGameServices 
     m_texIconSolaris = m_gfxinter->getTextureID("ICON_SOLARIS");
 
     createPlayerCandyBar();
+    m_iconSlotPanel = std::make_unique<IconSlotPanel>(m_sdlDrawer, m_services->settings->getScreenW(), m_services->settings->getScreenH());
+    // order buttons that are pictures only so far; the others follow the selection, see updateOrderButtons()
+    setOrderButton(2, "STOP");
+    setOrderButton(3, "GUARD");
+    setOrderButton(5, "ENTERSTRUCTURE");
+    setOrderButton(6, "CAPTURE");
+}
+
+void cSideBarDrawer::setOrderButton(int slot, const std::string &order, std::function<void(int)> action)
+{
+    const std::string name = "BTN_ORDER_" + order;
+    Texture *unpressed = m_gfxinter->getTexture(m_gfxinter->getTextureID(name + "_UNPRESSED"));
+    Texture *pressed = m_gfxinter->getTexture(m_gfxinter->getTextureID(name + "_PRESSED"));
+    m_iconSlotPanel->setIcon(slot, unpressed, pressed, std::move(action));
+}
+
+void cSideBarDrawer::clearOrderButton(int slot)
+{
+    m_iconSlotPanel->setIcon(slot, nullptr, nullptr, {});
+}
+
+// The buttons follow the orders of the selected unit type. Slot 4 stays empty.
+void cSideBarDrawer::updateOrderButtons(int unitId)
+{
+    const cUnit *unit = m_services->objects->getUnit(unitId);
+    const auto showMoveCursor = [this](int) { m_player->getGameControlsContext()->showMoveCursor(); };
+
+    if (unit->canGive(eUnitOrder::Move)) {
+        setOrderButton(0, "MOVE", showMoveCursor);
+    }
+    else {
+        clearOrderButton(0);
+    }
+
+    // Harvest takes the place of Attack
+    if (unit->canGive(eUnitOrder::Harvest)) {
+        // a move order: a harvester sent to spice starts harvesting there
+        setOrderButton(1, "HARVEST", showMoveCursor);
+    }
+    else if (unit->canGive(eUnitOrder::Attack)) {
+        setOrderButton(1, "ATTACK", [this](int) { m_player->getGameControlsContext()->orderAttack(); });
+    }
+    else {
+        clearOrderButton(1);
+    }
+
+    if (unit->canGive(eUnitOrder::Repair)) {
+        setOrderButton(7, "REPAIR", [this](int) { m_player->getGameControlsContext()->orderRepair(); });
+    }
+    else {
+        clearOrderButton(7);
+    }
+
+    // one special order per unit type
+    if (unit->canGive(eUnitOrder::Deploy)) {
+        // placeholder art: there is no Deploy button yet
+        setOrderButton(8, "RALLYPOINT", [this](int) { m_player->deploySelectedUnits(); });
+    }
+    else if (unit->canGive(eUnitOrder::SelfDestruct)) {
+        setOrderButton(8, "SELFDESTRUCT", [this](int) { m_player->getGameControlsContext()->orderSelfDestruct(); });
+    }
+    else {
+        clearOrderButton(8);
+    }
 }
 
 cSideBarDrawer::~cSideBarDrawer()
@@ -86,6 +157,7 @@ void cSideBarDrawer::serviceInit(sGameServices* services)
 void cSideBarDrawer::onNotifyMouseEvent(const s_MouseEvent &event)
 {
     m_buildingListDrawer.onNotifyMouseEvent(event);
+    m_iconSlotPanel->onNotifyMouseEvent(event);
 }
 
 void cSideBarDrawer::onNotifyKeyboardEvent(const cKeyboardEvent &event)
@@ -99,11 +171,29 @@ void cSideBarDrawer::draw()
     // black out sidebar
     m_sdlDrawer->renderRectFillColor((m_services->settings->getScreenW() - cSideBar::SidebarWidth), 0, cSideBar::SidebarWidth, m_services->settings->getScreenH(), Color{0, 0, 0,255});
 
+    // first, the vertical candybar and power bar depend on whether the panel is visible
+    const std::vector<int> selectedUnits = m_player->getSelectedUnits();
+    // the order panel is for a single unit; a group gets none
+    m_iconSlotPanel->setSelectedUnit(selectedUnits.size() == 1 ? std::optional<int>(selectedUnits.front()) : std::nullopt);
+    if (selectedUnits.size() == 1) {
+        updateOrderButtons(selectedUnits.front());
+    }
     drawCandybar();
+    drawPanelJunction();
 
     drawMinimap();
     drawCapacities();
     drawBuildingLists();
+    // last, so it covers the build menu where they overlap
+    m_iconSlotPanel->draw(m_candyHorizonBar.get(),
+                          m_gfxinter->getTexture(m_texBmpGeraldCandybarHorizEndLeft),
+                          m_gfxinter->getTexture(m_texBmpGeraldCandybarHorizEndRight),
+                          m_gfxinter->getTexture(m_texBmpGeraldCandybarBallTiny));
+}
+
+bool cSideBarDrawer::isOverPanelIcon(const cPoint &point) const
+{
+    return m_iconSlotPanel->isOverIcon(point);
 }
 
 void cSideBarDrawer::setPlayer(cPlayer *pPlayer)
@@ -246,6 +336,18 @@ void cSideBarDrawer::drawCandybar()
     m_sdlDrawer->renderSprite(m_candiBarRenderer,m_services->settings->getScreenW() - cSideBar::SidebarWidth,40);
 }
 
+// splits the vertical candybar where the panel starts, like around the ball: end cap, gap for the orb, begin cap
+void cSideBarDrawer::drawPanelJunction()
+{
+    if (!m_iconSlotPanel->isVisible()) return;
+
+    const int x = m_services->settings->getScreenW() - cSideBar::SidebarWidth;
+    const int y = m_iconSlotPanel->getY();
+    m_sdlDrawer->renderSprite(m_gfxinter->getTexture(m_texBmpGeraldCandybarBottom), x, y - 10);
+    m_sdlDrawer->renderRectFillColor(x, y, cSideBar::VerticalCandyBarWidth, cSideBar::HorizontalCandyBarHeight, Color::Black);
+    m_sdlDrawer->renderSprite(m_gfxinter->getTexture(m_texBmpGeraldCandybarTop), x, y + cSideBar::HorizontalCandyBarHeight);
+}
+
 void cSideBarDrawer::drawMinimap()
 {
     Texture *sprite = m_candyHorizonBar.get();
@@ -345,9 +447,13 @@ void cSideBarDrawer::createCandyBar()
 void cSideBarDrawer::drawPowerUsage() const
 {
     int arbitraryMargin = 6;
-    int barTotalHeight = m_services->settings->getScreenH() - (cSideBar::TotalHeightBeforePowerBarStarts + cSideBar::PowerBarMarginHeight);
     int barX = (m_services->settings->getScreenW() - cSideBar::SidebarWidth) + (cSideBar::VerticalCandyBarWidth / 3);
     int barY = cSideBar::TotalHeightBeforePowerBarStarts + arbitraryMargin;
+    int barTotalHeight = m_services->settings->getScreenH() - (cSideBar::TotalHeightBeforePowerBarStarts + cSideBar::PowerBarMarginHeight);
+    if (m_iconSlotPanel->isVisible()) {
+        // ends above the cap of the candybar at the panel (10 pixels cap, 10 pixels margin)
+        barTotalHeight = m_iconSlotPanel->getY() - 20 - barY;
+    }
     int barWidth = (cSideBar::VerticalCandyBarWidth / 3) - 1;
     //cRectangle powerBarRect(barX, barY, barWidth, barTotalHeight);
     m_sdlDrawer->renderRectFillColor(barX, barY, barWidth, barTotalHeight, Color::Black); //sdlDrawer->getColor_BLACK());

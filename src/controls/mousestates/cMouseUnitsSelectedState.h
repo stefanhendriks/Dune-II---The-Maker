@@ -63,7 +63,15 @@ public:
 
     void selectSameUnitsOnScreen(int iType);
     void selectSameUnitsOnMap(int iType);
+
+    // attack mode which, unlike holding the attack key, stays until the next click
+    void orderAttack();
+    void cancelAttackOrder();
+    void repairSelectedUnits();
+    void selfDestructSelectedDevastators();
 private:
+    bool m_attackOrdered = false;
+
     // A list of unit id's that we have selected
     std::vector<int> m_selectedUnits;
 
