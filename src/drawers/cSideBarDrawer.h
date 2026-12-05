@@ -60,6 +60,8 @@ protected:
     void drawCapacities();
 
     void drawCandybar();
+    void drawPanelJunction();
+    bool hasSelectedHarvester() const;
 
     void drawMinimap();
 
