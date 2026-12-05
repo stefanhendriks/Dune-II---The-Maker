@@ -74,18 +74,20 @@ cSideBarDrawer::cSideBarDrawer(GameContext *ctx, cPlayer *player, sGameServices 
     m_iconSlotPanel = new IconSlotPanel(m_sdlDrawer, m_services->settings->getScreenW(), m_services->settings->getScreenH());
     createPlayerCandyBar();
     // order buttons, row by row; only Move does something so far
-    const std::array<const char *, IconSlotPanel::SlotCount> orderIcons = {
-        "BTN_ORDER_MOVE_UNPRESSED", "BTN_ORDER_ATTACK_UNPRESSED", "BTN_ORDER_STOP_UNPRESSED",
-        "BTN_ORDER_GUARD_UNPRESSED", "BTN_ORDER_HARVEST_UNPRESSED", "BTN_ORDER_ENTERSTRUCTURE_UNPRESSED",
-        "BTN_ORDER_CAPTURE_UNPRESSED", "BTN_ORDER_REPAIR_UNPRESSED", "BTN_ORDER_SELFDESTRUCT_UNPRESSED"
+    const std::array<std::string, IconSlotPanel::SlotCount> orders = {
+        "MOVE", "ATTACK", "STOP",
+        "GUARD", "HARVEST", "ENTERSTRUCTURE",
+        "CAPTURE", "REPAIR", "SELFDESTRUCT"
     };
     for (int slot = 0; slot < IconSlotPanel::SlotCount; slot++) {
         IconSlotPanel::Action action;
         if (slot == 0) {
             action = [this](int) { m_player->getGameControlsContext()->showMoveCursor(); };
         }
-        Texture *icon = m_gfxinter->getTexture(m_gfxinter->getTextureID(orderIcons[slot]));
-        m_iconSlotPanel->setIcon(slot, icon, action);
+        const std::string name = "BTN_ORDER_" + orders[slot];
+        Texture *unpressed = m_gfxinter->getTexture(m_gfxinter->getTextureID(name + "_UNPRESSED"));
+        Texture *pressed = m_gfxinter->getTexture(m_gfxinter->getTextureID(name + "_PRESSED"));
+        m_iconSlotPanel->setIcon(slot, unpressed, pressed, action);
     }
 }
 
