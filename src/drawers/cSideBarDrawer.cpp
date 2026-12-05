@@ -75,15 +75,11 @@ cSideBarDrawer::cSideBarDrawer(GameContext *ctx, cPlayer *player, sGameServices 
 
     createPlayerCandyBar();
     m_iconSlotPanel = std::make_unique<IconSlotPanel>(m_sdlDrawer, m_services->settings->getScreenW(), m_services->settings->getScreenH());
-    // order buttons, row by row; Stop, Guard, Enter structure and Capture are pictures only so far.
-    // Slot 4 is empty: Harvest shares the Attack slot.
-    setOrderButton(0, "MOVE", [this](int) { m_player->getGameControlsContext()->showMoveCursor(); });
+    // order buttons that are pictures only so far; the others follow the selection, see updateOrderButtons()
     setOrderButton(2, "STOP");
     setOrderButton(3, "GUARD");
     setOrderButton(5, "ENTERSTRUCTURE");
     setOrderButton(6, "CAPTURE");
-    setOrderButton(7, "REPAIR", [this](int) { m_player->getGameControlsContext()->orderRepair(); });
-    setOrderButton(8, "SELFDESTRUCT", [this](int) { m_player->getGameControlsContext()->orderSelfDestruct(); });
 }
 
 void cSideBarDrawer::setOrderButton(int slot, const std::string &order, std::function<void(int)> action)
@@ -94,19 +90,53 @@ void cSideBarDrawer::setOrderButton(int slot, const std::string &order, std::fun
     m_iconSlotPanel->setIcon(slot, unpressed, pressed, std::move(action));
 }
 
-// Harvest when most of the selected units are harvesters, else Attack (also on a tie)
-void cSideBarDrawer::updateAttackOrHarvestButton(const std::vector<int> &selectedUnits)
+void cSideBarDrawer::clearOrderButton(int slot)
 {
-    const auto harvesters = std::ranges::count_if(selectedUnits, [this](int id) {
-        return m_services->objects->getUnit(id)->isHarvester();
-    });
+    m_iconSlotPanel->setIcon(slot, nullptr, nullptr, {});
+}
 
-    if (harvesters * 2 > std::ssize(selectedUnits)) {
-        // a move order: a harvester sent to spice starts harvesting there
-        setOrderButton(1, "HARVEST", [this](int) { m_player->getGameControlsContext()->showMoveCursor(); });
+// The buttons follow the orders of the selected unit type. Slot 4 stays empty.
+void cSideBarDrawer::updateOrderButtons(int unitId)
+{
+    const cUnit *unit = m_services->objects->getUnit(unitId);
+    const auto showMoveCursor = [this](int) { m_player->getGameControlsContext()->showMoveCursor(); };
+
+    if (unit->canGive(eUnitOrder::Move)) {
+        setOrderButton(0, "MOVE", showMoveCursor);
     }
     else {
+        clearOrderButton(0);
+    }
+
+    // Harvest takes the place of Attack
+    if (unit->canGive(eUnitOrder::Harvest)) {
+        // a move order: a harvester sent to spice starts harvesting there
+        setOrderButton(1, "HARVEST", showMoveCursor);
+    }
+    else if (unit->canGive(eUnitOrder::Attack)) {
         setOrderButton(1, "ATTACK", [this](int) { m_player->getGameControlsContext()->orderAttack(); });
+    }
+    else {
+        clearOrderButton(1);
+    }
+
+    if (unit->canGive(eUnitOrder::Repair)) {
+        setOrderButton(7, "REPAIR", [this](int) { m_player->getGameControlsContext()->orderRepair(); });
+    }
+    else {
+        clearOrderButton(7);
+    }
+
+    // one special order per unit type
+    if (unit->canGive(eUnitOrder::Deploy)) {
+        // placeholder art: there is no Deploy button yet
+        setOrderButton(8, "RALLYPOINT", [this](int) { m_player->deploySelectedUnits(); });
+    }
+    else if (unit->canGive(eUnitOrder::SelfDestruct)) {
+        setOrderButton(8, "SELFDESTRUCT", [this](int) { m_player->getGameControlsContext()->orderSelfDestruct(); });
+    }
+    else {
+        clearOrderButton(8);
     }
 }
 
@@ -145,8 +175,11 @@ void cSideBarDrawer::draw()
 
     // first, the vertical candybar and power bar depend on whether the panel is visible
     const std::vector<int> selectedUnits = m_player->getSelectedUnits();
-    m_iconSlotPanel->setSelectedUnit(selectedUnits.empty() ? std::nullopt : std::optional<int>(selectedUnits.front()));
-    updateAttackOrHarvestButton(selectedUnits);
+    // the order panel is for a single unit; a group gets none
+    m_iconSlotPanel->setSelectedUnit(selectedUnits.size() == 1 ? std::optional<int>(selectedUnits.front()) : std::nullopt);
+    if (selectedUnits.size() == 1) {
+        updateOrderButtons(selectedUnits.front());
+    }
     drawCandybar();
     drawPanelJunction();
 

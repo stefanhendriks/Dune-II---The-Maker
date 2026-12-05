@@ -373,6 +373,9 @@ public:
 
     std::vector<int> getSelectedUnits() const;
 
+    // turns every selected unit with the deploy order into a Construction Yard, where there is room for one
+    void deploySelectedUnits();
+
     bool isSameTeamAs(const cPlayer *pPlayer) const;
 
     void update();

@@ -24,7 +24,6 @@ class cPoint;
 struct s_MouseEvent;
 
 #include <memory>
-#include <vector>
 #include <string>
 #include <functional>
 
@@ -65,7 +64,8 @@ protected:
     void drawCandybar();
     void drawPanelJunction();
     void setOrderButton(int slot, const std::string &order, std::function<void(int)> action = {});
-    void updateAttackOrHarvestButton(const std::vector<int> &selectedUnits);
+    void clearOrderButton(int slot);
+    void updateOrderButtons(int unitId);
 
     void drawMinimap();
 
