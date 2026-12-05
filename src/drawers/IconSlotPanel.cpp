@@ -49,10 +49,11 @@ IconSlotPanel::IconSlotPanel(SDLDrawer *sdlDrawer, int screenWidth, int screenHe
     }
 }
 
-void IconSlotPanel::setIcon(int slot, Texture *texture, Action action)
+void IconSlotPanel::setIcon(int slot, Texture *texture, Texture *pressed, Action action)
 {
     d2tm_assert(slot >= 0 && slot < SlotCount);
     m_slots[slot].texture = texture;
+    m_slots[slot].pressed = pressed;
     m_slots[slot].action = std::move(action);
 }
 
@@ -92,18 +93,16 @@ void IconSlotPanel::draw(Texture *horizontalCandybar, Texture *leftEnd, Texture 
     const int orbY = m_y + (cSideBar::HorizontalCandyBarHeight / 2) - (tinyCandybarBall->h / 2);
     m_sdlDrawer->renderSprite(tinyCandybarBall, orbX, orbY);
 
-    for (const auto &slot : m_slots) {
+    for (int i = 0; i < SlotCount; i++) {
+        const auto &slot = m_slots[i];
         if (slot.texture) {
-            m_sdlDrawer->renderStrechFullSprite(slot.texture, slot.area);
+            Texture *texture = m_lastClickedSlot == i ? slot.pressed : slot.texture;
+            m_sdlDrawer->renderStrechFullSprite(texture, slot.area);
         } else {
             // dummy icon
             m_sdlDrawer->renderRectFillColor(slot.area, Color{89, 56, 0, 255});
             m_sdlDrawer->renderRectColor(slot.area, Color{214, 149, 20, 255});
         }
-    }
-
-    if (m_lastClickedSlot) {
-        m_sdlDrawer->renderRectColor(m_slots[*m_lastClickedSlot].area, Color{255, 255, 0, 255});
     }
 }
 
