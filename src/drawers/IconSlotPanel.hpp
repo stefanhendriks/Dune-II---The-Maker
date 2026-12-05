@@ -42,6 +42,9 @@ public:
 
     void setSelectedUnit(std::optional<int> unitId);
 
+    // top of the panel, where its horizontal candybar is
+    int getY() const { return m_y; }
+
     void onNotifyMouseEvent(const s_MouseEvent &event) const;
 
     // true when the point is on a slot which holds an icon
