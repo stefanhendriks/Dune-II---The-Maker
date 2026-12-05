@@ -71,8 +71,9 @@ cSideBarDrawer::cSideBarDrawer(GameContext *ctx, cPlayer *player, sGameServices 
     m_texIconSolarisLow = m_gfxinter->getTextureID("ICON_SOLARIS_LOW");
     m_texIconSolaris = m_gfxinter->getTextureID("ICON_SOLARIS");
 
-    createPlayerCandyBar();
+    // before the candybar, which is split where the panel starts
     m_iconSlotPanel = new IconSlotPanel(m_sdlDrawer, m_services->settings->getScreenW(), m_services->settings->getScreenH());
+    createPlayerCandyBar();
     // dummy icon, to try out the panel
     Graphics *gfxdata = ctx->getGraphicsContext()->gfxdata.get();
     m_iconSlotPanel->setIcon(0, gfxdata->getTexture(gfxdata->getTextureID("MOUSE_MOVE")), [this](int) {
@@ -365,6 +366,12 @@ void cSideBarDrawer::createCandyBar()
     for (int y = startY; y < (heightInPixels + 23); y += 24) {
         m_sdlDrawer->renderSprite(m_candyBarPiece.get(), 0, y);
     }
+    // split where the icon slot panel starts, like around the ball: end cap, gap for the orb, begin cap
+    const int junctionY = m_iconSlotPanel->getY() - cSideBar::TopBarHeight + 2; // m_candybar is drawn at y=40
+    m_sdlDrawer->renderSprite(m_gfxinter->getTexture(m_texBmpGeraldCandybarBottom), 0, junctionY - 10);
+    m_sdlDrawer->renderRectFillColor(0, junctionY, cSideBar::VerticalCandyBarWidth, cSideBar::HorizontalCandyBarHeight, Color::Black);
+    m_sdlDrawer->renderSprite(m_gfxinter->getTexture(m_texBmpGeraldCandybarTop), 0, junctionY + cSideBar::HorizontalCandyBarHeight);
+
     // draw bottom
     m_sdlDrawer->renderSprite(m_gfxinter->getTexture(m_texBmpGeraldCandybarBottom), 0, heightInPixels - 10); // height of top = 10
 }
@@ -372,9 +379,10 @@ void cSideBarDrawer::createCandyBar()
 void cSideBarDrawer::drawPowerUsage() const
 {
     int arbitraryMargin = 6;
-    int barTotalHeight = m_services->settings->getScreenH() - (cSideBar::TotalHeightBeforePowerBarStarts + cSideBar::PowerBarMarginHeight);
     int barX = (m_services->settings->getScreenW() - cSideBar::SidebarWidth) + (cSideBar::VerticalCandyBarWidth / 3);
     int barY = cSideBar::TotalHeightBeforePowerBarStarts + arbitraryMargin;
+    // ends above the cap of the candybar at the icon slot panel (10 pixels cap, 10 pixels margin)
+    int barTotalHeight = m_iconSlotPanel->getY() - 20 - barY;
     int barWidth = (cSideBar::VerticalCandyBarWidth / 3) - 1;
     //cRectangle powerBarRect(barX, barY, barWidth, barTotalHeight);
     m_sdlDrawer->renderRectFillColor(barX, barY, barWidth, barTotalHeight, Color::Black); //sdlDrawer->getColor_BLACK());
