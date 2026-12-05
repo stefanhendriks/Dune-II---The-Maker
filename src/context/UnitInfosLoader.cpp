@@ -56,6 +56,7 @@ constexpr auto LISTS = std::to_array<std::pair<std::string_view, eListType>>({
 });
 
 constexpr auto SPECIAL_ORDERS = std::to_array<std::pair<std::string_view, eUnitOrder>>({
+    {"None", eUnitOrder::None},
     {"Harvest", eUnitOrder::Harvest},
     {"SelfDestruct", eUnitOrder::SelfDestruct},
     {"Deploy", eUnitOrder::Deploy},
@@ -108,33 +109,24 @@ void readBullet(const cSection& section, const char* key, int& target)
     if (section.hasValue(key)) target = cIniUtils::getBulletTypeFromString(section.getStringValue(key));
 }
 
-std::uint16_t orderBit(eUnitOrder order)
-{
-    return static_cast<std::uint16_t>(order);
-}
-
 // used when units.ini has no SpecialOrders for the unit, so an older units.ini behaves the same
-std::uint16_t defaultSpecialOrder(unitTypeID unitType)
+eUnitOrder defaultSpecialOrder(unitTypeID unitType)
 {
     switch (unitType) {
-        case unitTypeID::DEVASTATOR: return orderBit(eUnitOrder::SelfDestruct);
-        case unitTypeID::MCV: return orderBit(eUnitOrder::Deploy);
-        case unitTypeID::HARVESTER: return orderBit(eUnitOrder::Harvest);
-        default: return 0;
+        case unitTypeID::DEVASTATOR: return eUnitOrder::SelfDestruct;
+        case unitTypeID::MCV: return eUnitOrder::Deploy;
+        case unitTypeID::HARVESTER: return eUnitOrder::Harvest;
+        default: return eUnitOrder::None;
     }
 }
 
-void readSpecialOrder(const cSection& section, std::uint16_t& target)
+void readSpecialOrder(const cSection& section, eUnitOrder& target)
 {
     if (!section.hasValue("SpecialOrders")) return;
     const std::string value = section.getStringValue("SpecialOrders");
-    if (cIniUtils::caseInsCompare(value, "None")) {
-        target = 0;
-        return;
-    }
     for (const auto& [name, order] : SPECIAL_ORDERS) {
         if (cIniUtils::caseInsCompare(value, std::string(name))) {
-            target = orderBit(order);
+            target = order;
             return;
         }
     }
@@ -142,17 +134,17 @@ void readSpecialOrder(const cSection& section, std::uint16_t& target)
 }
 
 // Move, Attack and Repair follow from the other unit properties
-std::uint16_t commonOrders(const s_UnitInfo& info)
+eUnitOrder commonOrders(const s_UnitInfo& info)
 {
-    std::uint16_t orders = 0;
+    eUnitOrder orders = eUnitOrder::None;
     if (!info.airborn) {
-        orders |= orderBit(eUnitOrder::Move);
+        orders |= eUnitOrder::Move;
         if (!info.infantry) {
-            orders |= orderBit(eUnitOrder::Repair);
+            orders |= eUnitOrder::Repair;
         }
     }
     if (info.canAttackUnits || info.canAttackAirUnits || info.attackIsEnterStructure) {
-        orders |= orderBit(eUnitOrder::Attack);
+        orders |= eUnitOrder::Attack;
     }
     return orders;
 }
