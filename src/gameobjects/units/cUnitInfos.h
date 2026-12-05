@@ -105,12 +105,12 @@ struct s_UnitInfo {
     float smokeHpFactor; // 0.5 = 50% health, etc. When health is getting lower than this and unit is damaged, spawn smoke particle,
     bool canGuard; // if true, the unit has guarding behavior (will try to attack nearby enemy units)
 
-    std::uint16_t orders = 0; // eUnitOrder bits
+    eUnitOrder orders = eUnitOrder::None;
 
     bool configured = false;
 
     bool canGive(eUnitOrder order) const {
-        return (orders & static_cast<std::uint16_t>(order)) != 0;
+        return contains(orders, order);
     }
 };
 

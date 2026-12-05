@@ -16,9 +16,11 @@
 #pragma once
 
 #include <cstdint>
+#include <utility>
 
-// The orders a unit type can give, as bits of s_UnitInfo::orders
+// The orders a unit type can give: a set of bits, only to be combined with each other
 enum class eUnitOrder : std::uint16_t {
+    None         = 0,
     Move         = 1 << 0,
     Attack       = 1 << 1,
     Repair       = 1 << 2,
@@ -27,3 +29,15 @@ enum class eUnitOrder : std::uint16_t {
     SelfDestruct = 1 << 4,
     Deploy       = 1 << 5,
 };
+
+constexpr eUnitOrder operator|(eUnitOrder a, eUnitOrder b) {
+    return static_cast<eUnitOrder>(std::to_underlying(a) | std::to_underlying(b));
+}
+
+constexpr eUnitOrder &operator|=(eUnitOrder &a, eUnitOrder b) {
+    return a = a | b;
+}
+
+constexpr bool contains(eUnitOrder orders, eUnitOrder order) {
+    return (std::to_underlying(orders) & std::to_underlying(order)) != 0;
+}
