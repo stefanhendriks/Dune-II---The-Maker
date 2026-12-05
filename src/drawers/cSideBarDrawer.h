@@ -24,6 +24,9 @@ class cPoint;
 struct s_MouseEvent;
 
 #include <memory>
+#include <vector>
+#include <string>
+#include <functional>
 
 class Texture;
 class cPlayer;
@@ -61,7 +64,8 @@ protected:
 
     void drawCandybar();
     void drawPanelJunction();
-    bool hasSelectedHarvester() const;
+    void setOrderButton(int slot, const std::string &order, std::function<void(int)> action = {});
+    void updateAttackOrHarvestButton(const std::vector<int> &selectedUnits);
 
     void drawMinimap();
 
