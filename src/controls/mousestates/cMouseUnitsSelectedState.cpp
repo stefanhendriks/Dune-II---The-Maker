@@ -137,6 +137,9 @@ void cMouseUnitsSelectedState::onMouseLeftButtonClicked()
     }
     else {
         // single click, no box select
+        if (m_attackOrdered) {
+            setState(SELECTED_STATE_ATTACK);
+        }
         evaluateSelectedUnits();
 
         int mouseCell = m_context->getMouseCell();
@@ -243,6 +246,7 @@ void cMouseUnitsSelectedState::onMouseLeftButtonClicked()
         }
     }
 
+    m_attackOrdered = false;
     m_mouse->resetBoxSelect();
 
     m_selectedUnits = m_player->getSelectedUnits();
@@ -260,7 +264,12 @@ void cMouseUnitsSelectedState::onMouseRightButtonPressed()
 void cMouseUnitsSelectedState::onMouseRightButtonClicked()
 {
     // if we were dragging the viewport, keep the units and this state.
-    if (!m_mouse->isMapScrolling()) {
+    if (!m_mouse->isMapScrolling() && m_attackOrdered) {
+        // only cancels the attack order, the units stay selected
+        cancelAttackOrder();
+        evaluateMouseMoveState();
+    }
+    else if (!m_mouse->isMapScrolling()) {
         m_player->deselectAllUnits();
         m_player->deselectStructure();
         // back to "select" state
@@ -290,6 +299,12 @@ void cMouseUnitsSelectedState::onMouseMovedTo()
 
 void cMouseUnitsSelectedState::evaluateMouseMoveState()
 {
+    if (m_attackOrdered) {
+        m_mouseTile = eMouseTile::ATTACK;
+        setState(SELECTED_STATE_ATTACK);
+        return;
+    }
+
     m_mouseTile = eMouseTile::MOVE;
     setState(SELECTED_STATE_MOVE);
 
@@ -359,6 +374,7 @@ void cMouseUnitsSelectedState::onStateSet()
     // so a mode like 'add to selection' could otherwise still be active (#1009)
     m_state = SELECTED_STATE_MOVE;
     m_prevState = SELECTED_STATE_MOVE;
+    m_attackOrdered = false;
 
     evaluateSelectedUnits();
     updateSelectedUnitsState();
@@ -594,17 +610,7 @@ void cMouseUnitsSelectedState::onKeyPressed(const cKeyboardEvent &event)
         if (m_selectedUnits.empty()) {
             m_context->setMouseState(MOUSESTATE_REPAIR);
         } else {
-            for (auto id: m_selectedUnits) {
-                cUnit *pUnit = m_context->getObjects()->getUnit(id);
-                if (pUnit->isEligibleForRepair()) {
-                    pUnit->findBestStructureCandidateAndHeadTowardsItOrWait(structureID::REPAIR, true, INTENT_REPAIR);
-                    pUnit->deselect();
-                }
-            }
-            std::erase_if(m_selectedUnits, [&](auto id) {
-                cUnit *pUnit = m_context->getObjects()->getUnit(id);
-                return pUnit->isEligibleForRepair(); // remove from selection
-            });
+            repairSelectedUnits();
         }
     }
 
@@ -616,10 +622,8 @@ void cMouseUnitsSelectedState::onKeyPressed(const cKeyboardEvent &event)
             if (pUnit->isHarvester() && pUnit->harvest()->canUnload()) {
                 pUnit->giveOrder(n_UnloadSpice{});
             }
-            if (pUnit->isType(unitTypeID::DEVASTATOR) ) {
-                pUnit->die(true, false);
-            }
         }
+        selfDestructSelectedDevastators();
     }
 
     if (event.isAction(eKeyAction::RETURN_TO_BASE)) {
@@ -629,6 +633,43 @@ void cMouseUnitsSelectedState::onKeyPressed(const cKeyboardEvent &event)
             pUnit->deselect();
         }
         m_selectedUnits.clear();
+    }
+}
+
+void cMouseUnitsSelectedState::orderAttack()
+{
+    m_attackOrdered = true;
+    m_mouseTile = eMouseTile::ATTACK;
+    setState(SELECTED_STATE_ATTACK);
+}
+
+void cMouseUnitsSelectedState::cancelAttackOrder()
+{
+    m_attackOrdered = false;
+}
+
+void cMouseUnitsSelectedState::repairSelectedUnits()
+{
+    for (auto id: m_selectedUnits) {
+        cUnit *pUnit = m_context->getObjects()->getUnit(id);
+        if (pUnit->isEligibleForRepair()) {
+            pUnit->findBestStructureCandidateAndHeadTowardsItOrWait(structureID::REPAIR, true, INTENT_REPAIR);
+            pUnit->deselect();
+        }
+    }
+    std::erase_if(m_selectedUnits, [&](auto id) {
+        cUnit *pUnit = m_context->getObjects()->getUnit(id);
+        return pUnit->isEligibleForRepair(); // remove from selection
+    });
+}
+
+void cMouseUnitsSelectedState::selfDestructSelectedDevastators()
+{
+    for (auto id: m_player->getSelectedUnits()) {
+        cUnit *pUnit = m_context->getObjects()->getUnit(id);
+        if (pUnit->isType(unitTypeID::DEVASTATOR)) {
+            pUnit->die(true, false);
+        }
     }
 }
 

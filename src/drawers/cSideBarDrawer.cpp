@@ -28,6 +28,7 @@
 #include "context/GraphicsContext.hpp"
 #include "context/cInfoContext.h"
 #include "context/cGameObjectContext.h"
+#include "gameobjects/units/cUnits.h"
 #include "controls/cMouse.h"
 #include "controls/cGameControlsContext.h"
 #include <SDL3/SDL.h>
@@ -72,10 +73,9 @@ cSideBarDrawer::cSideBarDrawer(GameContext *ctx, cPlayer *player, sGameServices 
     m_texIconSolarisLow = m_gfxinter->getTextureID("ICON_SOLARIS_LOW");
     m_texIconSolaris = m_gfxinter->getTextureID("ICON_SOLARIS");
 
-    // before the candybar, which is split where the panel starts
-    m_iconSlotPanel = std::make_unique<IconSlotPanel>(m_sdlDrawer, m_services->settings->getScreenW(), m_services->settings->getScreenH());
     createPlayerCandyBar();
-    // order buttons, row by row; only Move does something so far
+    m_iconSlotPanel = std::make_unique<IconSlotPanel>(m_sdlDrawer, m_services->settings->getScreenW(), m_services->settings->getScreenH());
+    // order buttons, row by row; Stop, Guard, Enter structure and Capture are pictures only so far
     const std::array<std::string, IconSlotPanel::SlotCount> orders = {
         "MOVE", "ATTACK", "STOP",
         "GUARD", "HARVEST", "ENTERSTRUCTURE",
@@ -83,8 +83,25 @@ cSideBarDrawer::cSideBarDrawer(GameContext *ctx, cPlayer *player, sGameServices 
     };
     for (int slot = 0; slot < IconSlotPanel::SlotCount; slot++) {
         IconSlotPanel::Action action;
-        if (slot == 0) {
+        if (orders[slot] == "MOVE") {
             action = [this](int) { m_player->getGameControlsContext()->showMoveCursor(); };
+        }
+        else if (orders[slot] == "ATTACK") {
+            action = [this](int) { m_player->getGameControlsContext()->orderAttack(); };
+        }
+        else if (orders[slot] == "HARVEST") {
+            // a harvester sent to spice with a move order starts harvesting there
+            action = [this](int) {
+                if (hasSelectedHarvester()) {
+                    m_player->getGameControlsContext()->showMoveCursor();
+                }
+            };
+        }
+        else if (orders[slot] == "REPAIR") {
+            action = [this](int) { m_player->getGameControlsContext()->orderRepair(); };
+        }
+        else if (orders[slot] == "SELFDESTRUCT") {
+            action = [this](int) { m_player->getGameControlsContext()->orderSelfDestruct(); };
         }
         const std::string name = "BTN_ORDER_" + orders[slot];
         Texture *unpressed = m_gfxinter->getTexture(m_gfxinter->getTextureID(name + "_UNPRESSED"));
@@ -126,13 +143,15 @@ void cSideBarDrawer::draw()
     // black out sidebar
     m_sdlDrawer->renderRectFillColor((m_services->settings->getScreenW() - cSideBar::SidebarWidth), 0, cSideBar::SidebarWidth, m_services->settings->getScreenH(), Color{0, 0, 0,255});
 
+    // first, the vertical candybar and power bar depend on whether the panel is visible
+    const std::vector<int> selectedUnits = m_player->getSelectedUnits();
+    m_iconSlotPanel->setSelectedUnit(selectedUnits.empty() ? std::nullopt : std::optional<int>(selectedUnits.front()));
     drawCandybar();
+    drawPanelJunction();
 
     drawMinimap();
     drawCapacities();
     drawBuildingLists();
-    const std::vector<int> selectedUnits = m_player->getSelectedUnits();
-    m_iconSlotPanel->setSelectedUnit(selectedUnits.empty() ? std::nullopt : std::optional<int>(selectedUnits.front()));
     // last, so it covers the build menu where they overlap
     m_iconSlotPanel->draw(m_candyHorizonBar.get(),
                           m_gfxinter->getTexture(m_texBmpGeraldCandybarHorizEndLeft),
@@ -285,6 +304,26 @@ void cSideBarDrawer::drawCandybar()
     m_sdlDrawer->renderSprite(m_candiBarRenderer,m_services->settings->getScreenW() - cSideBar::SidebarWidth,40);
 }
 
+// splits the vertical candybar where the panel starts, like around the ball: end cap, gap for the orb, begin cap
+void cSideBarDrawer::drawPanelJunction()
+{
+    if (!m_iconSlotPanel->isVisible()) return;
+
+    const int x = m_services->settings->getScreenW() - cSideBar::SidebarWidth;
+    const int y = m_iconSlotPanel->getY();
+    m_sdlDrawer->renderSprite(m_gfxinter->getTexture(m_texBmpGeraldCandybarBottom), x, y - 10);
+    m_sdlDrawer->renderRectFillColor(x, y, cSideBar::VerticalCandyBarWidth, cSideBar::HorizontalCandyBarHeight, Color::Black);
+    m_sdlDrawer->renderSprite(m_gfxinter->getTexture(m_texBmpGeraldCandybarTop), x, y + cSideBar::HorizontalCandyBarHeight);
+}
+
+bool cSideBarDrawer::hasSelectedHarvester() const
+{
+    const std::vector<int> selectedUnits = m_player->getSelectedUnits();
+    return std::ranges::any_of(selectedUnits, [this](int id) {
+        return m_services->objects->getUnit(id)->isHarvester();
+    });
+}
+
 void cSideBarDrawer::drawMinimap()
 {
     Texture *sprite = m_candyHorizonBar.get();
@@ -377,12 +416,6 @@ void cSideBarDrawer::createCandyBar()
     for (int y = startY; y < (heightInPixels + 23); y += 24) {
         m_sdlDrawer->renderSprite(m_candyBarPiece.get(), 0, y);
     }
-    // split where the icon slot panel starts, like around the ball: end cap, gap for the orb, begin cap
-    const int junctionY = m_iconSlotPanel->getY() - cSideBar::TopBarHeight + 2; // m_candybar is drawn at y=40
-    m_sdlDrawer->renderSprite(m_gfxinter->getTexture(m_texBmpGeraldCandybarBottom), 0, junctionY - 10);
-    m_sdlDrawer->renderRectFillColor(0, junctionY, cSideBar::VerticalCandyBarWidth, cSideBar::HorizontalCandyBarHeight, Color::Black);
-    m_sdlDrawer->renderSprite(m_gfxinter->getTexture(m_texBmpGeraldCandybarTop), 0, junctionY + cSideBar::HorizontalCandyBarHeight);
-
     // draw bottom
     m_sdlDrawer->renderSprite(m_gfxinter->getTexture(m_texBmpGeraldCandybarBottom), 0, heightInPixels - 10); // height of top = 10
 }
@@ -392,8 +425,11 @@ void cSideBarDrawer::drawPowerUsage() const
     int arbitraryMargin = 6;
     int barX = (m_services->settings->getScreenW() - cSideBar::SidebarWidth) + (cSideBar::VerticalCandyBarWidth / 3);
     int barY = cSideBar::TotalHeightBeforePowerBarStarts + arbitraryMargin;
-    // ends above the cap of the candybar at the icon slot panel (10 pixels cap, 10 pixels margin)
-    int barTotalHeight = m_iconSlotPanel->getY() - 20 - barY;
+    int barTotalHeight = m_services->settings->getScreenH() - (cSideBar::TotalHeightBeforePowerBarStarts + cSideBar::PowerBarMarginHeight);
+    if (m_iconSlotPanel->isVisible()) {
+        // ends above the cap of the candybar at the panel (10 pixels cap, 10 pixels margin)
+        barTotalHeight = m_iconSlotPanel->getY() - 20 - barY;
+    }
     int barWidth = (cSideBar::VerticalCandyBarWidth / 3) - 1;
     //cRectangle powerBarRect(barX, barY, barWidth, barTotalHeight);
     m_sdlDrawer->renderRectFillColor(barX, barY, barWidth, barTotalHeight, Color::Black); //sdlDrawer->getColor_BLACK());
