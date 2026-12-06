@@ -39,7 +39,7 @@
 #include "sidebar/cSideBar.h"
 #include "gameobjects/units/cUnits.h"
 #include "context/cInfoContext.h"
-#include "techtree/TechTree.hpp"
+#include "utils/techtree/TechTree.hpp"
 #include "context/cGameObjectContext.h"
 #include "game/cGameSettings.h"
 #include "include/sGameServices.h"

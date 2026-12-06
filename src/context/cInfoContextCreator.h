@@ -19,7 +19,7 @@
 #include <string>
 
 #include "gameobjects/players/HouseID.hpp"
-#include "techtree/TechTreeKind.hpp"
+#include "utils/techtree/TechTreeKind.hpp"
 
 class cParticleInfos;
 class cStructureInfos;

@@ -31,7 +31,7 @@
 #include "gameobjects/map/MapGeometry.hpp"
 #include "gameobjects/players/cPlayer.h"
 #include "gameobjects/cSpecialInfos.h"
-#include "techtree/TechTree.hpp"
+#include "utils/techtree/TechTree.hpp"
 
 #include <format>
 #include <utility>

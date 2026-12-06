@@ -80,8 +80,8 @@ set(TEST_SOURCES
     ${CMAKE_SOURCE_DIR}/src/gameobjects/players/cHousesInfo.cpp
     ${CMAKE_SOURCE_DIR}/src/gameobjects/players/cPlayerDifficultySettings.cpp
     ${CMAKE_SOURCE_DIR}/src/gameobjects/players/cPlayerNotification.cpp
-    ${CMAKE_SOURCE_DIR}/src/techtree/TechTree.cpp
-    ${CMAKE_SOURCE_DIR}/src/techtree/TechTreeLoader.cpp
+    ${CMAKE_SOURCE_DIR}/src/utils/techtree/TechTree.cpp
+    ${CMAKE_SOURCE_DIR}/src/utils/techtree/TechTreeLoader.cpp
     ${CMAKE_SOURCE_DIR}/src/utils/cHandleArgument.cpp
     ${CMAKE_SOURCE_DIR}/src/gameobjects/map/MapGeometry.cpp
     ${CMAKE_SOURCE_DIR}/src/gameobjects/map/BoxedInCells.cpp

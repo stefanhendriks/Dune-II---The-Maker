@@ -18,8 +18,8 @@
 #include "cBuildingListItem.h"
 #include "include/definitions.h"
 #include "gameobjects/structures/StructureID.hpp"
-#include "techtree/TechTree.hpp"
-#include "techtree/TechTreeKind.hpp"
+#include "utils/techtree/TechTree.hpp"
+#include "utils/techtree/TechTreeKind.hpp"
 
 class cPlayer;
 class cInfoContext;

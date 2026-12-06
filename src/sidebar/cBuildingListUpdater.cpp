@@ -25,7 +25,7 @@
 #include "context/cInfoContext.h"
 #include "game/cGameSettings.h"
 #include "include/sGameServices.h"
-#include "techtree/TechTree.hpp"
+#include "utils/techtree/TechTree.hpp"
 
 #include <format>
 #include <optional>

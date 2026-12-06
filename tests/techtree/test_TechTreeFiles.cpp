@@ -29,8 +29,8 @@
 #include "context/cInfoContext.h"
 #include "definitions.h"
 #include "gameobjects/players/HouseID.hpp"
-#include "techtree/TechTree.hpp"
-#include "techtree/TechTreeLoader.hpp"
+#include "utils/techtree/TechTree.hpp"
+#include "utils/techtree/TechTreeLoader.hpp"
 #include "utils/cIniFile.h"
 #include "utils/cIniUtils.h"
 

@@ -39,8 +39,8 @@
 #include "context/TerrainInfoLoader.hpp"
 #include "gameobjects/sTerrainInfo.h"
 #include "include/enums/HouseFlags.h"
-#include "techtree/TechTree.hpp"
-#include "techtree/TechTreeLoader.hpp"
+#include "utils/techtree/TechTree.hpp"
+#include "utils/techtree/TechTreeLoader.hpp"
 
 #include <filesystem>
 #include <format>
