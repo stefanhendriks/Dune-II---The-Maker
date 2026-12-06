@@ -77,14 +77,14 @@ TEST_CASE("UpgradeInfosLoader derives the cost from a structure or unit")
 {
     const auto path = writeTempFile(
         "[HEAVYFCTRY_MVC]\nCostOfStructure=HEAVYFACTORY\n"
-        "[HEAVYFCTRY_SAR_SONICTANK]\nCostOfUnit=SONICTANK\nCostPercentage=10\n");
+        "[HEAVYFCTRY_SONICTANK]\nCostOfUnit=SONICTANK\nCostPercentage=10\n");
     cUpgradeInfos infos;
 
     REQUIRE(makeLoader().load(path.string(), infos));
     std::filesystem::remove(path);
 
     CHECK(infos[upgradeTypeID::HEAVYFCTRY_MVC].cost == 300);
-    CHECK(infos[upgradeTypeID::HEAVYFCTRY_SAR_SONICTANK].cost == 30);
+    CHECK(infos[upgradeTypeID::HEAVYFCTRY_SONICTANK].cost == 30);
 }
 
 TEST_CASE("UpgradeInfosLoader uses BuildTimeCheatMode only in cheat mode")
@@ -163,11 +163,11 @@ TEST_CASE("The shipped upgrades.ini holds the old values")
     CHECK(troopers.buildTime == 150);
     CHECK(infos[upgradeTypeID::BARRACKS_INFANTRY].providesTypeSubList == SUBLIST_INFANTRY);
 
-    const s_UpgradeInfo& sonic = infos[upgradeTypeID::HEAVYFCTRY_SAR_SONICTANK];
+    const s_UpgradeInfo& sonic = infos[upgradeTypeID::HEAVYFCTRY_SONICTANK];
     CHECK(sonic.cost == 150);
     CHECK_FALSE(sonic.dependsOnStructureLevel);
     CHECK(sonic.providesTypeId == SONICTANK);
-    CHECK(infos[upgradeTypeID::HEAVYFCTRY_SAR_DEVIATOR].providesTypeId == DEVIATOR);
+    CHECK(infos[upgradeTypeID::HEAVYFCTRY_DEVIATOR].providesTypeId == DEVIATOR);
     CHECK(infos[upgradeTypeID::HEAVYFCTRY_DEVASTATOR].providesTypeId == DEVASTATOR);
 
     cUpgradeInfos cheatInfos;
@@ -181,12 +181,12 @@ TEST_CASE("UpgradeInfosLoader keeps the defaults when a structure or unit name i
 {
     const auto path = writeTempFile(
         "[HEAVYFCTRY_MVC]\nCostOfStructure=NOPE\n"
-        "[HEAVYFCTRY_SAR_SONICTANK]\nCostOfUnit=NOPE\n");
+        "[HEAVYFCTRY_SONICTANK]\nCostOfUnit=NOPE\n");
     cUpgradeInfos infos;
 
     REQUIRE(makeLoader().load(path.string(), infos));
     std::filesystem::remove(path);
 
     CHECK(infos[upgradeTypeID::HEAVYFCTRY_MVC].cost == 100);
-    CHECK(infos[upgradeTypeID::HEAVYFCTRY_SAR_SONICTANK].cost == 100);
+    CHECK(infos[upgradeTypeID::HEAVYFCTRY_SONICTANK].cost == 100);
 }
