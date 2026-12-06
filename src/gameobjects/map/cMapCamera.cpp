@@ -25,6 +25,7 @@
 #include <algorithm>
 #include "include/cAssert.h"
 #include "controls/cKeyboardEvent.h"
+#include <SDL3/SDL_timer.h>
 
 namespace {
 constexpr auto kMapBoundaryScrollSpeed = 5.0f;
@@ -198,6 +199,12 @@ void cMapCamera::thinkFast()
     m_viewportStartX = m_viewportStartX + m_moveX;
     m_viewportStartY = m_viewportStartY + m_moveY;
 
+    // a mouse resting on an edge sends no move events, so the dwell delay is checked here
+    if (m_cameraEdgeMove && m_mouseOnEdge && !m_mouse->isMapScrolling()) {
+        m_edgeScrollDwell.update(true, SDL_GetTicks());
+        applyEdgeScroll();
+    }
+
     keepViewportWithinReasonableBounds();
 
 }
@@ -301,32 +308,53 @@ void cMapCamera::onMouseMovedTo(const s_MouseEvent &event)
         const bool atTop = atEdges && withinMapX && mouseY >= mapTop && mouseY <= (mapTop + 2);
         const bool atBottom = atEdges && withinMapX && mouseY < mapBottom && mouseY >= (mapBottom - 2);
 
-        if (atLeft) {
-            setMoveX(-kMapBoundaryScrollSpeed, m_moveSpeedBorderOrKeys);
-            m_mouse->setTile(eMouseTile::LEFT);
-        }
-        else if (atRight) {
-            setMoveX(kMapBoundaryScrollSpeed, m_moveSpeedBorderOrKeys);
-            m_mouse->setTile(eMouseTile::RIGHT);
-        }
-        else {
-            if (!m_keyPressedLeft && !m_keyPressedRight) {
-                setMoveX(0.0f, m_moveSpeedBorderOrKeys);
-            }
-        }
+        m_edgeLeft = atLeft;
+        m_edgeRight = atRight;
+        m_edgeTop = atTop;
+        m_edgeBottom = atBottom;
+        m_mouseOnEdge = atLeft || atRight || atTop || atBottom;
+        m_edgeScrollDwell.update(m_mouseOnEdge, SDL_GetTicks());
+        applyEdgeScroll();
+    } else if (m_mouse->isMapScrolling()) {
+        // a drag supersedes the edges: a drag ending on an edge must rest there again before it scrolls
+        m_mouseOnEdge = false;
+        m_edgeScrollDwell.update(false, SDL_GetTicks());
+    }
+}
 
-        if (atTop) {
-            setMoveY(-kMapBoundaryScrollSpeed, m_moveSpeedBorderOrKeys);
-            m_mouse->setTile(atLeft ? eMouseTile::UP_LEFT : atRight ? eMouseTile::UP_RIGHT : eMouseTile::UP);
+void cMapCamera::applyEdgeScroll()
+{
+    // the edges only scroll once the mouse has rested on them, not when it merely passes over
+    const bool scrollLeft = m_edgeLeft && m_edgeScrollDwell.isDwelling();
+    const bool scrollRight = m_edgeRight && m_edgeScrollDwell.isDwelling();
+    const bool scrollTop = m_edgeTop && m_edgeScrollDwell.isDwelling();
+    const bool scrollBottom = m_edgeBottom && m_edgeScrollDwell.isDwelling();
+
+    if (scrollLeft) {
+        setMoveX(-kMapBoundaryScrollSpeed, m_moveSpeedBorderOrKeys);
+        m_mouse->setTile(eMouseTile::LEFT);
+    }
+    else if (scrollRight) {
+        setMoveX(kMapBoundaryScrollSpeed, m_moveSpeedBorderOrKeys);
+        m_mouse->setTile(eMouseTile::RIGHT);
+    }
+    else {
+        if (!m_keyPressedLeft && !m_keyPressedRight) {
+            setMoveX(0.0f, m_moveSpeedBorderOrKeys);
         }
-        else if (atBottom) {
-            setMoveY(kMapBoundaryScrollSpeed, m_moveSpeedBorderOrKeys);
-            m_mouse->setTile(atLeft ? eMouseTile::DOWN_LEFT : atRight ? eMouseTile::DOWN_RIGHT : eMouseTile::DOWN);
-        }
-        else {
-            if (!m_keyPressedUp && !m_keyPressedDown) {
-                setMoveY(0.0f, m_moveSpeedBorderOrKeys);
-            }
+    }
+
+    if (scrollTop) {
+        setMoveY(-kMapBoundaryScrollSpeed, m_moveSpeedBorderOrKeys);
+        m_mouse->setTile(scrollLeft ? eMouseTile::UP_LEFT : scrollRight ? eMouseTile::UP_RIGHT : eMouseTile::UP);
+    }
+    else if (scrollBottom) {
+        setMoveY(kMapBoundaryScrollSpeed, m_moveSpeedBorderOrKeys);
+        m_mouse->setTile(scrollLeft ? eMouseTile::DOWN_LEFT : scrollRight ? eMouseTile::DOWN_RIGHT : eMouseTile::DOWN);
+    }
+    else {
+        if (!m_keyPressedUp && !m_keyPressedDown) {
+            setMoveY(0.0f, m_moveSpeedBorderOrKeys);
         }
     }
 }

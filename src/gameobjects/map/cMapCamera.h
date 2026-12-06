@@ -30,6 +30,7 @@
 
 #include "observers/cInputObserver.h"
 #include "utils/cRectangle.h"
+#include "gameobjects/map/EdgeScrollDwell.hpp"
 #include <array>
 #include <cmath>
 
@@ -230,6 +231,12 @@ private:
     float m_moveSpeedDrag;
     float m_moveSpeedBorderOrKeys;
     bool m_cameraEdgeMove;
+    EdgeScrollDwell m_edgeScrollDwell;
+    bool m_mouseOnEdge = false;
+    bool m_edgeLeft = false;
+    bool m_edgeRight = false;
+    bool m_edgeTop = false;
+    bool m_edgeBottom = false;
 
     bool m_keyPressedUp;
     bool m_keyPressedDown;
@@ -264,6 +271,7 @@ private:
     void zoomOut();
 
     void onMouseMovedTo(const s_MouseEvent &event);
+    void applyEdgeScroll();
 
     void onMouseRightButtonClicked(const s_MouseEvent &event);
     void onMouseRightButtonPressed(const s_MouseEvent &event);
