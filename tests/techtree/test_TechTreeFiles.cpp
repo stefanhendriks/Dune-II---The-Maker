@@ -28,6 +28,8 @@
 #include "gameobjects/players/HouseID.hpp"
 #include "techtree/TechTree.hpp"
 #include "techtree/TechTreeLoader.hpp"
+#include "utils/cIniFile.h"
+#include "utils/cIniUtils.h"
 
 namespace {
 
@@ -250,4 +252,36 @@ TEST_CASE("the super tank of a house leaves the tech tree when the House of IX i
     CHECK(offeredByTree(tree, state).contains("SONICTANK"));
     state.onBuildingDestroyed(structureID::IX);
     CHECK_FALSE(offeredByTree(tree, state).contains("SONICTANK"));
+}
+
+TEST_CASE("every upgrade of upgrades.ini is in the tech tree of a house, and every upgrade node has an upgrade")
+{
+    cIniFile upgradesFile(std::string(D2TM_SOURCE_DIR) + "/resources/upgrades.ini.org");
+    REQUIRE(upgradesFile.isLoadSuccess());
+
+    std::set<upgradeTypeID> inTrees;
+    for (const HouseFile &houseFile : HOUSES) {
+        for (const TechNode &node : loadHouse(houseFile.file).getNodes()) {
+            if (node.category == NodeCategory::UPGRADE) inTrees.insert(node.upgradeType);
+        }
+    }
+
+    std::set<upgradeTypeID> inUpgradesIni;
+    for (const std::string &name : upgradesFile.getSectionNames()) {
+        INFO("upgrade " << name);
+        const upgradeTypeID type = cIniUtils::findUpgradeType(name);
+        REQUIRE(type != upgradeTypeID::INVALID);
+        inUpgradesIni.insert(type);
+    }
+
+    CHECK(inTrees == inUpgradesIni);
+}
+
+TEST_CASE("TechTree finds the node of an upgrade")
+{
+    const TechTree tree = loadHouse("Harkonnen");
+    const TechNode *node = tree.findUpgrade(upgradeTypeID::WOR_TROOPERS);
+    REQUIRE(node != nullptr);
+    CHECK(node->building == structureID::WOR);
+    CHECK(tree.findUpgrade(upgradeTypeID::HEAVYFCTRY_SAR_SONICTANK) == nullptr);
 }

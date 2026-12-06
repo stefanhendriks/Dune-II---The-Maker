@@ -457,45 +457,49 @@ void cBuildingListUpdater::evaluateUpgrades()
     m_player->log("evaluateUpgrades - start");
     cSideBar *sideBar = m_player->getSideBar();
     cBuildingList *listUpgrades = sideBar->getList(eListType::LIST_UPGRADES);
+    const TechTree *techTree = m_info->getTechTree(m_player->getHouse());
 
     for (int i = 0; i < std::to_underlying(upgradeTypeID::COUNT); i++) {
         const upgradeTypeID upgradeType = toUpgradeTypeID(i);
         s_UpgradeInfo &upgradeInfo = m_info->getUpgradeInfo(upgradeType);
         if (!upgradeInfo.enabled) continue;
-        // check techlevel (this is a non-changing value per mission, usually coupled with mission nr, ie
-        // mission 1 = techlevel 1. Mission 9 = techlevel 9. Skirmish is usually techlevel 9.
-        if (m_player->getTechLevel() < upgradeInfo.techLevel) continue;
 
-        if (!(upgradeInfo.house & m_player->getHouseBitFlag())) {
+        // the tech tree of the house tells where the upgrade is, and what is needed for it
+        const TechNode *node = techTree ? techTree->findUpgrade(upgradeType) : nullptr;
+        if (node == nullptr) {
             // house specific upgradeInfo, m_player house does not match
-            m_player->log(std::format("Upgrade [{}] has not same house.", upgradeInfo.description));
+            m_player->log(std::format("Upgrade [{}] is not part of the tech tree of this house.", upgradeInfo.description));
             continue;
         }
+
+        // check techlevel (this is a non-changing value per mission, usually coupled with mission nr, ie
+        // mission 1 = techlevel 1. Mission 9 = techlevel 9. Skirmish is usually techlevel 9.
+        if (m_player->getTechLevel() < node->techLevel) continue;
 
         bool addToUpgradesList = true;
 
         // check if m_player has structure to upgrade
-        bool hasRequiredStructureType = m_player->hasAtleastOneStructure(upgradeInfo.structureType);
+        bool hasRequiredStructureType = m_player->hasAtleastOneStructure(node->building);
         if (!hasRequiredStructureType) {
             addToUpgradesList = false;
-            m_player->log(std::format("Upgrade [{}] has not required structureType (upgradeInfo.structureType) #1 [{}].",
-                                    upgradeInfo.description, m_info->getStructureInfo(upgradeInfo.structureType).name));
+            m_player->log(std::format("Upgrade [{}] has not required structureType [{}].",
+                                    upgradeInfo.description, m_info->getStructureInfo(node->building).name));
         }
 
-        // check if m_player has the additional structure (if required)
-        if (upgradeInfo.needsStructureType != structureID::INVALID) {
-            if (!m_player->hasAtleastOneStructure(upgradeInfo.needsStructureType)) {
-                // do not overwrite: a missing upgradeInfo.structureType (ie the ConstYard) must stay missing
+        // check if m_player has the additional structures (if required)
+        for (const structureID needed : node->needs) {
+            if (!m_player->hasAtleastOneStructure(needed)) {
+                // do not overwrite: a missing node->building (ie the ConstYard) must stay missing
                 hasRequiredStructureType = false;
                 addToUpgradesList = false;
-                m_player->log(std::format("Upgrade [{}] has not required additional structureType (upgradeInfo.needsStructureType) [{}].",
-                                        upgradeInfo.description, m_info->getStructureInfo(upgradeInfo.needsStructureType).name));
+                m_player->log(std::format("Upgrade [{}] has not required additional structureType [{}].",
+                                        upgradeInfo.description, m_info->getStructureInfo(needed).name));
             }
         }
 
         // check if the upgrade has been done already / is at the expected level
         if (upgradeInfo.dependsOnStructureLevel) {
-            int structureUpgradeLevel = m_player->getStructureUpgradeLevel(upgradeInfo.structureType);
+            int structureUpgradeLevel = m_player->getStructureUpgradeLevel(node->building);
 
             if (structureUpgradeLevel != upgradeInfo.atUpgradeLevel) {
                 // already at correct upgradeInfo level, no = comparison because that means it should be offered
@@ -574,7 +578,11 @@ void cBuildingListUpdater::onUpgradeCompleted(cBuildingListItem *item)
 
     // Upgrade structure + provide any unit or structure
     if (upgradeType.dependsOnStructureLevel) {
-        m_player->increaseStructureUpgradeLevel(upgradeType.structureType);
+        // the structure that is upgraded is the building of the upgrade in the tech tree
+        const TechTree *techTree = m_info->getTechTree(m_player->getHouse());
+        const TechNode *node = techTree ? techTree->findUpgrade(toUpgradeTypeID(item->getBuildId())) : nullptr;
+        d2tm_assert(node != nullptr);
+        m_player->increaseStructureUpgradeLevel(node->building);
     } else {
         m_player->setUpgradeApplied(toUpgradeTypeID(item->getBuildId()));
     }

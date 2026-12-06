@@ -21,7 +21,6 @@
 #include "definitions.h"
 #include "gameobjects/structures/StructureID.hpp"
 #include "gameobjects/cUpgradeInfo.h"
-#include "include/enums/HouseFlags.h"
 #include "sidebar/cSideBar.h"
 #include "utils/Log.h"
 #include "utils/cIniFile.h"
@@ -72,32 +71,6 @@ structureID structureFromName(const std::string& name)
     return id;
 }
 
-std::string trim(const std::string& text)
-{
-    const std::string whitespace = " \t";
-    const auto first = text.find_first_not_of(whitespace);
-    if (first == std::string::npos) return "";
-    return text.substr(first, text.find_last_not_of(whitespace) - first + 1);
-}
-
-// "Atreides, Ordos" becomes the combined house bit flags
-unsigned char houseFlagsFromString(const std::string& text)
-{
-    unsigned char flags = 0;
-    std::string rest = text;
-    while (!rest.empty()) {
-        const auto comma = rest.find(',');
-        const std::string token = trim(rest.substr(0, comma));
-        rest = comma == std::string::npos ? "" : rest.substr(comma + 1);
-        if (cIniUtils::caseInsCompare(token, "Atreides")) flags |= eHouseBitFlag::Atreides;
-        else if (cIniUtils::caseInsCompare(token, "Ordos")) flags |= eHouseBitFlag::Ordos;
-        else if (cIniUtils::caseInsCompare(token, "Harkonnen")) flags |= eHouseBitFlag::Harkonnen;
-        else if (cIniUtils::caseInsCompare(token, "Sardaukar")) flags |= eHouseBitFlag::Sardaukar;
-        else if (cIniUtils::caseInsCompare(token, "Fremen")) flags |= eHouseBitFlag::Fremen;
-        else Logger::error(COMP_GAMERULES, "UpgradeInfosLoader::load", "Unknown house [{}] in Houses, ignoring it", token);
-    }
-    return flags;
-}
 
 } // namespace
 
@@ -111,14 +84,10 @@ bool UpgradeInfosLoader::load(const std::string& filename, cUpgradeInfos& upgrad
     for (int i = 0; i < std::to_underlying(upgradeTypeID::COUNT); i++) {
         s_UpgradeInfo& info = upgradeInfos[toUpgradeTypeID(i)];
         info.enabled = false;
-        info.techLevel = -1;
-        info.house = 0;
-        info.needsStructureType = structureID::INVALID;
         info.icon = m_iconLookup("ICON_STR_PALACE");
         info.cost = 100;
         info.atUpgradeLevel = -1;
         info.dependsOnStructureLevel = true;
-        info.structureType = structureID::CONSTYARD;
         info.providesTypeId = -1;
         info.providesType = STRUCTURE;
         info.providesTypeList = eListType::LIST_NONE;
@@ -146,17 +115,8 @@ bool UpgradeInfosLoader::load(const std::string& filename, cUpgradeInfos& upgrad
         info.enabled = section.getBoolean("Enabled", true);
         info.description = section.getStringValue("Description", info.description);
         if (section.hasValue("Icon")) info.icon = m_iconLookup(section.getStringValue("Icon"));
-        if (section.hasValue("Houses")) info.house = houseFlagsFromString(section.getStringValue("Houses"));
-        info.techLevel = section.getInt("TechLevel", info.techLevel);
         info.atUpgradeLevel = section.getInt("AtUpgradeLevel", info.atUpgradeLevel);
         info.dependsOnStructureLevel = section.getBoolean("DependsOnStructureLevel", info.dependsOnStructureLevel);
-        if (section.hasValue("Structure")) {
-            const structureID structure = structureFromName(section.getStringValue("Structure"));
-            if (structure != structureID::INVALID) {
-                info.structureType = structure;
-            }
-        }
-        if (section.hasValue("NeedsStructure")) info.needsStructureType = structureFromName(section.getStringValue("NeedsStructure"));
 
         // either a fixed Cost, or a percentage of the cost of a structure or unit
         info.cost = section.getInt("Cost", info.cost);

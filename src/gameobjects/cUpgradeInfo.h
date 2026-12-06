@@ -40,14 +40,8 @@ struct s_UpgradeInfo {
     int cost;            // price
     std::string description; // ie: "Upgrade to 4slab"
     int buildTime;     // how long it takes to upgrade/build
-    unsigned char house; // 8-bit-flag for which house this upgrade applies.
-    int techLevel;      // the minimum techlevel required for this upgrade
     int atUpgradeLevel; // linear upgradeLevel per structure type, this is the nr where this upgrade is offered. (0 = start)
     bool dependsOnStructureLevel = true; // when true, uses the shared linear structureUpgradeLevel chain; when false, tracked individually per upgrade
-    structureID structureType;  // if not invalid then increase upgradeLevel for structureType (this is the structureType being 'upgraded')
-    structureID needsStructureType; // the upgrade is only available when this structure is available, this is additional to the structureType property
-    // above, so if you require CONSTYARD *and* RADAR you set structureType=constYard and needsStructure=radar, keep invalid
-    // if you don't require any additional structure
     eBuildType providesType;    // UNIT or STRUCTURE, etc
     int providesTypeId;   // upgrade results into getting this typeId (type depends on 'providesType') (points to s_Unit/s_Structure)
     eListType providesTypeList; // into which list will this type be made available?

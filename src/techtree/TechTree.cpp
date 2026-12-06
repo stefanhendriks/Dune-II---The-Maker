@@ -126,3 +126,11 @@ std::vector<const TechNode *> TechTree::getAvailableOptionsForBuilding(structure
     }
     return result;
 }
+
+const TechNode *TechTree::findUpgrade(upgradeTypeID type) const
+{
+    for (const TechNode &node : m_nodes) {
+        if (node.category == NodeCategory::UPGRADE && node.upgradeType == type) return &node;
+    }
+    return nullptr;
+}
