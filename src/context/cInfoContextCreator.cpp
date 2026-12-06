@@ -39,10 +39,14 @@
 #include "context/TerrainInfoLoader.hpp"
 #include "gameobjects/sTerrainInfo.h"
 #include "include/enums/HouseFlags.h"
+#include "techtree/TechTree.hpp"
+#include "techtree/TechTreeLoader.hpp"
 
 #include <filesystem>
+#include <format>
 #include <stdexcept>
 #include <string_view>
+#include <vector>
 
 cInfoContextCreator::cInfoContextCreator(GraphicsContext* graphicsContext, const AudioContext* audioContext, std::string rulesDirectory)
     : m_rulesDirectory(std::move(rulesDirectory)) {
@@ -133,6 +137,8 @@ void cInfoContextCreator::installInfos(cInfoContext& infoContext) {
     infoContext.setTerrainInfo(createTerrainInfos());
     Logger::info(COMP_SETUP, "Setup", "AI PARAMETERS");
     infoContext.setAiParameters(createAiParameters());
+    Logger::info(COMP_SETUP, "Setup", "TECH TREES");
+    installTechTrees(infoContext);
 }
 
 brains::s_AiParameters cInfoContextCreator::createAiParameters()
@@ -145,3 +151,30 @@ brains::s_AiParameters cInfoContextCreator::createAiParameters()
 /********************************
  House Rules
  ********************************/
+
+// The rules of the houses are in <rules directory>/techtree/<House>.ini
+void cInfoContextCreator::installTechTrees(cInfoContext& infoContext) {
+    struct sHouseFile {
+        houseID house;
+        const char* file;
+    };
+    constexpr sHouseFile HOUSE_FILES[] = {
+        {houseID::ATREIDES, "Atreides.ini"},
+        {houseID::HARKONNEN, "Harkonnen.ini"},
+        {houseID::ORDOS, "Ordos.ini"},
+        {houseID::SARDAUKAR, "Sardaukar.ini"},
+        {houseID::FREMEN, "Fremen.ini"},
+        {houseID::MERCENARY, "Mercenary.ini"},
+    };
+
+    for (const auto& [house, file] : HOUSE_FILES) {
+        const std::string path = (std::filesystem::path(m_rulesDirectory) / "techtree" / file).string();
+        auto techTree = std::make_unique<TechTree>();
+        std::vector<std::string> errors;
+        if (!TechTreeLoader().load(path, *techTree, errors)) {
+            // a house without rules can not play
+            throw std::runtime_error(std::format("Tech tree {} could not be loaded: {}", path, errors.empty() ? "unknown error" : errors.front()));
+        }
+        infoContext.setTechTree(house, std::move(techTree));
+    }
+}
