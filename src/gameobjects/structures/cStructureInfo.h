@@ -29,6 +29,7 @@ class Texture;
 #include "include/definitions.h"
 #include "gameobjects/structures/StructureID.hpp"
 #include "utils/cEnumArray.h"
+#include "gameobjects/units/UnitTypeID.hpp"
 
 
 struct s_FlagInfo {
@@ -93,7 +94,7 @@ struct s_StructureInfo {
     // amount of units to spawn when structure is destroyed
     int uponDestructionSpawnUnitAmountMin;
     int uponDestructionSpawnUnitAmountMax;
-    int uponDestructionSpawnUnitType;
+    unitTypeID uponDestructionSpawnUnitType;
 };
 
 

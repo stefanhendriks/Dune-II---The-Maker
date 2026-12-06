@@ -22,6 +22,7 @@ class cMouse;
 struct s_MouseEvent;
 
 #include <vector>
+#include "gameobjects/units/UnitTypeID.hpp"
 
 class cGameControlsContext;
 class cPlayer;
@@ -61,8 +62,8 @@ public:
     void onFocus() override;
     void onBlur() override;
 
-    void selectSameUnitsOnScreen(int iType);
-    void selectSameUnitsOnMap(int iType);
+    void selectSameUnitsOnScreen(unitTypeID iType);
+    void selectSameUnitsOnMap(unitTypeID iType);
 private:
     // A list of unit id's that we have selected
     std::vector<int> m_selectedUnits;

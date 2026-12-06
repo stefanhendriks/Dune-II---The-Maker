@@ -82,7 +82,7 @@ bool StructureInfosLoader::load(const std::string& filename, cStructureInfos& st
         info.icon = TextureID::invalid;
         info.list = -1; // no list attached
         info.hasConcrete = true;
-        info.uponDestructionSpawnUnitType = -1;
+        info.uponDestructionSpawnUnitType = unitTypeID::INVALID;
         info.name = "Unknown";
     }
 

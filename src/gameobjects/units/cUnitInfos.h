@@ -16,6 +16,8 @@
 #pragma once
 
 #include "utils/GraphicsID.hpp"
+#include "utils/cEnumArray.h"
+#include "gameobjects/units/UnitTypeID.hpp"
 #include "gameobjects/structures/StructureID.hpp"
 #include <array>
 #include "utils/AudioID.hpp"
@@ -29,8 +31,6 @@
 class Texture;
 
 // UNITS stuff
-#define MAX_UNITTYPES       50    // maximum of unit types
-
 // Unit properties
 // the s_UnitInfo struct is holding all properties for a specific unit type.
 // note: The unit properties are actually set in common.cpp
@@ -114,37 +114,24 @@ struct s_UnitInfo {
 
 class cUnitInfos {
 public:
-    cUnitInfos()
-    {}
-
-    // accès
-    s_UnitInfo &operator[](std::size_t i) {
-        if (i >= MAX_UNITTYPES) throw std::out_of_range("UnitInfo index");
-        return m_data[i];
+    s_UnitInfo &operator[](unitTypeID type) {
+        return m_data[type];
     }
 
-    const s_UnitInfo &operator[](std::size_t i) const {
-        if (i >= MAX_UNITTYPES) throw std::out_of_range("UnitInfo index");
-        return m_data[i];
+    const s_UnitInfo &operator[](unitTypeID type) const {
+        return m_data[type];
     }
 
-    // getter explicite
-    s_UnitInfo &get(std::size_t i) { return (*this)[i]; }
-    const s_UnitInfo &get(std::size_t i) const { return (*this)[i]; }
+    s_UnitInfo &get(unitTypeID type) { return m_data[type]; }
+    const s_UnitInfo &get(unitTypeID type) const { return m_data[type]; }
 
-    // taille
-    static constexpr std::size_t size() noexcept { return MAX_UNITTYPES; }
+    static constexpr std::size_t size() noexcept { return static_cast<std::size_t>(unitTypeID::COUNT); }
 
-    // recherche/existence
-    bool valid(std::size_t i) const noexcept { return i < MAX_UNITTYPES; }
-
-
-    // itérateurs
     auto begin() noexcept { return m_data.begin(); }
     auto end() noexcept { return m_data.end(); }
     auto begin() const noexcept { return m_data.begin(); }
     auto end() const noexcept { return m_data.end(); }
 
 private:
-    std::array<s_UnitInfo, MAX_UNITTYPES> m_data;
+    EnumArray<s_UnitInfo, unitTypeID> m_data;
 };

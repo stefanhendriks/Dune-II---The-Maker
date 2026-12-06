@@ -123,7 +123,7 @@ void cBuildingList::addStructureToList(structureID structureType, int subList)
     }
 }
 
-void cBuildingList::addUnitToList(int unitType, int subList)
+void cBuildingList::addUnitToList(unitTypeID unitType, int subList)
 {
     cBuildingListItem *item = new cBuildingListItem(unitType, m_info->getUnitInfo(unitType), subList);
     if (!addItemToList(item)) {

@@ -35,6 +35,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include "gameobjects/units/UnitTypeID.hpp"
 
 static constexpr int MAX_PATH_SIZE = 512;
 static constexpr int MAX_WAYPOINTS_SIZE = 48;
@@ -131,13 +132,13 @@ public:
     float fExperience;	// experience gained by unit
 
     int iID;            // index of unit in the unit array
-    int iType;          // type of unit
+    unitTypeID iType;   // type of unit
     std::array<bool, MAX_UNIT_GROUPS> iGroups; // belongs to groups [0..MAX_UNIT_GROUPS-1]
     int iPlayer;        // belongs to player
 
     sMovement movement;
 
-    int iNewUnitType;	// new unit that will be brought, will be this type
+    unitTypeID iNewUnitType;	// new unit that will be brought, will be this type
     int lastDroppedOffCell; // last cell where we dropepd off a unit
 
     sRendering rendering;
@@ -343,7 +344,7 @@ public:
      * @return
      */
     bool isAttackableAirUnit() {
-        return isType(ORNITHOPTER);
+        return isType(unitTypeID::ORNITHOPTER);
     }
 
     bool isHarvester() const {
@@ -359,7 +360,7 @@ public:
     // to the spice (by a free carry-all, else it drives there by itself). False when there is no spice to go to.
     bool returnToSpiceAfterUnloading();
 
-    bool isType(int value) const {
+    bool isType(unitTypeID value) const {
         return iType == value;
     }
 
@@ -472,7 +473,7 @@ public:
      *
      * @return
      */
-    int getType() const;
+    unitTypeID getType() const;
 
     static std::string eUnitActionIntentString(eUnitActionIntent intent);
 
@@ -505,7 +506,7 @@ public:
     void carryAll_transferUnitTo(int unitIdToTransfer, int destinationCell);
 
     // a carry-all: it carries a new unit of this type (set down by an n_Drop)
-    void loadNewUnit(int unitType);
+    void loadNewUnit(unitTypeID unitType);
     // replaces the unit's orders with this one and carries it out
     void giveOrder(const QueuedOrder &order);
     // replaces the unit's orders with these, carried out one after the other
@@ -530,7 +531,7 @@ public:
     std::function<bool(int)> canEnterCellPredicate();
     // a random cell of the closest free cells around fromCell where a unit of this type can be set down
     // without being boxed in again; -1 when there is none
-    static int findFreeCellToSetDown(cMap *map, const MapGeometry &geometry, int fromCell, int unitType, bool infantry, int structureToEnterId = -1);
+    static int findFreeCellToSetDown(cMap *map, const MapGeometry &geometry, int fromCell, unitTypeID unitType, bool infantry, int structureToEnterId = -1);
     // a rescue carry-all is on its way to pick this unit up
     bool isAwaitingRescue();
 
@@ -680,7 +681,7 @@ private:
 
     void attack(int goalCell, int unitId, int structureId, int attackCell, bool chaseWhenOutOfRange);
 
-    int findNewDropLocation(int unitTypeToDrop, int cell) const;
+    int findNewDropLocation(unitTypeID unitTypeToDrop, int cell) const;
 
     /**
      * Returns a pointer to a structure the unit wants to enter. If the unit wants to enter an invalid structure,

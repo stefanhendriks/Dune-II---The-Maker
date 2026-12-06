@@ -27,6 +27,7 @@ struct sGameServices;
 #include <memory>
 #include <functional>
 #include <vector>
+#include "gameobjects/units/UnitTypeID.hpp"
 
 struct SDL_Surface;
 
@@ -164,7 +165,7 @@ private:
     void prepareSkirmishGameToPlayAndTransitionToCombatState(int iSkirmishMap);
 
     // Returns the starting-unit types that are allowed at the given tech level.
-    std::vector<int> getEligibleStartingUnitTypes(int forTechLevel) const;
+    std::vector<unitTypeID> getEligibleStartingUnitTypes(int forTechLevel) const;
 
     void surpriseMe();
 

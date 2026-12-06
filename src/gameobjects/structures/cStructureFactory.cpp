@@ -52,6 +52,7 @@
 #include "utils/RNG.hpp"
 #include "gameobjects/cFlag.h"
 #include <format>
+#include "gameobjects/units/UnitTypeID.hpp"
 
 cStructureFactory::cStructureFactory()
 {
@@ -205,7 +206,7 @@ cAbstractStructure *cStructureFactory::createStructure(int iCell, structureID iS
 
     // additional forces: (UNITS)
     if (iStructureType == structureID::REFINERY) {
-        REINFORCE(m_objects, m_info, m_eventEmitter, iPlayer, HARVESTER, iCell, -1);
+        REINFORCE(m_objects, m_info, m_eventEmitter, iPlayer, unitTypeID::HARVESTER, iCell, -1);
     }
 
     m_structureUtils->putStructureOnDimension(MAPID_STRUCTURES, str);

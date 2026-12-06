@@ -97,7 +97,7 @@ void cStarPort::think_deploy()
                 int cellToDeployTo = getNonOccupiedCellAroundStructure();
                 int id = -1;
                 if (cellToDeployTo >= 0) {
-                    id = cUnits::unitCreate(m_objects, m_info, m_eventEmitter, cellToDeployTo, item->getBuildId(), iPlayer, true);
+                    id = cUnits::unitCreate(m_objects, m_info, m_eventEmitter, cellToDeployTo, toUnitTypeID(item->getBuildId()), iPlayer, true);
                     // all unit slots taken, keep the order and try again next second
                     if (id < 0) return;
                 }
@@ -116,7 +116,7 @@ void cStarPort::think_deploy()
                 }
                 else {
                     // could not find cell to deploy to: a carry-all sets it down nearby, then it drives to the rally point
-                    deliverNewUnitNearStructure(m_objects, m_info, m_eventEmitter, this, item->getBuildId(), true);
+                    deliverNewUnitNearStructure(m_objects, m_info, m_eventEmitter, this, toUnitTypeID(item->getBuildId()), true);
                 }
             }
             else {

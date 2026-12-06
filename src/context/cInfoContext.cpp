@@ -148,7 +148,7 @@ s_UpgradeInfo& cInfoContext::getUpgradeInfo(upgradeTypeID id) const {
     return (*m_upgradeInfos)[id];
 }
 
-s_UnitInfo& cInfoContext::getUnitInfo(int i) const {
+s_UnitInfo& cInfoContext::getUnitInfo(unitTypeID i) const {
     return (*m_unitInfos)[i];
 }
 void cInfoContext::setTechTree(houseID house, TechTreeKind kind, std::unique_ptr<TechTree> techTree) {
@@ -164,7 +164,7 @@ const TechTree* cInfoContext::getTechTree(houseID house, TechTreeKind kind) cons
     return found->second.get();
 }
 
-const TechNode* cInfoContext::findUnitNode(houseID house, int unitType) const {
+const TechNode* cInfoContext::findUnitNode(houseID house, unitTypeID unitType) const {
     for (const TechTreeKind kind : {TechTreeKind::PLAYER, TechTreeKind::CAMPAIGN}) {
         const TechTree* techTree = getTechTree(house, kind);
         if (techTree == nullptr) continue;

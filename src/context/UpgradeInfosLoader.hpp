@@ -22,6 +22,7 @@
 #include "include/definitions.h"
 #include "gameobjects/structures/StructureID.hpp"
 #include "utils/GraphicsID.hpp"
+#include "gameobjects/units/UnitTypeID.hpp"
 
 class cUpgradeInfos;
 
@@ -33,7 +34,7 @@ class cUpgradeInfos;
 class UpgradeInfosLoader {
 public:
     using IconLookup = std::function<TextureID(std::string_view)>;
-    using CostLookup = std::function<int(int)>; // unit type id -> cost
+    using CostLookup = std::function<int(unitTypeID)>; // unit type id -> cost
     using StructureCostLookup = std::function<int(structureID)>; // structure type -> cost
 
     UpgradeInfosLoader(IconLookup iconLookup, StructureCostLookup structureCost, CostLookup unitCost, bool cheatMode);

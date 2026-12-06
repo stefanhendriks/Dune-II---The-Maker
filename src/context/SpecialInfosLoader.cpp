@@ -130,7 +130,8 @@ bool SpecialInfosLoader::load(const std::string& filename, cSpecialInfos& specia
                 info.providesTypeId = cIniUtils::getBulletTypeFromString(provides);
             } else {
                 info.providesType = eBuildType::UNIT;
-                info.providesTypeId = cIniUtils::getUnitTypeFromString(provides);
+                const unitTypeID provided = cIniUtils::getUnitTypeFromString(provides);
+                info.providesTypeId = provided == unitTypeID::INVALID ? -1 : std::to_underlying(provided);
             }
         }
         if (section.hasValue("DeployFrom")) {

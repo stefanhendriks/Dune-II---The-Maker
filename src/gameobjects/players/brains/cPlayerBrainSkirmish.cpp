@@ -43,6 +43,7 @@
 #include "gameobjects/structures/cStructureFactory.h"
 #include "gameobjects/cSpecialInfos.h"
 #include "include/sGameEvent.h"
+#include "gameobjects/units/UnitTypeID.hpp"
 
 namespace brains {
 
@@ -156,7 +157,7 @@ void cPlayerBrainSkirmish::addBuildOrder(s_buildOrder order)
         std::string msg;
         if (buildOrder.buildType == eBuildType::UNIT) {
             msg = std::format("[{}] - type = UNIT, buildId = {} (={}), priority = {}, state = {}", id, buildOrder.buildId,
-                              m_info->getUnitInfo(buildOrder.buildId).name, buildOrder.priority, eBuildOrderStateString(buildOrder.state));
+                              m_info->getUnitInfo(toUnitTypeID(buildOrder.buildId)).name, buildOrder.priority, eBuildOrderStateString(buildOrder.state));
         }
         else if (buildOrder.buildType == eBuildType::STRUCTURE) {
             msg = std::format("[{}] - type = STRUCTURE, buildId = {} (={}), priority = {}, place at {}, state = {}", id,
@@ -372,43 +373,43 @@ void cPlayerBrainSkirmish::thinkState_Base()
     if (player->hasEnoughCreditsFor(m_aiParameters.skirmish.unitUpgradeMinCredits) && economyAllowsUpgrade) {
         // we have money to do a (unit) upgrade, structure sUpgradeInfo are done via the "thinkAboutNextStructure" thing
         // which will enforce an upgrade via that path
-        if (player->startUpgradingForUnitIfPossible(QUAD)) {
+        if (player->startUpgradingForUnitIfPossible(unitTypeID::QUAD)) {
             return;
         }
 
-        if (player->startUpgradingForUnitIfPossible(TROOPERS)) {
+        if (player->startUpgradingForUnitIfPossible(unitTypeID::TROOPERS)) {
             return;
         }
 
-        if (player->startUpgradingForUnitIfPossible(INFANTRY)) {
+        if (player->startUpgradingForUnitIfPossible(unitTypeID::INFANTRY)) {
             return;
         }
 
-        if (player->startUpgradingForUnitIfPossible(MCV)) {
+        if (player->startUpgradingForUnitIfPossible(unitTypeID::MCV)) {
             return;
         }
 
-        if (player->startUpgradingForUnitIfPossible(LAUNCHER)) {
+        if (player->startUpgradingForUnitIfPossible(unitTypeID::LAUNCHER)) {
             return;
         }
 
-        if (player->startUpgradingForUnitIfPossible(SIEGETANK)) {
+        if (player->startUpgradingForUnitIfPossible(unitTypeID::SIEGETANK)) {
             return;
         }
 
-        if (player->startUpgradingForUnitIfPossible(ORNITHOPTER)) {
+        if (player->startUpgradingForUnitIfPossible(unitTypeID::ORNITHOPTER)) {
             return;
         }
 
-        if (player->startUpgradingForUnitIfPossible(SONICTANK)) {
+        if (player->startUpgradingForUnitIfPossible(unitTypeID::SONICTANK)) {
             return;
         }
 
-        if (player->startUpgradingForUnitIfPossible(DEVIATOR)) {
+        if (player->startUpgradingForUnitIfPossible(unitTypeID::DEVIATOR)) {
             return;
         }
 
-        if (player->startUpgradingForUnitIfPossible(DEVASTATOR)) {
+        if (player->startUpgradingForUnitIfPossible(unitTypeID::DEVASTATOR)) {
             return;
         }
     }
@@ -474,20 +475,20 @@ void cPlayerBrainSkirmish::thinkState_Missions()
     if (m_TIMER_ai > m_TIMER_mayBuildAdditionalUnits) {
         if (m_economyState == PLAYERBRAIN_ECONOMY_STATE_BAD) {
             // build additional harvesters and carryalls
-            if (player->getAmountOfUnitsForType(HARVESTER) < m_aiParameters.skirmish.badEconomyMinHarvesters) {
-                buildUnitIfICanAndNotAlreadyQueued(HARVESTER);
+            if (player->getAmountOfUnitsForType(unitTypeID::HARVESTER) < m_aiParameters.skirmish.badEconomyMinHarvesters) {
+                buildUnitIfICanAndNotAlreadyQueued(unitTypeID::HARVESTER);
             }
-            if (player->getAmountOfUnitsForType(CARRYALL) < m_aiParameters.skirmish.badEconomyMinCarryalls) {
-                buildUnitIfICanAndNotAlreadyQueued(CARRYALL);
+            if (player->getAmountOfUnitsForType(unitTypeID::CARRYALL) < m_aiParameters.skirmish.badEconomyMinCarryalls) {
+                buildUnitIfICanAndNotAlreadyQueued(unitTypeID::CARRYALL);
             }
         }
         else if (m_economyState == PLAYERBRAIN_ECONOMY_STATE_IMPROVE) {
             // build additional harvesters and carryalls
-            if (player->getAmountOfUnitsForType(HARVESTER) < m_idealHarvesterCount) {
-                buildUnitIfICanAndNotAlreadyQueued(HARVESTER);
+            if (player->getAmountOfUnitsForType(unitTypeID::HARVESTER) < m_idealHarvesterCount) {
+                buildUnitIfICanAndNotAlreadyQueued(unitTypeID::HARVESTER);
             }
-            if (player->getAmountOfUnitsForType(CARRYALL) < m_idealCarryallCount) {
-                buildUnitIfICanAndNotAlreadyQueued(CARRYALL);
+            if (player->getAmountOfUnitsForType(unitTypeID::CARRYALL) < m_idealCarryallCount) {
+                buildUnitIfICanAndNotAlreadyQueued(unitTypeID::CARRYALL);
             }
         }
         else {
@@ -503,43 +504,43 @@ void cPlayerBrainSkirmish::thinkState_Missions()
                 // these units are produced without a mission.
                 if (RNG::rnd(100) < chance) {
                     // when the player has it, it will be build
-                    buildUnitIfICanAndNotAlreadyQueued(SONICTANK);
-                    buildUnitIfICanAndNotAlreadyQueued(DEVIATOR);
-                    buildUnitIfICanAndNotAlreadyQueued(DEVASTATOR);
+                    buildUnitIfICanAndNotAlreadyQueued(unitTypeID::SONICTANK);
+                    buildUnitIfICanAndNotAlreadyQueued(unitTypeID::DEVIATOR);
+                    buildUnitIfICanAndNotAlreadyQueued(unitTypeID::DEVASTATOR);
                 }
                 if (RNG::rnd(100) < chance) {
-                    if (player->getAmountOfUnitsForType(SIEGETANK) < m_aiParameters.skirmish.additionalUnitsMaxSiegeTanks) {
-                        buildUnitIfICanAndNotAlreadyQueued(SIEGETANK);
+                    if (player->getAmountOfUnitsForType(unitTypeID::SIEGETANK) < m_aiParameters.skirmish.additionalUnitsMaxSiegeTanks) {
+                        buildUnitIfICanAndNotAlreadyQueued(unitTypeID::SIEGETANK);
                     }
                 }
                 if (RNG::rnd(100) < chance) {
-                    if (player->getAmountOfUnitsForType(LAUNCHER) < m_aiParameters.skirmish.additionalUnitsMaxLaunchers) {
-                        buildUnitIfICanAndNotAlreadyQueued(LAUNCHER);
+                    if (player->getAmountOfUnitsForType(unitTypeID::LAUNCHER) < m_aiParameters.skirmish.additionalUnitsMaxLaunchers) {
+                        buildUnitIfICanAndNotAlreadyQueued(unitTypeID::LAUNCHER);
                     }
                 }
                 if (RNG::rnd(100) < chance) {
-                    if (player->getAmountOfUnitsForType(QUAD) < m_aiParameters.skirmish.additionalUnitsMaxQuads) {
-                        buildUnitIfICanAndNotAlreadyQueued(QUAD);
+                    if (player->getAmountOfUnitsForType(unitTypeID::QUAD) < m_aiParameters.skirmish.additionalUnitsMaxQuads) {
+                        buildUnitIfICanAndNotAlreadyQueued(unitTypeID::QUAD);
                     }
                 }
                 if (RNG::rnd(100) < chance) {
-                    if (player->getAmountOfUnitsForType(TANK) < m_aiParameters.skirmish.additionalUnitsMaxTanks) {
-                        buildUnitIfICanAndNotAlreadyQueued(TANK);
+                    if (player->getAmountOfUnitsForType(unitTypeID::TANK) < m_aiParameters.skirmish.additionalUnitsMaxTanks) {
+                        buildUnitIfICanAndNotAlreadyQueued(unitTypeID::TANK);
                     }
                 }
                 if (RNG::rnd(100) < chance) {
-                    if (player->getAmountOfUnitsForType(ORNITHOPTER) < m_idealOrnisCount) {
-                        buildUnitIfICanAndNotAlreadyQueued(ORNITHOPTER);
+                    if (player->getAmountOfUnitsForType(unitTypeID::ORNITHOPTER) < m_idealOrnisCount) {
+                        buildUnitIfICanAndNotAlreadyQueued(unitTypeID::ORNITHOPTER);
                     }
                 }
                 if (RNG::rnd(100) < chance) {
-                    if (player->getAmountOfUnitsForType(HARVESTER) < m_idealHarvesterCount) {
-                        buildUnitIfICanAndNotAlreadyQueued(HARVESTER);
+                    if (player->getAmountOfUnitsForType(unitTypeID::HARVESTER) < m_idealHarvesterCount) {
+                        buildUnitIfICanAndNotAlreadyQueued(unitTypeID::HARVESTER);
                     }
                 }
                 if (RNG::rnd(100) < chance) {
-                    if (player->getAmountOfUnitsForType(CARRYALL) < m_idealCarryallCount) {
-                        buildUnitIfICanAndNotAlreadyQueued(CARRYALL);
+                    if (player->getAmountOfUnitsForType(unitTypeID::CARRYALL) < m_idealCarryallCount) {
+                        buildUnitIfICanAndNotAlreadyQueued(unitTypeID::CARRYALL);
                     }
                 }
             }
@@ -559,8 +560,8 @@ void cPlayerBrainSkirmish::orderUnitFromStarportIfWanted()
     if (!m_aiParameters.skirmish.orderFromStarport(player->getCredits(), RNG::rnd(100))) return;
 
     cBuildingList *list = player->getSideBar()->getList(eListType::LIST_STARPORT);
-    for (int unitType : {SIEGETANK, LAUNCHER, TANK, QUAD}) {
-        cBuildingListItem *item = list->getItemByBuildId(unitType);
+    for (unitTypeID unitType : {unitTypeID::SIEGETANK, unitTypeID::LAUNCHER, unitTypeID::TANK, unitTypeID::QUAD}) {
+        cBuildingListItem *item = list->getItemByBuildId(std::to_underlying(unitType));
         if (item == nullptr || !player->hasEnoughCreditsFor(item->getBuildCost())) continue;
 
         // the same steps as a human order (cSideBar::onMouseClickedLeft, then the order button in cOrderDrawer)
@@ -580,19 +581,19 @@ void cPlayerBrainSkirmish::logMissions()
     }
 }
 
-void cPlayerBrainSkirmish::buildUnitIfICanAndNotAlreadyQueued(int type)
+void cPlayerBrainSkirmish::buildUnitIfICanAndNotAlreadyQueued(unitTypeID type)
 {
-    if (player->canBuildUnitBool(type) && !hasBuildOrderQueuedForUnit(type)) {
+    if (player->canBuildUnitBool(type) && !hasBuildOrderQueuedForUnit(std::to_underlying(type))) {
         addBuildOrderForUnit(type);
     }
 }
 
-void cPlayerBrainSkirmish::addBuildOrderForUnit(int type)
+void cPlayerBrainSkirmish::addBuildOrderForUnit(unitTypeID type)
 {
     addBuildOrder(s_buildOrder{
         .buildType = UNIT,
         .priority = 0,
-        .buildId = type,
+        .buildId = std::to_underlying(type),
         .placeAt = -1,
         .state = buildOrder::PROCESSME,
     });
@@ -610,7 +611,7 @@ void cPlayerBrainSkirmish::produceMissions()
         return;
     }
 
-    int scoutingUnitType = player->getScoutingUnitType();
+    unitTypeID scoutingUnitType = player->getScoutingUnitType();
 
     if (m_economyState == ePlayerBrainSkirmishEconomyState::PLAYERBRAIN_ECONOMY_STATE_IMPROVE) {
         produceEconomyImprovingMissions();
@@ -633,14 +634,14 @@ void cPlayerBrainSkirmish::produceMissions()
 void cPlayerBrainSkirmish::produceEconomyImprovingMissions()
 {
     int idealAmountHarvesters = player->getAmountOfStructuresForType(structureID::REFINERY) * m_aiParameters.skirmish.harvestersPerRefinery;
-    int amountOfHarvesters = player->getAmountOfUnitsForType(HARVESTER);
+    int amountOfHarvesters = player->getAmountOfUnitsForType(unitTypeID::HARVESTER);
     if (player->hasAtleastOneStructure(structureID::HEAVYFACTORY)) {
         if (amountOfHarvesters < idealAmountHarvesters) {
             if (!hasMission(MISSION_IMPROVE_ECONOMY_BUILD_ADDITIONAL_HARVESTER)) {
                 std::vector<s_groupKind> group = std::vector<s_groupKind>();
                 group.push_back(s_groupKind{
                     .buildType = UNIT,
-                    .type = HARVESTER,
+                    .type = unitTypeID::HARVESTER,
                     .required = m_aiParameters.skirmish.harvestersPerEconomyMission,
                     .ordered = 0,
                     .produced = 0,
@@ -651,12 +652,12 @@ void cPlayerBrainSkirmish::produceEconomyImprovingMissions()
     }
 
     if (player->hasAtleastOneStructure(structureID::HIGHTECH)) {
-        if (player->getAmountOfUnitsForType(CARRYALL) < m_idealCarryallCount) {
+        if (player->getAmountOfUnitsForType(unitTypeID::CARRYALL) < m_idealCarryallCount) {
             if (!hasMission(MISSION_IMPROVE_ECONOMY_BUILD_ADDITIONAL_CARRYALL)) {
                 std::vector<s_groupKind> group = std::vector<s_groupKind>();
                 group.push_back(s_groupKind{
                     .buildType = UNIT,
-                    .type = CARRYALL,
+                    .type = unitTypeID::CARRYALL,
                     .required = m_aiParameters.skirmish.carryallsPerEconomyMission,
                     .ordered = 0,
                     .produced = 0,
@@ -707,19 +708,19 @@ void cPlayerBrainSkirmish::produceMissionsWhenEnemyDetected()
         produceSkirmishGroundAttackMission(MISSION_ATTACK4);
     }
 
-    if (!hasMission(MISSION_GUARDFORCE) && player->canBuildUnitBool(QUAD) && player->canBuildUnitBool(TANK)) {
+    if (!hasMission(MISSION_GUARDFORCE) && player->canBuildUnitBool(unitTypeID::QUAD) && player->canBuildUnitBool(unitTypeID::TANK)) {
         // add a minimum defending force
         std::vector<s_groupKind> group = std::vector<s_groupKind>();
         group.push_back(s_groupKind{
             .buildType = UNIT,
-            .type = QUAD,
+            .type = unitTypeID::QUAD,
             .required = m_aiParameters.skirmish.guardForceQuads,
             .ordered = 0,
             .produced = 0,
         });
         group.push_back(s_groupKind{
             .buildType = UNIT,
-            .type = TANK,
+            .type = unitTypeID::TANK,
             .required = m_aiParameters.skirmish.guardForceTanks,
             .ordered = 0,
             .produced = 0,
@@ -729,11 +730,11 @@ void cPlayerBrainSkirmish::produceMissionsWhenEnemyDetected()
 
     // separate mission for air attacks
     if (!hasMission(MISSION_ATTACK5)) {
-        if (player->canBuildUnitBool(ORNITHOPTER)) {
+        if (player->canBuildUnitBool(unitTypeID::ORNITHOPTER)) {
             std::vector<s_groupKind> group = std::vector<s_groupKind>();
             group.push_back(s_groupKind{
                 .buildType = UNIT,
-                .type = ORNITHOPTER,
+                .type = unitTypeID::ORNITHOPTER,
                 .required = m_aiParameters.skirmish.airAttackOrnithopters.roll(),
                 .ordered = 0,
                 .produced = 0,
@@ -744,7 +745,7 @@ void cPlayerBrainSkirmish::produceMissionsWhenEnemyDetected()
     }
 }
 
-void cPlayerBrainSkirmish::produceMissionsDuringPeacetime(int scoutingUnitType)
+void cPlayerBrainSkirmish::produceMissionsDuringPeacetime(unitTypeID scoutingUnitType)
 {
     if (player->canBuildUnitBool(scoutingUnitType)) {
         if (!hasMission(MISSION_SCOUT1)) {
@@ -790,19 +791,19 @@ void cPlayerBrainSkirmish::produceMissionsDuringPeacetime(int scoutingUnitType)
         }
     }
 
-    if (!hasMission(MISSION_GUARDFORCE) && player->canBuildUnitBool(QUAD) && player->canBuildUnitBool(TANK)) {
+    if (!hasMission(MISSION_GUARDFORCE) && player->canBuildUnitBool(unitTypeID::QUAD) && player->canBuildUnitBool(unitTypeID::TANK)) {
         // add defending force
         std::vector<s_groupKind> group = std::vector<s_groupKind>();
         group.push_back(s_groupKind{
             .buildType = UNIT,
-            .type = QUAD,
+            .type = unitTypeID::QUAD,
             .required = m_aiParameters.skirmish.guardForceQuads,
             .ordered = 0,
             .produced = 0,
         });
         group.push_back(s_groupKind{
             .buildType = UNIT,
-            .type = TANK,
+            .type = unitTypeID::TANK,
             .required = m_aiParameters.skirmish.guardForceTanks,
             .ordered = 0,
             .produced = 0,
@@ -832,10 +833,10 @@ void cPlayerBrainSkirmish::produceSkirmishGroundAttackMission(int missionId)
         bigChance *= m_aiParameters.skirmish.groundAttackWealthyChanceMultiplier;
     }
 
-    if (RNG::rnd(100) < normalChance && player->canBuildUnitBool(SIEGETANK)) {
+    if (RNG::rnd(100) < normalChance && player->canBuildUnitBool(unitTypeID::SIEGETANK)) {
         group.push_back(s_groupKind{
             .buildType = UNIT,
-            .type = SIEGETANK,
+            .type = unitTypeID::SIEGETANK,
             .required = m_aiParameters.skirmish.groundAttackSiegeTanks.roll(),
             .ordered = 0,
             .produced = 0,
@@ -843,9 +844,9 @@ void cPlayerBrainSkirmish::produceSkirmishGroundAttackMission(int missionId)
     }
 
     if (RNG::rnd(100) < smallChance && player->hasAtleastOneStructure(structureID::WOR)) {
-        int trooperUnit = TROOPER;
-        if (player->canBuildUnitBool(TROOPERS)) {
-            trooperUnit = TROOPERS;
+        unitTypeID trooperUnit = unitTypeID::TROOPER;
+        if (player->canBuildUnitBool(unitTypeID::TROOPERS)) {
+            trooperUnit = unitTypeID::TROOPERS;
         }
         group.push_back(s_groupKind{
             .buildType = UNIT,
@@ -857,9 +858,9 @@ void cPlayerBrainSkirmish::produceSkirmishGroundAttackMission(int missionId)
     }
 
     if (RNG::rnd(100) < smallChance && player->hasAtleastOneStructure(structureID::BARRACKS)) {
-        int infantryUnit = INFANTRY;
-        if (player->canBuildUnitBool(INFANTRY)) {
-            infantryUnit = INFANTRY;
+        unitTypeID infantryUnit = unitTypeID::INFANTRY;
+        if (player->canBuildUnitBool(unitTypeID::INFANTRY)) {
+            infantryUnit = unitTypeID::INFANTRY;
         }
         group.push_back(s_groupKind{
             .buildType = UNIT,
@@ -870,27 +871,27 @@ void cPlayerBrainSkirmish::produceSkirmishGroundAttackMission(int missionId)
         });
     }
 
-    if (RNG::rnd(100) < bigChance && player->canBuildUnitBool(LAUNCHER)) {
+    if (RNG::rnd(100) < bigChance && player->canBuildUnitBool(unitTypeID::LAUNCHER)) {
         group.push_back(s_groupKind{
             .buildType = UNIT,
-            .type = LAUNCHER,
+            .type = unitTypeID::LAUNCHER,
             .required = m_aiParameters.skirmish.groundAttackLaunchers.roll(),
             .ordered = 0,
             .produced = 0,
         });
     }
 
-    if (RNG::rnd(100) < bigChance && player->canBuildUnitBool(TANK)) {
+    if (RNG::rnd(100) < bigChance && player->canBuildUnitBool(unitTypeID::TANK)) {
         group.push_back(s_groupKind{
             .buildType = UNIT,
-            .type = TANK,
+            .type = unitTypeID::TANK,
             .required = m_aiParameters.skirmish.groundAttackTanks.roll(),
             .ordered = 0,
             .produced = 0,
         });
     }
 
-    int scoutingUnitType = player->getScoutingUnitType();
+    unitTypeID scoutingUnitType = player->getScoutingUnitType();
     if (RNG::rnd(100) < smallChance && player->canBuildUnitBool(scoutingUnitType)) {
         group.push_back(s_groupKind{
             .buildType = UNIT,
@@ -901,17 +902,17 @@ void cPlayerBrainSkirmish::produceSkirmishGroundAttackMission(int missionId)
         });
     }
 
-    if (QUAD != scoutingUnitType && player->canBuildUnitBool(QUAD) && RNG::rnd(100) < normalChance) {
+    if (unitTypeID::QUAD != scoutingUnitType && player->canBuildUnitBool(unitTypeID::QUAD) && RNG::rnd(100) < normalChance) {
         group.push_back(s_groupKind{
             .buildType = UNIT,
-            .type = QUAD,
+            .type = unitTypeID::QUAD,
             .required = m_aiParameters.skirmish.groundAttackQuads.roll(),
             .ordered = 0,
             .produced = 0,
         });
     }
 
-    int specialType = player->getSpecialUnitType();
+    unitTypeID specialType = player->getSpecialUnitType();
     if (RNG::rnd(100) < normalChance && player->canBuildUnitBool(specialType)) {
         group.push_back(s_groupKind{
             .buildType = UNIT,
@@ -944,7 +945,7 @@ void cPlayerBrainSkirmish::addMission(ePlayerBrainMissionKind kind, std::vector<
             if (!player->canBuildUnitBool(item.type)) {
                 item.required = 0; // set it to required 0, so it won't be built
                 log(std::format("addMission - cannot build unit [{}] so setting required to 0, for mission kind [{}].",
-                                toStringBuildTypeSpecificType(eBuildType::UNIT, item.type, m_info),
+                                toStringBuildTypeSpecificType(eBuildType::UNIT, std::to_underlying(item.type), m_info),
                                 ePlayerBrainMissionKindString(kind))
                    );
             }
@@ -1122,32 +1123,32 @@ void cPlayerBrainSkirmish::thinkState_ProcessBuildOrders()
             }
         }
         else if (buildOrder.buildType == eBuildType::UNIT) {
-            eCantBuildReason reason = player->canBuildUnit(buildOrder.buildId, false);
+            eCantBuildReason reason = player->canBuildUnit(toUnitTypeID(buildOrder.buildId), false);
             if (reason == eCantBuildReason::NONE) {
-                if (player->startBuildingUnit(buildOrder.buildId)) {
+                if (player->startBuildingUnit(toUnitTypeID(buildOrder.buildId))) {
                     buildOrder.state = buildOrder::eBuildOrderState::REMOVEME;
                 }
             }
             else if (reason == eCantBuildReason::REQUIRES_UPGRADE) {
                 // first check if there is an upgrade available directly granting the unit we want (ie LAUNCHER?)
-                cBuildingListItem *pItem = player->isUpgradeAvailableToGrantUnit(buildOrder.buildId);
+                cBuildingListItem *pItem = player->isUpgradeAvailableToGrantUnit(toUnitTypeID(buildOrder.buildId));
 
-                if (buildOrder.buildId != ORNITHOPTER) {
+                if (toUnitTypeID(buildOrder.buildId) != unitTypeID::ORNITHOPTER) {
                     if (!pItem) {
                         // not found, first check if MCV upgrade exists. It is required before anything else.
-                        pItem = player->isUpgradeAvailableToGrantUnit(MCV);
+                        pItem = player->isUpgradeAvailableToGrantUnit(unitTypeID::MCV);
                     }
 
                     if (!pItem) {
-                        if (buildOrder.buildId == SIEGETANK) {
+                        if (toUnitTypeID(buildOrder.buildId) == unitTypeID::SIEGETANK) {
                             // still not found, if we want to build a SIEGETANK, we need to upgrade to LAUNCHER?
                             // check that too
-                            pItem = player->isUpgradeAvailableToGrantUnit(LAUNCHER);
+                            pItem = player->isUpgradeAvailableToGrantUnit(unitTypeID::LAUNCHER);
                         }
                     }
                 }
                 else {
-                    pItem = player->isUpgradeAvailableToGrantUnit(ORNITHOPTER);
+                    pItem = player->isUpgradeAvailableToGrantUnit(unitTypeID::ORNITHOPTER);
                 }
 
                 if (pItem) {
@@ -1327,7 +1328,7 @@ void cPlayerBrainSkirmish::thinkState_Rest()
 
 void cPlayerBrainSkirmish::onEntityDiscoveredEvent(const CommonEvent &event)
 {
-    bool wormsign = event.entityType == eBuildType::UNIT && event.entitySpecificType == SANDWORM;
+    bool wormsign = event.entityType == eBuildType::UNIT && toUnitTypeID(event.entitySpecificType) == unitTypeID::SANDWORM;
     if (m_state == ePlayerBrainState::PLAYERBRAIN_PEACEFUL) {
         if (!wormsign) {
             if (event.player == player) {

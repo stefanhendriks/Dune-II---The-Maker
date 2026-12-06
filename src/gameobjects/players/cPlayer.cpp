@@ -56,6 +56,7 @@
 #include "data/SoundPools.h"
 #include "context/GraphicsContext.hpp"
 #include "gameobjects/cSpecialInfos.h"
+#include "gameobjects/units/UnitTypeID.hpp"
 
 int cPlayer::groupIdToIndex(int groupId)
 {
@@ -171,9 +172,11 @@ const HouseColors& cPlayer::getColors() const
 
 void cPlayer::clearUnitTypeBitmaps()
 {
-    for (int i = 0; i < MAX_UNITTYPES; i++) {
-        bmp_unit[i].reset();
-        bmp_unit_top[i].reset();
+    for (auto &bitmap : bmp_unit) {
+        bitmap.reset();
+    }
+    for (auto &bitmap : bmp_unit_top) {
+        bitmap.reset();
     }
 }
 
@@ -310,18 +313,19 @@ void cPlayer::setHouse(houseID iHouse)
 
 
         // same goes for units
-        for (int i = 0; i < MAX_UNITTYPES; i++) {
-            s_UnitInfo &unitInfo = m_infos->getUnitInfo(i);
+        for (std::size_t i = 0; i < bmp_unit.size(); i++) {
+            const unitTypeID unitType = toUnitTypeID(static_cast<int>(i));
+            s_UnitInfo &unitInfo = m_infos->getUnitInfo(unitType);
 
             if (!unitInfo.configured) continue;
 
-            bmp_unit[i].reset(createPlayerTextureFromIndexedSurfaceWithPalette(m_renderer, this, unitInfo.bmp, TransparentColorIndex));
-            if (!bmp_unit[i]) {
+            bmp_unit[unitType].reset(createPlayerTextureFromIndexedSurfaceWithPalette(m_renderer, this, unitInfo.bmp, TransparentColorIndex));
+            if (!bmp_unit[unitType]) {
                 std::cerr << "Could not create bmp unit bitmap!? - Imminent crash.\n";
             }
             if (unitInfo.top) {
 
-                bmp_unit_top[i].reset(createPlayerTextureFromIndexedSurfaceWithPalette(m_renderer, this, unitInfo.top, TransparentColorIndex));
+                bmp_unit_top[unitType].reset(createPlayerTextureFromIndexedSurfaceWithPalette(m_renderer, this, unitInfo.top, TransparentColorIndex));
             }
         }
     }
@@ -402,9 +406,9 @@ int cPlayer::getAmountOfStructuresForType(structureID structureType) const
  * @param unitType
  * @return
  */
-int cPlayer::getAmountOfUnitsForType(int unitType) const
+int cPlayer::getAmountOfUnitsForType(unitTypeID unitType) const
 {
-    if (unitType < 0 || unitType > MAX_UNITTYPES) return -1;
+    if (unitType >= unitTypeID::COUNT) return -1;
     return getAllMyUnitsForType(unitType).size();
 }
 
@@ -569,7 +573,7 @@ std::vector<int> cPlayer::getHarvesterUnitsOnViewport(const cRectangle &rect) co
  * @param unitTypes (vector of all unitTypes to check)
  * @return
  */
-int cPlayer::getAmountOfUnitsForType(const std::vector<int> &unitTypes) const
+int cPlayer::getAmountOfUnitsForType(const std::vector<unitTypeID> &unitTypes) const
 {
     int count = 0;
     for (int i = 0; i < m_objects->getUnitsSize(); i++) {
@@ -632,9 +636,9 @@ Texture *cPlayer::getFlagSmallBitmap()
  * @param index
  * @return
  */
-Texture *cPlayer::getUnitBitmap(int index)
+Texture *cPlayer::getUnitBitmap(unitTypeID index)
 {
-    if (index < 0 || index >= MAX_UNITTYPES) {
+    if (index >= unitTypeID::COUNT) {
         d2tm_assert(false && "getUnitBitmap called with invalid index");
         return nullptr;
     }
@@ -652,9 +656,9 @@ Texture *cPlayer::getUnitBitmap(int index)
  * @param index
  * @return
  */
-Texture *cPlayer::getUnitTopBitmap(int index)
+Texture *cPlayer::getUnitTopBitmap(unitTypeID index)
 {
-    if (index < 0 || index >= MAX_UNITTYPES) {
+    if (index >= unitTypeID::COUNT) {
         d2tm_assert(false && "getUnitTopBitmap called with invalid index");
         return nullptr;
     }
@@ -666,9 +670,9 @@ Texture *cPlayer::getUnitTopBitmap(int index)
     return nullptr;
 }
 
-Texture *cPlayer::getUnitShadowBitmap(int index)
+Texture *cPlayer::getUnitShadowBitmap(unitTypeID index)
 {
-    if (index < 0 || index >= MAX_UNITTYPES) {
+    if (index >= unitTypeID::COUNT) {
         d2tm_assert(false && "getUnitShadowBitmap called with invalid index");
         return nullptr;
     }
@@ -702,9 +706,9 @@ bool cPlayer::hasEnoughCreditsFor(float requestedAmount) const
     return credits >= requestedAmount;
 }
 
-bool cPlayer::hasEnoughCreditsForUnit(int unitType)
+bool cPlayer::hasEnoughCreditsForUnit(unitTypeID unitType)
 {
-    if (unitType < 0 || unitType >= MAX_UNITTYPES) return false;
+    if (unitType >= unitTypeID::COUNT) return false;
     return this->credits >= m_infos->getUnitInfo(unitType).cost;
 }
 
@@ -981,10 +985,10 @@ bool cPlayer::isStructureTypeAvailableForConstruction(structureID iStructureType
     return pItem != nullptr;
 }
 
-bool cPlayer::canBuildUnitType(int iUnitType) const
+bool cPlayer::canBuildUnitType(unitTypeID iUnitType) const
 {
     eListType listType = m_infos->getUnitInfo(iUnitType).listType;
-    cBuildingListItem *pItem = sidebar->getBuildingListItem(listType, iUnitType);
+    cBuildingListItem *pItem = sidebar->getBuildingListItem(listType, std::to_underlying(iUnitType));
     bool result = pItem != nullptr;
     log(std::format("canBuildUnitType(unitType={}) -> {}", iUnitType, result ? "TRUE" : "FALSE"));
     return result;
@@ -1024,7 +1028,7 @@ cBuildingListItem *cPlayer::getStructureBuildingListItemBeingBuilt() const
  * @param iUnitType
  * @return
  */
-bool cPlayer::isBuildingSomethingInSameListSubListAsUnitType(int iUnitType) const
+bool cPlayer::isBuildingSomethingInSameListSubListAsUnitType(unitTypeID iUnitType) const
 {
     s_UnitInfo &p = m_infos->getUnitInfo(iUnitType);
     eListType listType = p.listType;
@@ -1060,9 +1064,9 @@ cBuildingListItem *cPlayer::isUpgradeAvailableToGrantStructure(structureID iStru
  * @param iUnitTYpe
  * @return
  */
-cBuildingListItem *cPlayer::isUpgradeAvailableToGrantUnit(int iUnitType) const
+cBuildingListItem *cPlayer::isUpgradeAvailableToGrantUnit(unitTypeID iUnitType) const
 {
-    return isUpgradeAvailableToGrant(UNIT, iUnitType);
+    return isUpgradeAvailableToGrant(UNIT, std::to_underlying(iUnitType));
 }
 
 /**
@@ -1135,11 +1139,11 @@ cBuildingListItem *cPlayer::isBuildingStructure() const
     return itemBuilder->getListItemWhichIsBuilding(eListType::LIST_CONSTYARD, 0);
 }
 
-bool cPlayer::startBuildingUnit(int iUnitType) const
+bool cPlayer::startBuildingUnit(unitTypeID iUnitType) const
 {
     s_UnitInfo &unitType = m_infos->getUnitInfo(iUnitType);
     eListType listType = unitType.listType;
-    bool startedBuilding = sidebar->startBuildingItemIfOk(listType, iUnitType);
+    bool startedBuilding = sidebar->startBuildingItemIfOk(listType, std::to_underlying(iUnitType));
 
     if (m_settings->isDebugMode()) {
         const std::string result = startedBuilding ? "SUCCESS" : "FALSE";
@@ -1354,7 +1358,7 @@ int cPlayer::findCellToPlaceStructure(structureID structureType)
     return -1;
 }
 
-eCantBuildReason cPlayer::canBuildUnit(int iUnitType, bool checkIfAffordable)
+eCantBuildReason cPlayer::canBuildUnit(unitTypeID iUnitType, bool checkIfAffordable)
 {
     // Once known, a check will be made to see if the AI has a structure to produce that
     // unit type. If not, it will return false.
@@ -1374,7 +1378,7 @@ eCantBuildReason cPlayer::canBuildUnit(int iUnitType, bool checkIfAffordable)
         return eCantBuildReason::ALREADY_BUILDING;
     }
 
-    structureID iStrucType = m_structureUtils->getStructureTypeByUnitBuildId(iUnitType, getHouse());
+    structureID iStrucType = m_structureUtils->getStructureTypeByUnitBuildId(std::to_underlying(iUnitType), getHouse());
 
     // Do the reality-check, do we have the building needed?
     if (!hasAtleastOneStructure(iStrucType)) {
@@ -1446,12 +1450,12 @@ eCantBuildReason cPlayer::canBuildSpecial(int iType)
     return eCantBuildReason::NONE;
 }
 
-eCantBuildReason cPlayer::canBuildUnit(int iUnitType)
+eCantBuildReason cPlayer::canBuildUnit(unitTypeID iUnitType)
 {
     return canBuildUnit(iUnitType, true);
 }
 
-bool cPlayer::canBuildUnitBool(int iUnitType)
+bool cPlayer::canBuildUnitBool(unitTypeID iUnitType)
 {
     // a full unit pool is temporary: the unit can be built (it waits for a free slot), so AI planning is not affected
     eCantBuildReason reason = canBuildUnit(iUnitType, false);
@@ -1793,89 +1797,89 @@ void cPlayer::setAutoSlabStructures(bool value)
     m_autoSlabStructures = value;
 }
 
-int cPlayer::getScoutingUnitType()
+unitTypeID cPlayer::getScoutingUnitType()
 {
     // TODO: make this configurable within house props
     switch (house) {
         case houseID::HARKONNEN:
-            return QUAD;
+            return unitTypeID::QUAD;
         case houseID::ATREIDES:
-            return TRIKE;
+            return unitTypeID::TRIKE;
         case houseID::ORDOS:
-            return RAIDER;
+            return unitTypeID::RAIDER;
         case houseID::SARDAUKAR:
-            return QUAD;
+            return unitTypeID::QUAD;
         case houseID::FREMEN:
-            return TRIKE;
+            return unitTypeID::TRIKE;
         default:
             break;
     }
 
-    return TRIKE;
+    return unitTypeID::TRIKE;
 }
 
 
-int cPlayer::getInfantryType()
+unitTypeID cPlayer::getInfantryType()
 {
     // TODO: make this configurable within house props
     switch (house) {
         case houseID::HARKONNEN:
-            return TROOPERS;
+            return unitTypeID::TROOPERS;
         case houseID::ATREIDES:
-            return INFANTRY;
+            return unitTypeID::INFANTRY;
         case houseID::ORDOS:
-            return INFANTRY;
+            return unitTypeID::INFANTRY;
         case houseID::SARDAUKAR:
-            return TROOPERS;
+            return unitTypeID::TROOPERS;
         case houseID::FREMEN:
-            return FREMENTROOPERS;
+            return unitTypeID::FREMENTROOPERS;
         default:
             break;
     }
 
-    return INFANTRY;
+    return unitTypeID::INFANTRY;
 }
 
-int cPlayer::getSoldierType()
+unitTypeID cPlayer::getSoldierType()
 {
     // TODO: make this configurable within house props
     switch (house) {
         case houseID::HARKONNEN:
-            return TROOPER;
+            return unitTypeID::TROOPER;
         case houseID::ATREIDES:
-            return SOLDIER;
+            return unitTypeID::SOLDIER;
         case houseID::ORDOS:
-            return SOLDIER;
+            return unitTypeID::SOLDIER;
         case houseID::SARDAUKAR:
-            return TROOPER;
+            return unitTypeID::TROOPER;
         case houseID::FREMEN:
-            return FREMENTROOPER;
+            return unitTypeID::FREMENTROOPER;
         default:
             break;
     }
 
-    return SOLDIER;
+    return unitTypeID::SOLDIER;
 }
 
-int cPlayer::getSpecialUnitType()
+unitTypeID cPlayer::getSpecialUnitType()
 {
     // TODO: make this configurable within house props
     switch (house) {
         case houseID::HARKONNEN:
-            return DEVASTATOR;
+            return unitTypeID::DEVASTATOR;
         case houseID::ATREIDES:
-            return SONICTANK;
+            return unitTypeID::SONICTANK;
         case houseID::ORDOS:
-            return DEVIATOR;
+            return unitTypeID::DEVIATOR;
         case houseID::SARDAUKAR:
-            return DEVASTATOR;
+            return unitTypeID::DEVASTATOR;
         case houseID::FREMEN:
-            return TRIKE;
+            return unitTypeID::TRIKE;
         default:
             break;
     }
 
-    return TRIKE;
+    return unitTypeID::TRIKE;
 }
 
 bool cPlayer::hasAnyUnitSelected() {
@@ -1976,7 +1980,7 @@ s_PlaceResult cPlayer::canPlaceStructureAt(int iCell, structureID iStructureType
  </p>
 <p>
 	Ie, you will use the iUnitIDToIgnore value when you want to create a Const Yard on the
-	location of an MCV.
+	location of an unitTypeID::MCV.
 </p>
  <p>
 	If you know the structure can be placed, you can use getSlabStatus to get the amount of 'slabs' are covering
@@ -2056,7 +2060,7 @@ void cPlayer::log(const std::string &txt) const
     }
 }
 
-bool cPlayer::startUpgradingForUnitIfPossible(int iUpgradeType) const
+bool cPlayer::startUpgradingForUnitIfPossible(unitTypeID iUpgradeType) const
 {
     cBuildingListItem *upgrade = isUpgradeAvailableToGrantUnit(iUpgradeType);
     if(upgrade && upgrade->isAvailable() && !upgrade->isBuilding()) {
@@ -2102,7 +2106,7 @@ void cPlayer::onEntityDiscovered(const CommonEvent &event)
         if (detectedEntityIsHuman || isHuman()) {
             if (discoveringPlayerIsSameTeamAsThisPlayer && !isSameTeamAs(pUnit->getPlayer())) {
                 triggerMusic = true;
-                if (pUnit->iType == SANDWORM) {
+                if (pUnit->iType == unitTypeID::SANDWORM) {
                     voice = &soundpools::voice10; // wormsign
                 }
                 else {
@@ -2161,7 +2165,7 @@ bool cPlayer::startBuilding(eBuildType buildType, int buildId)
         case STRUCTURE:
             return startBuildingStructure(toStructureID(buildId));
         case UNIT:
-            return startBuildingUnit(buildId);
+            return startBuildingUnit(toUnitTypeID(buildId));
         case UPGRADE:
             return startUpgrading(buildId);
         default:
@@ -2187,22 +2191,22 @@ bool cPlayer::couldBuildSpecial(int iType)
  * @param requestedUnitType
  * @return
  */
-int cPlayer::getSameOrSimilarUnitType(int requestedUnitType)
+unitTypeID cPlayer::getSameOrSimilarUnitType(unitTypeID requestedUnitType)
 {
     // correct type for specific player type
-    if (requestedUnitType == DEVASTATOR || requestedUnitType == DEVIATOR || requestedUnitType == SONICTANK) {
+    if (requestedUnitType == unitTypeID::DEVASTATOR || requestedUnitType == unitTypeID::DEVIATOR || requestedUnitType == unitTypeID::SONICTANK) {
         return getSpecialUnitType();
     }
 
-    if (requestedUnitType == SOLDIER || requestedUnitType == TROOPER) {
+    if (requestedUnitType == unitTypeID::SOLDIER || requestedUnitType == unitTypeID::TROOPER) {
         return getSoldierType();
     }
 
-    if (requestedUnitType == INFANTRY || requestedUnitType == TROOPERS) {
+    if (requestedUnitType == unitTypeID::INFANTRY || requestedUnitType == unitTypeID::TROOPERS) {
         return getInfantryType();
     }
 
-    if (requestedUnitType == QUAD || requestedUnitType == TRIKE || requestedUnitType == RAIDER) {
+    if (requestedUnitType == unitTypeID::QUAD || requestedUnitType == unitTypeID::TRIKE || requestedUnitType == unitTypeID::RAIDER) {
         return getScoutingUnitType();
     }
     return requestedUnitType;
@@ -2256,7 +2260,7 @@ void cPlayer::onMyUnitDestroyed(const CommonEvent &event)
         m_eventEmitter->emit(newEvent);
         const std::vector<int> &refineries = getAllMyStructuresAsIdForType(structureID::REFINERY);
 
-        int harvesters = getAmountOfUnitsForType(HARVESTER);
+        int harvesters = getAmountOfUnitsForType(unitTypeID::HARVESTER);
 
         // if 1, or less
         if (harvesters == 1) {
@@ -2295,8 +2299,8 @@ void cPlayer::onMyUnitDestroyed(const CommonEvent &event)
             }
         }
     }
-    else if (pUnit->isType(CARRYALL)) {
-        if (pUnit->iNewUnitType == HARVESTER) { // was bringing new harvester...
+    else if (pUnit->isType(unitTypeID::CARRYALL)) {
+        if (pUnit->iNewUnitType == unitTypeID::HARVESTER) { // was bringing new harvester...
             reinforceHarvesterIfNeeded(pUnit->getCell());
         }
     }
@@ -2305,7 +2309,7 @@ void cPlayer::onMyUnitDestroyed(const CommonEvent &event)
 void cPlayer::reinforceHarvesterIfNeeded(int cell)
 {
     const std::vector<int> &refineries = getAllMyStructuresAsIdForType(structureID::REFINERY);
-    int harvesters = getAmountOfUnitsForType(HARVESTER);
+    int harvesters = getAmountOfUnitsForType(unitTypeID::HARVESTER);
 
     if (!refineries.empty()) { // and its player still has a refinery
         // check if the player has any harvester left
@@ -2327,7 +2331,7 @@ void cPlayer::reinforceHarvesterIfNeeded(int cell)
 
             // found a refinery, deliver harvester to that
             if (refinery) {
-                REINFORCE(m_objects, m_infos, m_eventEmitter, id, HARVESTER, refinery->getCell(), -1);
+                REINFORCE(m_objects, m_infos, m_eventEmitter, id, unitTypeID::HARVESTER, refinery->getCell(), -1);
             }
         }
     }
@@ -2340,7 +2344,7 @@ void cPlayer::reinforceHarvesterIfNeeded(int cell)
  */
 std::vector<sEntityForDistance> cPlayer::getAllMyUnitsOrderClosestToCell(int cell)
 {
-    const std::vector<int> &ids = getAllMyUnitsForType(-1);
+    const std::vector<int> &ids = getAllMyUnitsForType(unitTypeID::INVALID);
     std::vector<sEntityForDistance> result = std::vector<sEntityForDistance>(0);
 
     for (auto &unitId : ids) {
@@ -2386,7 +2390,7 @@ std::vector<sEntityForDistance> cPlayer::getAllMyStructuresOrderClosestToCell(in
  */
 std::vector<int> cPlayer::getAllMyUnits()
 {
-    return getAllMyUnitsForType(-1);
+    return getAllMyUnitsForType(unitTypeID::INVALID);
 }
 
 /**
@@ -2395,7 +2399,7 @@ std::vector<int> cPlayer::getAllMyUnits()
  * @param unitType
  * @return
  */
-std::vector<int> cPlayer::getAllMyUnitsForType(int unitType) const
+std::vector<int> cPlayer::getAllMyUnitsForType(unitTypeID unitType) const
 {
     std::vector<int> ids = std::vector<int>();
     for (int i = 0; i < m_objects->getUnitsSize(); i++) {
@@ -2406,7 +2410,7 @@ std::vector<int> cPlayer::getAllMyUnitsForType(int unitType) const
         if (pUnit->isMarkedForRemoval()) continue; // do not count marked for removal units
 
         // check for unit type?
-        if (unitType > -1) {
+        if (unitType != unitTypeID::INVALID) {
             // TODO: what about units in a carry-all being transferred?
             if (pUnit->iType != unitType) continue; // not the same type? skip
         }

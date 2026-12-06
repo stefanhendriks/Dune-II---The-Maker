@@ -37,6 +37,7 @@
 #include "utils/Log.h"
 #include "gameobjects/cSpecialInfos.h"
 #include "include/sGameEvent.h"
+#include "gameobjects/units/UnitTypeID.hpp"
 
 namespace brains {
 
@@ -132,7 +133,7 @@ void cPlayerBrainCampaign::addBuildOrder(s_buildOrder order)
         std::string msg;
         if (buildOrder.buildType == eBuildType::UNIT) {
             msg = std::format("[{}] - type = UNIT, buildId = {} (={}), priority = {}, state = {}", id, buildOrder.buildId,
-                              m_info->getUnitInfo(buildOrder.buildId).name, buildOrder.priority, eBuildOrderStateString(buildOrder.state));
+                              m_info->getUnitInfo(toUnitTypeID(buildOrder.buildId)).name, buildOrder.priority, eBuildOrderStateString(buildOrder.state));
         }
         else if (buildOrder.buildType == eBuildType::STRUCTURE) {
             msg = std::format("[{}] - type = STRUCTURE, buildId = {} (={}), priority = {}, place at {}, state = {}", id,
@@ -392,20 +393,20 @@ void cPlayerBrainCampaign::thinkState_Missions()
 void cPlayerBrainCampaign::produceMissions()
 {
     // TODO: we can also read 'TEAMS' from a Scenario and use that instead of hard-coding?
-    int trikeKind = TRIKE;
+    unitTypeID trikeKind = unitTypeID::TRIKE;
     if (player->getHouse() == houseID::ORDOS) {
-        trikeKind = RAIDER;
+        trikeKind = unitTypeID::RAIDER;
     }
     else if (player->getHouse() == houseID::HARKONNEN) {
-        trikeKind = QUAD;
+        trikeKind = unitTypeID::QUAD;
     }
 
-    int soldierKind = SOLDIER;
-    int infantryKind = INFANTRY;
+    unitTypeID soldierKind = unitTypeID::SOLDIER;
+    unitTypeID infantryKind = unitTypeID::INFANTRY;
 
     if (player->getHouse() == houseID::HARKONNEN || player->getHouse() == houseID::SARDAUKAR) {
-        soldierKind = TROOPER;
-        infantryKind = TROOPERS;
+        soldierKind = unitTypeID::TROOPER;
+        infantryKind = unitTypeID::TROOPERS;
     }
 
     if (player->hasAtleastOneStructure(structureID::PALACE)) {
@@ -472,7 +473,7 @@ void cPlayerBrainCampaign::produceMissions()
     }
 }
 
-void cPlayerBrainCampaign::produceLevel5Missions(int trikeKind, int infantryKind)
+void cPlayerBrainCampaign::produceLevel5Missions(unitTypeID trikeKind, unitTypeID infantryKind)
 {
     std::vector<s_groupKind> group = std::vector<s_groupKind>();
     if (!hasMission(0)) {
@@ -486,7 +487,7 @@ void cPlayerBrainCampaign::produceLevel5Missions(int trikeKind, int infantryKind
             });
             group.push_back(s_groupKind{
                 .buildType = eBuildType::UNIT,
-                .type = QUAD,
+                .type = unitTypeID::QUAD,
                 .required = 1 + RNG::rnd(2),
                 .ordered = 0,
                 .produced = 0,
@@ -495,7 +496,7 @@ void cPlayerBrainCampaign::produceLevel5Missions(int trikeKind, int infantryKind
         else {
             group.push_back(s_groupKind{
                 .buildType = eBuildType::UNIT,
-                .type = QUAD,
+                .type = unitTypeID::QUAD,
                 .required = 1 + RNG::rnd(3),
                 .ordered = 0,
                 .produced = 0,
@@ -509,7 +510,7 @@ void cPlayerBrainCampaign::produceLevel5Missions(int trikeKind, int infantryKind
         if (RNG::rnd(100) < 50) {
             group.push_back(s_groupKind{
                 .buildType = eBuildType::UNIT,
-                .type = QUAD,
+                .type = unitTypeID::QUAD,
                 .required = 1,
                 .ordered = 0,
                 .produced = 0,
@@ -519,7 +520,7 @@ void cPlayerBrainCampaign::produceLevel5Missions(int trikeKind, int infantryKind
             if (RNG::rnd(100) < 75) {
                 group.push_back(s_groupKind{
                     .buildType = eBuildType::UNIT,
-                    .type = LAUNCHER,
+                    .type = unitTypeID::LAUNCHER,
                     .required = 1 + RNG::rnd(2),
                     .ordered = 0,
                     .produced = 0,
@@ -527,7 +528,7 @@ void cPlayerBrainCampaign::produceLevel5Missions(int trikeKind, int infantryKind
             }
             group.push_back(s_groupKind{
                 .buildType = eBuildType::UNIT,
-                .type = TANK,
+                .type = unitTypeID::TANK,
                 .required = 1 + RNG::rnd(4),
                 .ordered = 0,
                 .produced = 0,
@@ -536,7 +537,7 @@ void cPlayerBrainCampaign::produceLevel5Missions(int trikeKind, int infantryKind
         else {
             group.push_back(s_groupKind{
                 .buildType = eBuildType::UNIT,
-                .type = TANK,
+                .type = unitTypeID::TANK,
                 .required = 4 + RNG::rnd(2),
                 .ordered = 0,
                 .produced = 0,
@@ -551,7 +552,7 @@ void cPlayerBrainCampaign::produceLevel5Missions(int trikeKind, int infantryKind
             group = std::vector<s_groupKind>();
             group.push_back(s_groupKind{
                 .buildType = eBuildType::UNIT,
-                .type = TANK,
+                .type = unitTypeID::TANK,
                 .required = 2,
                 .ordered = 0,
                 .produced = 0,
@@ -560,7 +561,7 @@ void cPlayerBrainCampaign::produceLevel5Missions(int trikeKind, int infantryKind
                 if (RNG::rnd(100) < 75) {
                     group.push_back(s_groupKind{
                         .buildType = eBuildType::UNIT,
-                        .type = LAUNCHER,
+                        .type = unitTypeID::LAUNCHER,
                         .required = 1 + RNG::rnd(2),
                         .ordered = 0,
                         .produced = 0,
@@ -584,13 +585,13 @@ void cPlayerBrainCampaign::produceLevel5Missions(int trikeKind, int infantryKind
         }
     }
     // build additional harvester (we want 2 harvesters in total)
-    int harvesters = player->getAmountOfUnitsForType(HARVESTER);
+    int harvesters = player->getAmountOfUnitsForType(unitTypeID::HARVESTER);
     if (harvesters < 2) {
         if (!hasMission(4)) {
             group = std::vector<s_groupKind>();
             group.push_back(s_groupKind{
                 .buildType = eBuildType::UNIT,
-                .type = HARVESTER,
+                .type = unitTypeID::HARVESTER,
                 .required = 1,
                 .ordered = 0,
                 .produced = 0,
@@ -606,7 +607,7 @@ void cPlayerBrainCampaign::produceLevel5Missions(int trikeKind, int infantryKind
                     group = std::vector<s_groupKind>();
                     group.push_back(s_groupKind{
                         .buildType = eBuildType::UNIT,
-                        .type = HARVESTER,
+                        .type = unitTypeID::HARVESTER,
                         .required = 1,
                         .ordered = 0,
                         .produced = 0,
@@ -619,7 +620,7 @@ void cPlayerBrainCampaign::produceLevel5Missions(int trikeKind, int infantryKind
     }
 }
 
-void cPlayerBrainCampaign::produceLevel6Missions(int trikeKind, int infantryKind)
+void cPlayerBrainCampaign::produceLevel6Missions(unitTypeID trikeKind, unitTypeID infantryKind)
 {
     std::vector<s_groupKind> group = std::vector<s_groupKind>();
     if (!hasMission(0)) {
@@ -633,7 +634,7 @@ void cPlayerBrainCampaign::produceLevel6Missions(int trikeKind, int infantryKind
             });
             group.push_back(s_groupKind{
                 .buildType = eBuildType::UNIT,
-                .type = QUAD,
+                .type = unitTypeID::QUAD,
                 .required = 1 + RNG::rnd(2),
                 .ordered = 0,
                 .produced = 0,
@@ -642,7 +643,7 @@ void cPlayerBrainCampaign::produceLevel6Missions(int trikeKind, int infantryKind
         else {
             group.push_back(s_groupKind{
                 .buildType = eBuildType::UNIT,
-                .type = QUAD,
+                .type = unitTypeID::QUAD,
                 .required = 1 + RNG::rnd(3),
                 .ordered = 0,
                 .produced = 0,
@@ -656,7 +657,7 @@ void cPlayerBrainCampaign::produceLevel6Missions(int trikeKind, int infantryKind
         if (RNG::rnd(100) < 50) {
             group.push_back(s_groupKind{
                 .buildType = eBuildType::UNIT,
-                .type = QUAD,
+                .type = unitTypeID::QUAD,
                 .required = 1,
                 .ordered = 0,
                 .produced = 0,
@@ -666,7 +667,7 @@ void cPlayerBrainCampaign::produceLevel6Missions(int trikeKind, int infantryKind
             if (RNG::rnd(100) < 75) {
                 group.push_back(s_groupKind{
                     .buildType = eBuildType::UNIT,
-                    .type = LAUNCHER,
+                    .type = unitTypeID::LAUNCHER,
                     .required = 1 + RNG::rnd(3),
                     .ordered = 0,
                     .produced = 0,
@@ -675,7 +676,7 @@ void cPlayerBrainCampaign::produceLevel6Missions(int trikeKind, int infantryKind
             if (RNG::rnd(100) < 75) {
                 group.push_back(s_groupKind{
                     .buildType = eBuildType::UNIT,
-                    .type = TANK,
+                    .type = unitTypeID::TANK,
                     .required = 2 + RNG::rnd(4),
                     .ordered = 0,
                     .produced = 0,
@@ -684,7 +685,7 @@ void cPlayerBrainCampaign::produceLevel6Missions(int trikeKind, int infantryKind
             if (RNG::rnd(100) < 75) {
                 group.push_back(s_groupKind{
                     .buildType = eBuildType::UNIT,
-                    .type = SIEGETANK,
+                    .type = unitTypeID::SIEGETANK,
                     .required = 3 + RNG::rnd(4),
                     .ordered = 0,
                     .produced = 0,
@@ -694,14 +695,14 @@ void cPlayerBrainCampaign::produceLevel6Missions(int trikeKind, int infantryKind
         else {
             group.push_back(s_groupKind{
                 .buildType = eBuildType::UNIT,
-                .type = TANK,
+                .type = unitTypeID::TANK,
                 .required = 2 + RNG::rnd(4),
                 .ordered = 0,
                 .produced = 0,
             });
             group.push_back(s_groupKind{
                 .buildType = eBuildType::UNIT,
-                .type = SIEGETANK,
+                .type = unitTypeID::SIEGETANK,
                 .required = 3 + RNG::rnd(3),
                 .ordered = 0,
                 .produced = 0,
@@ -716,7 +717,7 @@ void cPlayerBrainCampaign::produceLevel6Missions(int trikeKind, int infantryKind
             group = std::vector<s_groupKind>();
             group.push_back(s_groupKind{
                 .buildType = eBuildType::UNIT,
-                .type = TANK,
+                .type = unitTypeID::TANK,
                 .required = 2,
                 .ordered = 0,
                 .produced = 0,
@@ -724,7 +725,7 @@ void cPlayerBrainCampaign::produceLevel6Missions(int trikeKind, int infantryKind
             if (RNG::rnd(100) < 75) {
                 group.push_back(s_groupKind{
                     .buildType = eBuildType::UNIT,
-                    .type = SIEGETANK,
+                    .type = unitTypeID::SIEGETANK,
                     .required = 1 + RNG::rnd(2),
                     .ordered = 0,
                     .produced = 0,
@@ -734,7 +735,7 @@ void cPlayerBrainCampaign::produceLevel6Missions(int trikeKind, int infantryKind
                 if (RNG::rnd(100) < 75) {
                     group.push_back(s_groupKind{
                         .buildType = eBuildType::UNIT,
-                        .type = LAUNCHER,
+                        .type = unitTypeID::LAUNCHER,
                         .required = 1 + RNG::rnd(2),
                         .ordered = 0,
                         .produced = 0,
@@ -758,13 +759,13 @@ void cPlayerBrainCampaign::produceLevel6Missions(int trikeKind, int infantryKind
         }
     }
     // build additional harvester (we want 2 harvesters in total)
-    int harvesters = player->getAmountOfUnitsForType(HARVESTER);
+    int harvesters = player->getAmountOfUnitsForType(unitTypeID::HARVESTER);
     if (harvesters < 4) {
         if (!hasMission(4)) {
             group = std::vector<s_groupKind>();
             group.push_back(s_groupKind{
                 .buildType = eBuildType::UNIT,
-                .type = HARVESTER,
+                .type = unitTypeID::HARVESTER,
                 .required = 2,
                 .ordered = 0,
                 .produced = 0,
@@ -781,7 +782,7 @@ void cPlayerBrainCampaign::produceLevel6Missions(int trikeKind, int infantryKind
                     group = std::vector<s_groupKind>();
                     group.push_back(s_groupKind{
                         .buildType = eBuildType::UNIT,
-                        .type = HARVESTER,
+                        .type = unitTypeID::HARVESTER,
                         .required = 2,
                         .ordered = 0,
                         .produced = 0,
@@ -794,7 +795,7 @@ void cPlayerBrainCampaign::produceLevel6Missions(int trikeKind, int infantryKind
     }
 }
 
-void cPlayerBrainCampaign::produceLevel7Missions(int trikeKind, int infantryKind)
+void cPlayerBrainCampaign::produceLevel7Missions(unitTypeID trikeKind, unitTypeID infantryKind)
 {
     std::vector<s_groupKind> group = std::vector<s_groupKind>();
     if (!hasMission(0)) {
@@ -808,7 +809,7 @@ void cPlayerBrainCampaign::produceLevel7Missions(int trikeKind, int infantryKind
             });
             group.push_back(s_groupKind{
                 .buildType = eBuildType::UNIT,
-                .type = QUAD,
+                .type = unitTypeID::QUAD,
                 .required = 1 + RNG::rnd(2),
                 .ordered = 0,
                 .produced = 0,
@@ -817,7 +818,7 @@ void cPlayerBrainCampaign::produceLevel7Missions(int trikeKind, int infantryKind
         else {
             group.push_back(s_groupKind{
                 .buildType = eBuildType::UNIT,
-                .type = QUAD,
+                .type = unitTypeID::QUAD,
                 .required = 1 + RNG::rnd(3),
                 .ordered = 0,
                 .produced = 0,
@@ -831,7 +832,7 @@ void cPlayerBrainCampaign::produceLevel7Missions(int trikeKind, int infantryKind
         if (RNG::rnd(100) < 50) {
             group.push_back(s_groupKind{
                 .buildType = eBuildType::UNIT,
-                .type = QUAD,
+                .type = unitTypeID::QUAD,
                 .required = 1,
                 .ordered = 0,
                 .produced = 0,
@@ -841,7 +842,7 @@ void cPlayerBrainCampaign::produceLevel7Missions(int trikeKind, int infantryKind
             if (RNG::rnd(100) < 75) {
                 group.push_back(s_groupKind{
                     .buildType = eBuildType::UNIT,
-                    .type = LAUNCHER,
+                    .type = unitTypeID::LAUNCHER,
                     .required = 1 + RNG::rnd(3),
                     .ordered = 0,
                     .produced = 0,
@@ -850,7 +851,7 @@ void cPlayerBrainCampaign::produceLevel7Missions(int trikeKind, int infantryKind
             if (RNG::rnd(100) < 75) {
                 group.push_back(s_groupKind{
                     .buildType = eBuildType::UNIT,
-                    .type = TANK,
+                    .type = unitTypeID::TANK,
                     .required = 2 + RNG::rnd(4),
                     .ordered = 0,
                     .produced = 0,
@@ -859,7 +860,7 @@ void cPlayerBrainCampaign::produceLevel7Missions(int trikeKind, int infantryKind
             if (RNG::rnd(100) < 75) {
                 group.push_back(s_groupKind{
                     .buildType = eBuildType::UNIT,
-                    .type = SIEGETANK,
+                    .type = unitTypeID::SIEGETANK,
                     .required = 3 + RNG::rnd(4),
                     .ordered = 0,
                     .produced = 0,
@@ -869,14 +870,14 @@ void cPlayerBrainCampaign::produceLevel7Missions(int trikeKind, int infantryKind
         else {
             group.push_back(s_groupKind{
                 .buildType = eBuildType::UNIT,
-                .type = TANK,
+                .type = unitTypeID::TANK,
                 .required = 2 + RNG::rnd(4),
                 .ordered = 0,
                 .produced = 0,
             });
             group.push_back(s_groupKind{
                 .buildType = eBuildType::UNIT,
-                .type = SIEGETANK,
+                .type = unitTypeID::SIEGETANK,
                 .required = 3 + RNG::rnd(3),
                 .ordered = 0,
                 .produced = 0,
@@ -891,7 +892,7 @@ void cPlayerBrainCampaign::produceLevel7Missions(int trikeKind, int infantryKind
             group = std::vector<s_groupKind>();
             group.push_back(s_groupKind{
                 .buildType = eBuildType::UNIT,
-                .type = TANK,
+                .type = unitTypeID::TANK,
                 .required = 2,
                 .ordered = 0,
                 .produced = 0,
@@ -899,7 +900,7 @@ void cPlayerBrainCampaign::produceLevel7Missions(int trikeKind, int infantryKind
             if (RNG::rnd(100) < 75) {
                 group.push_back(s_groupKind{
                     .buildType = eBuildType::UNIT,
-                    .type = SIEGETANK,
+                    .type = unitTypeID::SIEGETANK,
                     .required = 1 + RNG::rnd(2),
                     .ordered = 0,
                     .produced = 0,
@@ -909,7 +910,7 @@ void cPlayerBrainCampaign::produceLevel7Missions(int trikeKind, int infantryKind
                 if (RNG::rnd(100) < 75) {
                     group.push_back(s_groupKind{
                         .buildType = eBuildType::UNIT,
-                        .type = LAUNCHER,
+                        .type = unitTypeID::LAUNCHER,
                         .required = 1 + RNG::rnd(2),
                         .ordered = 0,
                         .produced = 0,
@@ -933,13 +934,13 @@ void cPlayerBrainCampaign::produceLevel7Missions(int trikeKind, int infantryKind
         }
     }
     // build additional harvester (we want 2 harvesters in total)
-    int harvesters = player->getAmountOfUnitsForType(HARVESTER);
+    int harvesters = player->getAmountOfUnitsForType(unitTypeID::HARVESTER);
     if (harvesters < 4) {
         if (!hasMission(4)) {
             group = std::vector<s_groupKind>();
             group.push_back(s_groupKind{
                 .buildType = eBuildType::UNIT,
-                .type = HARVESTER,
+                .type = unitTypeID::HARVESTER,
                 .required = 2,
                 .ordered = 0,
                 .produced = 0,
@@ -956,216 +957,7 @@ void cPlayerBrainCampaign::produceLevel7Missions(int trikeKind, int infantryKind
                     group = std::vector<s_groupKind>();
                     group.push_back(s_groupKind{
                         .buildType = eBuildType::UNIT,
-                        .type = HARVESTER,
-                        .required = 2,
-                        .ordered = 0,
-                        .produced = 0,
-                    });
-                    // different mission ID
-                    addMission(PLAYERBRAINMISSION_IMPROVE_ECONOMY, group, RNG::rnd(25), 5);
-                }
-            }
-        }
-    }
-    // build ornithopters
-    if (player->getHouse() == houseID::ATREIDES || player->getHouse() == houseID::ORDOS) {
-        if (player->hasAtleastOneStructure(structureID::HIGHTECH)) {
-            if (!hasMission(6)) {
-                group = std::vector<s_groupKind>();
-                if (RNG::rnd(100) < 10) {
-                    group.push_back(s_groupKind{
-                        .buildType = eBuildType::UNIT,
-                        .type = ORNITHOPTER,
-                        .required = 1 + RNG::rnd(2),
-                        .ordered = 0,
-                        .produced = 0,
-                    });
-                    addMission(PLAYERBRAINMISSION_KIND_ATTACK, group, RNG::rnd(10), 6);
-                }
-            }
-        }
-    }
-    // build carry-alls if required
-    if (player->hasAtleastOneStructure(structureID::HIGHTECH)) {
-        if (!hasMission(7)) {
-            group = std::vector<s_groupKind>();
-            if (RNG::rnd(100) < 10) {
-                group.push_back(s_groupKind{
-                    .buildType = eBuildType::UNIT,
-                    .type = CARRYALL,
-                    .required = 2,
-                    .ordered = 0,
-                    .produced = 0,
-                });
-                addMission(PLAYERBRAINMISSION_IMPROVE_ECONOMY, group, RNG::rnd(10), 7);
-            }
-        }
-    }
-}
-
-void cPlayerBrainCampaign::produceLevel8Missions(int trikeKind, int infantryKind)
-{
-    std::vector<s_groupKind> group = std::vector<s_groupKind>();
-    if (!hasMission(0)) {
-        if (player->getHouse() != houseID::HARKONNEN && player->getHouse() != houseID::SARDAUKAR) {
-            group.push_back(s_groupKind{
-                .buildType = eBuildType::UNIT,
-                .type = trikeKind,
-                .required = 1,
-                .ordered = 0,
-                .produced = 0,
-            });
-            group.push_back(s_groupKind{
-                .buildType = eBuildType::UNIT,
-                .type = QUAD,
-                .required = 1 + RNG::rnd(2),
-                .ordered = 0,
-                .produced = 0,
-            });
-        }
-        else {
-            group.push_back(s_groupKind{
-                .buildType = eBuildType::UNIT,
-                .type = QUAD,
-                .required = 1 + RNG::rnd(3),
-                .ordered = 0,
-                .produced = 0,
-            });
-        }
-        addMission(PLAYERBRAINMISSION_KIND_ATTACK, group, RNG::rnd(15), 0);
-    }
-
-    if (!hasMission(1)) {
-        group = std::vector<s_groupKind>();
-        if (RNG::rnd(100) < 50) {
-            group.push_back(s_groupKind{
-                .buildType = eBuildType::UNIT,
-                .type = QUAD,
-                .required = 1,
-                .ordered = 0,
-                .produced = 0,
-            });
-        }
-        if (player->getHouse() != houseID::ORDOS) {
-            if (RNG::rnd(100) < 75) {
-                group.push_back(s_groupKind{
-                    .buildType = eBuildType::UNIT,
-                    .type = LAUNCHER,
-                    .required = 1 + RNG::rnd(3),
-                    .ordered = 0,
-                    .produced = 0,
-                });
-            }
-            if (RNG::rnd(100) < 75) {
-                group.push_back(s_groupKind{
-                    .buildType = eBuildType::UNIT,
-                    .type = TANK,
-                    .required = 2 + RNG::rnd(4),
-                    .ordered = 0,
-                    .produced = 0,
-                });
-            }
-            if (RNG::rnd(100) < 75) {
-                group.push_back(s_groupKind{
-                    .buildType = eBuildType::UNIT,
-                    .type = SIEGETANK,
-                    .required = 3 + RNG::rnd(4),
-                    .ordered = 0,
-                    .produced = 0,
-                });
-            }
-        }
-        else {
-            group.push_back(s_groupKind{
-                .buildType = eBuildType::UNIT,
-                .type = TANK,
-                .required = 2 + RNG::rnd(4),
-                .ordered = 0,
-                .produced = 0,
-            });
-            group.push_back(s_groupKind{
-                .buildType = eBuildType::UNIT,
-                .type = SIEGETANK,
-                .required = 3 + RNG::rnd(3),
-                .ordered = 0,
-                .produced = 0,
-            });
-        }
-        addMission(PLAYERBRAINMISSION_KIND_ATTACK, group, RNG::rnd(15), 1);
-    }
-
-    if (!hasMission(2)) {
-        // 25% chance we want another different attack force
-        if (RNG::rnd(100) < 25) {
-            group = std::vector<s_groupKind>();
-            group.push_back(s_groupKind{
-                .buildType = eBuildType::UNIT,
-                .type = TANK,
-                .required = 2,
-                .ordered = 0,
-                .produced = 0,
-            });
-            if (RNG::rnd(100) < 75) {
-                group.push_back(s_groupKind{
-                    .buildType = eBuildType::UNIT,
-                    .type = SIEGETANK,
-                    .required = 1 + RNG::rnd(2),
-                    .ordered = 0,
-                    .produced = 0,
-                });
-            }
-            if (player->getHouse() != houseID::ORDOS) {
-                if (RNG::rnd(100) < 75) {
-                    group.push_back(s_groupKind{
-                        .buildType = eBuildType::UNIT,
-                        .type = LAUNCHER,
-                        .required = 1 + RNG::rnd(2),
-                        .ordered = 0,
-                        .produced = 0,
-                    });
-                }
-            }
-            addMission(PLAYERBRAINMISSION_KIND_ATTACK, group, 10 + RNG::rnd(10), 2);
-        }
-    }
-    if (!hasMission(3)) {
-        group = std::vector<s_groupKind>();
-        if (RNG::rnd(100) < 50) {
-            group.push_back(s_groupKind{
-                .buildType = eBuildType::UNIT,
-                .type = infantryKind,
-                .required = 1 + RNG::rnd(2),
-                .ordered = 0,
-                .produced = 0,
-            });
-            addMission(PLAYERBRAINMISSION_KIND_ATTACK, group, RNG::rnd(10), 3);
-        }
-    }
-    // build additional harvester (we want 2 harvesters in total)
-    int harvesters = player->getAmountOfUnitsForType(HARVESTER);
-    if (harvesters < 4) {
-        if (!hasMission(4)) {
-            group = std::vector<s_groupKind>();
-            group.push_back(s_groupKind{
-                .buildType = eBuildType::UNIT,
-                .type = HARVESTER,
-                .required = 2,
-                .ordered = 0,
-                .produced = 0,
-            });
-            addMission(PLAYERBRAINMISSION_IMPROVE_ECONOMY, group, RNG::rnd(25), 4);
-        }
-        else {
-            // we already have mission 4, meaning we have the additional harvester.
-            // If we have only 1 harvester than that means the harvester we got
-            // from our refinery got destroyed (2 refineries in this mission).
-            // Rebuild that one; and assign that to mission "4".
-            if (!hasMission(5)) {
-                if (harvesters > 0) {
-                    group = std::vector<s_groupKind>();
-                    group.push_back(s_groupKind{
-                        .buildType = eBuildType::UNIT,
-                        .type = HARVESTER,
+                        .type = unitTypeID::HARVESTER,
                         .required = 2,
                         .ordered = 0,
                         .produced = 0,
@@ -1184,7 +976,7 @@ void cPlayerBrainCampaign::produceLevel8Missions(int trikeKind, int infantryKind
                 if (RNG::rnd(100) < 10) {
                     group.push_back(s_groupKind{
                         .buildType = eBuildType::UNIT,
-                        .type = ORNITHOPTER,
+                        .type = unitTypeID::ORNITHOPTER,
                         .required = 1 + RNG::rnd(2),
                         .ordered = 0,
                         .produced = 0,
@@ -1201,7 +993,7 @@ void cPlayerBrainCampaign::produceLevel8Missions(int trikeKind, int infantryKind
             if (RNG::rnd(100) < 10) {
                 group.push_back(s_groupKind{
                     .buildType = eBuildType::UNIT,
-                    .type = CARRYALL,
+                    .type = unitTypeID::CARRYALL,
                     .required = 2,
                     .ordered = 0,
                     .produced = 0,
@@ -1212,7 +1004,216 @@ void cPlayerBrainCampaign::produceLevel8Missions(int trikeKind, int infantryKind
     }
 }
 
-void cPlayerBrainCampaign::produceLevel9Missions(int trikeKind, int infantryKind)
+void cPlayerBrainCampaign::produceLevel8Missions(unitTypeID trikeKind, unitTypeID infantryKind)
+{
+    std::vector<s_groupKind> group = std::vector<s_groupKind>();
+    if (!hasMission(0)) {
+        if (player->getHouse() != houseID::HARKONNEN && player->getHouse() != houseID::SARDAUKAR) {
+            group.push_back(s_groupKind{
+                .buildType = eBuildType::UNIT,
+                .type = trikeKind,
+                .required = 1,
+                .ordered = 0,
+                .produced = 0,
+            });
+            group.push_back(s_groupKind{
+                .buildType = eBuildType::UNIT,
+                .type = unitTypeID::QUAD,
+                .required = 1 + RNG::rnd(2),
+                .ordered = 0,
+                .produced = 0,
+            });
+        }
+        else {
+            group.push_back(s_groupKind{
+                .buildType = eBuildType::UNIT,
+                .type = unitTypeID::QUAD,
+                .required = 1 + RNG::rnd(3),
+                .ordered = 0,
+                .produced = 0,
+            });
+        }
+        addMission(PLAYERBRAINMISSION_KIND_ATTACK, group, RNG::rnd(15), 0);
+    }
+
+    if (!hasMission(1)) {
+        group = std::vector<s_groupKind>();
+        if (RNG::rnd(100) < 50) {
+            group.push_back(s_groupKind{
+                .buildType = eBuildType::UNIT,
+                .type = unitTypeID::QUAD,
+                .required = 1,
+                .ordered = 0,
+                .produced = 0,
+            });
+        }
+        if (player->getHouse() != houseID::ORDOS) {
+            if (RNG::rnd(100) < 75) {
+                group.push_back(s_groupKind{
+                    .buildType = eBuildType::UNIT,
+                    .type = unitTypeID::LAUNCHER,
+                    .required = 1 + RNG::rnd(3),
+                    .ordered = 0,
+                    .produced = 0,
+                });
+            }
+            if (RNG::rnd(100) < 75) {
+                group.push_back(s_groupKind{
+                    .buildType = eBuildType::UNIT,
+                    .type = unitTypeID::TANK,
+                    .required = 2 + RNG::rnd(4),
+                    .ordered = 0,
+                    .produced = 0,
+                });
+            }
+            if (RNG::rnd(100) < 75) {
+                group.push_back(s_groupKind{
+                    .buildType = eBuildType::UNIT,
+                    .type = unitTypeID::SIEGETANK,
+                    .required = 3 + RNG::rnd(4),
+                    .ordered = 0,
+                    .produced = 0,
+                });
+            }
+        }
+        else {
+            group.push_back(s_groupKind{
+                .buildType = eBuildType::UNIT,
+                .type = unitTypeID::TANK,
+                .required = 2 + RNG::rnd(4),
+                .ordered = 0,
+                .produced = 0,
+            });
+            group.push_back(s_groupKind{
+                .buildType = eBuildType::UNIT,
+                .type = unitTypeID::SIEGETANK,
+                .required = 3 + RNG::rnd(3),
+                .ordered = 0,
+                .produced = 0,
+            });
+        }
+        addMission(PLAYERBRAINMISSION_KIND_ATTACK, group, RNG::rnd(15), 1);
+    }
+
+    if (!hasMission(2)) {
+        // 25% chance we want another different attack force
+        if (RNG::rnd(100) < 25) {
+            group = std::vector<s_groupKind>();
+            group.push_back(s_groupKind{
+                .buildType = eBuildType::UNIT,
+                .type = unitTypeID::TANK,
+                .required = 2,
+                .ordered = 0,
+                .produced = 0,
+            });
+            if (RNG::rnd(100) < 75) {
+                group.push_back(s_groupKind{
+                    .buildType = eBuildType::UNIT,
+                    .type = unitTypeID::SIEGETANK,
+                    .required = 1 + RNG::rnd(2),
+                    .ordered = 0,
+                    .produced = 0,
+                });
+            }
+            if (player->getHouse() != houseID::ORDOS) {
+                if (RNG::rnd(100) < 75) {
+                    group.push_back(s_groupKind{
+                        .buildType = eBuildType::UNIT,
+                        .type = unitTypeID::LAUNCHER,
+                        .required = 1 + RNG::rnd(2),
+                        .ordered = 0,
+                        .produced = 0,
+                    });
+                }
+            }
+            addMission(PLAYERBRAINMISSION_KIND_ATTACK, group, 10 + RNG::rnd(10), 2);
+        }
+    }
+    if (!hasMission(3)) {
+        group = std::vector<s_groupKind>();
+        if (RNG::rnd(100) < 50) {
+            group.push_back(s_groupKind{
+                .buildType = eBuildType::UNIT,
+                .type = infantryKind,
+                .required = 1 + RNG::rnd(2),
+                .ordered = 0,
+                .produced = 0,
+            });
+            addMission(PLAYERBRAINMISSION_KIND_ATTACK, group, RNG::rnd(10), 3);
+        }
+    }
+    // build additional harvester (we want 2 harvesters in total)
+    int harvesters = player->getAmountOfUnitsForType(unitTypeID::HARVESTER);
+    if (harvesters < 4) {
+        if (!hasMission(4)) {
+            group = std::vector<s_groupKind>();
+            group.push_back(s_groupKind{
+                .buildType = eBuildType::UNIT,
+                .type = unitTypeID::HARVESTER,
+                .required = 2,
+                .ordered = 0,
+                .produced = 0,
+            });
+            addMission(PLAYERBRAINMISSION_IMPROVE_ECONOMY, group, RNG::rnd(25), 4);
+        }
+        else {
+            // we already have mission 4, meaning we have the additional harvester.
+            // If we have only 1 harvester than that means the harvester we got
+            // from our refinery got destroyed (2 refineries in this mission).
+            // Rebuild that one; and assign that to mission "4".
+            if (!hasMission(5)) {
+                if (harvesters > 0) {
+                    group = std::vector<s_groupKind>();
+                    group.push_back(s_groupKind{
+                        .buildType = eBuildType::UNIT,
+                        .type = unitTypeID::HARVESTER,
+                        .required = 2,
+                        .ordered = 0,
+                        .produced = 0,
+                    });
+                    // different mission ID
+                    addMission(PLAYERBRAINMISSION_IMPROVE_ECONOMY, group, RNG::rnd(25), 5);
+                }
+            }
+        }
+    }
+    // build ornithopters
+    if (player->getHouse() == houseID::ATREIDES || player->getHouse() == houseID::ORDOS) {
+        if (player->hasAtleastOneStructure(structureID::HIGHTECH)) {
+            if (!hasMission(6)) {
+                group = std::vector<s_groupKind>();
+                if (RNG::rnd(100) < 10) {
+                    group.push_back(s_groupKind{
+                        .buildType = eBuildType::UNIT,
+                        .type = unitTypeID::ORNITHOPTER,
+                        .required = 1 + RNG::rnd(2),
+                        .ordered = 0,
+                        .produced = 0,
+                    });
+                    addMission(PLAYERBRAINMISSION_KIND_ATTACK, group, RNG::rnd(10), 6);
+                }
+            }
+        }
+    }
+    // build carry-alls if required
+    if (player->hasAtleastOneStructure(structureID::HIGHTECH)) {
+        if (!hasMission(7)) {
+            group = std::vector<s_groupKind>();
+            if (RNG::rnd(100) < 10) {
+                group.push_back(s_groupKind{
+                    .buildType = eBuildType::UNIT,
+                    .type = unitTypeID::CARRYALL,
+                    .required = 2,
+                    .ordered = 0,
+                    .produced = 0,
+                });
+                addMission(PLAYERBRAINMISSION_IMPROVE_ECONOMY, group, RNG::rnd(10), 7);
+            }
+        }
+    }
+}
+
+void cPlayerBrainCampaign::produceLevel9Missions(unitTypeID trikeKind, unitTypeID infantryKind)
 {
     std::vector<s_groupKind> group = std::vector<s_groupKind>();
     if (!hasMission(0)) {
@@ -1226,7 +1227,7 @@ void cPlayerBrainCampaign::produceLevel9Missions(int trikeKind, int infantryKind
             });
             group.push_back(s_groupKind{
                 .buildType = eBuildType::UNIT,
-                .type = QUAD,
+                .type = unitTypeID::QUAD,
                 .required = 2,
                 .ordered = 0,
                 .produced = 0,
@@ -1235,7 +1236,7 @@ void cPlayerBrainCampaign::produceLevel9Missions(int trikeKind, int infantryKind
         else {
             group.push_back(s_groupKind{
                 .buildType = eBuildType::UNIT,
-                .type = QUAD,
+                .type = unitTypeID::QUAD,
                 .required = 2,
                 .ordered = 0,
                 .produced = 0,
@@ -1249,7 +1250,7 @@ void cPlayerBrainCampaign::produceLevel9Missions(int trikeKind, int infantryKind
         if (RNG::rnd(100) < 50) {
             group.push_back(s_groupKind{
                 .buildType = eBuildType::UNIT,
-                .type = QUAD,
+                .type = unitTypeID::QUAD,
                 .required = 1,
                 .ordered = 0,
                 .produced = 0,
@@ -1258,7 +1259,7 @@ void cPlayerBrainCampaign::produceLevel9Missions(int trikeKind, int infantryKind
         if (player->getHouse() != houseID::ORDOS) {
             group.push_back(s_groupKind{
                 .buildType = eBuildType::UNIT,
-                .type = LAUNCHER,
+                .type = unitTypeID::LAUNCHER,
                 .required = 1 + RNG::rnd(3),
                 .ordered = 0,
                 .produced = 0,
@@ -1266,7 +1267,7 @@ void cPlayerBrainCampaign::produceLevel9Missions(int trikeKind, int infantryKind
             if (RNG::rnd(100) < 35) {
                 group.push_back(s_groupKind{
                     .buildType = eBuildType::UNIT,
-                    .type = TANK,
+                    .type = unitTypeID::TANK,
                     .required = 2 + RNG::rnd(4),
                     .ordered = 0,
                     .produced = 0,
@@ -1274,7 +1275,7 @@ void cPlayerBrainCampaign::produceLevel9Missions(int trikeKind, int infantryKind
             }
             group.push_back(s_groupKind{
                 .buildType = eBuildType::UNIT,
-                .type = SIEGETANK,
+                .type = unitTypeID::SIEGETANK,
                 .required = 3 + RNG::rnd(4),
                 .ordered = 0,
                 .produced = 0,
@@ -1283,7 +1284,7 @@ void cPlayerBrainCampaign::produceLevel9Missions(int trikeKind, int infantryKind
             if (player->getHouse() == houseID::ATREIDES) {
                 group.push_back(s_groupKind{
                     .buildType = eBuildType::UNIT,
-                    .type = SONICTANK,
+                    .type = unitTypeID::SONICTANK,
                     .required = 2,
                     .ordered = 0,
                     .produced = 0,
@@ -1292,7 +1293,7 @@ void cPlayerBrainCampaign::produceLevel9Missions(int trikeKind, int infantryKind
             else if (player->getHouse() == houseID::HARKONNEN || player->getHouse() == houseID::SARDAUKAR) {
                 group.push_back(s_groupKind{
                     .buildType = eBuildType::UNIT,
-                    .type = DEVASTATOR,
+                    .type = unitTypeID::DEVASTATOR,
                     .required = 2,
                     .ordered = 0,
                     .produced = 0,
@@ -1302,21 +1303,21 @@ void cPlayerBrainCampaign::produceLevel9Missions(int trikeKind, int infantryKind
         else {
             group.push_back(s_groupKind{
                 .buildType = eBuildType::UNIT,
-                .type = TANK,
+                .type = unitTypeID::TANK,
                 .required = 2 + RNG::rnd(4),
                 .ordered = 0,
                 .produced = 0,
             });
             group.push_back(s_groupKind{
                 .buildType = eBuildType::UNIT,
-                .type = SIEGETANK,
+                .type = unitTypeID::SIEGETANK,
                 .required = 3 + RNG::rnd(3),
                 .ordered = 0,
                 .produced = 0,
             });
             group.push_back(s_groupKind{
                 .buildType = eBuildType::UNIT,
-                .type = DEVIATOR,
+                .type = unitTypeID::DEVIATOR,
                 .required = 2,
                 .ordered = 0,
                 .produced = 0,
@@ -1331,7 +1332,7 @@ void cPlayerBrainCampaign::produceLevel9Missions(int trikeKind, int infantryKind
             group = std::vector<s_groupKind>();
             group.push_back(s_groupKind{
                 .buildType = eBuildType::UNIT,
-                .type = TANK,
+                .type = unitTypeID::TANK,
                 .required = 2,
                 .ordered = 0,
                 .produced = 0,
@@ -1339,7 +1340,7 @@ void cPlayerBrainCampaign::produceLevel9Missions(int trikeKind, int infantryKind
             if (RNG::rnd(100) < 75) {
                 group.push_back(s_groupKind{
                     .buildType = eBuildType::UNIT,
-                    .type = SIEGETANK,
+                    .type = unitTypeID::SIEGETANK,
                     .required = 1 + RNG::rnd(2),
                     .ordered = 0,
                     .produced = 0,
@@ -1348,7 +1349,7 @@ void cPlayerBrainCampaign::produceLevel9Missions(int trikeKind, int infantryKind
             if (player->getHouse() != houseID::ORDOS) {
                 group.push_back(s_groupKind{
                     .buildType = eBuildType::UNIT,
-                    .type = LAUNCHER,
+                    .type = unitTypeID::LAUNCHER,
                     .required = 1 + RNG::rnd(2),
                     .ordered = 0,
                     .produced = 0,
@@ -1371,13 +1372,13 @@ void cPlayerBrainCampaign::produceLevel9Missions(int trikeKind, int infantryKind
         }
     }
     // build additional harvester (we want 2 harvesters in total)
-    int harvesters = player->getAmountOfUnitsForType(HARVESTER);
+    int harvesters = player->getAmountOfUnitsForType(unitTypeID::HARVESTER);
     if (harvesters < 4) {
         if (!hasMission(4)) {
             group = std::vector<s_groupKind>();
             group.push_back(s_groupKind{
                 .buildType = eBuildType::UNIT,
-                .type = HARVESTER,
+                .type = unitTypeID::HARVESTER,
                 .required = 2,
                 .ordered = 0,
                 .produced = 0,
@@ -1394,7 +1395,7 @@ void cPlayerBrainCampaign::produceLevel9Missions(int trikeKind, int infantryKind
                     group = std::vector<s_groupKind>();
                     group.push_back(s_groupKind{
                         .buildType = eBuildType::UNIT,
-                        .type = HARVESTER,
+                        .type = unitTypeID::HARVESTER,
                         .required = 2,
                         .ordered = 0,
                         .produced = 0,
@@ -1413,7 +1414,7 @@ void cPlayerBrainCampaign::produceLevel9Missions(int trikeKind, int infantryKind
                 if (RNG::rnd(100) < 10) {
                     group.push_back(s_groupKind{
                         .buildType = eBuildType::UNIT,
-                        .type = ORNITHOPTER,
+                        .type = unitTypeID::ORNITHOPTER,
                         .required = 1 + RNG::rnd(2),
                         .ordered = 0,
                         .produced = 0,
@@ -1430,7 +1431,7 @@ void cPlayerBrainCampaign::produceLevel9Missions(int trikeKind, int infantryKind
             if (RNG::rnd(100) < 10) {
                 group.push_back(s_groupKind{
                     .buildType = eBuildType::UNIT,
-                    .type = CARRYALL,
+                    .type = unitTypeID::CARRYALL,
                     .required = 2,
                     .ordered = 0,
                     .produced = 0,
@@ -1447,7 +1448,7 @@ void cPlayerBrainCampaign::produceLevel9Missions(int trikeKind, int infantryKind
                 if (RNG::rnd(100) < 10) {
                     group.push_back(s_groupKind{
                         .buildType = eBuildType::UNIT,
-                        .type = ORNITHOPTER,
+                        .type = unitTypeID::ORNITHOPTER,
                         .required = 1 + RNG::rnd(2),
                         .ordered = 0,
                         .produced = 0,
@@ -1464,7 +1465,7 @@ void cPlayerBrainCampaign::produceLevel9Missions(int trikeKind, int infantryKind
             if (RNG::rnd(100) < 10) {
                 group.push_back(s_groupKind{
                     .buildType = eBuildType::UNIT,
-                    .type = CARRYALL,
+                    .type = unitTypeID::CARRYALL,
                     .required = 2,
                     .ordered = 0,
                     .produced = 0,
@@ -1475,7 +1476,7 @@ void cPlayerBrainCampaign::produceLevel9Missions(int trikeKind, int infantryKind
     }
 }
 
-void cPlayerBrainCampaign::produceLevel4Missions(int trikeKind, int infantryKind)
+void cPlayerBrainCampaign::produceLevel4Missions(unitTypeID trikeKind, unitTypeID infantryKind)
 {
     std::vector<s_groupKind> group = std::vector<s_groupKind>();
     if (!hasMission(0)) {
@@ -1489,7 +1490,7 @@ void cPlayerBrainCampaign::produceLevel4Missions(int trikeKind, int infantryKind
             });
             group.push_back(s_groupKind{
                 .buildType = eBuildType::UNIT,
-                .type = QUAD,
+                .type = unitTypeID::QUAD,
                 .required = 1 + RNG::rnd(3),
                 .ordered = 0,
                 .produced = 0,
@@ -1498,7 +1499,7 @@ void cPlayerBrainCampaign::produceLevel4Missions(int trikeKind, int infantryKind
         else {
             group.push_back(s_groupKind{
                 .buildType = eBuildType::UNIT,
-                .type = QUAD,
+                .type = unitTypeID::QUAD,
                 .required = 2 + RNG::rnd(2),
                 .ordered = 0,
                 .produced = 0,
@@ -1510,14 +1511,14 @@ void cPlayerBrainCampaign::produceLevel4Missions(int trikeKind, int infantryKind
         group = std::vector<s_groupKind>();
         group.push_back(s_groupKind{
             .buildType = eBuildType::UNIT,
-            .type = TANK,
+            .type = unitTypeID::TANK,
             .required = 1 + RNG::rnd(3),
             .ordered = 0,
             .produced = 0,
         });
         group.push_back(s_groupKind{
             .buildType = eBuildType::UNIT,
-            .type = QUAD,
+            .type = unitTypeID::QUAD,
             .required = 1,
             .ordered = 0,
             .produced = 0,
@@ -1539,13 +1540,13 @@ void cPlayerBrainCampaign::produceLevel4Missions(int trikeKind, int infantryKind
     }
 
     // build additional harvester (we want 2 harvesters in total)
-    int harvesters = player->getAmountOfUnitsForType(HARVESTER);
+    int harvesters = player->getAmountOfUnitsForType(unitTypeID::HARVESTER);
     if (harvesters < 2) {
         if (!hasMission(3)) {
             group = std::vector<s_groupKind>();
             group.push_back(s_groupKind{
                 .buildType = eBuildType::UNIT,
-                .type = HARVESTER,
+                .type = unitTypeID::HARVESTER,
                 .required = 1,
                 .ordered = 0,
                 .produced = 0,
@@ -1561,7 +1562,7 @@ void cPlayerBrainCampaign::produceLevel4Missions(int trikeKind, int infantryKind
                     group = std::vector<s_groupKind>();
                     group.push_back(s_groupKind{
                         .buildType = eBuildType::UNIT,
-                        .type = HARVESTER,
+                        .type = unitTypeID::HARVESTER,
                         .required = 1,
                         .ordered = 0,
                         .produced = 0,
@@ -1574,14 +1575,14 @@ void cPlayerBrainCampaign::produceLevel4Missions(int trikeKind, int infantryKind
     }
 }
 
-void cPlayerBrainCampaign::produceLevel3Missions(int trikeKind, int soldierKind, int infantryKind)
+void cPlayerBrainCampaign::produceLevel3Missions(unitTypeID trikeKind, unitTypeID soldierKind, unitTypeID infantryKind)
 {
     std::vector<s_groupKind> group = std::vector<s_groupKind>();
     if (!hasMission(0)) {
         if (player->getHouse() != houseID::HARKONNEN && player->getHouse() != houseID::SARDAUKAR) {
             group.push_back(s_groupKind{
                 .buildType = eBuildType::UNIT,
-                .type = QUAD,
+                .type = unitTypeID::QUAD,
                 .required = 1 + RNG::rnd(2),
                 .ordered = 0,
                 .produced = 0,
@@ -1597,7 +1598,7 @@ void cPlayerBrainCampaign::produceLevel3Missions(int trikeKind, int soldierKind,
         else {
             group.push_back(s_groupKind{
                 .buildType = eBuildType::UNIT,
-                .type = QUAD,
+                .type = unitTypeID::QUAD,
                 .required = 2 + RNG::rnd(3),
                 .ordered = 0,
                 .produced = 0,
@@ -1626,7 +1627,7 @@ void cPlayerBrainCampaign::produceLevel3Missions(int trikeKind, int soldierKind,
     }
 }
 
-void cPlayerBrainCampaign::produceLevel2Missions(int soldierKind, int infantryKind)
+void cPlayerBrainCampaign::produceLevel2Missions(unitTypeID soldierKind, unitTypeID infantryKind)
 {
     if (!hasMission(0)) {
         std::vector<s_groupKind> group = std::vector<s_groupKind>();
@@ -1711,8 +1712,8 @@ void cPlayerBrainCampaign::thinkState_ProcessBuildOrders()
             }
         }
         else if (buildOrder.buildType == eBuildType::UNIT) {
-            if (player->canBuildUnit(buildOrder.buildId) == eCantBuildReason::NONE) {
-                if (player->startBuildingUnit(buildOrder.buildId)) {
+            if (player->canBuildUnit(toUnitTypeID(buildOrder.buildId)) == eCantBuildReason::NONE) {
+                if (player->startBuildingUnit(toUnitTypeID(buildOrder.buildId))) {
                     buildOrder.state = buildOrder::eBuildOrderState::REMOVEME;
                 }
             }
@@ -1782,7 +1783,7 @@ void cPlayerBrainCampaign::thinkState_Rest()
 
 void cPlayerBrainCampaign::onEntityDiscoveredEvent(const CommonEvent &event)
 {
-    bool wormsign = event.entityType == eBuildType::UNIT && event.entitySpecificType == SANDWORM;
+    bool wormsign = event.entityType == eBuildType::UNIT && toUnitTypeID(event.entitySpecificType) == unitTypeID::SANDWORM;
     if (m_state == ePlayerBrainState::PLAYERBRAIN_PEACEFUL) {
         if (!wormsign) {
             if (event.player == player) {

@@ -129,12 +129,12 @@ cBuildingListItem::cBuildingListItem(int theID, s_SpecialInfo entry, int subList
  * @param list
  * @param subList
  */
-cBuildingListItem::cBuildingListItem(int theID, s_UnitInfo entry, cBuildingList *list, int subList) :
-    cBuildingListItem(UNIT, theID, entry.cost, entry.icon, list, subList, entry.queuable)
+cBuildingListItem::cBuildingListItem(unitTypeID theID, s_UnitInfo entry, cBuildingList *list, int subList) :
+    cBuildingListItem(UNIT, std::to_underlying(theID), entry.cost, entry.icon, list, subList, entry.queuable)
 {
 }
 
-cBuildingListItem::cBuildingListItem(int theID, s_UnitInfo entry, int subList) : cBuildingListItem(theID, entry, nullptr, subList)
+cBuildingListItem::cBuildingListItem(unitTypeID theID, s_UnitInfo entry, int subList) : cBuildingListItem(theID, entry, nullptr, subList)
 {
 }
 
@@ -181,7 +181,7 @@ int cBuildingListItem::getTotalBuildTime() const
         return m_info->getSpecialInfo(m_buildId).buildTime;
     }
     // assumes units by default
-    return m_info->getUnitInfo(m_buildId).buildTime;
+    return m_info->getUnitInfo(toUnitTypeID(m_buildId)).buildTime;
 }
 
 bool cBuildingListItem::isDoneBuilding()
@@ -241,7 +241,7 @@ s_UnitInfo &cBuildingListItem::getUnitInfo()
         Logger::error(COMP_STRUCTURES, "cBuildingListItem::getUnitInfo", "type is not UNIT - falling back to buildId 1 as safety");
         buildId = 1;
     }
-    return m_info->getUnitInfo(buildId);
+    return m_info->getUnitInfo(toUnitTypeID(buildId));
 }
 
 s_StructureInfo &cBuildingListItem::getStructureInfo()
@@ -343,7 +343,7 @@ int cBuildingListItem::getTotalBuildTimeInTicks(eBuildType type, int buildId, cI
     int buildTime = 0;
     switch (type) {
         case UNIT:
-            buildTime = info->getUnitInfo(buildId).buildTime;
+            buildTime = info->getUnitInfo(toUnitTypeID(buildId)).buildTime;
             break;
         case STRUCTURE:
             buildTime = info->getStructureInfo(toStructureID(buildId)).buildTime;
@@ -366,7 +366,7 @@ int cBuildingListItem::getListId(eBuildType type, int buildId, cInfoContext* inf
 {
     switch (type) {
         case UNIT:
-            return eListTypeAsInt(info->getUnitInfo(buildId).listType);
+            return eListTypeAsInt(info->getUnitInfo(toUnitTypeID(buildId)).listType);
         case STRUCTURE:
             return info->getStructureInfo(toStructureID(buildId)).list;
         case SPECIAL:
@@ -415,7 +415,7 @@ std::string cBuildingListItem::getInfo()
             msg = std::format("${} | {} | {} Secs", getBuildCost(), unitType.name, seconds);
         }
         else {
-            msg = std::format("{} | {} Secs", m_info->getUnitInfo(getBuildId()).name, seconds);
+            msg = std::format("{} | {} Secs", m_info->getUnitInfo(toUnitTypeID(getBuildId())).name, seconds);
         }
     }
     else if (isTypeUpgrade()) {

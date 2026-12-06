@@ -27,13 +27,14 @@
 #include "iniSections.h"
 #include "utils/Color.hpp"
 #include "utils/HouseColors.h"
+#include "gameobjects/units/UnitTypeID.hpp"
 
 class cIniUtils {
 public:
     // Returns the house ID corresponding to the given house name string.
     static houseID getHouseFromString(const std::string& chunk);
     // Returns the unit type ID corresponding to the given unit name string.
-    static int getUnitTypeFromString(const std::string& chunk);
+    static unitTypeID getUnitTypeFromString(const std::string& chunk);
     // Maps a scenario file name to its corresponding scene name.
     static std::string getSceneFileToScene(const std::string& scenefile);
     // Returns the structure type ID for the given structure name.
@@ -48,7 +49,7 @@ public:
     static int getBulletTypeFromString(const std::string& chunk);
     // Strict lookups: no warning and no fallback, the result is empty (or INVALID) when the name is unknown.
     static std::optional<structureID> findStructureType(const std::string& structureName);
-    static std::optional<int> findUnitType(const std::string& unitName);
+    static std::optional<unitTypeID> findUnitType(const std::string& unitName);
     static upgradeTypeID findUpgradeType(const std::string& upgradeName);
     // Compares two strings case-insensitively. Returns true if they are equal.
     static bool caseInsCompare(const std::string& s1, const std::string& s2);
@@ -103,7 +104,7 @@ private:
     static const std::unordered_map<std::string, eScenarioIniSection> sectionTypeMap;
     static const std::unordered_map<std::string, std::string> sceneFileMap;
     static const std::unordered_map<std::string, structureID> structureNameMap;
-    static const std::unordered_map<std::string, int> unitNameMap;
+    static const std::unordered_map<std::string, unitTypeID> unitNameMap;
     static const std::unordered_map<std::string, upgradeTypeID> upgradeNameMap;
     static const std::unordered_map<std::string, int> bulletNameMap;
     static const std::unordered_map<houseID, char> houseLetterMap;

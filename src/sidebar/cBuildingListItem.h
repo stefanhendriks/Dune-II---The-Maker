@@ -28,6 +28,7 @@
 #include <string>
 #include "include/enums/BuildEnums.h"
 #include "include/enums/ListEnums.h"
+#include "gameobjects/units/UnitTypeID.hpp"
 
 class cBuildingList;
 class cInfoContext;
@@ -49,7 +50,7 @@ public:
     // easier constructors (they have no LIST, this is intentional and assigned later to the item by add**toList functions in the cBuildingList.cpp class
     cBuildingListItem(structureID theID, s_StructureInfo entry, int subList);
     cBuildingListItem(int theID, s_SpecialInfo entry, int subList);
-    cBuildingListItem(int theID, s_UnitInfo entry, int subList);
+    cBuildingListItem(unitTypeID theID, s_UnitInfo entry, int subList);
     cBuildingListItem(int theID, s_UpgradeInfo entry);
 
     void serviceInit(cInfoContext* info, cGameSettings* settings);
@@ -323,7 +324,7 @@ private:
     cGameSettings* m_settings = nullptr;
 
     cBuildingListItem(structureID theID, s_StructureInfo entry, cBuildingList *list, int subList);
-    cBuildingListItem(int theID, s_UnitInfo entry, cBuildingList *list, int subList);
+    cBuildingListItem(unitTypeID theID, s_UnitInfo entry, cBuildingList *list, int subList);
     cBuildingListItem(int theID, s_UpgradeInfo entry, cBuildingList *list, int subList);
     cBuildingListItem(int theID, s_SpecialInfo entry, cBuildingList *list, int subList);
 

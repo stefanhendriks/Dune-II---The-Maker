@@ -31,6 +31,7 @@
 #include <optional>
 #include "include/cAssert.h"
 #include "gameobjects/structures/cStructureInfo.h"
+#include "gameobjects/units/UnitTypeID.hpp"
 
 cBuildingListUpdater::cBuildingListUpdater(cPlayer *thePlayer)
 {
@@ -115,22 +116,22 @@ void cBuildingListUpdater::onStructureCreatedSpecials(structureID structureType,
 
     if (structureType == structureID::STARPORT) {
         cBuildingList *list = sideBar->getList(eListType::LIST_STARPORT);
-        list->addUnitToList(INFANTRY, 0);
-        list->addUnitToList(TROOPERS, 0);
-        list->addUnitToList(TRIKE, 0);
-        list->addUnitToList(QUAD, 0);
-        list->addUnitToList(TANK, 0);
-        list->addUnitToList(MCV, 0);
-        list->addUnitToList(HARVESTER, 0);
-        list->addUnitToList(LAUNCHER, 0);
-        list->addUnitToList(CARRYALL, 0);
+        list->addUnitToList(unitTypeID::INFANTRY, 0);
+        list->addUnitToList(unitTypeID::TROOPERS, 0);
+        list->addUnitToList(unitTypeID::TRIKE, 0);
+        list->addUnitToList(unitTypeID::QUAD, 0);
+        list->addUnitToList(unitTypeID::TANK, 0);
+        list->addUnitToList(unitTypeID::MCV, 0);
+        list->addUnitToList(unitTypeID::HARVESTER, 0);
+        list->addUnitToList(unitTypeID::LAUNCHER, 0);
+        list->addUnitToList(unitTypeID::CARRYALL, 0);
 
         if (techLevel > 6) {
-            list->addUnitToList(SIEGETANK, 0);
+            list->addUnitToList(unitTypeID::SIEGETANK, 0);
         }
 
         if (techLevel > 7 && house != houseID::HARKONNEN) {
-            list->addUnitToList(ORNITHOPTER, 0);
+            list->addUnitToList(unitTypeID::ORNITHOPTER, 0);
         }
 
         if (updateStarportPrices) {
@@ -231,9 +232,9 @@ void cBuildingListUpdater::updateListsFromTechTree(TechTreeKind kind) const
             if (canProduce) {
                 list->addUnitToList(node.unitType, unitList->subList);
             }
-            else if (list->getItemByBuildId(node.unitType) != nullptr) {
-                pItemBuilder->removeItemsByBuildId(UNIT, node.unitType);
-                list->removeItemFromListByBuildId(node.unitType);
+            else if (list->getItemByBuildId(std::to_underlying(node.unitType)) != nullptr) {
+                pItemBuilder->removeItemsByBuildId(UNIT, std::to_underlying(node.unitType));
+                list->removeItemFromListByBuildId(std::to_underlying(node.unitType));
             }
         }
     }
@@ -438,7 +439,7 @@ void cBuildingListUpdater::applyUpgrade(const s_UpgradeInfo &upgradeInfo)
 
     cBuildingList *list = sideBar->getList(listType);
     if (upgradeInfo.providesType == UNIT) {
-        list->addUnitToList(upgradeInfo.providesTypeId, subListType);
+        list->addUnitToList(toUnitTypeID(upgradeInfo.providesTypeId), subListType);
     }
     else if (upgradeInfo.providesType == STRUCTURE) {
         list->addStructureToList(toStructureID(upgradeInfo.providesTypeId), subListType);

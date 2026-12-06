@@ -30,10 +30,11 @@
 #include "include/sGameServices.h"
 #include <algorithm>
 #include <format>
+#include "gameobjects/units/UnitTypeID.hpp"
 
 
 /// Reinforcement class
-cReinforcement::cReinforcement(int delayInSeconds, int unitType, int playerId, int targetCell, bool repeat) :
+cReinforcement::cReinforcement(int delayInSeconds, unitTypeID unitType, int playerId, int targetCell, bool repeat) :
     m_delayInSeconds(delayInSeconds),
     m_unitType(unitType),
     m_playerId(playerId),
@@ -47,7 +48,7 @@ cReinforcement::cReinforcement(int delayInSeconds, int unitType, int playerId, i
 
 cReinforcement::cReinforcement() :
     m_delayInSeconds(-1),
-    m_unitType(-1),
+    m_unitType(unitTypeID::INVALID),
     m_playerId(-1),
     m_cell(-1),
     m_removeMe(false)
@@ -113,7 +114,7 @@ void cReinforcements::serviceInit(sGameServices* services)
     m_eventEmitter = services->eventEmitter;
 }
 
-void cReinforcements::addReinforcement(int playerId, int unitType, int targetCell, int delayInSeconds, bool repeat)
+void cReinforcements::addReinforcement(int playerId, unitTypeID unitType, int targetCell, int delayInSeconds, bool repeat)
 {
     Logger::info(COMP_UNITS, "cReinforcements", "Add reinforcement: PlayerId = {}, DelayInSeconds {}, UnitType = {}, Repeat = {}", playerId, delayInSeconds, unitType, repeat);
 
@@ -162,7 +163,7 @@ void cReinforcements::thinkSlow()
  * @param iStart where to start from
 
  */
-void REINFORCE(cGameObjectContext* objects, cInfoContext* infos, cEventEmitter* eventEmitter, int iPlr, int iTpe, int iCll, int iStart)
+void REINFORCE(cGameObjectContext* objects, cInfoContext* infos, cEventEmitter* eventEmitter, int iPlr, unitTypeID iTpe, int iCll, int iStart)
 {
     REINFORCE(objects, infos, eventEmitter, iPlr, iTpe, iCll, iStart, true);
 }
@@ -201,7 +202,7 @@ static cUnit *spawnCarryAllAtBorder(cGameObjectContext* objects, cInfoContext* i
     }
 
     // STEP 2: create carryall
-    int iUnit = cUnits::unitCreate(objects, infos, eventEmitter, iStartCell, CARRYALL, iPlr, true, isReinforcement, 1.0f, true);
+    int iUnit = cUnits::unitCreate(objects, infos, eventEmitter, iStartCell, unitTypeID::CARRYALL, iPlr, true, isReinforcement, 1.0f, true);
     if (iUnit < 0) {
         // cannot create carry-all!
         Logger::error(COMP_UNITS, "cReinforcements", "Cannot create CARRYALL unit");
@@ -228,10 +229,10 @@ static cUnit *spawnCarryAllAtBorder(cGameObjectContext* objects, cInfoContext* i
 /**
  * Spawns a carryAll that brings a unit (part of a reinforcement) to the map.
  */
-void REINFORCE(cGameObjectContext* objects, cInfoContext* infos, cEventEmitter* eventEmitter, int iPlr, int iTpe, int iCll, int iStart, bool isReinforcement)
+void REINFORCE(cGameObjectContext* objects, cInfoContext* infos, cEventEmitter* eventEmitter, int iPlr, unitTypeID iTpe, int iCll, int iStart, bool isReinforcement)
 {
     // handle invalid arguments
-    if (iPlr < 0 || iTpe < 0)
+    if (iPlr < 0 || iTpe == unitTypeID::INVALID)
         return;
 
     if (objects->getMapGeometry()->isValidCell(iCll) == false)
@@ -255,7 +256,7 @@ void rescueUnitWithCarryAll(cGameObjectContext* objects, cInfoContext* infos, cE
     carryall->giveOrders({n_Pickup{.unitId = unitId}, n_Drop{.cell = dropCell}, n_LeaveMap{}});
 }
 
-void deliverNewUnitNearStructure(cGameObjectContext* objects, cInfoContext* infos, cEventEmitter* eventEmitter, cAbstractStructure *structure, int unitType, bool isReinforcement)
+void deliverNewUnitNearStructure(cGameObjectContext* objects, cInfoContext* infos, cEventEmitter* eventEmitter, cAbstractStructure *structure, unitTypeID unitType, bool isReinforcement)
 {
     // set the unit down on a free cell near the structure, never at the rally point itself (else walling in a
     // factory would airlift its units anywhere); the unit drives to the rally point by itself

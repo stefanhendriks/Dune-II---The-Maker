@@ -142,21 +142,21 @@ private:
 
     bool hasMission(const int id);
 
-    void produceLevel2Missions(int soldierKind, int infantryKind);
+    void produceLevel2Missions(unitTypeID soldierKind, unitTypeID infantryKind);
 
-    void produceLevel3Missions(int trikeKind, int soldierKind, int infantryKind);
+    void produceLevel3Missions(unitTypeID trikeKind, unitTypeID soldierKind, unitTypeID infantryKind);
 
-    void produceLevel4Missions(int trikeKind, int infantryKind);
+    void produceLevel4Missions(unitTypeID trikeKind, unitTypeID infantryKind);
 
-    void produceLevel5Missions(int trikeKind, int infantryKind);
+    void produceLevel5Missions(unitTypeID trikeKind, unitTypeID infantryKind);
 
-    void produceLevel6Missions(int trikeKind, int infantryKind);
+    void produceLevel6Missions(unitTypeID trikeKind, unitTypeID infantryKind);
 
-    void produceLevel7Missions(int trikeKind, int infantryKind);
+    void produceLevel7Missions(unitTypeID trikeKind, unitTypeID infantryKind);
 
-    void produceLevel8Missions(int trikeKind, int infantryKind);
+    void produceLevel8Missions(unitTypeID trikeKind, unitTypeID infantryKind);
 
-    void produceLevel9Missions(int trikeKind, int infantryKind);
+    void produceLevel9Missions(unitTypeID trikeKind, unitTypeID infantryKind);
 
     void respondToThreat(cUnit *threat, cUnit *victim, int cellOriginOfThreat, int maxUnitsToOrder);
 

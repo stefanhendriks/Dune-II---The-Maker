@@ -17,6 +17,7 @@
 
 #include "include/definitions.h"
 #include "gameobjects/structures/StructureID.hpp"
+#include "gameobjects/units/UnitTypeID.hpp"
 #include "include/enums/MapEnums.h"
 #include <optional>
 #include <vector>
@@ -50,7 +51,7 @@ struct s_RememberedStructure {
  * the cell: a unit that moved on stays remembered at the cell it was last seen on.
  */
 struct s_RememberedUnit {
-    int type = 0;
+    unitTypeID type = unitTypeID::SOLDIER;
     int ownerId = 0;   // owning player, selects the house color set
     int bodyIndex = 0; // draw index (facing) of the hull
     int headIndex = 0; // draw index (facing) of the turret, ignored for units without one

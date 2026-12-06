@@ -22,6 +22,7 @@
 #include "gameobjects/players/brains/missions/cPlayerBrainMission.h"
 
 #include <set>
+#include "gameobjects/units/UnitTypeID.hpp"
 
 struct CommonEvent;
 struct DamagedEvent;
@@ -226,15 +227,15 @@ private:
 
     bool findNewPlaceToPlaceStructureOrCancelBuild(s_buildOrder *pBuildOrder, cBuildingListItem *pItem);
 
-    void addBuildOrderForUnit(int type);
+    void addBuildOrderForUnit(unitTypeID type);
 
-    void buildUnitIfICanAndNotAlreadyQueued(int type);
+    void buildUnitIfICanAndNotAlreadyQueued(unitTypeID type);
 
     void orderUnitFromStarportIfWanted();
 
     void logMissions();
 
-    void produceMissionsDuringPeacetime(int scoutingUnitType);
+    void produceMissionsDuringPeacetime(unitTypeID scoutingUnitType);
 
     void produceMissionsWhenEnemyDetected();
 

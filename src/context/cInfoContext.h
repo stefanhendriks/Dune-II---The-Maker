@@ -24,6 +24,7 @@
 #include "utils/techtree/TechTreeKind.hpp"
 #include "gameobjects/structures/StructureID.hpp"
 #include "gameobjects/UpgradeTypeID.hpp"
+#include "gameobjects/units/UnitTypeID.hpp"
 
 class cParticleInfos;
 class cStructureInfos;
@@ -66,7 +67,7 @@ public:
     void setTechTree(houseID house, TechTreeKind kind, std::unique_ptr<TechTree> techTree);
     const TechTree* getTechTree(houseID house, TechTreeKind kind) const;
     // The node of a unit type for a house. Units that only come with an upgrade are not in the player tree, but are in the campaign tree.
-    const TechNode* findUnitNode(houseID house, int unitType) const;
+    const TechNode* findUnitNode(houseID house, unitTypeID unitType) const;
     void initializeDefaultInfos();
 
     // Convenience getters for individual elements
@@ -75,7 +76,7 @@ public:
     s_BulletInfo& getBulletInfo(int i) const;
     s_SpecialInfo& getSpecialInfo(int i) const;
     s_UpgradeInfo& getUpgradeInfo(upgradeTypeID id) const;
-    s_UnitInfo& getUnitInfo(int i) const;
+    s_UnitInfo& getUnitInfo(unitTypeID i) const;
 
 private:
     std::unique_ptr<cParticleInfos> m_particleInfos;

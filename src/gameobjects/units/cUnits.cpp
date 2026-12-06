@@ -26,6 +26,7 @@
 #include "context/GameContext.hpp"
 #include <format>
 #include "include/cAssert.h"
+#include "gameobjects/units/UnitTypeID.hpp"
 
 cUnits::cUnits() {
     // Units will be initialized through default constructors of std::array
@@ -137,12 +138,12 @@ static int unitNewID(cGameObjectContext *objects, bool canUseCarryAllReserve)
     return -1; // NONE
 }
 
-// int cUnits::unitCreate(int iCll, int unitType, int iPlayer, bool bOnStart)
+// int cUnits::unitCreate(int iCll, unitTypeID unitType, int iPlayer, bool bOnStart)
 // {
 //     return unitCreate(iCll, unitType, iPlayer, bOnStart, false);
 // }
 
-int cUnits::unitCreate(cGameObjectContext* objects, cInfoContext* infos, cEventEmitter* eventEmitter, int iCll, int unitType, int iPlayer, bool bOnStart, bool isReinforcement, float hpPercentage, bool canUseCarryAllReserve) {
+int cUnits::unitCreate(cGameObjectContext* objects, cInfoContext* infos, cEventEmitter* eventEmitter, int iCll, unitTypeID unitType, int iPlayer, bool bOnStart, bool isReinforcement, float hpPercentage, bool canUseCarryAllReserve) {
     if (!objects->getMapGeometry()->isValidCell(iCll)) {
         Logger::warn(COMP_UNITS, "cUnits::unitCreate", "Invalid cell as param");
         return -1;
@@ -159,7 +160,7 @@ int cUnits::unitCreate(cGameObjectContext* objects, cInfoContext* infos, cEventE
     if (sUnitType.airborn) {
         mapIdIndex = MAPID_AIR;
     }
-    else if (unitType == SANDWORM) {
+    else if (unitType == unitTypeID::SANDWORM) {
         mapIdIndex = MAPID_WORMS;
     }
 
@@ -169,7 +170,7 @@ int cUnits::unitCreate(cGameObjectContext* objects, cInfoContext* infos, cEventE
     }
 
     // check if placed on invalid terrain type
-    if (unitType == SANDWORM) {
+    if (unitType == unitTypeID::SANDWORM) {
         if (!objects->getMap()->isCellPassableForWorm(iCll)) {
             return -1;
         }
@@ -218,7 +219,7 @@ int cUnits::unitCreate(cGameObjectContext* objects, cInfoContext* infos, cEventE
 
     // Sandworm units are always owned by AI_WORM. INI files typically specify "Fremen"
     // as the house (player 5), but sandworms must be owned by AI_WORM (player 6).
-    if (unitType == SANDWORM) {
+    if (unitType == unitTypeID::SANDWORM) {
         iPlayer = AI_WORM;
     }
 
@@ -251,7 +252,7 @@ int cUnits::unitCreate(cGameObjectContext* objects, cInfoContext* infos, cEventE
             .entityType = eBuildType::UNIT,
             .entityID = iNewId,
             .player = newUnit->getPlayer(),
-            .entitySpecificType = unitType,
+            .entitySpecificType = std::to_underlying(unitType),
             .isReinforce = isReinforcement
         }
     };
@@ -271,7 +272,7 @@ int cUnits::unitCreate(cGameObjectContext* objects, cInfoContext* infos, cEventE
  * @param isReinforement flag to set on event
  * @return
  */
-// int cUnits::unitCreate(int iCll, int unitType, int iPlayer, bool bOnStart, bool isReinforcement)
+// int cUnits::unitCreate(int iCll, unitTypeID unitType, int iPlayer, bool bOnStart, bool isReinforcement)
 // {
 //     return unitCreate(iCll, unitType, iPlayer, bOnStart, isReinforcement, 1.0f);
 // }
