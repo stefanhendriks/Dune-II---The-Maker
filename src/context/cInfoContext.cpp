@@ -151,15 +151,15 @@ s_UpgradeInfo& cInfoContext::getUpgradeInfo(upgradeTypeID id) const {
 s_UnitInfo& cInfoContext::getUnitInfo(int i) const {
     return (*m_unitInfos)[i];
 }
-void cInfoContext::setTechTree(houseID house, std::unique_ptr<TechTree> techTree) {
+void cInfoContext::setTechTree(houseID house, TechTreeKind kind, std::unique_ptr<TechTree> techTree) {
     if (!techTree) {
         throw std::runtime_error("TechTree is not initialized!");
     }
-    m_techTrees[house] = std::move(techTree);
+    m_techTrees[{house, kind}] = std::move(techTree);
 }
 
-const TechTree* cInfoContext::getTechTree(houseID house) const {
-    const auto found = m_techTrees.find(house);
+const TechTree* cInfoContext::getTechTree(houseID house, TechTreeKind kind) const {
+    const auto found = m_techTrees.find({house, kind});
     if (found == m_techTrees.end()) return nullptr;
     return found->second.get();
 }

@@ -19,6 +19,7 @@
 #include "include/definitions.h"
 #include "gameobjects/structures/StructureID.hpp"
 #include "techtree/TechTree.hpp"
+#include "techtree/TechTreeKind.hpp"
 
 class cPlayer;
 class cInfoContext;
@@ -68,10 +69,10 @@ private:
     void onStructureCreatedCampaignMode(structureID structureType) const;
 
     // starport stock and palace weapon, not part of the tech tree
-    void onStructureCreatedSpecials(structureID structureType) const;
+    void onStructureCreatedSpecials(structureID structureType, bool updateStarportPrices) const;
 
     // adds what the tech tree offers the player to the lists, removes the units it no longer offers
-    void updateListsFromTechTree() const;
+    void updateListsFromTechTree(TechTreeKind kind) const;
 
     PlayerTechState createTechState() const;
 

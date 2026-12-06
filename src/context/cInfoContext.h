@@ -17,9 +17,11 @@
 
 #include <map>
 #include <memory>
+#include <utility>
 
 #include "gameobjects/players/brains/sAiParameters.h"
 #include "gameobjects/players/HouseID.hpp"
+#include "techtree/TechTreeKind.hpp"
 #include "gameobjects/structures/StructureID.hpp"
 #include "gameobjects/UpgradeTypeID.hpp"
 
@@ -60,8 +62,8 @@ public:
     void setAiParameters(const brains::s_AiParameters& aiParameters);
     const brains::s_AiParameters& getAiParameters() const;
     // The tech tree (unlock rules) of a house, nullptr when the house has none
-    void setTechTree(houseID house, std::unique_ptr<TechTree> techTree);
-    const TechTree* getTechTree(houseID house) const;
+    void setTechTree(houseID house, TechTreeKind kind, std::unique_ptr<TechTree> techTree);
+    const TechTree* getTechTree(houseID house, TechTreeKind kind) const;
     void initializeDefaultInfos();
 
     // Convenience getters for individual elements
@@ -80,7 +82,7 @@ private:
     std::unique_ptr<cUpgradeInfos> m_upgradeInfos;
     std::unique_ptr<cUnitInfos> m_unitInfos;
     std::unique_ptr<s_TerrainInfo> m_terrainInfo;
-    std::map<houseID, std::unique_ptr<TechTree>> m_techTrees;
+    std::map<std::pair<houseID, TechTreeKind>, std::unique_ptr<TechTree>> m_techTrees;
     // AI tuning values (AI.ini), the hard-coded defaults until installInfos() loads them
     brains::s_AiParameters m_aiParameters;
 };
