@@ -1980,7 +1980,7 @@ s_PlaceResult cPlayer::canPlaceStructureAt(int iCell, structureID iStructureType
  </p>
 <p>
 	Ie, you will use the iUnitIDToIgnore value when you want to create a Const Yard on the
-	location of an unitTypeID::MCV.
+	location of an MCV.
 </p>
  <p>
 	If you know the structure can be placed, you can use getSlabStatus to get the amount of 'slabs' are covering
