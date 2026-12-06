@@ -302,16 +302,6 @@ public:
         iPrimaryBuilding[structureType] = structureIndex;
     }
 
-    int getStructureUpgradeLevel(structureID structureType) const {
-        return iStructureUpgradeLevel[structureType];
-    }
-
-    void increaseStructureUpgradeLevel(structureID structureType) {
-        if (structureType == structureID::INVALID) return;
-        if (structureType >= structureID::COUNT) return;
-        iStructureUpgradeLevel[structureType]++;
-    }
-
     bool isUpgradeApplied(upgradeTypeID upgradeType) const {
         if (upgradeType >= upgradeTypeID::COUNT) {
             return false;
@@ -648,7 +638,6 @@ private:
 
     EnumArray<int, structureID> iPrimaryBuilding {};    // remember the primary ID (structure id) of each structure type
     EnumArray<int, structureID> iStructures {}; // remember what is built for each type of structure
-    EnumArray<int, structureID> iStructureUpgradeLevel {}; // remember the upgrade level for each structure type
     EnumArray<bool, upgradeTypeID> m_appliedUpgrades {}; // tracks which independent upgrades have been applied
 
     int powerUsage_ = 0;      // total amount of power usage

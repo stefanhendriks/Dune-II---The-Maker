@@ -163,7 +163,6 @@ const std::unordered_map<std::string, upgradeTypeID> cIniUtils::upgradeNameMap =
     {"HEAVYFCTRY_MVC", upgradeTypeID::HEAVYFCTRY_MVC},
     {"HEAVYFCTRY_LAUNCHER", upgradeTypeID::HEAVYFCTRY_LAUNCHER},
     {"HEAVYFCTRY_SIEGETANK", upgradeTypeID::HEAVYFCTRY_SIEGETANK},
-    {"HEAVYFCTRY_SIEGETANK_ORD", upgradeTypeID::HEAVYFCTRY_SIEGETANK_ORD},
     {"HITECH_ORNI", upgradeTypeID::HITECH_ORNI},
     {"WOR_TROOPERS", upgradeTypeID::WOR_TROOPERS},
     {"BARRACKS_INFANTRY", upgradeTypeID::BARRACKS_INFANTRY},

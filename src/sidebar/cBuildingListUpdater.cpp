@@ -344,40 +344,21 @@ void cBuildingListUpdater::evaluateUpgrades()
             }
         }
 
-        // check if the upgrade has been done already / is at the expected level
-        if (upgradeInfo.dependsOnStructureLevel) {
-            int structureUpgradeLevel = m_player->getStructureUpgradeLevel(node->building);
+        // the upgrades that must be bought first (the upgrade chain of a structure is made of these)
+        for (const upgradeTypeID required : node->requiredUpgrades) {
+            if (!m_player->isUpgradeApplied(required)) {
+                addToUpgradesList = false;
+                m_player->log(std::format("Upgrade [{}] needs upgrade [{}] first.", upgradeInfo.description, m_info->getUpgradeInfo(required).description));
+            }
+        }
 
-            if (structureUpgradeLevel != upgradeInfo.atUpgradeLevel) {
-                // already at correct upgradeInfo level, no = comparison because that means it should be offered
-                if (structureUpgradeLevel > upgradeInfo.atUpgradeLevel) {
-                    // this upgradeInfo has been executed already, so apply again,
-                    // but only if we have the required structure(s)
-                    if (hasRequiredStructureType) {
-                        applyUpgrade(upgradeInfo);
-                        m_player->log(std::format(
-                                        "Upgrade [{}] has already been achieved, so re-apply. StructureUpgradeLevel={} and upgradeInfo.atUpgradeLevel={}.",
-                                        upgradeInfo.description, structureUpgradeLevel, upgradeInfo.atUpgradeLevel));
-                    }
-                    else {
-                        m_player->log(std::format(
-                                        "Upgrade [{}] has already been achieved, But will not be re-applied because required (additional) structure type is/are present.",
-                                        upgradeInfo.description));
-                    }
-                }
-                addToUpgradesList = false;
-                m_player->log(std::format(
-                                "Upgrade [{}] will not be offered because it has a different atUpgradeLevel. StructureUpgradeLevel={} and upgradeInfo.atUpgradeLevel={} not required additional structureType (upgradeInfo.needsStructureType).",
-                                upgradeInfo.description, structureUpgradeLevel, upgradeInfo.atUpgradeLevel));
+        // an upgrade that has been done already is not offered again, but re-applied
+        if (m_player->isUpgradeApplied(upgradeType)) {
+            if (hasRequiredStructureType) {
+                applyUpgrade(upgradeInfo);
+                m_player->log(std::format("Upgrade [{}] has already been applied, so re-apply.", upgradeInfo.description));
             }
-        } else {
-            if (m_player->isUpgradeApplied(upgradeType)) {
-                if (hasRequiredStructureType) {
-                    applyUpgrade(upgradeInfo);
-                    m_player->log(std::format("Upgrade [{}] has already been applied independently, so re-apply.", upgradeInfo.description));
-                }
-                addToUpgradesList = false;
-            }
+            addToUpgradesList = false;
         }
 
         if (addToUpgradesList) {
@@ -423,16 +404,8 @@ void cBuildingListUpdater::onUpgradeCompleted(cBuildingListItem *item)
 
     const s_UpgradeInfo &upgradeType = item->getUpgradeInfo();
 
-    // Upgrade structure + provide any unit or structure
-    if (upgradeType.dependsOnStructureLevel) {
-        // the structure that is upgraded is the building of the upgrade in the tech tree
-        const TechTree *techTree = m_info->getTechTree(m_player->getHouse(), TechTreeKind::PLAYER);
-        const TechNode *node = techTree ? techTree->findUpgrade(toUpgradeTypeID(item->getBuildId())) : nullptr;
-        d2tm_assert(node != nullptr);
-        m_player->increaseStructureUpgradeLevel(node->building);
-    } else {
-        m_player->setUpgradeApplied(toUpgradeTypeID(item->getBuildId()));
-    }
+    // Remember the upgrade, then provide any unit or structure
+    m_player->setUpgradeApplied(toUpgradeTypeID(item->getBuildId()));
 
     applyUpgrade(upgradeType);
 

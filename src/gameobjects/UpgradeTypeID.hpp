@@ -29,8 +29,7 @@ enum class upgradeTypeID : std::uint8_t {
     // Heavy Factory: harkonnen / atreides only
     HEAVYFCTRY_LAUNCHER = 4, // upgrade HeavyFctry to get Rocker Launcher
     HEAVYFCTRY_SIEGETANK = 5, // upgrade HeavyFctry to get Siege Tank
-    // Heavy Factory: ordos only (ordos can only access Launcher via Starport)
-    HEAVYFCTRY_SIEGETANK_ORD = 6, // upgrade HeavyFctry to get Siege Tank (later techlevel, after MVC)
+    // 6 was HEAVYFCTRY_SIEGETANK_ORD, left as a gap so the other values stay the same
     // Hi-Tech:
     HITECH_ORNI = 7, // upgrade HiTech to get Ornithopter
     // WOR (Harkonnen & Ordos)

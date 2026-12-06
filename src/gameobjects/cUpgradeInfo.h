@@ -40,8 +40,6 @@ struct s_UpgradeInfo {
     int cost;            // price
     std::string description; // ie: "Upgrade to 4slab"
     int buildTime;     // how long it takes to upgrade/build
-    int atUpgradeLevel; // linear upgradeLevel per structure type, this is the nr where this upgrade is offered. (0 = start)
-    bool dependsOnStructureLevel = true; // when true, uses the shared linear structureUpgradeLevel chain; when false, tracked individually per upgrade
     eBuildType providesType;    // UNIT or STRUCTURE, etc
     int providesTypeId;   // upgrade results into getting this typeId (type depends on 'providesType') (points to s_Unit/s_Structure)
     eListType providesTypeList; // into which list will this type be made available?
