@@ -287,7 +287,7 @@ public:
 
     bool hasEnoughCreditsForStructure(structureID structureType);
 
-    bool hasEnoughCreditsForUpgrade(int upgradeType);
+    bool hasEnoughCreditsForUpgrade(upgradeTypeID upgradeType);
 
     bool isPrimaryStructureForStructureType(structureID structureType, int structureId) const {
         return getPrimaryStructureForStructureType(structureType) == structureId;
@@ -311,18 +311,18 @@ public:
         iStructureUpgradeLevel[structureType]++;
     }
 
-    bool isUpgradeApplied(int upgradeIndex) const {
-        if (upgradeIndex < 0 || upgradeIndex >= MAX_UPGRADETYPES) {
+    bool isUpgradeApplied(upgradeTypeID upgradeType) const {
+        if (upgradeType >= upgradeTypeID::COUNT) {
             return false;
         }
-        return m_appliedUpgrades[upgradeIndex];
+        return m_appliedUpgrades[upgradeType];
     }
 
-    void setUpgradeApplied(int upgradeIndex) {
-        if (upgradeIndex < 0 || upgradeIndex >= MAX_UPGRADETYPES) {
+    void setUpgradeApplied(upgradeTypeID upgradeType) {
+        if (upgradeType >= upgradeTypeID::COUNT) {
             return;
         }
-        m_appliedUpgrades[upgradeIndex] = true;
+        m_appliedUpgrades[upgradeType] = true;
     }
 
     void setTeam(int value) {
@@ -648,7 +648,7 @@ private:
     EnumArray<int, structureID> iPrimaryBuilding {};    // remember the primary ID (structure id) of each structure type
     EnumArray<int, structureID> iStructures {}; // remember what is built for each type of structure
     EnumArray<int, structureID> iStructureUpgradeLevel {}; // remember the upgrade level for each structure type
-    bool m_appliedUpgrades[MAX_UPGRADETYPES] = {}; // tracks which independent upgrades have been applied
+    EnumArray<bool, upgradeTypeID> m_appliedUpgrades {}; // tracks which independent upgrades have been applied
 
     int powerUsage_ = 0;      // total amount of power usage
     int powerProduce_ = 0;      // total amount of power generated

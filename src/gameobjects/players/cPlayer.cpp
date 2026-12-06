@@ -242,9 +242,7 @@ void cPlayer::init(int id, std::unique_ptr<brains::cPlayerBrain> brain)
     iPrimaryBuilding.fill(-1);
     iStructureUpgradeLevel.fill(0);
 
-    for (int i = 0; i < MAX_UPGRADETYPES; i++) {
-        m_appliedUpgrades[i] = false;
-    }
+    m_appliedUpgrades.fill(false);
 
     credits = 0;
     maxCredits_ = 1000;
@@ -714,9 +712,9 @@ bool cPlayer::hasEnoughCreditsForStructure(structureID structureType)
     return this->credits >= m_infos->getStructureInfo(structureType).cost;
 }
 
-bool cPlayer::hasEnoughCreditsForUpgrade(int upgradeType)
+bool cPlayer::hasEnoughCreditsForUpgrade(upgradeTypeID upgradeType)
 {
-    if (upgradeType < 0 || upgradeType >= MAX_UPGRADETYPES) return false;
+    if (upgradeType >= upgradeTypeID::COUNT) return false;
     return this->credits >= m_infos->getUpgradeInfo(upgradeType).cost;
 }
 
@@ -1185,7 +1183,7 @@ bool cPlayer::startUpgrading(int iUpgradeType) const
     if (m_settings->isDebugMode()) {
         const std::string result = startedBuilding ? "SUCCESS" : "FALSE";
         log(std::format("Wanting to start upgrade [{}] iUpgradeType = [{}], with listType[{}] - {}",
-                        m_infos->getUpgradeInfo(iUpgradeType).description, iUpgradeType, eListTypeAsInt(listType), result));
+                        m_infos->getUpgradeInfo(toUpgradeTypeID(iUpgradeType)).description, iUpgradeType, eListTypeAsInt(listType), result));
     }
     return startedBuilding;
 }

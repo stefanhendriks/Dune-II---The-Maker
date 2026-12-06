@@ -19,6 +19,7 @@
 
 #include "gameobjects/players/brains/sAiParameters.h"
 #include "gameobjects/structures/StructureID.hpp"
+#include "gameobjects/UpgradeTypeID.hpp"
 
 class cParticleInfos;
 class cStructureInfos;
@@ -62,7 +63,7 @@ public:
     s_StructureInfo& getStructureInfo(structureID id) const;
     s_BulletInfo& getBulletInfo(int i) const;
     s_SpecialInfo& getSpecialInfo(int i) const;
-    s_UpgradeInfo& getUpgradeInfo(int i) const;
+    s_UpgradeInfo& getUpgradeInfo(upgradeTypeID id) const;
     s_UnitInfo& getUnitInfo(int i) const;
 
 private:

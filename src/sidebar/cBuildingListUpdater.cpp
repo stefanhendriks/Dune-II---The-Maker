@@ -15,6 +15,7 @@
 
 #include "cBuildingListUpdater.h"
 #include "gameobjects/structures/StructureID.hpp"
+#include "gameobjects/UpgradeTypeID.hpp"
 #include "building/cItemBuilder.h"
 #include "gameobjects/players/cPlayer.h"
 #include "utils/Log.h"
@@ -178,13 +179,13 @@ void cBuildingListUpdater::onStructureCreatedCampaignMode(structureID structureT
             listUnits->addUnitToList(DEVIATOR, SUBLIST_HEAVYFCTRY);
         }
         else if (house == SARDAUKAR) {
-            if (m_player->isUpgradeApplied(UPGRADE_TYPE_HEAVYFCTRY_SAR_SONICTANK)) {
+            if (m_player->isUpgradeApplied(upgradeTypeID::HEAVYFCTRY_SAR_SONICTANK)) {
                 listUnits->addUnitToList(SONICTANK, SUBLIST_HEAVYFCTRY);
             }
-            if (m_player->isUpgradeApplied(UPGRADE_TYPE_HEAVYFCTRY_SAR_DEVASTATOR)) {
+            if (m_player->isUpgradeApplied(upgradeTypeID::HEAVYFCTRY_SAR_DEVASTATOR)) {
                 listUnits->addUnitToList(DEVASTATOR, SUBLIST_HEAVYFCTRY);
             }
-            if (m_player->isUpgradeApplied(UPGRADE_TYPE_HEAVYFCTRY_SAR_DEVIATOR)) {
+            if (m_player->isUpgradeApplied(upgradeTypeID::HEAVYFCTRY_SAR_DEVIATOR)) {
                 listUnits->addUnitToList(DEVIATOR, SUBLIST_HEAVYFCTRY);
             }
         }
@@ -433,13 +434,13 @@ void cBuildingListUpdater::onStructureCreatedSkirmishMode(structureID structureT
             else if (m_player->getHouse() == ORDOS) {
                 listUnits->addUnitToList(DEVIATOR, SUBLIST_HEAVYFCTRY);
             } else if (m_player->getHouse() == SARDAUKAR) {
-                if (m_player->isUpgradeApplied(UPGRADE_TYPE_HEAVYFCTRY_SAR_SONICTANK)) {
+                if (m_player->isUpgradeApplied(upgradeTypeID::HEAVYFCTRY_SAR_SONICTANK)) {
                     listUnits->addUnitToList(SONICTANK, SUBLIST_HEAVYFCTRY);
                 }
-                if (m_player->isUpgradeApplied(UPGRADE_TYPE_HEAVYFCTRY_SAR_DEVASTATOR)) {
+                if (m_player->isUpgradeApplied(upgradeTypeID::HEAVYFCTRY_SAR_DEVASTATOR)) {
                     listUnits->addUnitToList(DEVASTATOR, SUBLIST_HEAVYFCTRY);
                 }
-                if (m_player->isUpgradeApplied(UPGRADE_TYPE_HEAVYFCTRY_SAR_DEVIATOR)) {
+                if (m_player->isUpgradeApplied(upgradeTypeID::HEAVYFCTRY_SAR_DEVIATOR)) {
                     listUnits->addUnitToList(DEVIATOR, SUBLIST_HEAVYFCTRY);
                 }
             }
@@ -551,8 +552,9 @@ void cBuildingListUpdater::evaluateUpgrades()
     cSideBar *sideBar = m_player->getSideBar();
     cBuildingList *listUpgrades = sideBar->getList(eListType::LIST_UPGRADES);
 
-    for (int i = 0; i < MAX_UPGRADETYPES; i++) {
-        s_UpgradeInfo &upgradeInfo = m_info->getUpgradeInfo(i);
+    for (int i = 0; i < std::to_underlying(upgradeTypeID::COUNT); i++) {
+        const upgradeTypeID upgradeType = toUpgradeTypeID(i);
+        s_UpgradeInfo &upgradeInfo = m_info->getUpgradeInfo(upgradeType);
         if (!upgradeInfo.enabled) continue;
         // check techlevel (this is a non-changing value per mission, usually coupled with mission nr, ie
         // mission 1 = techlevel 1. Mission 9 = techlevel 9. Skirmish is usually techlevel 9.
@@ -612,7 +614,7 @@ void cBuildingListUpdater::evaluateUpgrades()
                                 upgradeInfo.description, structureUpgradeLevel, upgradeInfo.atUpgradeLevel));
             }
         } else {
-            if (m_player->isUpgradeApplied(i)) {
+            if (m_player->isUpgradeApplied(upgradeType)) {
                 if (hasRequiredStructureType) {
                     applyUpgrade(upgradeInfo);
                     m_player->log(std::format("Upgrade [{}] has already been applied independently, so re-apply.", upgradeInfo.description));
@@ -622,7 +624,7 @@ void cBuildingListUpdater::evaluateUpgrades()
         }
 
         if (addToUpgradesList) {
-            listUpgrades->addUpgradeToList(i);
+            listUpgrades->addUpgradeToList(upgradeType);
         }
         else {
             cBuildingListItem *item = listUpgrades->getItemByBuildId(i);
@@ -668,7 +670,7 @@ void cBuildingListUpdater::onUpgradeCompleted(cBuildingListItem *item)
     if (upgradeType.dependsOnStructureLevel) {
         m_player->increaseStructureUpgradeLevel(upgradeType.structureType);
     } else {
-        m_player->setUpgradeApplied(item->getBuildId());
+        m_player->setUpgradeApplied(toUpgradeTypeID(item->getBuildId()));
     }
 
     applyUpgrade(upgradeType);

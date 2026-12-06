@@ -102,11 +102,11 @@ cBuildingListItem *cBuildingList::getItemByBuildId(int buildId)
     return nullptr;
 }
 
-void cBuildingList::addUpgradeToList(int upgradeType)
+void cBuildingList::addUpgradeToList(upgradeTypeID upgradeType)
 {
     auto upgradeInfo = m_info->getUpgradeInfo(upgradeType);
     cBuildingListItem *item = new cBuildingListItem(
-        upgradeType,
+        std::to_underlying(upgradeType),
         upgradeInfo
     );
 

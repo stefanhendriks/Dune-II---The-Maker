@@ -108,29 +108,6 @@ inline constexpr int CORRINO = 7; // == SARDAUKAR!!!   ---- in this code we use 
 inline constexpr int SANDHOUSE = 9;
 inline constexpr int GREYHOUSE = 10;
 
-// Upgrade types
-inline constexpr int UPGRADE_TYPE_CONSTYARD_SLAB4 = 0; // 4SLAB upgrade
-inline constexpr int UPGRADE_TYPE_CONSTYARD_RTURRET = 1; // Rturret
-inline constexpr int UPGRADE_TYPE_LIGHTFCTRY_QUAD = 2; // upgrade LightFctry to get Quad
-// Heavy Factory: harkonnen / atreides / ordos
-inline constexpr int UPGRADE_TYPE_HEAVYFCTRY_MVC = 3; // upgrade HeavyFctry to get MVC
-// Heavy Factory: harkonnen / atreides only
-inline constexpr int UPGRADE_TYPE_HEAVYFCTRY_LAUNCHER = 4; // upgrade HeavyFctry to get Rocker Launcher
-inline constexpr int UPGRADE_TYPE_HEAVYFCTRY_SIEGETANK = 5; // upgrade HeavyFctry to get Siege Tank
-// Heavy Factory: ordos only (ordos can only access Launcher via Starport)
-inline constexpr int UPGRADE_TYPE_HEAVYFCTRY_SIEGETANK_ORD = 6; // upgrade HeavyFctry to get Siege Tank (later techlevel, after MVC)
-// Hi-Tech:
-inline constexpr int UPGRADE_TYPE_HITECH_ORNI = 7; // upgrade HiTech to get Ornithopter
-// WOR (Harkonnen & Ordos)
-inline constexpr int UPGRADE_TYPE_WOR_TROOPERS = 8; // upgrade WOR to get Troopers
-// Barracks (Atreides & Ordos)
-inline constexpr int UPGRADE_TYPE_BARRACKS_INFANTRY = 9; // upgrade BARRACKS to get Infantry
-
-// Heavy Factory: Sardaukar only
-inline constexpr int UPGRADE_TYPE_HEAVYFCTRY_SAR_SONICTANK = 10; // upgrade for Sardaukar to get Sonic Tank
-inline constexpr int UPGRADE_TYPE_HEAVYFCTRY_SAR_DEVIATOR = 11; // upgrade for Sardaukar to get Deviator
-inline constexpr int UPGRADE_TYPE_HEAVYFCTRY_SAR_DEVASTATOR = 12; // upgrade for Sardaukar to get Devastator
-
 enum class eMusicType {
     WIN,
     LOSE,

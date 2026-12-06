@@ -26,7 +26,7 @@
 class cUpgradeInfos;
 
 // Fills the upgrade table from upgrades.ini: every section is an upgrade, named by the section
-// (for example [HEAVYFCTRY_MVC], the name of the UPGRADE_TYPE_ constant without that prefix).
+// (for example [HEAVYFCTRY_MVC], the name of the upgradeTypeID enumerator).
 // Upgrades without a section stay disabled. A key that is absent keeps its default.
 // Icon names and the costs of structures and units are resolved through the given lookups,
 // so the structure and unit rules must be loaded before this one.
