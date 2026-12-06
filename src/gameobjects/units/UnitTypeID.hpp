@@ -40,6 +40,9 @@ enum class unitTypeID : std::uint8_t {
     ORNITHOPTER = 16, // air unit
     SANDWORM = 17,
 
+    SARDAUKAR =22,
+    SARDAUKARS = 23,
+
     // special units
     SABOTEUR = 19,
     FREMENTROOPER = 20,
