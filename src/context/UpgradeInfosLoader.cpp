@@ -34,27 +34,6 @@ struct NamedId {
     int id;
 };
 
-struct NamedUpgrade {
-    const char* name;
-    upgradeTypeID id;
-};
-
-constexpr std::array<NamedUpgrade, 13> kUpgradeNames = {{
-    {"CONSTYARD_SLAB4", upgradeTypeID::CONSTYARD_SLAB4},
-    {"CONSTYARD_RTURRET", upgradeTypeID::CONSTYARD_RTURRET},
-    {"LIGHTFCTRY_QUAD", upgradeTypeID::LIGHTFCTRY_QUAD},
-    {"HEAVYFCTRY_MVC", upgradeTypeID::HEAVYFCTRY_MVC},
-    {"HEAVYFCTRY_LAUNCHER", upgradeTypeID::HEAVYFCTRY_LAUNCHER},
-    {"HEAVYFCTRY_SIEGETANK", upgradeTypeID::HEAVYFCTRY_SIEGETANK},
-    {"HEAVYFCTRY_SIEGETANK_ORD", upgradeTypeID::HEAVYFCTRY_SIEGETANK_ORD},
-    {"HITECH_ORNI", upgradeTypeID::HITECH_ORNI},
-    {"WOR_TROOPERS", upgradeTypeID::WOR_TROOPERS},
-    {"BARRACKS_INFANTRY", upgradeTypeID::BARRACKS_INFANTRY},
-    {"HEAVYFCTRY_SAR_SONICTANK", upgradeTypeID::HEAVYFCTRY_SAR_SONICTANK},
-    {"HEAVYFCTRY_SAR_DEVIATOR", upgradeTypeID::HEAVYFCTRY_SAR_DEVIATOR},
-    {"HEAVYFCTRY_SAR_DEVASTATOR", upgradeTypeID::HEAVYFCTRY_SAR_DEVASTATOR},
-}};
-
 constexpr std::array<NamedId, 6> kSubLists = {{
     {"CONSTYARD", SUBLIST_CONSTYARD},
     {"LIGHTFCTRY", SUBLIST_LIGHTFCTRY},
@@ -63,14 +42,6 @@ constexpr std::array<NamedId, 6> kSubLists = {{
     {"INFANTRY", SUBLIST_INFANTRY},
     {"TROOPERS", SUBLIST_TROOPERS},
 }};
-
-upgradeTypeID upgradeIdFromName(const std::string& name)
-{
-    for (const auto& upgrade : kUpgradeNames) {
-        if (cIniUtils::caseInsCompare(name, upgrade.name)) return upgrade.id;
-    }
-    return upgradeTypeID::INVALID;
-}
 
 int subListFromName(const std::string& name)
 {
@@ -164,7 +135,7 @@ bool UpgradeInfosLoader::load(const std::string& filename, cUpgradeInfos& upgrad
     }
 
     for (const auto& sectionName : file.getSectionNames()) {
-        const upgradeTypeID id = upgradeIdFromName(sectionName);
+        const upgradeTypeID id = cIniUtils::findUpgradeType(sectionName);
         if (id == upgradeTypeID::INVALID) {
             Logger::error(COMP_GAMERULES, "UpgradeInfosLoader::load", "[{}] Unknown upgrade section [{}], skipping it (expected e.g. [HEAVYFCTRY_MVC])", filename, sectionName);
             continue;

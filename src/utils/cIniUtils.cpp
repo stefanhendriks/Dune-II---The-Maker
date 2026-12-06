@@ -156,6 +156,22 @@ const std::unordered_map<houseID, char> cIniUtils::houseLetterMap = {
     {houseID::FREMEN,     'f'}
 };
 
+const std::unordered_map<std::string, upgradeTypeID> cIniUtils::upgradeNameMap = {
+    {"CONSTYARD_SLAB4", upgradeTypeID::CONSTYARD_SLAB4},
+    {"CONSTYARD_RTURRET", upgradeTypeID::CONSTYARD_RTURRET},
+    {"LIGHTFCTRY_QUAD", upgradeTypeID::LIGHTFCTRY_QUAD},
+    {"HEAVYFCTRY_MVC", upgradeTypeID::HEAVYFCTRY_MVC},
+    {"HEAVYFCTRY_LAUNCHER", upgradeTypeID::HEAVYFCTRY_LAUNCHER},
+    {"HEAVYFCTRY_SIEGETANK", upgradeTypeID::HEAVYFCTRY_SIEGETANK},
+    {"HEAVYFCTRY_SIEGETANK_ORD", upgradeTypeID::HEAVYFCTRY_SIEGETANK_ORD},
+    {"HITECH_ORNI", upgradeTypeID::HITECH_ORNI},
+    {"WOR_TROOPERS", upgradeTypeID::WOR_TROOPERS},
+    {"BARRACKS_INFANTRY", upgradeTypeID::BARRACKS_INFANTRY},
+    {"HEAVYFCTRY_SAR_SONICTANK", upgradeTypeID::HEAVYFCTRY_SAR_SONICTANK},
+    {"HEAVYFCTRY_SAR_DEVIATOR", upgradeTypeID::HEAVYFCTRY_SAR_DEVIATOR},
+    {"HEAVYFCTRY_SAR_DEVASTATOR", upgradeTypeID::HEAVYFCTRY_SAR_DEVASTATOR}
+};
+
 const std::unordered_map<std::string, int> cIniUtils::bulletNameMap = {
     {"ROCKET_SMALL",  ROCKET_SMALL },
     {"ROCKET_NORMAL", ROCKET_NORMAL },
@@ -173,6 +189,36 @@ const std::unordered_map<std::string, int> cIniUtils::bulletNameMap = {
     {"ROCKET_RTURRET",ROCKET_RTURRET },
     {"ROCKET_SMALL_FREMEN", ROCKET_SMALL_FREMEN }
 };
+
+std::optional<structureID> cIniUtils::findStructureType(const std::string& structureName)
+{
+    for (const auto& [key, value] : structureMap) {
+        if (caseInsCompare(structureName, key)) {
+            return value;
+        }
+    }
+    return std::nullopt;
+}
+
+std::optional<int> cIniUtils::findUnitType(const std::string& unitName)
+{
+    for (const auto& [key, value] : unitNameMap) {
+        if (caseInsCompare(unitName, key)) {
+            return value;
+        }
+    }
+    return std::nullopt;
+}
+
+upgradeTypeID cIniUtils::findUpgradeType(const std::string& upgradeName)
+{
+    for (const auto& [key, value] : upgradeNameMap) {
+        if (caseInsCompare(upgradeName, key)) {
+            return value;
+        }
+    }
+    return upgradeTypeID::INVALID;
+}
 
 bool cIniUtils::caseInsCompare(const std::string& s1, const std::string& s2)
 {
