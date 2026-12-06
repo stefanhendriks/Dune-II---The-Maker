@@ -14,6 +14,7 @@
  */
 
 #include "AudioContext.hpp"
+#include "gameobjects/players/HouseID.hpp"
 
 #include "context/MusicJukeBox.hpp"
 #include "game/cGameSettings.h"
@@ -91,13 +92,13 @@ void AudioContext::playSound(audioID sampleId, int vol) const
     m_soundPlayer->playSound(toPackIndex(sampleId), vol);
 }
 
-void AudioContext::playVoice(const SoundPool &voice, int house) const
+void AudioContext::playVoice(const SoundPool &voice, houseID house) const
 {
     int variant = 0;
-    if (house == HARKONNEN) {
+    if (house == houseID::HARKONNEN) {
         variant = 1;
     }
-    else if (house == ORDOS) {
+    else if (house == houseID::ORDOS) {
         variant = 2;
     }
     m_soundPlayer->playVoice(toPackIndex(voice.at(variant)));
@@ -108,7 +109,7 @@ int AudioContext::getMaxVolume() const
     return m_soundPlayer->getMaxVolume();
 }
 
-void AudioContext::playMusicByTypeForStateTransition(eMusicType iType, int humanHouse)
+void AudioContext::playMusicByTypeForStateTransition(eMusicType iType, houseID humanHouse)
 {
     if (m_settings->getMusicType() != iType) {
         m_newMusicCountdown = 0;
@@ -116,7 +117,7 @@ void AudioContext::playMusicByTypeForStateTransition(eMusicType iType, int human
     }
 }
 
-bool AudioContext::playMusicByType(eMusicType iType, bool triggerWithVoice, bool isCurrentlyPlayingMission, int humanHouse)
+bool AudioContext::playMusicByType(eMusicType iType, bool triggerWithVoice, bool isCurrentlyPlayingMission, houseID humanHouse)
 {
     Logger::info(COMP_SOUND, "AudioContext::playMusicByType", "iType = {}. triggerWithVoice = {}", musicTypeName(iType), triggerWithVoice);
 
@@ -159,16 +160,16 @@ bool AudioContext::playMusicByType(eMusicType iType, bool triggerWithVoice, bool
         sampleId = m_scenarioMusic;
     }
     else if (iType == eMusicType::BRIEFING) {
-        if (humanHouse == ATREIDES) {
+        if (humanHouse == houseID::ATREIDES) {
             sampleId = m_mentatMusicAtreides;
         }
-        else if (humanHouse == HARKONNEN) {
+        else if (humanHouse == houseID::HARKONNEN) {
             sampleId = m_mentatMusicHarkonnen;
         }
-        else if (humanHouse == ORDOS) {
+        else if (humanHouse == houseID::ORDOS) {
             sampleId = m_mentatMusicOrdos;
         }
-        else if (humanHouse == SARDAUKAR) {
+        else if (humanHouse == houseID::SARDAUKAR) {
             sampleId = m_mentatMusicHarkonnen; // no @SARDAUKAR srd music, so use harkonnen one
         }
         else {
@@ -238,7 +239,7 @@ void AudioContext::thinkFast()
                 startMusic(m_newMusic);
                 return;
             }
-            playMusicByType(desiredMusicType, false, false, GENERALHOUSE);
+            playMusicByType(desiredMusicType, false, false, houseID::GENERALHOUSE);
         }
     }
 }

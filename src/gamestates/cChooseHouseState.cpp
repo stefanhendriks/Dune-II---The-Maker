@@ -14,6 +14,7 @@
  */
 
 #include "include/definitions.h"
+#include "gameobjects/players/HouseID.hpp"
 #include "gamestates/cChooseHouseState.h"
 #include "game/cGameSettings.h"
 #include "controls/eKeyAction.h"
@@ -147,16 +148,16 @@ void cChooseHouseState::onMouseLeftButtonClicked(const s_MouseEvent &event) cons
 {
 
     if (event.coords.isWithinRectangle(&houseAtreides)) {
-        m_mentatFlow->prepareToTellAboutHouse(ATREIDES);
+        m_mentatFlow->prepareToTellAboutHouse(houseID::ATREIDES);
     }
     else if (event.coords.isWithinRectangle(&houseOrdos)) {
-        m_mentatFlow->prepareToTellAboutHouse(ORDOS);
+        m_mentatFlow->prepareToTellAboutHouse(houseID::ORDOS);
     }
     else if (event.coords.isWithinRectangle(&houseHarkonnen)) {
-        m_mentatFlow->prepareToTellAboutHouse(HARKONNEN);
+        m_mentatFlow->prepareToTellAboutHouse(houseID::HARKONNEN);
     }
     else if (event.coords.isWithinRectangle(&houseSardaukar)) {
-        m_mentatFlow->prepareToTellAboutHouse(SARDAUKAR);
+        m_mentatFlow->prepareToTellAboutHouse(houseID::SARDAUKAR);
     }
     else if (event.coords.isWithinRectangle(&backButtonRect)) {
         m_stateTransitions->setNextStateWithFade(eGameState::MENU);

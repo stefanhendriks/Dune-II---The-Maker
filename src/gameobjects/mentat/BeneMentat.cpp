@@ -14,6 +14,7 @@
  */
 
 #include "BeneMentat.h"
+#include "gameobjects/players/HouseID.hpp"
 
 #include "controls/eKeyAction.h"
 #include "game/GameStateTransition.hpp"
@@ -86,8 +87,8 @@ void BeneMentat::onYesButtonPressed()
 void BeneMentat::onNoButtonPressed()
 {
     Logger::info(COMP_GAME, "BeneMentat::onNoButtonPressed", "Player chose NOT to join house [{}]", cPlayer::getHouseNameForId(this->getHouse()));
-    m_humanPlayer->setHouse(GENERALHOUSE);
-    m_dataCampaign->housePlayer = GENERALHOUSE;
+    m_humanPlayer->setHouse(houseID::GENERALHOUSE);
+    m_dataCampaign->housePlayer = houseID::GENERALHOUSE;
     m_stateTransitions->setNextState(eGameState::SELECT_HOUSE);
     m_stateTransitions->fadeOut();
 }

@@ -14,6 +14,7 @@
  */
 
 #include "cPlayerDifficultySettings.h"
+#include "gameobjects/players/HouseID.hpp"
 #include "context/cInfoContext.h"
 #include "definitions.h"
 #include "gameobjects/units/cUnitInfos.h"
@@ -71,12 +72,12 @@ float cPlayerDifficultySettings::getInflictDamage(int iDamageInflicted)
     return std::floor(iDamageInflicted * m_inflictDamageFactor);
 }
 
-std::unique_ptr<cPlayerDifficultySettings> cPlayerDifficultySettings::createFromHouse(int house)
+std::unique_ptr<cPlayerDifficultySettings> cPlayerDifficultySettings::createFromHouse(houseID house)
 {
     switch (house) {
-        case ATREIDES:
+        case houseID::ATREIDES:
             return std::make_unique<cPlayerDifficultySettings>(); // atreides is boring
-        case ORDOS:
+        case houseID::ORDOS:
             return std::make_unique<cPlayerDifficultySettings>(
                        0.8f,
                        0.8f,
@@ -84,7 +85,7 @@ std::unique_ptr<cPlayerDifficultySettings> cPlayerDifficultySettings::createFrom
                        0.9f,
                        0.8f
                    );
-        case HARKONNEN:
+        case houseID::HARKONNEN:
             return std::make_unique<cPlayerDifficultySettings>(
                        1.2f,
                        1.2f,
@@ -92,7 +93,7 @@ std::unique_ptr<cPlayerDifficultySettings> cPlayerDifficultySettings::createFrom
                        1.1f,
                        1.2f
                    );
-        case SARDAUKAR:
+        case houseID::SARDAUKAR:
             return std::make_unique<cPlayerDifficultySettings>(
                        1.2f,
                        1.25f, // Sardaukar builds even slower than Harkonnen
@@ -100,6 +101,8 @@ std::unique_ptr<cPlayerDifficultySettings> cPlayerDifficultySettings::createFrom
                        1.1f,
                        1.25f // slightly more damage than Harkonnen
                    );
+        default:
+            break;
     }
 
     return std::make_unique<cPlayerDifficultySettings>();

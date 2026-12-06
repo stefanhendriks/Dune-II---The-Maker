@@ -16,13 +16,14 @@
 #pragma once
 
 #include "include/definitions.h"
+#include "gameobjects/players/HouseID.hpp"
 #include "utils/Color.hpp"
 
 #include <array>
 #include <cstdint>
 
 struct PlayerMissionStats {
-    int house = GENERALHOUSE;
+    houseID house = houseID::GENERALHOUSE;
     Color minimapColor;
     int unitsBuilt = 0;
     int unitsLost = 0;

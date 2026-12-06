@@ -14,6 +14,7 @@
  */
 
 #include "cSideBarDrawer.h"
+#include "gameobjects/players/HouseID.hpp"
 #include "gameobjects/structures/StructureID.hpp"
 #include "include/sGameServices.h"
 #include "drawers/SDLDrawer.hpp"
@@ -271,7 +272,7 @@ void cSideBarDrawer::drawMinimap()
     m_sdlDrawer->renderRectFillColor(drawX + 1, cSideBar::TopBarHeight + 1,m_services->settings->getScreenW()-(drawX + 1), drawY-(cSideBar::TopBarHeight + 1),
                                       m_player->getEmblemBackgroundColor());
 
-    if (m_player->isHouse(ATREIDES) || m_player->isHouse(HARKONNEN) || m_player->isHouse(ORDOS) || m_player->isHouse(SARDAUKAR)) {
+    if (m_player->isHouse(houseID::ATREIDES) || m_player->isHouse(houseID::HARKONNEN) || m_player->isHouse(houseID::ORDOS) || m_player->isHouse(houseID::SARDAUKAR)) {
         TextureID bitmapId = m_texBmpSelectHouseAtreides;
 
         int srcX = 11;
@@ -281,17 +282,17 @@ void cSideBarDrawer::drawMinimap()
         int emblemWidth = 68;
         int emblemHeight = 50;
 
-        if (m_player->isHouse(HARKONNEN)) {
+        if (m_player->isHouse(houseID::HARKONNEN)) {
             bitmapId = m_texBmpSelectHouseHarkonnen;
         }
 
-        if (m_player->isHouse(ORDOS)) {
+        if (m_player->isHouse(houseID::ORDOS)) {
             bitmapId = m_texBmpSelectHouseOrdos;
             emblemHeight = 49;
             srcY = 11;
         }
 
-        if (m_player->isHouse(SARDAUKAR)) {
+        if (m_player->isHouse(houseID::SARDAUKAR)) {
             bitmapId = m_texBmpSelectHouseSardaukar;
             //emblemHeight = 49;
             //srcY = 11;

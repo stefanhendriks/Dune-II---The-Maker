@@ -18,6 +18,7 @@
 #include <span>
 #include <string>
 #include "iniSections.h"
+#include "gameobjects/players/HouseID.hpp"
 
 class cRegion;
 class cReinforcements;
@@ -41,14 +42,14 @@ public:
     // Load original scenario ini file
     void loadScenario(AbstractMentat *pMentat, cReinforcements *reinforcements, s_DataCampaign *dataCampaign);
     // Load briefing for original scenario
-    void loadBriefing(int iHouse, int iScenarioFind, eScenarioIniSection iSectionFind, AbstractMentat *pMentat);
+    void loadBriefing(houseID iHouse, int iScenarioFind, eScenarioIniSection iSectionFind, AbstractMentat *pMentat);
     // Load regionfile for original scenario
-    void loadRegionfile(std::span<cRegion> world, int iHouse, int iMission, cSelectYourNextConquestState *selectYourNextConquestState);
+    void loadRegionfile(std::span<cRegion> world, houseID iHouse, int iMission, cSelectYourNextConquestState *selectYourNextConquestState);
 
 private:
-    void populateScenario(const ScenarioData& data, AbstractMentat *pMentat, cReinforcements *reinforcements, int iHouse);
-    int  findPlayerIdByHouse(int house) const;
-    void INI_Scenario_SetupPlayers(int iHumanID, std::span<const int> iPl_credits, std::span<const int> iPl_house, std::span<const int> iPl_quota);
+    void populateScenario(const ScenarioData& data, AbstractMentat *pMentat, cReinforcements *reinforcements, houseID iHouse);
+    int  findPlayerIdByHouse(houseID house) const;
+    void INI_Scenario_SetupPlayers(int iHumanID, std::span<const int> iPl_credits, std::span<const houseID> iPl_house, std::span<const int> iPl_quota);
 
     cGameSettings* m_settings = nullptr;
     cGameObjectContext* m_objects = nullptr;

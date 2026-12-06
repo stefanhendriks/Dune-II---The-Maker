@@ -14,6 +14,7 @@
  */
 
 #include "gamestates/cSetupSkirmishState.h"
+#include "gameobjects/players/HouseID.hpp"
 #include "gameobjects/structures/StructureID.hpp"
 #include "gameobjects/map/TerrainTypes.hpp"
 
@@ -106,7 +107,7 @@ cSetupSkirmishState::cSetupSkirmishState(sGameServices* services, cPreviewMaps* 
         // just some defaults
         sSkirmishPlayer.startingUnits = 3;
         sSkirmishPlayer.iCredits = 2500;
-        sSkirmishPlayer.iHouse = 0; // random house
+        sSkirmishPlayer.iHouse = houseID::GENERALHOUSE; // random house
         sSkirmishPlayer.team = (i + 1); // all different team
     }
 
@@ -557,7 +558,7 @@ void cSetupSkirmishState::drawHouse(const s_SkirmishPlayer &sSkirmishPlayer, con
 {
     Color textColor = getTextColorForRect(sSkirmishPlayer, houseRec);
     const std::string &cPlayerHouseString = cPlayer::getHouseNameForId(sSkirmishPlayer.iHouse);
-    const char *cHouse = sSkirmishPlayer.iHouse > 0 ? cPlayerHouseString.c_str() : "Random";
+    const char *cHouse = sSkirmishPlayer.iHouse != houseID::GENERALHOUSE ? cPlayerHouseString.c_str() : "Random";
     m_textDrawer->drawText(houseRec.getX(), houseRec.getY(), textColor, cHouse);
 }
 
@@ -790,7 +791,7 @@ void cSetupSkirmishState::prepareSkirmishGameToPlayAndTransitionToCombatState(in
     for (int p = 0; p < MAX_PLAYERS; p++) {
         s_SkirmishPlayer &sSkirmishPlayer = skirmishPlayer[p];
 
-        int iHouse = sSkirmishPlayer.iHouse; // get house selected, which can be 0 for RANDOM
+        houseID iHouse = sSkirmishPlayer.iHouse; // get house selected, which can be 0 for RANDOM
 
         // not playing.. do nothing (only for playable factions)
         bool playableFaction = p < AI_CPU5;
@@ -804,10 +805,10 @@ void cSetupSkirmishState::prepareSkirmishGameToPlayAndTransitionToCombatState(in
             }
 
             // house = 0 means pick random house
-            if (iHouse == 0) {
-                std::vector<int> available = {HARKONNEN, ATREIDES, ORDOS, SARDAUKAR};
+            if (iHouse == houseID::GENERALHOUSE) {
+                std::vector<houseID> available = {houseID::HARKONNEN, houseID::ATREIDES, houseID::ORDOS, houseID::SARDAUKAR};
                 for (int pl = 0; pl < AI_WORM; pl++) {
-                    int usedHouse = (skirmishPlayer[pl].iHouse > 0)
+                    houseID usedHouse = (skirmishPlayer[pl].iHouse != houseID::GENERALHOUSE)
                         ? skirmishPlayer[pl].iHouse
                         : m_objects->getPlayer(pl)->getHouse();
                     available.erase(
@@ -821,17 +822,17 @@ void cSetupSkirmishState::prepareSkirmishGameToPlayAndTransitionToCombatState(in
                         skirmishPlayer[0].iHouse, skirmishPlayer[1].iHouse,
                         skirmishPlayer[2].iHouse, skirmishPlayer[3].iHouse,
                         skirmishPlayer[4].iHouse);
-                    available = {HARKONNEN, ATREIDES, ORDOS, SARDAUKAR};
+                    available = {houseID::HARKONNEN, houseID::ATREIDES, houseID::ORDOS, houseID::SARDAUKAR};
                 }
                 iHouse = available[RNG::rnd(available.size())];
             }
         }
         else {
             if (p == AI_CPU5) {
-                iHouse = FREMEN;
+                iHouse = houseID::FREMEN;
             }
             else {
-                iHouse = GENERALHOUSE;
+                iHouse = houseID::GENERALHOUSE;
             }
         }
 
@@ -964,7 +965,7 @@ void cSetupSkirmishState::prepareSkirmishGameToPlayAndTransitionToCombatState(in
 
     for (int p = 0; p < MAX_PLAYERS; p++) {
         cPlayer* player = m_objects->getPlayer(p);
-        if (player->getHouse() == ATREIDES) {
+        if (player->getHouse() == houseID::ATREIDES) {
             m_objects->getPlayer(AI_CPU5)->setTeam(player->getTeam());
         }
     }
@@ -1070,10 +1071,8 @@ void cSetupSkirmishState::onMouseRightButtonClickedAtPlayerList()  // draw playe
             cRectangle houseRec = cRectangle(houseX, houseY, 76, 16);
             // on click:
             if (houseRec.isPointWithin(m_mouse->getX(), m_mouse->getY())) {
-                sSkirmishPlayer.iHouse--;
-                if (sSkirmishPlayer.iHouse < 0) {
-                    sSkirmishPlayer.iHouse = SARDAUKAR;
-                }
+                const int previousHouse = std::to_underlying(sSkirmishPlayer.iHouse) - 1;
+                sSkirmishPlayer.iHouse = previousHouse < 0 ? houseID::SARDAUKAR : toHouseID(previousHouse);
             }
 
             // Credits
@@ -1161,10 +1160,8 @@ void cSetupSkirmishState::onMouseLeftButtonClickedAtPlayerList()
             cRectangle houseRec = cRectangle(houseX, houseY, 76, 16);
             // on click:
             if (houseRec.isPointWithin(m_mouse->getX(), m_mouse->getY())) {
-                sSkirmishPlayer.iHouse++;
-                if (sSkirmishPlayer.iHouse > SARDAUKAR) {
-                    sSkirmishPlayer.iHouse = 0;
-                }
+                const houseID nextHouse = toHouseID(std::to_underlying(sSkirmishPlayer.iHouse) + 1);
+                sSkirmishPlayer.iHouse = nextHouse > houseID::SARDAUKAR ? houseID::GENERALHOUSE : nextHouse;
             }
 
             // Credits
@@ -1338,7 +1335,7 @@ void cSetupSkirmishState::surpriseMe()
     for (int p = 0; p < (AI_WORM - 1); p++) {
         s_SkirmishPlayer &player = skirmishPlayer[p];
         player.bPlaying = (p < iStartingPoints);
-        player.iHouse = 0;
+        player.iHouse = houseID::GENERALHOUSE;
         player.iCredits = 1000 + RNG::rnd(19) * 500;
     }
     skirmishPlayer[HUMAN].bPlaying = true;

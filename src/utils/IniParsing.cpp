@@ -14,6 +14,7 @@
  */
 
 #include "utils/IniParsing.hpp"
+#include "gameobjects/players/HouseID.hpp"
 
 #include "cEnumArray.h"
 #include "definitions.h"
@@ -229,15 +230,15 @@ bool isCommentLine(const std::string& linefeed)
     return false;
 }
 
-std::string getHouseDirectoryName(int iHouse)
+std::string getHouseDirectoryName(houseID iHouse)
 {
     switch (iHouse) {
-        case ATREIDES:   return "atreides";
-        case HARKONNEN:  return "harkonnen";
-        case SARDAUKAR:  return "sardaukar";
-        case ORDOS:      return "ordos";
-        case FREMEN:     return "fremen";
-        case MERCENARY:  return "mercenary";
+        case houseID::ATREIDES:   return "atreides";
+        case houseID::HARKONNEN:  return "harkonnen";
+        case houseID::SARDAUKAR:  return "sardaukar";
+        case houseID::ORDOS:      return "ordos";
+        case houseID::FREMEN:     return "fremen";
+        case houseID::MERCENARY:  return "mercenary";
         default:         return "unknown";
     }
 }
@@ -463,13 +464,13 @@ ScenarioData parseScenario(std::istream& file)
                 if (isHouseSection(section)) {
                     iPlayerID = std::min(iPlayerID + 1, MAX_PLAYERS - 1);
 
-                    int house = -1;
-                    if (section == eScenarioIniSection::HOUSEATREIDES) house = ATREIDES;
-                    if (section == eScenarioIniSection::HOUSEORDOS)    house = ORDOS;
-                    if (section == eScenarioIniSection::HOUSEHARKONNEN) house = HARKONNEN;
-                    if (section == eScenarioIniSection::HOUSEMERCENARY) house = MERCENARY;
-                    if (section == eScenarioIniSection::HOUSEFREMEN)   house = FREMEN;
-                    if (section == eScenarioIniSection::HOUSESARDAUKAR) house = SARDAUKAR;
+                    houseID house = houseID::INVALID;
+                    if (section == eScenarioIniSection::HOUSEATREIDES) house = houseID::ATREIDES;
+                    if (section == eScenarioIniSection::HOUSEORDOS)    house = houseID::ORDOS;
+                    if (section == eScenarioIniSection::HOUSEHARKONNEN) house = houseID::HARKONNEN;
+                    if (section == eScenarioIniSection::HOUSEMERCENARY) house = houseID::MERCENARY;
+                    if (section == eScenarioIniSection::HOUSEFREMEN)   house = houseID::FREMEN;
+                    if (section == eScenarioIniSection::HOUSESARDAUKAR) house = houseID::SARDAUKAR;
 
                     data.playerHouse[iPlayerID] = house;
 
@@ -508,13 +509,13 @@ ScenarioData parseScenario(std::istream& file)
     return data;
 }
 
-std::string getBriefingFileName(int iHouse)
+std::string getBriefingFileName(houseID iHouse)
 {
     switch (iHouse) {
-        case ATREIDES:   return "mentata.ini";
-        case ORDOS:      return "mentato.ini";
-        case HARKONNEN:  return "mentath.ini";
-        case SARDAUKAR:  return "mentats.ini";
+        case houseID::ATREIDES:   return "mentata.ini";
+        case houseID::ORDOS:      return "mentato.ini";
+        case houseID::HARKONNEN:  return "mentath.ini";
+        case houseID::SARDAUKAR:  return "mentats.ini";
         default:         return "";
     }
 }
@@ -599,7 +600,7 @@ RegionFileData parseRegionFile(std::istream& file)
 
         if (iRegionIndex > -1 || iRegionNumber > -1) {
             if (wordtype == eIniWord::REGIONHOUSE) {
-                int iH = cIniUtils::getHouseFromString(word_right);
+                houseID iH = cIniUtils::getHouseFromString(word_right);
                 if (iRegionNumber > -1) {
                     auto& region = data.worldRegions[iRegionNumber];
                     region.house = iH;

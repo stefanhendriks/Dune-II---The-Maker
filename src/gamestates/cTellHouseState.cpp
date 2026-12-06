@@ -14,6 +14,7 @@
  */
 
 #include "gamestates/cTellHouseState.h"
+#include "gameobjects/players/HouseID.hpp"
 #include "controls/eMouseTile.h"
 #include "gameobjects/mentat/BeneMentat.h"
 #include "utils/ScenarioLoader.hpp"
@@ -63,27 +64,27 @@ eGameStateType cTellHouseState::getType()
      return eGameStateType::GAMESTATE_TELLHOUSE; 
 }
 
-void cTellHouseState::prepareMentat(int house)
+void cTellHouseState::prepareMentat(houseID house)
 {
     m_house = house;
     m_mentat = std::make_unique<BeneMentat>(m_ctx, m_settings, m_stateTransitions, m_missionFlow, m_humanPlayer, m_dataCampaign);
     m_mentat->setHouse(house);
 
-    if (house == ATREIDES) {
+    if (house == houseID::ATREIDES) {
         m_audioContext->playSound(m_atreidesSound);
-        m_scenarioLoader->loadBriefing(ATREIDES, 0, eScenarioIniSection::DESCRIPTION, m_mentat.get());
+        m_scenarioLoader->loadBriefing(houseID::ATREIDES, 0, eScenarioIniSection::DESCRIPTION, m_mentat.get());
         m_mentat->loadScene("platr");
-    } else if (house == HARKONNEN) {
+    } else if (house == houseID::HARKONNEN) {
         m_audioContext->playSound(m_harkonnenSound);
-        m_scenarioLoader->loadBriefing(HARKONNEN, 0, eScenarioIniSection::DESCRIPTION, m_mentat.get());
+        m_scenarioLoader->loadBriefing(houseID::HARKONNEN, 0, eScenarioIniSection::DESCRIPTION, m_mentat.get());
         m_mentat->loadScene("plhar");
-    } else if (house == ORDOS) {
+    } else if (house == houseID::ORDOS) {
         m_audioContext->playSound(m_ordosSound);
-        m_scenarioLoader->loadBriefing(ORDOS, 0, eScenarioIniSection::DESCRIPTION, m_mentat.get());
+        m_scenarioLoader->loadBriefing(houseID::ORDOS, 0, eScenarioIniSection::DESCRIPTION, m_mentat.get());
         m_mentat->loadScene("plord");
-    } else if (house == SARDAUKAR) {
+    } else if (house == houseID::SARDAUKAR) {
         //m_audioContext->playSound(SOUND_SARDAUKAR);
-        m_scenarioLoader->loadBriefing(SARDAUKAR, 0, eScenarioIniSection::DESCRIPTION, m_mentat.get());
+        m_scenarioLoader->loadBriefing(houseID::SARDAUKAR, 0, eScenarioIniSection::DESCRIPTION, m_mentat.get());
         //m_mentat->loadScene("plsar");
     } else {
         Logger::warn(COMP_GAMERULES, "cTellHouseState::prepareMentat", "called with an invalid house value: {}", house);

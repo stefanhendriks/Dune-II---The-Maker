@@ -16,6 +16,7 @@
 #pragma once
 
 #include "utils/GraphicsID.hpp"
+#include "gameobjects/players/HouseID.hpp"
 #include "cGameState.h"
 struct sGameServices;
 #include "controls/cKeyboardEvent.h"
@@ -54,7 +55,7 @@ struct s_SkirmishPlayer {
     bool bPlaying;
     int startingUnits;
     int iCredits;
-    int iHouse;
+    houseID iHouse;
     int team;
 };
 

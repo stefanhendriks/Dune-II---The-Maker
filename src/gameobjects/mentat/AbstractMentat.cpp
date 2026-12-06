@@ -14,6 +14,7 @@
  */
 
 #include "AbstractMentat.h"
+#include "gameobjects/players/HouseID.hpp"
 #include "definitions.h"
 #include "include/eGameState.h"
 #include "drawers/SDLDrawer.hpp"
@@ -65,7 +66,7 @@ AbstractMentat::AbstractMentat(GameContext* ctx, cGameSettings* settings, GameSt
     iMentatEyes = 3;
     iMovieFrame = -1;
 
-    house = GENERALHOUSE;
+    house = houseID::GENERALHOUSE;
 
     gfxmovie = nullptr;
     leftButton = nullptr;

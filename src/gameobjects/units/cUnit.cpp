@@ -14,6 +14,7 @@
  */
 
 #include "cUnit.h"
+#include "gameobjects/players/HouseID.hpp"
 #include "gameobjects/structures/StructureID.hpp"
 #include "gameobjects/map/TerrainTypes.hpp"
 // #include "cUnits.h"
@@ -3235,7 +3236,7 @@ bool cUnit::getSquishedByUnitAtMyCell()
 
 void cUnit::revealAroundMe()
 {
-    if (iPlayer == AI_CPU5 && m_objects->getPlayer(HUMAN)->isHouse(ATREIDES)) {
+    if (iPlayer == AI_CPU5 && m_objects->getPlayer(HUMAN)->isHouse(houseID::ATREIDES)) {
         // TODO: make this work for all allied forces
         // hackish way to get Fog of war clearance by allied fremen units (super weapon).
         m_map->clearShroud(position.iCell, m_infos->getUnitInfo(iType).sight, HUMAN);

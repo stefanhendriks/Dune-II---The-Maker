@@ -1,6 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "game/CampaignProgress.hpp"
+#include "gameobjects/players/HouseID.hpp"
 #include "include/definitions.h"
 
 #include <chrono>
@@ -41,41 +42,41 @@ TEST_CASE("CampaignProgress tracks independent campaigns and persists unlocked m
 
     std::string error;
     REQUIRE(progress.load(error) == CampaignProgressLoadResult::NotFound);
-    REQUIRE(progress.nextMission(ATREIDES) == 0);
-    REQUIRE(progress.nextMission(HARKONNEN) == 0);
-    REQUIRE(progress.nextMission(ORDOS) == 0);
+    REQUIRE(progress.nextMission(houseID::ATREIDES) == 0);
+    REQUIRE(progress.nextMission(houseID::HARKONNEN) == 0);
+    REQUIRE(progress.nextMission(houseID::ORDOS) == 0);
 
-    REQUIRE(progress.markStarted(ATREIDES));
-    REQUIRE(progress.recordMissionVictory(ATREIDES, 1));
-    REQUIRE(progress.recordMissionVictory(ATREIDES, 2));
-    REQUIRE(progress.markStarted(HARKONNEN));
-    REQUIRE(progress.recordMissionVictory(HARKONNEN, 1));
-    REQUIRE(progress.markStarted(ORDOS));
+    REQUIRE(progress.markStarted(houseID::ATREIDES));
+    REQUIRE(progress.recordMissionVictory(houseID::ATREIDES, 1));
+    REQUIRE(progress.recordMissionVictory(houseID::ATREIDES, 2));
+    REQUIRE(progress.markStarted(houseID::HARKONNEN));
+    REQUIRE(progress.recordMissionVictory(houseID::HARKONNEN, 1));
+    REQUIRE(progress.markStarted(houseID::ORDOS));
 
-    REQUIRE(progress.nextMission(ATREIDES) == 3);
-    REQUIRE(progress.highestUnlockedMission(ATREIDES) == 3);
-    REQUIRE(progress.nextMission(HARKONNEN) == 2);
-    REQUIRE(progress.highestUnlockedMission(HARKONNEN) == 2);
-    REQUIRE(progress.nextMission(ORDOS) == 1);
+    REQUIRE(progress.nextMission(houseID::ATREIDES) == 3);
+    REQUIRE(progress.highestUnlockedMission(houseID::ATREIDES) == 3);
+    REQUIRE(progress.nextMission(houseID::HARKONNEN) == 2);
+    REQUIRE(progress.highestUnlockedMission(houseID::HARKONNEN) == 2);
+    REQUIRE(progress.nextMission(houseID::ORDOS) == 1);
 
     REQUIRE(progress.save(error));
 
     CampaignProgress loaded(file);
     REQUIRE(loaded.load(error) == CampaignProgressLoadResult::Loaded);
-    REQUIRE(loaded.nextMission(ATREIDES) == 3);
-    REQUIRE(loaded.nextMission(HARKONNEN) == 2);
-    REQUIRE(loaded.nextMission(ORDOS) == 1);
+    REQUIRE(loaded.nextMission(houseID::ATREIDES) == 3);
+    REQUIRE(loaded.nextMission(houseID::HARKONNEN) == 2);
+    REQUIRE(loaded.nextMission(houseID::ORDOS) == 1);
 }
 
 TEST_CASE("CampaignProgress keeps unlocked missions when replaying an earlier mission", "[campaign]")
 {
     TemporaryDirectory directory;
     CampaignProgress progress(directory.path() / "progress.ini");
-    REQUIRE(progress.markStarted(ORDOS));
-    REQUIRE(progress.recordMissionVictory(ORDOS, 3));
+    REQUIRE(progress.markStarted(houseID::ORDOS));
+    REQUIRE(progress.recordMissionVictory(houseID::ORDOS, 3));
 
-    REQUIRE_FALSE(progress.recordMissionVictory(ORDOS, 1));
-    REQUIRE(progress.nextMission(ORDOS) == 4);
+    REQUIRE_FALSE(progress.recordMissionVictory(houseID::ORDOS, 1));
+    REQUIRE(progress.nextMission(houseID::ORDOS) == 4);
 }
 
 TEST_CASE("CampaignProgress marks the campaign complete and unlocks every mission", "[campaign]")
@@ -83,9 +84,9 @@ TEST_CASE("CampaignProgress marks the campaign complete and unlocks every missio
     TemporaryDirectory directory;
     CampaignProgress progress(directory.path() / "progress.ini");
 
-    REQUIRE(progress.recordMissionVictory(HARKONNEN, CampaignProgress::LAST_MISSION));
-    REQUIRE(progress.nextMission(HARKONNEN) == CampaignProgress::COMPLETED);
-    REQUIRE(progress.highestUnlockedMission(HARKONNEN) == CampaignProgress::LAST_MISSION);
+    REQUIRE(progress.recordMissionVictory(houseID::HARKONNEN, CampaignProgress::LAST_MISSION));
+    REQUIRE(progress.nextMission(houseID::HARKONNEN) == CampaignProgress::COMPLETED);
+    REQUIRE(progress.highestUnlockedMission(houseID::HARKONNEN) == CampaignProgress::LAST_MISSION);
 }
 
 TEST_CASE("CampaignProgress rejects invalid progress files without loading partial data", "[campaign]")
@@ -101,9 +102,9 @@ TEST_CASE("CampaignProgress rejects invalid progress files without loading parti
     std::string error;
     REQUIRE(progress.load(error) == CampaignProgressLoadResult::Invalid);
     REQUIRE_FALSE(error.empty());
-    REQUIRE(progress.nextMission(ATREIDES) == 0);
-    REQUIRE(progress.nextMission(HARKONNEN) == 0);
-    REQUIRE(progress.nextMission(ORDOS) == 0);
+    REQUIRE(progress.nextMission(houseID::ATREIDES) == 0);
+    REQUIRE(progress.nextMission(houseID::HARKONNEN) == 0);
+    REQUIRE(progress.nextMission(houseID::ORDOS) == 0);
 
     REQUIRE_FALSE(std::filesystem::exists(file));
     REQUIRE(std::filesystem::exists(directory.path() / "progress.old"));
@@ -115,17 +116,17 @@ TEST_CASE("CampaignProgress tracks the Sardaukar campaign independently and pers
     const auto file = directory.path() / "progress.ini";
     CampaignProgress progress(file);
 
-    REQUIRE(CampaignProgress::supportsHouse(SARDAUKAR));
-    REQUIRE(progress.markStarted(SARDAUKAR));
-    REQUIRE(progress.recordMissionVictory(SARDAUKAR, 2));
-    REQUIRE(progress.nextMission(SARDAUKAR) == 3);
-    REQUIRE(progress.nextMission(ATREIDES) == 0);
+    REQUIRE(CampaignProgress::supportsHouse(houseID::SARDAUKAR));
+    REQUIRE(progress.markStarted(houseID::SARDAUKAR));
+    REQUIRE(progress.recordMissionVictory(houseID::SARDAUKAR, 2));
+    REQUIRE(progress.nextMission(houseID::SARDAUKAR) == 3);
+    REQUIRE(progress.nextMission(houseID::ATREIDES) == 0);
 
     std::string error;
     REQUIRE(progress.save(error));
     CampaignProgress loaded(file);
     REQUIRE(loaded.load(error) == CampaignProgressLoadResult::Loaded);
-    REQUIRE(loaded.nextMission(SARDAUKAR) == 3);
+    REQUIRE(loaded.nextMission(houseID::SARDAUKAR) == 3);
 }
 
 TEST_CASE("CampaignProgress saves one section per house", "[campaign]")
@@ -133,7 +134,7 @@ TEST_CASE("CampaignProgress saves one section per house", "[campaign]")
     TemporaryDirectory directory;
     const auto file = directory.path() / "progress.ini";
     CampaignProgress progress(file);
-    REQUIRE(progress.markStarted(ATREIDES));
+    REQUIRE(progress.markStarted(houseID::ATREIDES));
 
     std::string error;
     REQUIRE(progress.save(error));
@@ -157,5 +158,5 @@ TEST_CASE("CampaignProgress still loads files with the upper case keys of earlie
     CampaignProgress progress(file);
     std::string error;
     REQUIRE(progress.load(error) == CampaignProgressLoadResult::Loaded);
-    REQUIRE(progress.nextMission(ORDOS) == 4);
+    REQUIRE(progress.nextMission(houseID::ORDOS) == 4);
 }

@@ -16,6 +16,7 @@
 #pragma once
 
 #include "context/MusicChoice.hpp"
+#include "gameobjects/players/HouseID.hpp"
 #include "definitions.h"
 
 #include <filesystem>
@@ -34,7 +35,7 @@ public:
 
     void setCustomMusicEnabled(bool enabled);
 
-    [[nodiscard]] MusicChoice choose(eMusicType type, audioID archiveTrack, int house) const;
+    [[nodiscard]] MusicChoice choose(eMusicType type, audioID archiveTrack, houseID house) const;
 
 private:
     std::filesystem::path m_root;

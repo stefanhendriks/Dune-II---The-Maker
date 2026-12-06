@@ -16,6 +16,7 @@
 #pragma once
 
 #include "utils/GraphicsID.hpp"
+#include "gameobjects/players/HouseID.hpp"
 
 #include "controls/mousestates/eMouseStates.h"
 #include "utils/AudioID.hpp"
@@ -143,13 +144,13 @@ public:
 
     // house
     std::string getHouseName() const;
-    int getHouse() const {
+    houseID getHouse() const {
         return house;
     }
-    bool isHouse(int houseId) const {
+    bool isHouse(houseID houseId) const {
         return house == houseId;
     }
-    void setHouse(int iHouse);
+    void setHouse(houseID iHouse);
 
     // ---
     void setItemBuilder(std::unique_ptr<cItemBuilder> theItemBuilder);
@@ -508,7 +509,7 @@ public:
     bool hasAnyUnitSelected();
     sSelectedUnitTypes getSelectedUnitTypes() const;
 
-    static std::string getHouseNameForId(int house);
+    static std::string getHouseNameForId(houseID house);
 
     void logStructures();
 
@@ -587,9 +588,9 @@ private:
 
     void clearUnitTypeBitmaps();
 
-    Color getRGBColorForHouse(int houseId);
+    Color getRGBColorForHouse(houseID houseId);
 
-    Color getEmblemBackgroundColorForHouse(int houseId);
+    Color getEmblemBackgroundColorForHouse(houseID houseId);
 
     bool isBuildingAnythingForListAndSublist(eListType listType, int subListId) const;
 
@@ -618,7 +619,7 @@ private:
     std::unique_ptr<cGameControlsContext> gameControlsContext;
 
     int techLevel = 0;        // technology level
-    int house = GENERALHOUSE;
+    houseID house = houseID::GENERALHOUSE;
     Color minimapColor;            // color of this team on minimap;
     Color emblemBackgroundColor;    // color of the emblem background
     int id = -1;    // this id is the reference to the player array

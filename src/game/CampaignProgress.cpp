@@ -14,6 +14,7 @@
  */
 
 #include "game/CampaignProgress.hpp"
+#include "gameobjects/players/HouseID.hpp"
 
 #include "include/definitions.h"
 #include "utils/cIniFile.h"
@@ -152,23 +153,23 @@ bool CampaignProgress::save(std::string& error) const
     return true;
 }
 
-int CampaignProgress::nextMission(int house) const
+int CampaignProgress::nextMission(houseID house) const
 {
     return m_nextMission[houseIndex(house)];
 }
 
-int CampaignProgress::highestUnlockedMission(int house) const
+int CampaignProgress::highestUnlockedMission(houseID house) const
 {
     const int next = nextMission(house);
     return std::min(next, LAST_MISSION);
 }
 
-bool CampaignProgress::supportsHouse(int house)
+bool CampaignProgress::supportsHouse(houseID house)
 {
-    return house == ATREIDES || house == HARKONNEN || house == ORDOS || house == SARDAUKAR;
+    return house == houseID::ATREIDES || house == houseID::HARKONNEN || house == houseID::ORDOS || house == houseID::SARDAUKAR;
 }
 
-bool CampaignProgress::markStarted(int house)
+bool CampaignProgress::markStarted(houseID house)
 {
     int& next = m_nextMission[houseIndex(house)];
     if (next != 0) {
@@ -179,7 +180,7 @@ bool CampaignProgress::markStarted(int house)
     return true;
 }
 
-bool CampaignProgress::recordMissionVictory(int house, int mission)
+bool CampaignProgress::recordMissionVictory(houseID house, int mission)
 {
     if (mission < FIRST_MISSION || mission > LAST_MISSION) {
         throw std::invalid_argument("Campaign mission is outside the valid range");
@@ -195,16 +196,16 @@ bool CampaignProgress::recordMissionVictory(int house, int mission)
     return true;
 }
 
-std::size_t CampaignProgress::houseIndex(int house)
+std::size_t CampaignProgress::houseIndex(houseID house)
 {
     switch (house) {
-        case ATREIDES:
+        case houseID::ATREIDES:
             return 0;
-        case HARKONNEN:
+        case houseID::HARKONNEN:
             return 1;
-        case ORDOS:
+        case houseID::ORDOS:
             return 2;
-        case SARDAUKAR:
+        case houseID::SARDAUKAR:
             return 3;
         default:
             throw std::invalid_argument("Campaign progress is not supported for this house");

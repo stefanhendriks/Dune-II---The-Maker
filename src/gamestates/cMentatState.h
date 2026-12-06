@@ -16,6 +16,7 @@
 #pragma once
 
 #include "cGameState.h"
+#include "gameobjects/players/HouseID.hpp"
 #include "gameobjects/mentat/AbstractMentat.h"
 #include <memory>
 #include "iniSections.h"
@@ -51,7 +52,7 @@ public:
     eGameStateType getType() override;
     void loadScenario(cReinforcements *reinforcements);
     void loadBriefing(int iScenarioFind, eScenarioIniSection iSectionFind);
-    void prepareMentat(int house);
+    void prepareMentat(houseID house);
 private:
     std::unique_ptr<AbstractMentat> m_mentat;
 
@@ -66,6 +67,6 @@ private:
     cReinforcements* m_reinforcements = nullptr;
     ScenarioLoader* m_scenarioLoader = nullptr;
     MentatMode m_mode;
-    int m_house;
+    houseID m_house;
     bool m_allowMissionSelect;
 };

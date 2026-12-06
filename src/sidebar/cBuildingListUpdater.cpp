@@ -14,6 +14,7 @@
  */
 
 #include "cBuildingListUpdater.h"
+#include "gameobjects/players/HouseID.hpp"
 #include "gameobjects/structures/StructureID.hpp"
 #include "gameobjects/UpgradeTypeID.hpp"
 #include "building/cItemBuilder.h"
@@ -87,7 +88,7 @@ void cBuildingListUpdater::onStructureCreatedCampaignMode(structureID structureT
     cBuildingList *listFootUnits = sideBar->getList(eListType::LIST_FOOT_UNITS);
     cBuildingList *listUnits = sideBar->getList(eListType::LIST_UNITS);
 
-    int house = m_player->getHouse();
+    houseID house = m_player->getHouse();
     int techLevel = m_player->getTechLevel();
 
     Logger::trace(COMP_STRUCTURES, "cBuildingListUpdater::onStructureCreatedCampaignMode", "For m_player [{}], structureType [{}], techlevel [{}], house [{}]", m_player->getId(), structureType, techLevel, house);
@@ -121,13 +122,13 @@ void cBuildingListUpdater::onStructureCreatedCampaignMode(structureID structureT
     }
 
     if (structureType == structureID::LIGHTFACTORY) {
-        if (house == ATREIDES) {
+        if (house == houseID::ATREIDES) {
             listUnits->addUnitToList(TRIKE, SUBLIST_LIGHTFCTRY);
         }
-        else if (house == ORDOS) {
+        else if (house == houseID::ORDOS) {
             listUnits->addUnitToList(RAIDER, SUBLIST_LIGHTFCTRY);
         }
-        else if (house == HARKONNEN) {
+        else if (house == houseID::HARKONNEN) {
             listUnits->addUnitToList(QUAD, SUBLIST_LIGHTFCTRY);
         }
 
@@ -140,7 +141,7 @@ void cBuildingListUpdater::onStructureCreatedCampaignMode(structureID structureT
     if (structureType == structureID::HEAVYFACTORY) {
         listUnits->addUnitToList(TANK, SUBLIST_HEAVYFCTRY);
         listUnits->addUnitToList(HARVESTER, SUBLIST_HEAVYFCTRY);
-        if (house != ORDOS) {
+        if (house != houseID::ORDOS) {
             listUnits->addUnitToList(LAUNCHER, SUBLIST_HEAVYFCTRY);
         }
         listUnits->addUnitToList(SIEGETANK, SUBLIST_HEAVYFCTRY);
@@ -169,16 +170,16 @@ void cBuildingListUpdater::onStructureCreatedCampaignMode(structureID structureT
 
     // Heavyfactory
     if (techLevel >= 7) {
-        if (house == ATREIDES) {
+        if (house == houseID::ATREIDES) {
             listUnits->addUnitToList(SONICTANK, SUBLIST_HEAVYFCTRY);
         }
-        else if (house == HARKONNEN) {
+        else if (house == houseID::HARKONNEN) {
             listUnits->addUnitToList(DEVASTATOR, SUBLIST_HEAVYFCTRY);
         }
-        else if (house == ORDOS) {
+        else if (house == houseID::ORDOS) {
             listUnits->addUnitToList(DEVIATOR, SUBLIST_HEAVYFCTRY);
         }
-        else if (house == SARDAUKAR) {
+        else if (house == houseID::SARDAUKAR) {
             if (m_player->isUpgradeApplied(upgradeTypeID::HEAVYFCTRY_SAR_SONICTANK)) {
                 listUnits->addUnitToList(SONICTANK, SUBLIST_HEAVYFCTRY);
             }
@@ -193,7 +194,7 @@ void cBuildingListUpdater::onStructureCreatedCampaignMode(structureID structureT
 
     if (structureType == structureID::HIGHTECH) {
         listUnits->addUnitToList(CARRYALL, SUBLIST_HIGHTECH);
-        if (house != HARKONNEN) {
+        if (house != houseID::HARKONNEN) {
             listUnits->addUnitToList(ORNITHOPTER, SUBLIST_HIGHTECH);
         }
     }
@@ -214,7 +215,7 @@ void cBuildingListUpdater::onStructureCreatedCampaignMode(structureID structureT
             list->addUnitToList(SIEGETANK, 0);
         }
 
-        if (techLevel > 7 && (house != HARKONNEN)) {
+        if (techLevel > 7 && (house != houseID::HARKONNEN)) {
             list->addUnitToList(ORNITHOPTER, 0);
         }
     }
@@ -223,17 +224,19 @@ void cBuildingListUpdater::onStructureCreatedCampaignMode(structureID structureT
         cBuildingList *listPalace = sideBar->getList(eListType::LIST_PALACE);
         // special weapons
         switch (house) {
-            case ATREIDES:
+            case houseID::ATREIDES:
                 listPalace->addSpecialToList(SPECIAL_FREMEN, 0);
                 break;
-            case HARKONNEN:
+            case houseID::HARKONNEN:
                 listPalace->addSpecialToList(SPECIAL_DEATHHAND, 0);
                 break;
-            case SARDAUKAR:
+            case houseID::SARDAUKAR:
                 listPalace->addSpecialToList(SPECIAL_DEATHHAND, 0);
                 break;
-            case ORDOS:
+            case houseID::ORDOS:
                 listPalace->addSpecialToList(SPECIAL_SABOTEUR, 0);
+                break;
+            default:
                 break;
         }
     }
@@ -247,7 +250,7 @@ void cBuildingListUpdater::onStructureCreatedSkirmishMode(structureID structureT
     cBuildingList *listFootUnits = sideBar->getList(eListType::LIST_FOOT_UNITS);
     cBuildingList *listUnits = sideBar->getList(eListType::LIST_UNITS);
 
-    int house = m_player->getHouse();
+    houseID house = m_player->getHouse();
     int techLevel = m_player->getTechLevel();
 
     d2tm_assert(listConstYard);
@@ -260,11 +263,11 @@ void cBuildingListUpdater::onStructureCreatedSkirmishMode(structureID structureT
         m_player->log("onStructureCreated - added SLAB1 to list");
 
         if (techLevel >= 2) {
-            if (house != HARKONNEN) {
+            if (house != houseID::HARKONNEN) {
                 listConstYard->addStructureToList(structureID::BARRACKS, 0);
                 m_player->log("onStructureCreated - added BARRACKS to list");
             }
-            if (house == HARKONNEN) {
+            if (house == houseID::HARKONNEN) {
                 listConstYard->addStructureToList(structureID::WOR, 0);
                 m_player->log("onStructureCreated - added WOR to list");
             }
@@ -290,7 +293,7 @@ void cBuildingListUpdater::onStructureCreatedSkirmishMode(structureID structureT
 
 	if (structureType == structureID::BARRACKS) {
 		if (techLevel >= 4) {
-			if (house == SARDAUKAR) {
+			if (house == houseID::SARDAUKAR) {
 				listConstYard->addStructureToList(structureID::WOR, 0);
 				m_player->log("onStructureCreated - added WOR to list");
 			}
@@ -317,7 +320,7 @@ void cBuildingListUpdater::onStructureCreatedSkirmishMode(structureID structureT
             list->addUnitToList(SIEGETANK, 0);
         }
 
-        if (techLevel > 7 && house != HARKONNEN) {
+        if (techLevel > 7 && house != houseID::HARKONNEN) {
             list->addUnitToList(ORNITHOPTER, 0);
         }
 
@@ -330,20 +333,20 @@ void cBuildingListUpdater::onStructureCreatedSkirmishMode(structureID structureT
             listConstYard->addStructureToList(structureID::SILO, 0);
             listConstYard->addStructureToList(structureID::RADAR, 0);
 
-            if (house == ATREIDES ||
-                    house == ORDOS ||
-                    house == FREMEN) {
+            if (house == houseID::ATREIDES ||
+                    house == houseID::ORDOS ||
+                    house == houseID::FREMEN) {
                 listConstYard->addStructureToList(structureID::BARRACKS, 0);
 
-                if (house == ORDOS && techLevel >= 4) {
+                if (house == houseID::ORDOS && techLevel >= 4) {
                     listConstYard->addStructureToList(structureID::WOR, 0);
                 }
             }
             else if (
-                house == HARKONNEN ||
+                house == houseID::HARKONNEN ||
                 // house == SARDAUKAR ||
-                house == FREMEN ||
-                house == MERCENARY) {
+                house == houseID::FREMEN ||
+                house == houseID::MERCENARY) {
                 listConstYard->addStructureToList(structureID::WOR, 0);
             }
         }
@@ -385,13 +388,13 @@ void cBuildingListUpdater::onStructureCreatedSkirmishMode(structureID structureT
             listConstYard->addStructureToList(structureID::STARPORT, 0);
         }
 
-        if (house == ATREIDES || house == SARDAUKAR) {
+        if (house == houseID::ATREIDES || house == houseID::SARDAUKAR) {
             listUnits->addUnitToList(TRIKE, SUBLIST_LIGHTFCTRY);
         }
-        else if (house == ORDOS) {
+        else if (house == houseID::ORDOS) {
             listUnits->addUnitToList(RAIDER, SUBLIST_LIGHTFCTRY);
         }
-        else if (house == HARKONNEN) {
+        else if (house == houseID::HARKONNEN) {
             listUnits->addUnitToList(QUAD, SUBLIST_LIGHTFCTRY);
         }
         else {
@@ -425,15 +428,15 @@ void cBuildingListUpdater::onStructureCreatedSkirmishMode(structureID structureT
         if (m_player->hasAtleastOneStructure(structureID::HEAVYFACTORY) &&
             m_player->hasAtleastOneStructure(structureID::IX)) {
 
-            if (m_player->getHouse() == ATREIDES) {
+            if (m_player->getHouse() == houseID::ATREIDES) {
                 listUnits->addUnitToList(SONICTANK, SUBLIST_HEAVYFCTRY);
             }
-            else if (m_player->getHouse() == HARKONNEN) {
+            else if (m_player->getHouse() == houseID::HARKONNEN) {
                 listUnits->addUnitToList(DEVASTATOR, SUBLIST_HEAVYFCTRY);
             }
-            else if (m_player->getHouse() == ORDOS) {
+            else if (m_player->getHouse() == houseID::ORDOS) {
                 listUnits->addUnitToList(DEVIATOR, SUBLIST_HEAVYFCTRY);
-            } else if (m_player->getHouse() == SARDAUKAR) {
+            } else if (m_player->getHouse() == houseID::SARDAUKAR) {
                 if (m_player->isUpgradeApplied(upgradeTypeID::HEAVYFCTRY_SAR_SONICTANK)) {
                     listUnits->addUnitToList(SONICTANK, SUBLIST_HEAVYFCTRY);
                 }
@@ -446,15 +449,15 @@ void cBuildingListUpdater::onStructureCreatedSkirmishMode(structureID structureT
             }
         }
         else {
-            if (m_player->getHouse() == ATREIDES) {
+            if (m_player->getHouse() == houseID::ATREIDES) {
                 listUnits->removeItemFromListByBuildId(SONICTANK);
             }
-            else if (m_player->getHouse() == HARKONNEN) {
+            else if (m_player->getHouse() == houseID::HARKONNEN) {
                 listUnits->removeItemFromListByBuildId(DEVASTATOR);
             }
-            else if (m_player->getHouse() == ORDOS) {
+            else if (m_player->getHouse() == houseID::ORDOS) {
                 listUnits->removeItemFromListByBuildId(DEVIATOR);
-            } else if (m_player->getHouse() == SARDAUKAR) {
+            } else if (m_player->getHouse() == houseID::SARDAUKAR) {
                 listUnits->removeItemFromListByBuildId(SONICTANK);
                 listUnits->removeItemFromListByBuildId(DEVASTATOR);
                 listUnits->removeItemFromListByBuildId(DEVIATOR);
@@ -470,17 +473,19 @@ void cBuildingListUpdater::onStructureCreatedSkirmishMode(structureID structureT
         cBuildingList *listPalace = sideBar->getList(eListType::LIST_PALACE);
         // special weapons
         switch (house) {
-            case ATREIDES:
+            case houseID::ATREIDES:
                 listPalace->addSpecialToList(SPECIAL_FREMEN, 0);
                 break;
-            case HARKONNEN:
+            case houseID::HARKONNEN:
                 listPalace->addSpecialToList(SPECIAL_DEATHHAND, 0);
                 break;
-            case SARDAUKAR:
+            case houseID::SARDAUKAR:
                 listPalace->addSpecialToList(SPECIAL_DEATHHAND, 0);
                 break;
-            case ORDOS:
+            case houseID::ORDOS:
                 listPalace->addSpecialToList(SPECIAL_SABOTEUR, 0);
+                break;
+            default:
                 break;
         }
     }
@@ -832,15 +837,15 @@ void cBuildingListUpdater::onStructureDestroyedSkirmishMode() const
     if (m_player->getTechLevel() >= 7) {
         if (!m_player->hasAtleastOneStructure(structureID::HEAVYFACTORY) ||
                 !m_player->hasAtleastOneStructure(structureID::IX)) {
-            if (m_player->getHouse() == ATREIDES) {
+            if (m_player->getHouse() == houseID::ATREIDES) {
                 pItemBuilder->removeItemsByBuildId(UNIT, SONICTANK);
                 listUnits->removeItemFromListByBuildId(SONICTANK);
             }
-            else if (m_player->getHouse() == HARKONNEN) {
+            else if (m_player->getHouse() == houseID::HARKONNEN) {
                 pItemBuilder->removeItemsByBuildId(UNIT, DEVASTATOR);
                 listUnits->removeItemFromListByBuildId(DEVASTATOR);
             }
-            else if (m_player->getHouse() == ORDOS) {
+            else if (m_player->getHouse() == houseID::ORDOS) {
                 pItemBuilder->removeItemsByBuildId(UNIT, DEVIATOR);
                 listUnits->removeItemFromListByBuildId(DEVIATOR);
             }

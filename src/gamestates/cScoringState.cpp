@@ -1,4 +1,5 @@
 #include "gamestates/cScoringState.h"
+#include "gameobjects/players/HouseID.hpp"
 
 #include "context/GameContext.hpp"
 #include "controls/cMouse.h"
@@ -77,7 +78,7 @@ void cScoringState::draw() const
         // Read from the mission-start snapshot, not the live player: cGamePlaying resets a
         // defeated player's house to GENERALHOUSE as elimination cleanup, which would otherwise
         // hide anyone the player actually beat during the mission.
-        bool isPlaying = playerId == HUMAN || playerStats.house != GENERALHOUSE;
+        bool isPlaying = playerId == HUMAN || playerStats.house != houseID::GENERALHOUSE;
         if (!isPlaying) {
             continue;
         }

@@ -17,6 +17,7 @@
 
 class cMouse;
 #include "controls/Gamepad.hpp"
+#include "gameobjects/players/HouseID.hpp"
 #include "controls/GamepadCursor.hpp"
 #include "controls/GamepadKeys.hpp"
 #include "controls/cKeyboard.h"
@@ -168,7 +169,7 @@ public:
     void setMissionLost();
     void setMissionWon();
 
-    void prepareMentatToTellAboutHouse(int house);
+    void prepareMentatToTellAboutHouse(houseID house);
 
     void thinkFast();
     void thinkNormal();

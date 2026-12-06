@@ -14,6 +14,7 @@
  */
 
 #include "cSelectMissionState.h"
+#include "gameobjects/players/HouseID.hpp"
 #include "context/GameContext.hpp"
 //#include "game/cGame.h"
 #include "config.h"
@@ -51,19 +52,19 @@ cSelectMissionState::cSelectMissionState(sGameServices* services, eGameState pre
     d2tm_assert(services != nullptr);
     d2tm_assert(m_stateTransitions != nullptr);
     cPlayer* humanPlayer = services->objects->getPlayer(HUMAN);
-    const int house = humanPlayer->getHouse();
+    const houseID house = humanPlayer->getHouse();
     Graphics* gfxinter = m_ctx->getGraphicsContext()->gfxinter.get();
     const TextureID texBmpSelectHouseAtreides = gfxinter->getTextureID("BMP_SELECT_HOUSE_ATREIDES");
     const TextureID texBmpSelectHouseHarkonnen = gfxinter->getTextureID("BMP_SELECT_HOUSE_HARKONNEN");
     const TextureID texBmpSelectHouseOrdos = gfxinter->getTextureID("BMP_SELECT_HOUSE_ORDOS");
     const TextureID texBmpSelectHouseSardaukar = gfxinter->getTextureID("BMP_SELECT_HOUSE_SARDAUKAR");
-    if (house == ATREIDES) {
+    if (house == houseID::ATREIDES) {
         m_houseFlag = gfxinter->getTexture(texBmpSelectHouseAtreides);
-    } else if (house == HARKONNEN) {
+    } else if (house == houseID::HARKONNEN) {
         m_houseFlag = gfxinter->getTexture(texBmpSelectHouseHarkonnen);
-    } else if (house == ORDOS) {
+    } else if (house == houseID::ORDOS) {
         m_houseFlag = gfxinter->getTexture(texBmpSelectHouseOrdos);
-    } else if (house == SARDAUKAR) {
+    } else if (house == houseID::SARDAUKAR) {
         m_houseFlag = gfxinter->getTexture(texBmpSelectHouseSardaukar);
     } else {
         m_houseFlag = humanPlayer->getFlagBitmap();

@@ -16,6 +16,7 @@
 #pragma once
 
 #include "definitions.h"
+#include "gameobjects/players/HouseID.hpp"
 #include "utils/SoundPool.hpp"
 #include "context/MusicChoice.hpp"
 #include "utils/AudioID.hpp"
@@ -39,14 +40,14 @@ public:
     void playSound(audioID sampleId) const; // Maximum volume
     void playSound(audioID sampleId, int vol) const;
     // `voice` lists the voice line per house (Atreides, Harkonnen, Ordos); other houses use the Atreides one
-    void playVoice(const SoundPool &voice, int house) const;
+    void playVoice(const SoundPool &voice, houseID house) const;
     // Index of the named entry in the audio pack, or audioID::invalid (and an error in the log) when it is not in the pack.
     // Owners of a sound look it up once and keep the index.
     [[nodiscard]] audioID indexOf(std::string_view name) const;
     [[nodiscard]] int getMaxVolume() const;
 
-    void playMusicByTypeForStateTransition(eMusicType iType, int humanHouse);
-    bool playMusicByType(eMusicType iType, bool triggerWithVoice, bool isCurrentlyPlayingMission, int humanHouse);
+    void playMusicByTypeForStateTransition(eMusicType iType, houseID humanHouse);
+    bool playMusicByType(eMusicType iType, bool triggerWithVoice, bool isCurrentlyPlayingMission, houseID humanHouse);
 
     void thinkFast();
 

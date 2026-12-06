@@ -16,6 +16,7 @@
 #pragma once
 
 #include "iniSections.h"
+#include "gameobjects/players/HouseID.hpp"
 #include "iniWords.h"
 #include "utils/ScenarioData.hpp"
 
@@ -47,9 +48,9 @@ eScenarioIniSection SCEN_INI_SectionType(const std::string& section);
 bool isCommentLine(const std::string& linefeed);
 
 // Name of the directory (below campaign/) that holds the files of the given house
-std::string getHouseDirectoryName(int iHouse);
+std::string getHouseDirectoryName(houseID iHouse);
 // Name of the mentat briefing file of the given house, empty when the house has none
-std::string getBriefingFileName(int iHouse);
+std::string getBriefingFileName(houseID iHouse);
 // Mission (tech level) that belongs to a campaign region
 int getTechLevelByRegion(int iRegion);
 
@@ -62,14 +63,14 @@ std::vector<std::string> parseBriefing(std::istream& file, int iScenarioFind, eS
 // The content of a campaign missionN.ini file, before any game object is touched
 struct RegionFileData {
     struct WorldRegion {
-        std::optional<int> house;
+        std::optional<houseID> house;
         std::optional<bool> selectable;
         std::optional<int> alpha;   // follows the last of House= (255) or Select= (1) read for the region
     };
 
     struct Conquest {
         int regionConquer = -1;
-        std::optional<int> house;
+        std::optional<houseID> house;
         std::optional<std::string> text;
     };
 

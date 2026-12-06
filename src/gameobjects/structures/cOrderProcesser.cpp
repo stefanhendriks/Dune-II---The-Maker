@@ -20,6 +20,7 @@
  *      Author: Stefan
  */
 #include "cOrderProcesser.h"
+#include "gameobjects/players/HouseID.hpp"
 #include "gameobjects/structures/StructureID.hpp"
 #include "utils/Log.h"
 #include "utils/RNG.hpp"
@@ -111,30 +112,30 @@ void cOrderProcesser::playTMinusSound(int seconds)
     audioID soundIdToPlay = audioID::invalid;
 
     if (seconds == 0) {
-        if (m_player->getHouse() == ATREIDES) {
+        if (m_player->getHouse() == houseID::ATREIDES) {
             soundIdToPlay = soundpools::voice06.at(0);
         }
-        else if (m_player->getHouse() == HARKONNEN) {
+        else if (m_player->getHouse() == houseID::HARKONNEN) {
             soundIdToPlay = soundpools::voice06.at(1);
         }
-        else if (m_player->getHouse() == SARDAUKAR) {
+        else if (m_player->getHouse() == houseID::SARDAUKAR) {
             soundIdToPlay = soundpools::voice06.at(0);    // no @SARDAUKAR srd voice yet, matches the atreides fallback used for voice lines elsewhere
         }
-        else if (m_player->getHouse() == ORDOS) {
+        else if (m_player->getHouse() == houseID::ORDOS) {
             soundIdToPlay = soundpools::voice06.at(2);
         }
     }
     else {
-        if (m_player->getHouse() == ATREIDES) {
+        if (m_player->getHouse() == houseID::ATREIDES) {
             soundIdToPlay = soundpools::countdownAtreides.at(seconds - 1);
         }
-        else if (m_player->getHouse() == HARKONNEN) {
+        else if (m_player->getHouse() == houseID::HARKONNEN) {
             soundIdToPlay = soundpools::countdownHarkonnen.at(seconds - 1);
         }
-        else if (m_player->getHouse() == ORDOS) {
+        else if (m_player->getHouse() == houseID::ORDOS) {
             soundIdToPlay = soundpools::countdownOrdos.at(seconds - 1);
         }
-        else if (m_player->getHouse() == SARDAUKAR) {
+        else if (m_player->getHouse() == houseID::SARDAUKAR) {
             soundIdToPlay = soundpools::countdownAtreides.at(seconds - 1);    // no @SARDAUKAR srd voice yet, matches the atreides fallback used for voice lines elsewhere
         }
     }
