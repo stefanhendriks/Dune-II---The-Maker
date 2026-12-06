@@ -15,6 +15,7 @@
 
 #pragma once
 
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <sstream>
@@ -22,6 +23,7 @@
 #include "include/definitions.h"
 #include "gameobjects/players/HouseID.hpp"
 #include "gameobjects/structures/StructureID.hpp"
+#include "gameobjects/UpgradeTypeID.hpp"
 #include "iniSections.h"
 #include "utils/Color.hpp"
 #include "utils/HouseColors.h"
@@ -44,6 +46,10 @@ public:
     static structureID getStructureTypeFromString(const std::string& structureStr); 
     // Returns the bullet type ID for the given bullet name string.
     static int getBulletTypeFromString(const std::string& chunk);
+    // Strict lookups: no warning and no fallback, the result is empty (or INVALID) when the name is unknown.
+    static std::optional<structureID> findStructureType(const std::string& structureName);
+    static std::optional<int> findUnitType(const std::string& unitName);
+    static upgradeTypeID findUpgradeType(const std::string& upgradeName);
     // Compares two strings case-insensitively. Returns true if they are equal.
     static bool caseInsCompare(const std::string& s1, const std::string& s2);
 
@@ -98,6 +104,7 @@ private:
     static const std::unordered_map<std::string, std::string> sceneFileMap;
     static const std::unordered_map<std::string, structureID> structureNameMap;
     static const std::unordered_map<std::string, int> unitNameMap;
+    static const std::unordered_map<std::string, upgradeTypeID> upgradeNameMap;
     static const std::unordered_map<std::string, int> bulletNameMap;
     static const std::unordered_map<houseID, char> houseLetterMap;
 };
