@@ -31,6 +31,7 @@ set(TEST_FILES
     ${CMAKE_CURRENT_SOURCE_DIR}/map/test_CellIds.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/map/test_cSeedMapGenerator.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/map/test_cPreviewMapsSave.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/techtree/test_TechTree.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/utils/test_cHandleArgument.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/utils/test_cExpandingRectangle.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/utils/test_cIniFile.cpp
@@ -78,6 +79,8 @@ set(TEST_SOURCES
     ${CMAKE_SOURCE_DIR}/src/gameobjects/players/cHousesInfo.cpp
     ${CMAKE_SOURCE_DIR}/src/gameobjects/players/cPlayerDifficultySettings.cpp
     ${CMAKE_SOURCE_DIR}/src/gameobjects/players/cPlayerNotification.cpp
+    ${CMAKE_SOURCE_DIR}/src/techtree/TechTree.cpp
+    ${CMAKE_SOURCE_DIR}/src/techtree/TechTreeLoader.cpp
     ${CMAKE_SOURCE_DIR}/src/utils/cHandleArgument.cpp
     ${CMAKE_SOURCE_DIR}/src/gameobjects/map/MapGeometry.cpp
     ${CMAKE_SOURCE_DIR}/src/gameobjects/map/BoxedInCells.cpp
