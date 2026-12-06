@@ -18,6 +18,7 @@
 #include "cBuildingListItem.h"
 #include "include/definitions.h"
 #include "gameobjects/structures/StructureID.hpp"
+#include "techtree/TechTree.hpp"
 
 class cPlayer;
 class cInfoContext;
@@ -65,6 +66,14 @@ private:
     void onStructureCreatedSkirmishMode(structureID structureType) const;
 
     void onStructureCreatedCampaignMode(structureID structureType) const;
+
+    // starport stock and palace weapon, not part of the tech tree
+    void onStructureCreatedSpecials(structureID structureType) const;
+
+    // adds what the tech tree offers the player to the lists, removes the units it no longer offers
+    void updateListsFromTechTree() const;
+
+    PlayerTechState createTechState() const;
 
     void onStructureDestroyedSkirmishMode() const;
 

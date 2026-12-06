@@ -25,6 +25,7 @@
 #include "gameobjects/cUpgradeInfo.h"
 #include "gameobjects/units/cUnitInfos.h"
 #include "gameobjects/sTerrainInfo.h"
+#include "techtree/TechTree.hpp"
 
 cInfoContext::cInfoContext() = default;
 
@@ -149,4 +150,16 @@ s_UpgradeInfo& cInfoContext::getUpgradeInfo(upgradeTypeID id) const {
 
 s_UnitInfo& cInfoContext::getUnitInfo(int i) const {
     return (*m_unitInfos)[i];
+}
+void cInfoContext::setTechTree(houseID house, std::unique_ptr<TechTree> techTree) {
+    if (!techTree) {
+        throw std::runtime_error("TechTree is not initialized!");
+    }
+    m_techTrees[house] = std::move(techTree);
+}
+
+const TechTree* cInfoContext::getTechTree(houseID house) const {
+    const auto found = m_techTrees.find(house);
+    if (found == m_techTrees.end()) return nullptr;
+    return found->second.get();
 }

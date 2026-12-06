@@ -15,9 +15,11 @@
 
 #pragma once
 
+#include <map>
 #include <memory>
 
 #include "gameobjects/players/brains/sAiParameters.h"
+#include "gameobjects/players/HouseID.hpp"
 #include "gameobjects/structures/StructureID.hpp"
 #include "gameobjects/UpgradeTypeID.hpp"
 
@@ -27,6 +29,7 @@ class cBulletInfos;
 class cSpecialInfos;
 class cUpgradeInfos;
 class cUnitInfos;
+class TechTree;
 struct s_TerrainInfo;
 struct s_ParticleInfo;
 struct s_StructureInfo;
@@ -56,6 +59,9 @@ public:
     s_TerrainInfo* getTerrainInfo() const;
     void setAiParameters(const brains::s_AiParameters& aiParameters);
     const brains::s_AiParameters& getAiParameters() const;
+    // The tech tree (unlock rules) of a house, nullptr when the house has none
+    void setTechTree(houseID house, std::unique_ptr<TechTree> techTree);
+    const TechTree* getTechTree(houseID house) const;
     void initializeDefaultInfos();
 
     // Convenience getters for individual elements
@@ -74,6 +80,7 @@ private:
     std::unique_ptr<cUpgradeInfos> m_upgradeInfos;
     std::unique_ptr<cUnitInfos> m_unitInfos;
     std::unique_ptr<s_TerrainInfo> m_terrainInfo;
+    std::map<houseID, std::unique_ptr<TechTree>> m_techTrees;
     // AI tuning values (AI.ini), the hard-coded defaults until installInfos() loads them
     brains::s_AiParameters m_aiParameters;
 };

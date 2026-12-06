@@ -52,6 +52,8 @@ public:
     brains::s_AiParameters createAiParameters();
 
     void installInfos(cInfoContext& infoContext);
+    // Reads techtree/<House>.ini of the rules directory for every house that has one
+    void installTechTrees(cInfoContext& infoContext);
 
 private:
 
