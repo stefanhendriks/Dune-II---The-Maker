@@ -27,6 +27,7 @@ set(TEST_FILES
     ${CMAKE_CURRENT_SOURCE_DIR}/gameobjects/test_HarvestCapability.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/map/test_MapGeometry.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/map/test_BoxedInCells.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/map/test_ConcreteFootprint.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/map/test_FogMemory.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/map/test_CellIds.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/map/test_cSeedMapGenerator.cpp
@@ -85,6 +86,7 @@ set(TEST_SOURCES
     ${CMAKE_SOURCE_DIR}/src/utils/cHandleArgument.cpp
     ${CMAKE_SOURCE_DIR}/src/gameobjects/map/MapGeometry.cpp
     ${CMAKE_SOURCE_DIR}/src/gameobjects/map/BoxedInCells.cpp
+    ${CMAKE_SOURCE_DIR}/src/gameobjects/map/ConcreteFootprint.cpp
     ${CMAKE_SOURCE_DIR}/src/gameobjects/map/cSeedMap.cpp
     ${CMAKE_SOURCE_DIR}/src/gameobjects/map/cSeedMapGenerator.cpp
     ${CMAKE_SOURCE_DIR}/src/gameobjects/map/cPreviewMaps.cpp
