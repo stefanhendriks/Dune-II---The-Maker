@@ -253,3 +253,51 @@ TEST_CASE("DataPack - getSurface of an entry that is not an image gives nullptr"
     DataPack pack(packName, nullptr);
     REQUIRE(pack.getSurface("text") == nullptr);
 }
+
+namespace {
+// Writes an 8 bit indexed BMP with the given number of palette colours, returns its path.
+std::string writeIndexedBmp(const TempDir &dir, const std::string &name, int colors)
+{
+    SDL_Surface *surface = SDL_CreateSurface(4, 4, SDL_PIXELFORMAT_INDEX8);
+    REQUIRE(surface != nullptr);
+    SDL_Palette *palette = SDL_CreatePalette(colors);
+    REQUIRE(palette != nullptr);
+    REQUIRE(SDL_SetSurfacePalette(surface, palette));
+    SDL_DestroyPalette(palette);
+    const std::string path = dir.file(name);
+    REQUIRE(SDL_SaveBMP(surface, path.c_str()));
+    SDL_DestroySurface(surface);
+    return path;
+}
+}
+
+TEST_CASE("hasIncompleteIndexedPalette - only indexed surfaces with fewer than 256 colours are incomplete", "[datapack]")
+{
+    SDL_Surface *rgba = SDL_CreateSurface(2, 2, SDL_PIXELFORMAT_RGBA32);
+    REQUIRE(rgba != nullptr);
+    REQUIRE_FALSE(hasIncompleteIndexedPalette(rgba));
+    REQUIRE_FALSE(hasIncompleteIndexedPalette(nullptr));
+    SDL_DestroySurface(rgba);
+
+    for (const auto &[colors, incomplete] : {std::pair{24, true}, std::pair{255, true}, std::pair{256, false}}) {
+        SDL_Surface *indexed = SDL_CreateSurface(2, 2, SDL_PIXELFORMAT_INDEX8);
+        REQUIRE(indexed != nullptr);
+        SDL_Palette *palette = SDL_CreatePalette(colors);
+        REQUIRE(SDL_SetSurfacePalette(indexed, palette));
+        SDL_DestroyPalette(palette);
+        REQUIRE(hasIncompleteIndexedPalette(indexed) == incomplete);
+        SDL_DestroySurface(indexed);
+    }
+}
+
+TEST_CASE("DataPack - getSurface rejects an indexed image with fewer than 256 palette colours", "[datapack]")
+{
+    TempDir dir("d2tm_datapack_palette");
+    const std::string packName = dir.file("test.pak");
+    writePack(packName, {{writeIndexedBmp(dir, "short.bmp", 24), "short"}, {writeIndexedBmp(dir, "full.bmp", 256), "full"}});
+
+    DataPack pack(packName, nullptr);
+    REQUIRE(pack.getSurface("short") == nullptr);
+    REQUIRE(pack.getSurface("short") == nullptr); // cached rejection
+    REQUIRE(pack.getSurface("full") != nullptr);
+}
