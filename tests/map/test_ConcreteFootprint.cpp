@@ -40,8 +40,14 @@ TEST_CASE("ConcreteFootprint - rock next to the footprint does not count", "[map
     REQUIRE_FALSE(canLaySlabAt(geo, 10, 10, rock));
 }
 
+// Never called: an invalid cell is refused before any terrain is looked at.
+static bool isAlwaysValid(int)
+{
+    return true;
+}
+
 TEST_CASE("ConcreteFootprint - an invalid cell is refused", "[map][concrete]")
 {
     MapGeometry geo(MAP_W, MAP_H);
-    REQUIRE_FALSE(ConcreteFootprint::hasValidTerrain(geo, -1, 2, 2, [](int) { return true; }));
+    REQUIRE_FALSE(ConcreteFootprint::hasValidTerrain(geo, -1, 2, 2, isAlwaysValid));
 }
