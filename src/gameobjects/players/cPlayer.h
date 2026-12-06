@@ -100,7 +100,6 @@ class cLog;
 class cPlayer : public cScenarioObserver {
 
 public:
-    static constexpr int MAX_STRUCTURE_BMPS = MAX_STRUCTURETYPES*2;
     cPlayer();
 
     ~cPlayer();
@@ -638,14 +637,14 @@ private:
     Graphics *m_gfxdata = nullptr;
     SDLDrawer *m_renderer = nullptr;
 
-    std::array<std::unique_ptr<Texture>, MAX_STRUCTURE_BMPS> bmp_structure;
+    EnumArray<std::unique_ptr<Texture>, structureID> bmp_structure;
+    EnumArray<std::unique_ptr<Texture>, structureID> bmp_structure_flash;
     Texture *bmp_flag;
     Texture *bmp_flag_small;
 
     std::array<std::unique_ptr<Texture>, MAX_UNITTYPES> bmp_unit; // the body of unit
     std::array<std::unique_ptr<Texture>, MAX_UNITTYPES> bmp_unit_top; // optionally a 'top' of unit (barrel of tank, for example)
 
-    Texture *getStructureBitmapAtIndex(std::size_t index);
 
     EnumArray<int, structureID> iPrimaryBuilding {};    // remember the primary ID (structure id) of each structure type
     EnumArray<int, structureID> iStructures {}; // remember what is built for each type of structure
