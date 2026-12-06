@@ -33,6 +33,7 @@
 #include "include/Texture.hpp"
 #include "utils/RNG.hpp"
 #include "gameobjects/map/MapGeometry.hpp"
+#include "gameobjects/map/ConcreteFootprint.hpp"
 #include "gameobjects/structures/cOrderProcesser.h"
 #include "controls/cGameControlsContext.h"
 #include "gameobjects/players/cPlayerDifficultySettings.h"
@@ -2218,6 +2219,15 @@ s_PlaceResult cPlayer::canPlaceConcreteAt(int iCell)
 
     if (!m_objects->getMapGeometry()->isValidCell(iCell)) {
         result.outOfBounds = true;
+        return result;
+    }
+
+    const auto &info = m_infos->getStructureInfo(structureID::SLAB4);
+    const int w = info.bmp_width / TILESIZE_WIDTH_PIXELS;
+    const int h = info.bmp_height / TILESIZE_HEIGHT_PIXELS;
+    cMap *map = m_objects->getMap();
+    if (!ConcreteFootprint::hasValidTerrain(*m_objects->getMapGeometry(), iCell, w, h, [map](int cell) { return map->isValidTerrainForStructureAtCell(cell); })) {
+        result.badTerrain = true;
         return result;
     }
 

@@ -28,6 +28,7 @@
 #include "sidebar/cSideBar.h"
 #include "utils/cSoundPlayer.h"
 #include "gameobjects/map/MapGeometry.hpp"
+#include "gameobjects/map/ConcreteFootprint.hpp"
 #include "context/cInfoContext.h"
 #include "context/cGameObjectContext.h"
 #include "managers/cDrawManager.h"
@@ -169,6 +170,13 @@ bool cMousePlaceState::mayPlaceIt(cBuildingListItem *itemToPlace, int mouseCell)
 
     if (!bWithinBuildDistance) {
         return false;
+    }
+
+    if (structureIdToPlace == structureID::SLAB4) {
+        cMap *map = m_context->getObjects()->getMap();
+        if (!ConcreteFootprint::hasValidTerrain(*m_context->getObjects()->getMapGeometry(), mouseCell, cellWidth, cellHeight, [map](int cell) { return map->isValidTerrainForStructureAtCell(cell); })) {
+            return false;
+        }
     }
 
     for (int iX = 0; iX < cellWidth; iX++) {
