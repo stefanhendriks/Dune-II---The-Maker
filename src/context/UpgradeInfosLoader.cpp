@@ -203,7 +203,13 @@ bool UpgradeInfosLoader::load(const std::string& filename, cUpgradeInfos& upgrad
         }
         if (section.hasValue("Provides")) {
             const std::string provides = section.getStringValue("Provides");
-            info.providesTypeId = info.providesType == eBuildType::UNIT ? cIniUtils::getUnitTypeFromString(provides) : std::to_underlying(structureFromName(provides));
+            if (info.providesType == eBuildType::UNIT) {
+                info.providesTypeId = cIniUtils::getUnitTypeFromString(provides);
+            } else {
+                // providesTypeId is shared with units: an unknown structure name stays -1, as before
+                const structureID provided = structureFromName(provides);
+                info.providesTypeId = provided == structureID::INVALID ? -1 : std::to_underlying(provided);
+            }
         }
         if (section.hasValue("List")) info.providesTypeList = listFromName(section.getStringValue("List"));
         if (section.hasValue("SubList")) info.providesTypeSubList = subListFromName(section.getStringValue("SubList"));
