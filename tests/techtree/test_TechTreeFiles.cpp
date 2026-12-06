@@ -20,11 +20,14 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <memory>
 #include <filesystem>
 #include <set>
 #include <string>
 #include <vector>
 
+#include "context/cInfoContext.h"
+#include "definitions.h"
 #include "gameobjects/players/HouseID.hpp"
 #include "techtree/TechTree.hpp"
 #include "techtree/TechTreeLoader.hpp"
@@ -367,4 +370,21 @@ TEST_CASE("the tech tree tells which building makes a unit and what else is need
     CHECK(trike->needs.empty());
 
     CHECK(tree.findUnit(DEVASTATOR) == nullptr);
+}
+
+TEST_CASE("a unit that only comes with an upgrade still has a building, from the campaign tree")
+{
+    cInfoContext infos;
+    infos.setTechTree(houseID::ATREIDES, TechTreeKind::PLAYER, std::make_unique<TechTree>(loadHouse("Atreides")));
+    infos.setTechTree(houseID::ATREIDES, TechTreeKind::CAMPAIGN, std::make_unique<TechTree>(loadHouse("AtreidesCampaign")));
+
+    const TechNode *mcv = infos.findUnitNode(houseID::ATREIDES, MCV);
+    REQUIRE(mcv != nullptr);
+    CHECK(mcv->building == structureID::HEAVYFACTORY);
+
+    const TechNode *sonic = infos.findUnitNode(houseID::ATREIDES, SONICTANK);
+    REQUIRE(sonic != nullptr);
+    CHECK(sonic->needs == std::vector<structureID>{structureID::IX});
+
+    CHECK(infos.findUnitNode(houseID::ATREIDES, DEVASTATOR) == nullptr);
 }

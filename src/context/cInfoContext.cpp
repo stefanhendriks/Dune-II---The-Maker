@@ -163,3 +163,13 @@ const TechTree* cInfoContext::getTechTree(houseID house, TechTreeKind kind) cons
     if (found == m_techTrees.end()) return nullptr;
     return found->second.get();
 }
+
+const TechNode* cInfoContext::findUnitNode(houseID house, int unitType) const {
+    for (const TechTreeKind kind : {TechTreeKind::PLAYER, TechTreeKind::CAMPAIGN}) {
+        const TechTree* techTree = getTechTree(house, kind);
+        if (techTree == nullptr) continue;
+        const TechNode* node = techTree->findUnit(unitType);
+        if (node != nullptr) return node;
+    }
+    return nullptr;
+}

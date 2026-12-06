@@ -203,8 +203,7 @@ structureID cStructureUtils::findStructureTypeByTypeOfList(cBuildingListItem *it
  */
 structureID cStructureUtils::getStructureTypeByUnitBuildId(int unitBuildId, houseID house) const
 {
-    const TechTree *techTree = m_infos->getTechTree(house, TechTreeKind::PLAYER);
-    const TechNode *node = techTree != nullptr ? techTree->findUnit(unitBuildId) : nullptr;
+    const TechNode *node = m_infos->findUnitNode(house, unitBuildId);
     if (node == nullptr) {
         Logger::warn(COMP_STRUCTURES, "cStructureUtils", "Item buildId is [{}], which is not in the tech tree of house [{}]", unitBuildId, house);
         d2tm_assert(false);

@@ -1384,8 +1384,7 @@ eCantBuildReason cPlayer::canBuildUnit(int iUnitType, bool checkIfAffordable)
     }
 
     // the tech tree names the other structures that are needed (for example, the Ix for a super tank)
-    const TechTree *techTree = m_infos->getTechTree(getHouse(), TechTreeKind::PLAYER);
-    const TechNode *node = techTree != nullptr ? techTree->findUnit(iUnitType) : nullptr;
+    const TechNode *node = m_infos->findUnitNode(getHouse(), iUnitType);
     if (node != nullptr) {
         for (const structureID needed : node->needs) {
             if (hasAtleastOneStructure(needed)) continue;

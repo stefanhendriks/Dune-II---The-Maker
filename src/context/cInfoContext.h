@@ -32,6 +32,7 @@ class cSpecialInfos;
 class cUpgradeInfos;
 class cUnitInfos;
 class TechTree;
+struct TechNode;
 struct s_TerrainInfo;
 struct s_ParticleInfo;
 struct s_StructureInfo;
@@ -64,6 +65,8 @@ public:
     // The tech tree (unlock rules) of a house, nullptr when the house has none
     void setTechTree(houseID house, TechTreeKind kind, std::unique_ptr<TechTree> techTree);
     const TechTree* getTechTree(houseID house, TechTreeKind kind) const;
+    // The node of a unit type for a house. Units that only come with an upgrade are not in the player tree, but are in the campaign tree.
+    const TechNode* findUnitNode(houseID house, int unitType) const;
     void initializeDefaultInfos();
 
     // Convenience getters for individual elements
