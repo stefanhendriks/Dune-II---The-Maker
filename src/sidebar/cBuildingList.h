@@ -25,6 +25,7 @@
 
 #include <array>
 #include "utils/Color.hpp"
+#include "gameobjects/units/UnitTypeID.hpp"
 
 class cItemBuilder;
 class cInfoContext;
@@ -67,7 +68,7 @@ public:
 
     void addSpecialToList(int specialType, int subList);
 
-    void addUnitToList(int unitType, int subList);
+    void addUnitToList(unitTypeID unitType, int subList);
 
     bool addItemToList(cBuildingListItem *item);
 

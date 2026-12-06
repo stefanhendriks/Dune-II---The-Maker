@@ -60,6 +60,7 @@
 #include "gamestates/cGameState.h"
 #include "include/sGameServices.h"
 #include "include/eGameState.h"
+#include "gameobjects/units/UnitTypeID.hpp"
 
 static bool mouse_within_rect(cMouse* mouse, int x, int y, int width, int height)
 {
@@ -664,28 +665,28 @@ void cSetupSkirmishState::drawTechLevel(const cRectangle &techLevelRect) const
                         std::format("TechLevel : {}", techLevel));
 }
 
-std::vector<int> cSetupSkirmishState::getEligibleStartingUnitTypes(int forTechLevel) const
+std::vector<unitTypeID> cSetupSkirmishState::getEligibleStartingUnitTypes(int forTechLevel) const
 {
     // Minimum tech level required for each starting-unit type, matching the
     // structure prerequisites (cBuildingListUpdater) and unit upgrade tech
     // levels (cInfoContextCreator) that gate building these units in skirmish
     // mode. The random starting-unit draw uses unit types 0..11; keep in sync.
-    static const struct { int unitType; int minTechLevel; } eligibility[] = {
-        { SOLDIER,    2 },  // base infantry: BARRACKS (techLevel >= 2)
-        { TROOPER,    2 },  // base infantry: WOR (techLevel >= 2)
-        { INFANTRY,   3 },  // upgradeTypeID::BARRACKS_INFANTRY (techLevel 3)
-        { TROOPERS,   3 },  // upgradeTypeID::WOR_TROOPERS (techLevel 3)
-        { TRIKE,      3 },  // LIGHTFACTORY (techLevel >= 3)
-        { RAIDER,     3 },  // LIGHTFACTORY (techLevel >= 3)
-        { QUAD,       3 },  // upgradeTypeID::LIGHTFCTRY_QUAD (techLevel 3)
-        { TANK,       4 },  // HEAVYFACTORY (techLevel >= 4)
-        { LAUNCHER,   5 },  // upgradeTypeID::HEAVYFCTRY_LAUNCHER (techLevel 5)
-        { SIEGETANK,  6 },  // upgradeTypeID::HEAVYFCTRY_SIEGETANK (techLevel 6)
-        { DEVASTATOR, 7 },  // special heavy units (techLevel >= 7)
-        { DEVIATOR,   7 },  // special heavy units (techLevel >= 7)
+    static const struct { unitTypeID unitType; int minTechLevel; } eligibility[] = {
+        { unitTypeID::SOLDIER,    2 },  // base infantry: BARRACKS (techLevel >= 2)
+        { unitTypeID::TROOPER,    2 },  // base infantry: WOR (techLevel >= 2)
+        { unitTypeID::INFANTRY,   3 },  // upgradeTypeID::BARRACKS_INFANTRY (techLevel 3)
+        { unitTypeID::TROOPERS,   3 },  // upgradeTypeID::WOR_TROOPERS (techLevel 3)
+        { unitTypeID::TRIKE,      3 },  // LIGHTFACTORY (techLevel >= 3)
+        { unitTypeID::RAIDER,     3 },  // LIGHTFACTORY (techLevel >= 3)
+        { unitTypeID::QUAD,       3 },  // upgradeTypeID::LIGHTFCTRY_QUAD (techLevel 3)
+        { unitTypeID::TANK,       4 },  // HEAVYFACTORY (techLevel >= 4)
+        { unitTypeID::LAUNCHER,   5 },  // upgradeTypeID::HEAVYFCTRY_LAUNCHER (techLevel 5)
+        { unitTypeID::SIEGETANK,  6 },  // upgradeTypeID::HEAVYFCTRY_SIEGETANK (techLevel 6)
+        { unitTypeID::DEVASTATOR, 7 },  // special heavy units (techLevel >= 7)
+        { unitTypeID::DEVIATOR,   7 },  // special heavy units (techLevel >= 7)
     };
 
-    std::vector<int> eligible;
+    std::vector<unitTypeID> eligible;
     for (const auto &entry : eligibility) {
         if (forTechLevel >= entry.minTechLevel) {
             eligible.push_back(entry.unitType);
@@ -695,7 +696,7 @@ std::vector<int> cSetupSkirmishState::getEligibleStartingUnitTypes(int forTechLe
     // Always guarantee at least one selectable type so the spawn loop can
     // terminate even at the lowest tech level.
     if (eligible.empty()) {
-        eligible.push_back(SOLDIER);
+        eligible.push_back(unitTypeID::SOLDIER);
     }
 
     return eligible;
@@ -886,7 +887,7 @@ void cSetupSkirmishState::prepareSkirmishGameToPlayAndTransitionToCombatState(in
         const s_PlaceResult &result = pPlayer->canPlaceStructureAt(pPlayer->getFocusCell(), structureID::CONSTYARD);
         if (!result.success) {
             // when failure, create mcv instead
-            cUnits::unitCreate(m_objects, m_services->info, m_eventEmitter, pPlayer->getFocusCell(), MCV, p, true);
+            cUnits::unitCreate(m_objects, m_services->info, m_eventEmitter, pPlayer->getFocusCell(), unitTypeID::MCV, p, true);
         }
         else {
             pPlayer->placeStructure(pPlayer->getFocusCell(), structureID::CONSTYARD, 100);
@@ -909,11 +910,11 @@ void cSetupSkirmishState::prepareSkirmishGameToPlayAndTransitionToCombatState(in
     // restrict the random starting-unit pool to the selected tech level, so we
     // never spawn units the player could not have built at that tech level
     // (e.g. Devastators at tech level 3). See issue #1281.
-    std::vector<int> eligibleUnitTypes = getEligibleStartingUnitTypes(techLevel);
+    std::vector<unitTypeID> eligibleUnitTypes = getEligibleStartingUnitTypes(techLevel);
 
     while (u < maxAmountOfStartingUnits) {
         // pick a random unit type from the tech-level-eligible pool
-        int iType = eligibleUnitTypes[RNG::rnd(eligibleUnitTypes.size())];
+        unitTypeID iType = eligibleUnitTypes[RNG::rnd(eligibleUnitTypes.size())];
 
         for (int p = 0; p < MAX_PLAYERS; p++) {
             cPlayer* pPlayer = m_objects->getPlayer(p);
@@ -925,7 +926,7 @@ void cSetupSkirmishState::prepareSkirmishGameToPlayAndTransitionToCombatState(in
                 continue; // skip this player
             }
 
-            int iPlayerUnitType = pPlayer->getSameOrSimilarUnitType(iType);
+            unitTypeID iPlayerUnitType = pPlayer->getSameOrSimilarUnitType(iType);
 
             int minRange = 3;
             int maxRange = 12;
@@ -991,7 +992,7 @@ void cSetupSkirmishState::prepareSkirmishGameToPlayAndTransitionToCombatState(in
         Logger::info(COMP_SKIRMISHSETUP, "cSetupSkirmishState", "Skirmish game with {} sandworms, minDistance {}, maxDistance {}", worms, minDistance, maxDistance);
         while (worms > 0) {
             int cell = m_objects->getMap()->getRandomCellFromWithRandomDistanceValidForUnitType(wormCell, minDistance, maxDistance,
-                       SANDWORM);
+                       unitTypeID::SANDWORM);
             if (cell < 0) {
                 // retry
                 failures++;
@@ -1003,7 +1004,7 @@ void cSetupSkirmishState::prepareSkirmishGameToPlayAndTransitionToCombatState(in
                 continue;
             }
             Logger::info(COMP_SKIRMISHSETUP, "cSetupSkirmishState", "Spawning sandworm at {}", cell);
-            cUnits::unitCreate(m_objects, m_services->info, m_eventEmitter, cell, SANDWORM, AI_WORM, true);
+            cUnits::unitCreate(m_objects, m_services->info, m_eventEmitter, cell, unitTypeID::SANDWORM, AI_WORM, true);
             wormCell = cell; // start from here to spawn new worm
             worms--;
             failures = 0; // reset failures

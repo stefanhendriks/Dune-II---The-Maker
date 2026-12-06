@@ -24,6 +24,7 @@
 #include <string>
 #include <variant>
 #include <vector>
+#include "gameobjects/units/UnitTypeID.hpp"
 
 /**
  * The content of a campaign scenario INI file, as read from disk and before any game object is touched.
@@ -35,7 +36,7 @@ struct ScenarioData {
     struct Unit {
         std::optional<houseID> house;   // empty when the line has no house part at all
         std::string houseName;      // as written in the file, for logging
-        int type = -1;
+        unitTypeID type = unitTypeID::INVALID;
         int cell = -1;
     };
 
@@ -51,7 +52,7 @@ struct ScenarioData {
         enum class Location { HOMEBASE, ENEMYBASE, CELL, INVALID };
 
         houseID house = houseID::INVALID;
-        int unitType = -1;
+        unitTypeID unitType = unitTypeID::INVALID;
         Location location = Location::INVALID;
         int cell = -1;              // only for Location::CELL
         int delay = 0;              // already in D2TM time

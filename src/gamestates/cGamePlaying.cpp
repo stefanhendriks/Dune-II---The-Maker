@@ -72,6 +72,7 @@
 #include "include/sGameServices.h"
 #include "gameobjects/cSpecialInfos.h"
 #include "include/eGameState.h"
+#include "gameobjects/units/UnitTypeID.hpp"
 
 cGamePlaying::cGamePlaying(sGameServices* services) :
     cGameState(services),
@@ -620,7 +621,7 @@ void cGamePlaying::onKeyPressedGamePlaying(const cKeyboardEvent &event)
     if (event.isAction(eKeyAction::DEPLOY_UNIT)) {
         for (int i = 0; i < m_objects->getUnitsSize(); i++) {
             cUnit *u = m_objects->getUnit(i);
-            if (u->isSelected() && u->iType == MCV && u->getPlayer()->isHuman()) {
+            if (u->isSelected() && u->iType == unitTypeID::MCV && u->getPlayer()->isHuman()) {
                 bool canPlace = u->getPlayer()->canPlaceStructureAt(u->getCell(), structureID::CONSTYARD, u->iID).success;
                 if (canPlace) {
                     // at the structure cap the Construction Yard can't be created; keep the MCV (and any other selected ones)
@@ -785,7 +786,7 @@ void cGamePlaying::onKeyDownDebugMode(const cKeyboardEvent &event)
     }
 
     if (event.isAction(eKeyAction::DEBUG_KILL_CARRYALLS)) {
-        const std::vector<int> &myUnitsForType = humanPlayer->getAllMyUnitsForType(CARRYALL);
+        const std::vector<int> &myUnitsForType = humanPlayer->getAllMyUnitsForType(unitTypeID::CARRYALL);
         for (auto &unitId : myUnitsForType) {
             cUnit *pUnit = m_objects->getUnit(unitId);
             pUnit->die(true, false);
@@ -794,12 +795,12 @@ void cGamePlaying::onKeyDownDebugMode(const cKeyboardEvent &event)
 
     if (event.isAction(eKeyAction::DEBUG_SPAWN_ORNITHOPTER)) {
         int mc = m_controlledPlayer->getGameControlsContext()->getMouseCell();
-        cUnits::unitCreate(m_objects, m_info, m_eventEmitter, mc, ORNITHOPTER, m_controlledPlayer->getId(), false, false);
+        cUnits::unitCreate(m_objects, m_info, m_eventEmitter, mc, unitTypeID::ORNITHOPTER, m_controlledPlayer->getId(), false, false);
     }
 
     if (event.isAction(eKeyAction::DEBUG_SPAWN_WORM)) {
         int mc = humanPlayer->getGameControlsContext()->getMouseCell();
-        cUnits::unitCreate(m_objects, m_info, m_eventEmitter, mc, SANDWORM, AI_WORM, false, false);
+        cUnits::unitCreate(m_objects, m_info, m_eventEmitter, mc, unitTypeID::SANDWORM, AI_WORM, false, false);
     }
 }
 
@@ -810,8 +811,8 @@ void cGamePlaying::onEventEntityDestroyed(const CommonEvent &event)
     }
 
     const auto structureInfo = (*m_info->getStructureInfos())[toStructureID(event.entitySpecificType)];
-    int unitTypeToSpawn = structureInfo.uponDestructionSpawnUnitType;
-    if (unitTypeToSpawn < 0) {
+    unitTypeID unitTypeToSpawn = structureInfo.uponDestructionSpawnUnitType;
+    if (unitTypeToSpawn == unitTypeID::INVALID) {
         return;
     }
 
@@ -843,8 +844,8 @@ void cGamePlaying::onEventEntityDestroyed(const CommonEvent &event)
 
 void cGamePlaying::onEventCreateUnit(const DeployUnitEvent &event)
 {
-    if (event.iCell < 0 || event.unitType < 0 || event.iPlayer < 0) {
-        Logger::error(COMP_GAME, "onEventCreateUnit", "Invalid event received to create unit of type {} at cell {} for player {}. Ignoring.", event.unitType, event.iCell, event.iPlayer);
+    if (event.iCell < 0 || event.unitType == unitTypeID::INVALID || event.iPlayer < 0) {
+        Logger::error(COMP_GAME, "onEventCreateUnit", "Invalid event received to create unit of type {} at cell {} for player {}. Ignoring.", std::to_underlying(event.unitType), event.iCell, event.iPlayer);
         return;
     }
 
@@ -859,7 +860,7 @@ void cGamePlaying::onEventCreateUnit(const DeployUnitEvent &event)
     );
 
     if (id < 0) {
-        Logger::error(COMP_GAME, "onEventCreateUnit", "Failed to create unit of type {} at cell {} for player {}", event.unitType, event.iCell, event.iPlayer);
+        Logger::error(COMP_GAME, "onEventCreateUnit", "Failed to create unit of type {} at cell {} for player {}", std::to_underlying(event.unitType), event.iCell, event.iPlayer);
     }
     else {
         Logger::info(COMP_GAME, "onEventCreateUnit", "Successfully created unit of type {} at cell {} for player {}, id={}", event.unitType, event.iCell, event.iPlayer, id);

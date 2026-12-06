@@ -19,6 +19,7 @@
 #include "gameobjects/players/cPlayer.h"
 #include "include/cAssert.h"
 #include "gameobjects/players/brains/cPlayerBrainData.h"
+#include "gameobjects/units/UnitTypeID.hpp"
 
 namespace brains {
 cPlayerBrainSandworm::cPlayerBrainSandworm(cPlayer *player) : cPlayerBrain(player)
@@ -41,7 +42,7 @@ void cPlayerBrainSandworm::think()
 
     TIMER_think = 0;
     // loop through all its worms and move them around
-    const std::vector<int> &wormIds = player->getAllMyUnitsForType(SANDWORM);
+    const std::vector<int> &wormIds = player->getAllMyUnitsForType(unitTypeID::SANDWORM);
     for (auto &i : wormIds) {
         cUnit *pSandWorm = m_objects->getUnit(i);
 

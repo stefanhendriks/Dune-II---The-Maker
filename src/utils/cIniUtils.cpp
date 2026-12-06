@@ -23,6 +23,7 @@
 #include "utils/Log.h"
 
 #include <format>
+#include "gameobjects/units/UnitTypeID.hpp"
 
 const std::unordered_map<std::string, eScenarioIniSection> cIniUtils::sectionMap = {
     {"UNITS", eScenarioIniSection::UNITS},
@@ -116,35 +117,35 @@ const std::unordered_map<std::string, structureID> cIniUtils::structureNameMap =
     {"R-Turret", structureID::RTURRET}
 };
 
-const std::unordered_map<std::string, int> cIniUtils::unitNameMap = {
-    {"Harvester", HARVESTER},
-    {"Tank", TANK},
-    {"COMBATTANK", TANK},
-    {"Siege Tank", SIEGETANK},
-    {"SIEGETANK", SIEGETANK},
-    {"Launcher", LAUNCHER},
-    {"Trooper", TROOPER},
-    {"Troopers", TROOPERS},
-    {"Sonic Tank", SONICTANK},
-    {"SONICTANK", SONICTANK},
-    {"Quad", QUAD},
-    {"Trike", TRIKE},
-    {"Raider Trike", RAIDER},
-    {"RAIDER", RAIDER},
-    {"Soldier", SOLDIER},
-    {"Infantry", INFANTRY},
-    {"Devastator", DEVASTATOR},
-    {"Deviator", DEVIATOR},
-    {"MCV", MCV},
-    {"Trike", TRIKE},
-    {"Soldier", SOLDIER},
-    {"CarryAll", CARRYALL},
-    {"Ornithopter", ORNITHOPTER},
-    {"Sandworm", SANDWORM},
-    {"Saboteur", SABOTEUR},
-    {"FREMENTROOPER", FREMENTROOPER},
-    {"FRIGATE", FRIGATE},
-    {"FREMENTROOPERS", FREMENTROOPERS}
+const std::unordered_map<std::string, unitTypeID> cIniUtils::unitNameMap = {
+    {"Harvester", unitTypeID::HARVESTER},
+    {"Tank", unitTypeID::TANK},
+    {"COMBATTANK", unitTypeID::TANK},
+    {"Siege Tank", unitTypeID::SIEGETANK},
+    {"SIEGETANK", unitTypeID::SIEGETANK},
+    {"Launcher", unitTypeID::LAUNCHER},
+    {"Trooper", unitTypeID::TROOPER},
+    {"Troopers", unitTypeID::TROOPERS},
+    {"Sonic Tank", unitTypeID::SONICTANK},
+    {"SONICTANK", unitTypeID::SONICTANK},
+    {"Quad", unitTypeID::QUAD},
+    {"Trike", unitTypeID::TRIKE},
+    {"Raider Trike", unitTypeID::RAIDER},
+    {"RAIDER", unitTypeID::RAIDER},
+    {"Soldier", unitTypeID::SOLDIER},
+    {"Infantry", unitTypeID::INFANTRY},
+    {"Devastator", unitTypeID::DEVASTATOR},
+    {"Deviator", unitTypeID::DEVIATOR},
+    {"MCV", unitTypeID::MCV},
+    {"Trike", unitTypeID::TRIKE},
+    {"Soldier", unitTypeID::SOLDIER},
+    {"CarryAll", unitTypeID::CARRYALL},
+    {"Ornithopter", unitTypeID::ORNITHOPTER},
+    {"Sandworm", unitTypeID::SANDWORM},
+    {"Saboteur", unitTypeID::SABOTEUR},
+    {"FREMENTROOPER", unitTypeID::FREMENTROOPER},
+    {"FRIGATE", unitTypeID::FRIGATE},
+    {"FREMENTROOPERS", unitTypeID::FREMENTROOPERS}
 };
 
 const std::unordered_map<houseID, char> cIniUtils::houseLetterMap = {
@@ -199,7 +200,7 @@ std::optional<structureID> cIniUtils::findStructureType(const std::string& struc
     return std::nullopt;
 }
 
-std::optional<int> cIniUtils::findUnitType(const std::string& unitName)
+std::optional<unitTypeID> cIniUtils::findUnitType(const std::string& unitName)
 {
     for (const auto& [key, value] : unitNameMap) {
         if (caseInsCompare(unitName, key)) {
@@ -255,7 +256,7 @@ structureID cIniUtils::getStructureType(const std::string& structureName)
 }
 
 // SCENxxxx.ini loader (for both DUNE II as for DUNE II - The Maker)
-int cIniUtils::getUnitTypeFromString(const std::string& chunk)
+unitTypeID cIniUtils::getUnitTypeFromString(const std::string& chunk)
 {
     for (const auto& [key, value] : unitNameMap) {
         if (caseInsCompare(chunk, key)) {
@@ -263,7 +264,7 @@ int cIniUtils::getUnitTypeFromString(const std::string& chunk)
         }
     }
     Logger::warn(COMP_INIT, "cIniUtils::getUnitTypeFromString", "could not determine what unit type '{}' is. Returning INVALID.", chunk);
-    return -1;
+    return unitTypeID::INVALID;
 }
 
 houseID cIniUtils::getHouseFromString(const std::string& chunk)

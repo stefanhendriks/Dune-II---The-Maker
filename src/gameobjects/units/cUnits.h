@@ -17,6 +17,7 @@
 
 #include <array>
 #include "cUnit.h"
+#include "gameobjects/units/UnitTypeID.hpp"
 
 struct sGameServices;
 class cInfoContext;
@@ -161,7 +162,7 @@ public:
      * @param canUseCarryAllReserve when true, the unit may use the carry-all reserve slots once the regular slots are 90% used (for spawned carry-alls)
      * @return
      */
-    static int unitCreate(cGameObjectContext* objects, cInfoContext* infos, cEventEmitter* eventEmitter, int iCll, int unitType, int iPlayer, bool bOnStart, bool isReinforcement = false, float hpPercentage = 1.0f, bool canUseCarryAllReserve = false);
+    static int unitCreate(cGameObjectContext* objects, cInfoContext* infos, cEventEmitter* eventEmitter, int iCll, unitTypeID unitType, int iPlayer, bool bOnStart, bool isReinforcement = false, float hpPercentage = 1.0f, bool canUseCarryAllReserve = false);
 
 
 private:

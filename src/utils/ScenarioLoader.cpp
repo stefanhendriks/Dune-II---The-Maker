@@ -67,6 +67,7 @@ namespace fs=std::filesystem;
 #include <utility>
 #include <vector>
 #include <platform.h>
+#include "gameobjects/units/UnitTypeID.hpp"
 
 class cReinforcements;
 
@@ -268,7 +269,7 @@ void ScenarioLoader::populateScenario(const ScenarioData& data, AbstractMentat *
     Logger::info(COMP_SCENARIOINI, "ScenarioLoader::INI_Load", "[SCENARIO] Done reading");
 
     mapEditor.smoothMap();
-    m_objects->getMap()->setDesiredAmountOfWorms(m_objects->getPlayer(AI_WORM)->getAmountOfUnitsForType(SANDWORM));
+    m_objects->getMap()->setDesiredAmountOfWorms(m_objects->getPlayer(AI_WORM)->getAmountOfUnitsForType(unitTypeID::SANDWORM));
 }
 
 int ScenarioLoader::findPlayerIdByHouse(houseID house) const

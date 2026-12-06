@@ -49,6 +49,7 @@
 #include "gameobjects/cSpecialInfos.h"
 #include "controls/cKeyboardEvent.h"
 #include <algorithm>
+#include "gameobjects/units/UnitTypeID.hpp"
 
 cItemBuilder::cItemBuilder(cPlayer *thePlayer, cBuildingListUpdater *buildingListUpdater) :
     m_player(thePlayer),
@@ -118,7 +119,7 @@ int cItemBuilder::getTimerCap(cBuildingListItem *item)
     if (item->getBuildType() == UNIT) {
         // the given unit will get out of a specific structure. This type
         // is within the units properties.
-        structureID structureTypeItLeavesFrom = m_services->info->getUnitInfo(item->getBuildId()).structureTypeItLeavesFrom;
+        structureID structureTypeItLeavesFrom = m_services->info->getUnitInfo(toUnitTypeID(item->getBuildId())).structureTypeItLeavesFrom;
         int structureCount = m_player->getAmountOfStructuresForType(structureTypeItLeavesFrom);
         if (structureCount > 1) {
             iTimerCap /= structureCount;
@@ -289,7 +290,7 @@ void cItemBuilder::itemIsDoneBuildingLogic(cBuildingListItem *item)
                 if (structureToDeployUnit > -1) {
                     cAbstractStructure *pStructureToDeploy = m_services->objects->getStructures()[structureToDeployUnit];
                     pStructureToDeploy->setAnimating(true); // animate
-                    int unitId = cUnits::unitCreate(m_services->objects, m_services->info, m_eventEmitter, pStructureToDeploy->getCell(), buildId, m_player->getId(), false);
+                    int unitId = cUnits::unitCreate(m_services->objects, m_services->info, m_eventEmitter, pStructureToDeploy->getCell(), toUnitTypeID(buildId), m_player->getId(), false);
                     if (unitId > -1) {
                         int rallyPoint = pStructureToDeploy->getRallyPoint();
                         if (rallyPoint > -1) {
@@ -336,10 +337,10 @@ void cItemBuilder::itemIsDoneBuildingLogic(cBuildingListItem *item)
                             bool passable = m_services->objects->getMap()->isCellPassableForFootUnits(iCll);
 
                             if (passable) {
-                                cUnits::unitCreate(m_services->objects, m_services->info, m_eventEmitter, iCll, special.providesTypeId, AI_CPU5, false);
+                                cUnits::unitCreate(m_services->objects, m_services->info, m_eventEmitter, iCll, toUnitTypeID(special.providesTypeId), AI_CPU5, false);
                             }
                             else {
-                                REINFORCE(m_services->objects, m_services->info, m_eventEmitter, AI_CPU5, special.providesTypeId, iCll, -1);
+                                REINFORCE(m_services->objects, m_services->info, m_eventEmitter, AI_CPU5, toUnitTypeID(special.providesTypeId), iCll, -1);
                             }
 
                             int x = m_services->objects->getMapGeometry()->getCellX(iCll);
@@ -449,7 +450,7 @@ void cItemBuilder::deployUnit(cBuildingListItem *item, int buildId) const
         int cell = pStructureToDeploy->getNonOccupiedCellAroundStructure();
         if (cell > -1) {
             pStructureToDeploy->setAnimating(true); // animate
-            int unitId = cUnits::unitCreate(m_services->objects, m_services->info, m_eventEmitter, cell, buildIdToProduce, m_player->getId(), false);
+            int unitId = cUnits::unitCreate(m_services->objects, m_services->info, m_eventEmitter, cell, toUnitTypeID(buildIdToProduce), m_player->getId(), false);
             if (unitId > -1) {
                 int rallyPoint = pStructureToDeploy->getRallyPoint();
                 if (rallyPoint > -1) {
@@ -479,7 +480,7 @@ void cItemBuilder::deployUnit(cBuildingListItem *item, int buildId) const
 
         cAbstractStructure *pStructureToDeploy = m_services->objects->getStructures()[structureToDeployUnit];
         if (pStructureToDeploy && pStructureToDeploy->isValid()) {
-            deliverNewUnitNearStructure(m_services->objects, m_services->info, m_eventEmitter, pStructureToDeploy, buildIdToProduce, false);
+            deliverNewUnitNearStructure(m_services->objects, m_services->info, m_eventEmitter, pStructureToDeploy, toUnitTypeID(buildIdToProduce), false);
         }
     }
 }

@@ -43,6 +43,7 @@
 
 #include "data/SoundPools.h"
 #include "gameobjects/cFlag.h"
+#include "gameobjects/units/UnitTypeID.hpp"
 
 // "default" Constructor
 cAbstractStructure::cAbstractStructure() //:
@@ -888,7 +889,7 @@ void cAbstractStructure::spawnCrew()
     for (int w = 0; w < iWidth; w++) {
         for (int h = 0; h < iHeight; h++) {
             if (RNG::rnd(100) >= CREW_ESCAPE_CHANCE_PERCENTAGE) continue;
-            cUnits::unitCreate(m_objects, m_info, m_eventEmitter, mapGeometry->makeCell(cellX + w, cellY + h), SOLDIER, iPlayer, false);
+            cUnits::unitCreate(m_objects, m_info, m_eventEmitter, mapGeometry->makeCell(cellX + w, cellY + h), unitTypeID::SOLDIER, iPlayer, false);
         }
     }
 }

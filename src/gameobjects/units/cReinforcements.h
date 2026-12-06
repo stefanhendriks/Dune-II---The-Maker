@@ -16,6 +16,7 @@
 #pragma once
 
 #include <vector>
+#include "gameobjects/units/UnitTypeID.hpp"
 
 class cGameObjectContext;
 class cInfoContext;
@@ -26,7 +27,7 @@ struct sGameServices;
 class cReinforcement {
 public:
     cReinforcement();
-    explicit cReinforcement(int delayInSeconds, int unitType, int playerId, int targetCell, bool repeat);
+    explicit cReinforcement(int delayInSeconds, unitTypeID unitType, int playerId, int targetCell, bool repeat);
 
     void substractSecondIfApplicable();
 
@@ -38,7 +39,7 @@ public:
 
 private:
     int m_delayInSeconds = -1;
-    int m_unitType = -1;      // what unit to deliver?
+    unitTypeID m_unitType = unitTypeID::INVALID;      // what unit to deliver?
     int m_playerId = -1;        // for which player?
     int m_cell = -1;          // where should it be delivered?
     bool m_repeat;           // repeat executing this reinforcement?
@@ -53,7 +54,7 @@ public:
     void init();
     void serviceInit(sGameServices* services);
 
-    void addReinforcement(int playerId, int unitType, int targetCell, int delayInSeconds, bool repeat);
+    void addReinforcement(int playerId, unitTypeID unitType, int targetCell, int delayInSeconds, bool repeat);
 
     void thinkSlow();
 
@@ -67,14 +68,14 @@ private:
 };
 
 
-void REINFORCE(cGameObjectContext* objects, cInfoContext* infos, cEventEmitter* eventEmitter, int iPlr, int iTpe, int iCll, int iStart);
+void REINFORCE(cGameObjectContext* objects, cInfoContext* infos, cEventEmitter* eventEmitter, int iPlr, unitTypeID iTpe, int iCll, int iStart);
 void REINFORCE(cGameObjectContext* objects, cInfoContext* infos, cEventEmitter* eventEmitter, const cReinforcement &reinforcement);
 
 /**
  * Allows overriding reinforcement flag, ie used when a unit is reinforced by construction or other way, rather
  * than a 'real' reinforcement.
  */
-void REINFORCE(cGameObjectContext* objects, cInfoContext* infos, cEventEmitter* eventEmitter, int iPlr, int iTpe, int iCll, int iStart, bool isReinforcement);
+void REINFORCE(cGameObjectContext* objects, cInfoContext* infos, cEventEmitter* eventEmitter, int iPlr, unitTypeID iTpe, int iCll, int iStart, bool isReinforcement);
 
 /**
  * A new carryAll of the unit's player flies in, picks up the unit, drops it at dropCell and leaves the map.
@@ -85,4 +86,4 @@ void rescueUnitWithCarryAll(cGameObjectContext* objects, cInfoContext* infos, cE
  * A new carryAll brings a new unit of a structure that has no free cell around it (boxed in) to a free cell nearby.
  * The new unit then drives to the structure's rally point, if it has one.
  */
-void deliverNewUnitNearStructure(cGameObjectContext* objects, cInfoContext* infos, cEventEmitter* eventEmitter, cAbstractStructure *structure, int unitType, bool isReinforcement);
+void deliverNewUnitNearStructure(cGameObjectContext* objects, cInfoContext* infos, cEventEmitter* eventEmitter, cAbstractStructure *structure, unitTypeID unitType, bool isReinforcement);

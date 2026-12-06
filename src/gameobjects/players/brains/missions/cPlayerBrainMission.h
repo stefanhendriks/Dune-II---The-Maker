@@ -20,6 +20,7 @@
 
 #include <memory>
 #include <vector>
+#include "gameobjects/units/UnitTypeID.hpp"
 
 struct CommonEvent;
 
@@ -71,7 +72,7 @@ struct s_groupKind {
     /**
      * Which type of that buildType? (ie , in case buildType == UNIT, this is QUAD for example)
      */
-    int type;
+    unitTypeID type;
 
     /**
      * How many of that type of unit do we want?

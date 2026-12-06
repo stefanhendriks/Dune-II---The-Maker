@@ -47,7 +47,7 @@ cPlayerDifficultySettings::~cPlayerDifficultySettings()
 
 }
 
-float cPlayerDifficultySettings::getMoveSpeed(int iUnitType, int slowDown)
+float cPlayerDifficultySettings::getMoveSpeed(unitTypeID iUnitType, int slowDown)
 {
     return m_info->getUnitInfo(iUnitType).speed + slowDown * m_moveSpeedFactor;
 }

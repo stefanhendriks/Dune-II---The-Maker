@@ -314,7 +314,7 @@ void cGunTurret::think_guard()
                         .entityType = eBuildType::UNIT,
                         .entityID = unitToAttack->iID,
                         .player = getPlayer(),
-                        .entitySpecificType = unitToAttack->getType(),
+                        .entitySpecificType = std::to_underlying(unitToAttack->getType()),
                         .atCell = unitToAttack->getCell()
                     }
                 };

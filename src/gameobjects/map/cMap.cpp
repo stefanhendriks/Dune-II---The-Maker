@@ -52,6 +52,7 @@
 #include <format>
 #include <algorithm>
 #include <cmath>
+#include "gameobjects/units/UnitTypeID.hpp"
 
 cMap::cMap()
 {
@@ -226,16 +227,16 @@ bool cMap::occupied(int iCell)
     return false;
 }
 
-bool cMap::canDeployUnitTypeAtCell(int iCell, int iUnitType)
+bool cMap::canDeployUnitTypeAtCell(int iCell, unitTypeID iUnitType)
 {
-    if (iCell < 0 || iUnitType < 0)
+    if (iCell < 0 || iUnitType == unitTypeID::INVALID)
         return false;
 
     s_UnitInfo &unitToDeploy = m_infos->getUnitInfo(iUnitType);
 
     bool isAirbornUnit = unitToDeploy.airborn;
     bool isInfantryUnit = unitToDeploy.infantry;
-    bool isWorm = (iUnitType == SANDWORM);
+    bool isWorm = (iUnitType == unitTypeID::SANDWORM);
 
     if (isAirbornUnit) return true;
 
@@ -269,7 +270,7 @@ bool cMap::canDeployUnitAtCell(int iCell, int iUnitID)
     cUnit *pUnit = m_objects->getUnit(iUnitID);
     if (!pUnit) return false;
     if (!pUnit->isAirbornUnit()) return false; // weird unit passed in
-    if (pUnit->iNewUnitType < 0) return false; // safe-guard when this unit has no new unit to spawn
+    if (pUnit->iNewUnitType == unitTypeID::INVALID) return false; // safe-guard when this unit has no new unit to spawn
 
     int structureIdOnMap = getCellIdStructuresLayer(iCell);
     if (structureIdOnMap > -1) {
@@ -554,7 +555,7 @@ void cMap::thinkAboutRespawningWorms()
     // timer hit exactly '1'
     m_iTIMER_respawnSandworms--;
 
-    int currentAmountOfWorms = m_objects->getPlayer(AI_WORM)->getAmountOfUnitsForType(SANDWORM);
+    int currentAmountOfWorms = m_objects->getPlayer(AI_WORM)->getAmountOfUnitsForType(unitTypeID::SANDWORM);
     if (currentAmountOfWorms < m_iDesiredAmountOfWorms) {
         // spawn one worm, set timer again
         int failures = 0;
@@ -569,7 +570,7 @@ void cMap::thinkAboutRespawningWorms()
                 .eventType = eGameEventType::GAME_EVENT_CREATE_UNIT,
                 .data = DeployUnitEvent {
                     .iCell = cell,
-                    .unitType = SANDWORM,
+                    .unitType = unitTypeID::SANDWORM,
                     .iPlayer = AI_WORM,
                     .bOnStart = true
                 }
@@ -728,7 +729,7 @@ void cMap::clearShroud(int c, int size, int playerId)
                                 .entityType = eBuildType::UNIT,
                                 .entityID = unitId,
                                 .player = m_objects->getPlayer(playerId),
-                                .entitySpecificType = cUnit->getType(),
+                                .entitySpecificType = std::to_underlying(cUnit->getType()),
                                 .atCell = cl
                             }
                         };
@@ -843,7 +844,7 @@ void cMap::draw_units()
             unitDrawer.draw_path();
         }
 
-        if (pUnit->iType != SANDWORM) continue;
+        if (pUnit->iType != unitTypeID::SANDWORM) continue;
 
         if (pUnit->isWithinViewport(mapViewport) && !isHiddenByFogOfWar(pUnit)) {
             unitDrawer.draw();
@@ -1283,7 +1284,7 @@ bool cMap::isStructureVisible(cAbstractStructure *pStructure, int iPlayer)
     return false;
 }
 
-int cMap::findNearByValidDropLocation(int cell, int minRange, int range, int unitTypeToDrop)
+int cMap::findNearByValidDropLocation(int cell, int minRange, int range, unitTypeID unitTypeToDrop)
 {
     auto *mapCamera = m_mapCamera;
 
@@ -1319,7 +1320,7 @@ int cMap::findNearByValidDropLocation(int cell, int minRange, int range, int uni
     return -1;
 }
 
-int cMap::findNearByValidDropLocation(int cell, int range, int unitTypeToDrop)
+int cMap::findNearByValidDropLocation(int cell, int range, unitTypeID unitTypeToDrop)
 {
     return findNearByValidDropLocation(cell, 1, range, unitTypeToDrop);
 }
@@ -1492,7 +1493,7 @@ cMap::findClosestAvailableStructureTypeWhereNoUnitIsHeadingTo(int cell, structur
     return nullptr;
 }
 
-int cMap::getRandomCellFromWithRandomDistanceValidForUnitType(int cell, int minRange, int maxRange, int unitType)
+int cMap::getRandomCellFromWithRandomDistanceValidForUnitType(int cell, int minRange, int maxRange, unitTypeID unitType)
 {
     return findNearByValidDropLocation(cell, minRange, maxRange, unitType);
 }
@@ -1594,7 +1595,7 @@ void cMap::onEntityCreated(const s_GameEvent &event)
         if (commonEvent->entityType != eBuildType::UNIT) return;
 
         // only care about units
-        if (commonEvent->entitySpecificType == SANDWORM) {
+        if (toUnitTypeID(commonEvent->entitySpecificType) == unitTypeID::SANDWORM) {
             evaluateIfWeShouldSetTimerToRespawnWorm();
         }
     } else {
@@ -1604,7 +1605,7 @@ void cMap::onEntityCreated(const s_GameEvent &event)
 
 void cMap::evaluateIfWeShouldSetTimerToRespawnWorm()
 {
-    int currentAmountOfWorms = m_objects->getPlayer(AI_WORM)->getAmountOfUnitsForType(SANDWORM);
+    int currentAmountOfWorms = m_objects->getPlayer(AI_WORM)->getAmountOfUnitsForType(unitTypeID::SANDWORM);
 
     // as long as we don't have the desired amount, set respawn timer
     if (currentAmountOfWorms < m_iDesiredAmountOfWorms) {
@@ -1648,7 +1649,7 @@ void cMap::onEntityDestroyed(const s_GameEvent &event)
         if (commonEvent->entityType != eBuildType::UNIT) return;
 
         // only care about units
-        if (commonEvent->entitySpecificType == SANDWORM) {
+        if (toUnitTypeID(commonEvent->entitySpecificType) == unitTypeID::SANDWORM) {
             // a sandworm got destroyed, set timer to re-spawn it
             setSandwormRespawnTimer();
         }

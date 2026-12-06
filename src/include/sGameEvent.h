@@ -24,6 +24,7 @@
 
 #include <string>
 #include <variant>
+#include "gameobjects/units/UnitTypeID.hpp"
 
 class cPlayer;
 class cBuildingList;
@@ -32,7 +33,7 @@ class cBuildingListItem;
 // GAME_EVENT_DEPLOY_UNIT
 struct DeployUnitEvent {
     int iCell = -1;
-    int unitType = -1;
+    unitTypeID unitType = unitTypeID::INVALID;
     int iPlayer = -1;
     bool bOnStart = false;
     bool isReinforcement = false;

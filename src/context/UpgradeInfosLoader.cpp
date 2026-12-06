@@ -123,8 +123,8 @@ bool UpgradeInfosLoader::load(const std::string& filename, cUpgradeInfos& upgrad
                 info.cost = m_structureCost(structure) * percentage / 100;
             }
         } else if (section.hasValue("CostOfUnit")) {
-            const int unit = cIniUtils::getUnitTypeFromString(section.getStringValue("CostOfUnit"));
-            if (unit >= 0) {
+            const unitTypeID unit = cIniUtils::getUnitTypeFromString(section.getStringValue("CostOfUnit"));
+            if (unit != unitTypeID::INVALID) {
                 info.cost = m_unitCost(unit) * percentage / 100;
             } else {
                 Logger::error(COMP_GAMERULES, "UpgradeInfosLoader::load", "[{}] Unknown unit in CostOfUnit, keeping cost {}", sectionName, info.cost);
@@ -137,7 +137,8 @@ bool UpgradeInfosLoader::load(const std::string& filename, cUpgradeInfos& upgrad
         if (section.hasValue("Provides")) {
             const std::string provides = section.getStringValue("Provides");
             if (info.providesType == eBuildType::UNIT) {
-                info.providesTypeId = cIniUtils::getUnitTypeFromString(provides);
+                const unitTypeID provided = cIniUtils::getUnitTypeFromString(provides);
+                info.providesTypeId = provided == unitTypeID::INVALID ? -1 : std::to_underlying(provided);
             } else {
                 // providesTypeId is shared with units: an unknown structure name stays -1, as before
                 const structureID provided = structureFromName(provides);

@@ -94,8 +94,8 @@ cPlayerBrainMission::cPlayerBrainMission(cPlayer *player, const ePlayerBrainMiss
     log("Items to produce for mission:");
     for (auto &item : group) {
         log(std::format("Item buildType [{}], type/buildId[{}={}], amount required [{}]",
-                        eBuildTypeString(item.buildType), item.type, toStringBuildTypeSpecificType(item.buildType, item.type, player->getInfos()), item.required).c_str());
-        d2tm_assert(item.type > -1 && "type/buildId must be > -1 !");
+                        eBuildTypeString(item.buildType), item.type, toStringBuildTypeSpecificType(item.buildType, std::to_underlying(item.type), player->getInfos()), item.required).c_str());
+        d2tm_assert(item.type != unitTypeID::INVALID && "type must be set!");
     }
 }
 
@@ -189,7 +189,7 @@ void cPlayerBrainMission::onEventDestroyed(const CommonEvent &event)
 
                     // update bookkeeping that we have to produce it again
                     for (auto &unitIWant : group) {
-                        if (unitIWant.type == event.entitySpecificType) {
+                        if (unitIWant.type == toUnitTypeID(event.entitySpecificType)) {
                             // in case we have multiple entries with same type we check if > 0
                             if (unitIWant.produced > 0) {
                                 unitIWant.produced--; // decrease produced amount
@@ -221,7 +221,7 @@ void cPlayerBrainMission::onEventCreated(const CommonEvent &event)
                     // update bookkeeping that we have produced something
                     for (auto &thingIWant : group) {
                         // straightforward type match
-                        if (thingIWant.type == event.entitySpecificType) {
+                        if (thingIWant.type == toUnitTypeID(event.entitySpecificType)) {
                             // in case we have multiple entries with same type we check for produced vs required
                             if (thingIWant.produced < thingIWant.required) {
                                 // assign this unit to my team and my mission
@@ -234,10 +234,10 @@ void cPlayerBrainMission::onEventCreated(const CommonEvent &event)
                         }
                         else if (thingIWant.buildType == eBuildType::SPECIAL) {
                             // or a special kind of thing I ordered should produce a unit
-                            if (player->getInfos()->getSpecialInfo(thingIWant.type).providesType == eBuildType::UNIT) {
+                            if (player->getInfos()->getSpecialInfo(std::to_underlying(thingIWant.type)).providesType == eBuildType::UNIT) {
                                 // it provides a unit AND the kind of unit it provides matches that what
                                 // has been created... then we *also* are interested.
-                                if (player->getInfos()->getSpecialInfo(thingIWant.type).providesTypeId == event.entitySpecificType) {
+                                if (player->getInfos()->getSpecialInfo(std::to_underlying(thingIWant.type)).providesTypeId == event.entitySpecificType) {
                                     // in case we have multiple entries with same type we check for produced vs required
 
                                     // do not look at produced property, because we should have only ONE SPECIAL KIND
@@ -309,7 +309,7 @@ void cPlayerBrainMission::thinkState_PrepareGatherResources()
 
     // assumes group contains units, just create build orders from the desired group of units...?
     for (auto &thingIWant : group) {
-        d2tm_assert(thingIWant.type > -1 && "cPlayerBrainMission - expected to have a type/buildId of > -1!");
+        d2tm_assert(thingIWant.type != unitTypeID::INVALID && "cPlayerBrainMission - expected to have a type!");
         if (thingIWant.produced < thingIWant.required) {
             if (thingIWant.ordered <= thingIWant.produced) { // order one at a time only
 
@@ -348,7 +348,7 @@ void cPlayerBrainMission::thinkState_PrepareGatherResources()
                     brain->addBuildOrder(s_buildOrder{
                         .buildType = thingIWant.buildType,
                         .priority = 0,
-                        .buildId = thingIWant.type,
+                        .buildId = std::to_underlying(thingIWant.type),
                         .placeAt = -1,
                         .state = buildOrder::eBuildOrderState::PROCESSME,
                     });
@@ -378,7 +378,7 @@ void cPlayerBrainMission::thinkState_PrepareGatherResources()
                     int awaitingResourcesTimeToIncrease = defaultWaitTicks;
                     if (thingIWant.buildType == UNIT) {
                         cBuildingListItem *pItem = pSideBar->getBuildingListItem(player->getInfos()->getUnitInfo(thingIWant.type).listType,
-                                                   thingIWant.type);
+                                                   std::to_underlying(thingIWant.type));
 
                         if (pItem) {
                             int msToWaitBeforeGivingUp = ((1+static_cast<float>(pItem->getTotalBuildTimeInMs())) * brain->getAiParameters().missions.buildOrderWaitBuildTimeFactor);
@@ -390,7 +390,7 @@ void cPlayerBrainMission::thinkState_PrepareGatherResources()
                     }
                     else if (thingIWant.buildType == STRUCTURE) {
                         cBuildingListItem *pItem = pSideBar->getBuildingListItem(eListType::LIST_CONSTYARD,
-                                                   thingIWant.type);
+                                                   std::to_underlying(thingIWant.type));
                         if (pItem) {
                             int msToWaitBeforeGivingUp = ((1+static_cast<float>(pItem->getTotalBuildTimeInMs())) * brain->getAiParameters().missions.buildOrderWaitBuildTimeFactor);
                             awaitingResourcesTimeToIncrease = fastThinkMsToTicks(msToWaitBeforeGivingUp);
@@ -402,7 +402,7 @@ void cPlayerBrainMission::thinkState_PrepareGatherResources()
                     else if (thingIWant.buildType == SPECIAL) {
                         // "sSpecialInfo" are from the "palace" list
                         cBuildingListItem *pItem = pSideBar->getBuildingListItem(eListType::LIST_PALACE,
-                                                   thingIWant.type);
+                                                   std::to_underlying(thingIWant.type));
                         if (pItem) {
                             int msToWaitBeforeGivingUp = ((1+static_cast<float>(pItem->getTotalBuildTimeInMs()) * brain->getAiParameters().missions.buildOrderWaitBuildTimeFactor));
                             awaitingResourcesTimeToIncrease = fastThinkMsToTicks(msToWaitBeforeGivingUp);
@@ -430,7 +430,7 @@ void cPlayerBrainMission::thinkState_PrepareGatherResources()
         }
         else {
             log(std::format("Produced all required [{}] for type {}", thingIWant.produced,
-                            toStringBuildTypeSpecificType(thingIWant.buildType, thingIWant.type, player->getInfos())).c_str());
+                            toStringBuildTypeSpecificType(thingIWant.buildType, std::to_underlying(thingIWant.type), player->getInfos())).c_str());
         }
     }
 
@@ -684,7 +684,7 @@ void cPlayerBrainMission::onEventCannotBuild(const CommonEvent &event)
         if (event.entityType == UNIT) {
             // check if we wanted to build this thing, but it is impossible for now, so discard it.
             for (auto &thingIWant : group) {
-                if (thingIWant.type == event.entitySpecificType) {
+                if (thingIWant.type == toUnitTypeID(event.entitySpecificType)) {
                     // set to same value, so we don't want to produce it anymore.
                     thingIWant.produced = thingIWant.required;
                     log(std::format("Cannot build [{}, {}], found a match and removed it from things I want.",

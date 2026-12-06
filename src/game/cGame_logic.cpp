@@ -115,6 +115,7 @@
 #include "drawers/cMouseDrawer.h"
 #include "context/cInfoContextCreator.h"
 #include "context/GraphicsContext.hpp"
+#include "gameobjects/units/UnitTypeID.hpp"
 
 namespace {
 bool isConsoleToggleKey(const cKeyboardEvent &event) {
@@ -1530,7 +1531,7 @@ void cGame::onKeyDownDebugMode(const cKeyboardEvent &event)
     }
 
     if (event.isAction(eKeyAction::DEBUG_KILL_CARRYALLS)) {
-        const std::vector<int> &myUnitsForType = humanPlayer->getAllMyUnitsForType(CARRYALL);
+        const std::vector<int> &myUnitsForType = humanPlayer->getAllMyUnitsForType(unitTypeID::CARRYALL);
         for (auto &unitId : myUnitsForType) {
             cUnit *pUnit = m_gameObjectsContext->getUnit(unitId);
             pUnit->die(true, false);

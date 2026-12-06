@@ -112,8 +112,8 @@ UnitInfosLoader::UnitInfosLoader(SurfaceLookup surfaceLookup, TextureLookup text
 
 bool UnitInfosLoader::load(const std::string& filename, cUnitInfos& unitInfos) const
 {
-    for (int i = 0; i < MAX_UNITTYPES; i++) {
-        s_UnitInfo& info = unitInfos[static_cast<std::size_t>(i)];
+    for (std::size_t i = 0; i < unitInfos.size(); i++) {
+        s_UnitInfo& info = unitInfos[toUnitTypeID(static_cast<int>(i))];
         info = s_UnitInfo{};
         info.bmp = m_surfaceLookup(FALLBACK_BITMAP); // default bitmap is a quad!
         info.icon = TextureID::invalid;
@@ -145,14 +145,14 @@ bool UnitInfosLoader::load(const std::string& filename, cUnitInfos& unitInfos) c
     }
 
     for (const auto& sectionName : file.getSectionNames()) {
-        const int id = cIniUtils::getUnitTypeFromString(sectionName);
-        if (id < 0 || id >= MAX_UNITTYPES) {
+        const unitTypeID id = cIniUtils::getUnitTypeFromString(sectionName);
+        if (id >= unitTypeID::COUNT) {
             Logger::error(COMP_GAMERULES, "UnitInfosLoader::load", "[{}] Unknown unit section [{}], skipping it (expected e.g. [TRIKE])", filename, sectionName);
             continue;
         }
 
         const cSection section = file.getSection(sectionName);
-        s_UnitInfo& info = unitInfos[static_cast<std::size_t>(id)];
+        s_UnitInfo& info = unitInfos[id];
         info.configured = true;
         if (section.hasValue("Name")) {
             info.name = section.getStringValue("Name");

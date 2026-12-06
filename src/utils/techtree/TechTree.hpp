@@ -21,6 +21,7 @@
 #include "gameobjects/UpgradeTypeID.hpp"
 #include "gameobjects/structures/StructureID.hpp"
 #include "utils/cEnumArray.h"
+#include "gameobjects/units/UnitTypeID.hpp"
 
 enum class NodeCategory {
     STRUCTURE, // built by the construction yard
@@ -33,7 +34,7 @@ struct TechNode {
     std::string id; // the section name in the ini file
     NodeCategory category = NodeCategory::STRUCTURE;
     structureID structureType = structureID::INVALID; // set when category is STRUCTURE
-    int unitType = -1; // set when category is UNIT
+    unitTypeID unitType = unitTypeID::INVALID; // set when category is UNIT
     upgradeTypeID upgradeType = upgradeTypeID::INVALID; // set when category is UPGRADE
     structureID building = structureID::INVALID; // where it is built (for an upgrade: what is upgraded)
     std::vector<structureID> needs; // other structures the player must own
@@ -79,7 +80,7 @@ public:
     [[nodiscard]] const TechNode *findUpgrade(upgradeTypeID type) const;
 
     // The node of a unit type, nullptr when this house can not build it.
-    [[nodiscard]] const TechNode *findUnit(int unitType) const;
+    [[nodiscard]] const TechNode *findUnit(unitTypeID unitType) const;
 
     [[nodiscard]] bool canProduce(const TechNode &node, const PlayerTechState &state) const;
 

@@ -40,6 +40,7 @@ class cRectangle;
 #include <vector>
 #include <array>
 #include <memory>
+#include "gameobjects/units/UnitTypeID.hpp"
 
 class cItemBuilder;
 class cBuildingListItem;
@@ -244,11 +245,11 @@ public:
         return m_Human;
     }
 
-    int getAmountOfUnitsForType(int unitType) const;
+    int getAmountOfUnitsForType(unitTypeID unitType) const;
 
     int getAmountOfStructuresForType(structureID structureType) const;
 
-    int getAmountOfUnitsForType(const std::vector<int> &unitTypes) const;
+    int getAmountOfUnitsForType(const std::vector<unitTypeID> &unitTypes) const;
 
     bool hasRadarAndEnoughPower() const;
 
@@ -262,11 +263,11 @@ public:
 
     Texture *getFlagSmallBitmap();
 
-    Texture *getUnitBitmap(int index);
+    Texture *getUnitBitmap(unitTypeID index);
 
-    Texture *getUnitTopBitmap(int index);
+    Texture *getUnitTopBitmap(unitTypeID index);
 
-    Texture *getUnitShadowBitmap(int index);
+    Texture *getUnitShadowBitmap(unitTypeID index);
 
     void destroyAllegroBitmaps();
 
@@ -284,7 +285,7 @@ public:
 
     bool hasEnoughCreditsFor(float requestedAmount) const;
 
-    bool hasEnoughCreditsForUnit(int unitType);
+    bool hasEnoughCreditsForUnit(unitTypeID unitType);
 
     bool hasEnoughCreditsForStructure(structureID structureType);
 
@@ -343,7 +344,7 @@ public:
 
     std::vector<int> getAllMyUnits();
 
-    std::vector<int> getAllMyUnitsForType(int unitType) const;
+    std::vector<int> getAllMyUnitsForType(unitTypeID unitType) const;
 
     std::vector<int> getInfantryUnitsOnMap() const;
     std::vector<int> getInfantryUnitsOnViewport(const cRectangle &rect) const;
@@ -393,7 +394,7 @@ public:
      * @param iUnitType
      * @return
      */
-    bool canBuildUnitType(int iUnitType) const;
+    bool canBuildUnitType(unitTypeID iUnitType) const;
 
     /**
      * Checks if the given iType is available for producing; does not check if it is allowed to do so. Use
@@ -407,7 +408,7 @@ public:
     /**
      * Check if we can build unit of type. Returns a reason when it can't. If the reason is NONE it means it can be built.
      */
-    eCantBuildReason canBuildUnit(int iUnitType);
+    eCantBuildReason canBuildUnit(unitTypeID iUnitType);
 
     /**
      * Returns true/false if this house could (ever) build this special type
@@ -423,9 +424,9 @@ public:
      * @param iUnitType
      * @return
      */
-    bool canBuildUnitBool(int iUnitType);
+    bool canBuildUnitBool(unitTypeID iUnitType);
 
-    eCantBuildReason canBuildUnit(int iUnitType, bool checkIfAffordable);
+    eCantBuildReason canBuildUnit(unitTypeID iUnitType, bool checkIfAffordable);
 
 
     /**
@@ -453,20 +454,20 @@ public:
     bool isSpecialAwaitingPlacement() const;
     cBuildingListItem *getSpecialAwaitingPlacement() const;
 
-    cBuildingListItem *isUpgradeAvailableToGrantUnit(int iUnitType) const;
+    cBuildingListItem *isUpgradeAvailableToGrantUnit(unitTypeID iUnitType) const;
     cBuildingListItem *isUpgradeAvailableToGrantStructure(structureID iStructureType) const;
 
     cBuildingListItem *isUpgradingList(eListType listType, int sublistId) const;
     cBuildingListItem *isUpgradingConstyard() const;
     cBuildingListItem *isBuildingStructure() const;
-    bool isBuildingSomethingInSameListSubListAsUnitType(int iUnitType) const;
+    bool isBuildingSomethingInSameListSubListAsUnitType(unitTypeID iUnitType) const;
 
-    bool startBuildingUnit(int iUnitType) const;
+    bool startBuildingUnit(unitTypeID iUnitType) const;
     bool startBuildingStructure(structureID iStructureType) const;
     bool startBuildingSpecial(int iSpecialType) const;
     bool startUpgrading(int iUpgradeType) const;
 
-    bool startUpgradingForUnitIfPossible(int iUpgradeType) const;
+    bool startUpgradingForUnitIfPossible(unitTypeID iUpgradeType) const;
 
     int findRandomUnitTarget(int playerIndexToAttack);
     int findRandomStructureTarget(int iAttackPlayer);
@@ -493,8 +494,8 @@ public:
 
     void onNotifyGameEvent(const s_GameEvent &event);
 
-    int getScoutingUnitType();
-    int getSpecialUnitType();
+    unitTypeID getScoutingUnitType();
+    unitTypeID getSpecialUnitType();
 
     bool hasAnyUnitSelected();
     sSelectedUnitTypes getSelectedUnitTypes() const;
@@ -515,11 +516,11 @@ public:
 
     void thinkFast();
 
-    int getSoldierType();
+    unitTypeID getSoldierType();
 
-    int getInfantryType();
+    unitTypeID getInfantryType();
 
-    int getSameOrSimilarUnitType(int requestedUnitType);
+    unitTypeID getSameOrSimilarUnitType(unitTypeID requestedUnitType);
 
     void setQuota(int value) {
         spiceQuota = value;
@@ -633,8 +634,8 @@ private:
     Texture *bmp_flag;
     Texture *bmp_flag_small;
 
-    std::array<std::unique_ptr<Texture>, MAX_UNITTYPES> bmp_unit; // the body of unit
-    std::array<std::unique_ptr<Texture>, MAX_UNITTYPES> bmp_unit_top; // optionally a 'top' of unit (barrel of tank, for example)
+    EnumArray<std::unique_ptr<Texture>, unitTypeID> bmp_unit; // the body of unit
+    EnumArray<std::unique_ptr<Texture>, unitTypeID> bmp_unit_top; // optionally a 'top' of unit (barrel of tank, for example)
 
     EnumArray<int, structureID> iPrimaryBuilding {};    // remember the primary ID (structure id) of each structure type
     EnumArray<int, structureID> iStructures {}; // remember what is built for each type of structure

@@ -41,6 +41,7 @@
 #include "sidebar/cBuildingList.h"
 #include "sidebar/cSideBar.h"
 #include <algorithm>
+#include "gameobjects/units/UnitTypeID.hpp"
 
 cOrderProcesser::cOrderProcesser(cPlayer *thePlayer)
 {
@@ -192,7 +193,7 @@ void cOrderProcesser::updatePricesForStarport()
         cBuildingListItem *item = list->getItem(i);
         if (item) {
             int id = item->getBuildId();
-            int originalPrice = m_info->getUnitInfo(id).cost;
+            int originalPrice = m_info->getUnitInfo(toUnitTypeID(id)).cost;
             int slice = originalPrice / 2;
             int newPrice = (originalPrice - slice) + (RNG::rnd(slice * 2));
             item->setBuildCost(newPrice);
@@ -290,7 +291,7 @@ void cOrderProcesser::sendFrigate()
         }
         else {
             // STEP 2: create frigate
-            int unitId = cUnits::unitCreate(m_objects, m_info, m_eventEmitter, iStartCell, FRIGATE, m_player->getId(), true);
+            int unitId = cUnits::unitCreate(m_objects, m_info, m_eventEmitter, iStartCell, unitTypeID::FRIGATE, m_player->getId(), true);
             if (unitId < 0) {
                 Logger::warn(COMP_STRUCTURES, "cOrderProcesser::sendFrigate", "unable to spawn frigate, will retry");
                 return;

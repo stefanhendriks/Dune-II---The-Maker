@@ -38,6 +38,7 @@
 #include "data/SoundPools.h"
 #include "gameobjects/structures/cAbstractStructure.h"
 #include "controls/cKeyboardEvent.h"
+#include "gameobjects/units/UnitTypeID.hpp"
 
 namespace {
 
@@ -615,7 +616,7 @@ void cMouseUnitsSelectedState::onKeyPressed(const cKeyboardEvent &event)
             if (pUnit->isHarvester() && pUnit->harvest()->canUnload()) {
                 pUnit->giveOrder(n_UnloadSpice{});
             }
-            if (pUnit->isType(DEVASTATOR) ) {
+            if (pUnit->isType(unitTypeID::DEVASTATOR) ) {
                 pUnit->die(true, false);
             }
         }
@@ -671,7 +672,7 @@ void cMouseUnitsSelectedState::onMouseLeftButtonDoubleClicked()
     }
 }
 
-void cMouseUnitsSelectedState::selectSameUnitsOnScreen(int unitType)
+void cMouseUnitsSelectedState::selectSameUnitsOnScreen(unitTypeID unitType)
 {
     const std::vector<int> &ids = m_player->getAllMyUnitsWithinViewportRect(*m_context->getMapViewport());
     std::vector<int> sameUnits =std::vector<int>();
@@ -685,7 +686,7 @@ void cMouseUnitsSelectedState::selectSameUnitsOnScreen(int unitType)
     m_selectedUnits = m_player->getSelectedUnits();
 }
 
-void cMouseUnitsSelectedState::selectSameUnitsOnMap(int unitType)
+void cMouseUnitsSelectedState::selectSameUnitsOnMap(unitTypeID unitType)
 {
     const std::vector<int> &ids = m_player->getAllMyUnits();
     std::vector<int> sameUnits =std::vector<int>();

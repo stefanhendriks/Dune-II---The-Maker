@@ -53,6 +53,7 @@
 #include "game/cGameSettings.h"
 #include "gameobjects/players/cPlayerDifficultySettings.h"
 #include <algorithm>
+#include "gameobjects/units/UnitTypeID.hpp"
 
 namespace {
 // ticks a unit pauses its thinking (and, for the waits, its moving) after a failed search or a carry-all was called
@@ -83,7 +84,7 @@ void cUnit::init(int i)
 
     iID = i;
 
-    iType = 0;          // type of unit
+    iType = unitTypeID::SOLDIER; // type of unit
 
     iHitPoints = -1;     // hitpoints of unit
     m_presence = eUnitPresence::ON_MAP;
@@ -122,7 +123,7 @@ void cUnit::init(int i)
     // Carry-All specific
     // iUnitIDWithinStructure = unit we CARRY (when TransferType == 1)
 
-    iNewUnitType = -1;    // new unit that will be brought, will be this type
+    iNewUnitType = unitTypeID::INVALID;    // new unit that will be brought, will be this type
 
     // harv
 
@@ -274,7 +275,7 @@ void cUnit::die(bool bBlowUp, bool bSquish, int originId, eBuildType originType,
             .entityType = eBuildType::UNIT,
             .entityID = iID,
             .player = getPlayer(),
-            .entitySpecificType = iType,
+            .entitySpecificType = std::to_underlying(iType),
             .originId = originId,
             .originType = originType,
             .damage = killingDamage
@@ -302,36 +303,36 @@ enum DeathEffect : unsigned {
     GROUP_BODY = 32,           // three dead bodies (and a squished group)
 };
 
-unsigned deathEffectsOf(int unitType)
+unsigned deathEffectsOf(unitTypeID unitType)
 {
     switch (unitType) {
-        case TRIKE:
-        case RAIDER:
-        case QUAD:
+        case unitTypeID::TRIKE:
+        case unitTypeID::RAIDER:
+        case unitTypeID::QUAD:
             return QUICK_BOOM;
-        case SIEGETANK:
+        case unitTypeID::SIEGETANK:
             return SIEGE_BOOM | TANK_BOOM;
-        case DEVASTATOR:
+        case unitTypeID::DEVASTATOR:
             return SIEGE_BOOM | CIRCLE_OF_EXPLOSIONS;
-        case SABOTEUR:
+        case unitTypeID::SABOTEUR:
             return CIRCLE_OF_EXPLOSIONS;
-        case TANK:
-        case SONICTANK:
-        case LAUNCHER:
-        case DEVIATOR:
-        case HARVESTER:
-        case ORNITHOPTER:
-        case CARRYALL:
-        case MCV:
-        case FRIGATE:
+        case unitTypeID::TANK:
+        case unitTypeID::SONICTANK:
+        case unitTypeID::LAUNCHER:
+        case unitTypeID::DEVIATOR:
+        case unitTypeID::HARVESTER:
+        case unitTypeID::ORNITHOPTER:
+        case unitTypeID::CARRYALL:
+        case unitTypeID::MCV:
+        case unitTypeID::FRIGATE:
             return TANK_BOOM;
-        case TROOPER:
-        case SOLDIER:
-        case FREMENTROOPER:
+        case unitTypeID::TROOPER:
+        case unitTypeID::SOLDIER:
+        case unitTypeID::FREMENTROOPER:
             return SINGLE_BODY;
-        case TROOPERS:
-        case INFANTRY:
-        case FREMENTROOPERS:
+        case unitTypeID::TROOPERS:
+        case unitTypeID::INFANTRY:
+        case unitTypeID::FREMENTROOPERS:
             return GROUP_BODY;
         default:
             return NO_EFFECT;
@@ -432,11 +433,11 @@ void cUnit::createTankBoom()
     }
 
     // For now carry-all and ornithopter share same death particle
-    if (iType == ORNITHOPTER) {
+    if (iType == unitTypeID::ORNITHOPTER) {
         cParticle::create(iDieX, iDieY, D2TM_PARTICLE_EXPLOSION_ORNI, -1, -1, m_objects, m_infos);
     }
     // For now carry-all and ornithopter share same death particle
-    if (iType == CARRYALL) {
+    if (iType == unitTypeID::CARRYALL) {
         cParticle::create(iDieX, iDieY, D2TM_PARTICLE_EXPLOSION_CARRYALL, -1, -1, m_objects, m_infos);
     }
     // Frigate death particle? (doesnt exist in Dune 2, but would be cool to have)
@@ -1001,7 +1002,7 @@ bool cUnit::canCarryOut(const QueuedOrder &order) const
 bool cUnit::isCarryingSomething() const
 {
     // a frigate always carries a package (for the starport)
-    return iNewUnitType > -1 || m_carry.isCarrying() || iType == FRIGATE;
+    return iNewUnitType != unitTypeID::INVALID || m_carry.isCarrying() || iType == unitTypeID::FRIGATE;
 }
 
 bool cUnit::isTransferring() const
@@ -1009,7 +1010,7 @@ bool cUnit::isTransferring() const
     return m_orders.currentAs<n_Pickup>() || m_orders.currentAs<n_Drop>();
 }
 
-void cUnit::loadNewUnit(int unitType)
+void cUnit::loadNewUnit(unitTypeID unitType)
 {
     m_carry.clear();
     iNewUnitType = unitType;
@@ -1097,7 +1098,7 @@ void cUnit::carryOutPickupOrder(const n_Pickup &order)
     cUnit *pUnit = m_objects->getUnit(order.unitId);
     setGoalCell(pUnit->position.iCell);
 
-    iNewUnitType = -1;
+    iNewUnitType = unitTypeID::INVALID;
     m_carry.clear(); // the unit to pick up is the one of the order
 
     // let the unit know we intent to pick it up
@@ -1276,7 +1277,7 @@ void cUnit::thinkFast_guard()
 
 bool cUnit::isSandworm() const
 {
-    return iType == SANDWORM;
+    return iType == unitTypeID::SANDWORM;
 }
 
 /**
@@ -1313,7 +1314,7 @@ std::function<bool(int)> cUnit::canEnterCellPredicate()
     return canEnterCell(m_map, isInfantryUnit(), structureToEnter ? structureToEnter->getStructureId() : -1);
 }
 
-int cUnit::findFreeCellToSetDown(cMap *map, const MapGeometry &geometry, int fromCell, int unitType, bool infantry, int structureToEnterId)
+int cUnit::findFreeCellToSetDown(cMap *map, const MapGeometry &geometry, int fromCell, unitTypeID unitType, bool infantry, int structureToEnterId)
 {
     auto canEnter = canEnterCell(map, infantry, structureToEnterId);
 
@@ -1408,7 +1409,7 @@ void cUnit::thinkActionAgnostic()
     }
 
     // --- think
-    if (iType == ORNITHOPTER) {
+    if (iType == unitTypeID::ORNITHOPTER) {
         think_ornithopter();
         return;
     }
@@ -1419,7 +1420,7 @@ void cUnit::thinkActionAgnostic()
     }
 
     // When this is a carry-all, show proper animation when filled
-    if (iType == CARRYALL) {
+    if (iType == unitTypeID::CARRYALL) {
         think_carryAll();
     }
 }
@@ -1651,7 +1652,7 @@ void cUnit::carryOutAirUnitOrderAtGoal()
 
     // set down the new unit this carry-all brings, or the package a frigate brings to a starport
     if (const n_Drop *dropOrder = m_orders.currentAs<n_Drop>(); dropOrder && !m_carry.isCarrying()) {
-        if (iType == FRIGATE) {
+        if (iType == unitTypeID::FRIGATE) {
             dropPackageAtStarport();
         }
         else {
@@ -1878,7 +1879,7 @@ void cUnit::setDownNewUnit(const n_Drop &dropOrder, bool isWithinMapBoundaries)
 {
     bool canDeployAtCell = m_map->occupied(position.iCell, iID) == false;
 
-    if (iNewUnitType > -1) {
+    if (iNewUnitType != unitTypeID::INVALID) {
         canDeployAtCell = m_map->canDeployUnitAtCell(position.iCell, iID);
     }
 
@@ -1889,7 +1890,7 @@ void cUnit::setDownNewUnit(const n_Drop &dropOrder, bool isWithinMapBoundaries)
         return;
     }
 
-    if (iNewUnitType > -1) {
+    if (iNewUnitType != unitTypeID::INVALID) {
         const s_GameEvent event {
             .eventType = eGameEventType::GAME_EVENT_CREATE_UNIT,
             .data = DeployUnitEvent {
@@ -1905,7 +1906,7 @@ void cUnit::setDownNewUnit(const n_Drop &dropOrder, bool isWithinMapBoundaries)
     }
 
     // now make sure this carry-all will not be drawn as having a unit:
-    iNewUnitType = -1;
+    iNewUnitType = unitTypeID::INVALID;
 
     // dropped: carry out the next order (ie, leave the map)
     completeCurrentOrder();
@@ -1930,7 +1931,7 @@ void cUnit::flyTowardsGoal()
         int iLength = ABS_length(position.iCellX, position.iCellY, goalCellX, goalCellY);
 
         // 'sand dust' when nearing target and hovering over sandy terrain
-        if (m_fly->approachGoal(iLength, iType == FRIGATE)) {
+        if (m_fly->approachGoal(iLength, iType == unitTypeID::FRIGATE)) {
             if (RNG::rnd(100) < 5) {
                 int cellType = m_map->getCellType(position.iCell);
                 if (cellType == TERRAIN_SAND ||
@@ -2103,7 +2104,7 @@ cAbstractStructure *cUnit::getStructureUnitWantsToEnter() const
     return structureUnitWantsToEnter;
 }
 
-int cUnit::findNewDropLocation(int unitTypeToDrop, int cell) const
+int cUnit::findNewDropLocation(unitTypeID unitTypeToDrop, int cell) const
 {
     int dropLocation = m_map->findNearByValidDropLocation(cell, 4, unitTypeToDrop);
     if (dropLocation < 0) {
@@ -2123,10 +2124,10 @@ void cUnit::shoot(int iTargetCell)
     int bmp_head = convertAngleToDrawIndex(facingToInt(rendering.iHeadFacing));
 
     // TODO: add this in sUnitInfo
-    if (iType == TANK) {
+    if (iType == unitTypeID::TANK) {
         cParticle::create(iShootX, iShootY, D2TM_PARTICLE_TANKSHOOT, -1, bmp_head, m_objects, m_infos);
     }
-    else if (iType == SIEGETANK) {
+    else if (iType == unitTypeID::SIEGETANK) {
         cParticle::create(iShootX, iShootY, D2TM_PARTICLE_SIEGESHOOT, -1, bmp_head, m_objects, m_infos);
     }
 
@@ -2369,22 +2370,22 @@ void cUnit::aiDefendWhileAttacking(cUnit &unitWhoShotMe)
 void cUnit::turnIntoSmallerInfantryWhenHurt()
 {
     if (!isInfantryUnit()) return;
-    if (iType != INFANTRY && iType != TROOPERS && iType != FREMENTROOPERS) return;
+    if (iType != unitTypeID::INFANTRY && iType != unitTypeID::TROOPERS && iType != unitTypeID::FREMENTROOPERS) return;
     if (iHitPoints > (m_infos->getUnitInfo(iType).hp / 3)) return;
 
     // leave 2 dead bodies (of 3 ;))
 
     // turn into single one
-    if (iType == INFANTRY) {
-        iType = SOLDIER;
+    if (iType == unitTypeID::INFANTRY) {
+        iType = unitTypeID::SOLDIER;
     }
 
-    if (iType == TROOPERS) {
-        iType = TROOPER;
+    if (iType == unitTypeID::TROOPERS) {
+        iType = unitTypeID::TROOPER;
     }
 
-    if (iType == FREMENTROOPERS) {
-        iType = FREMENTROOPER;
+    if (iType == unitTypeID::FREMENTROOPERS) {
+        iType = unitTypeID::FREMENTROOPER;
     }
 
     iHitPoints = m_infos->getUnitInfo(iType).hp;
@@ -2664,7 +2665,7 @@ bool cUnit::setAngleTowardsTargetAndFireBullets(int distance)
         if (attackTimer.get() >= unitType.attack_frequency) {
             int shootCell = goalCell();
 
-            if (iType == LAUNCHER || iType == DEVIATOR) {
+            if (iType == unitTypeID::LAUNCHER || iType == unitTypeID::DEVIATOR) {
                 if (distance < unitType.range) {
                     int dx = m_objects->getMapGeometry()->getCellX(shootCell);
                     int dy = m_objects->getMapGeometry()->getCellY(shootCell);
@@ -2900,7 +2901,7 @@ void cUnit::giveUpCreatingPath()
             .entityType = eBuildType::UNIT,
             .entityID = iID,
             .player = getPlayer(),
-            .entitySpecificType = iType,
+            .entitySpecificType = std::to_underlying(iType),
             .atCell = position.iCell,
             .isReinforce = isReinforcement
         }
@@ -3292,17 +3293,17 @@ bool cUnit::isInfantryUnit() const
 
 bool cUnit::isWheelUnit() const
 {
-    return (iType == TRIKE || iType == RAIDER || iType == QUAD);
+    return (iType == unitTypeID::TRIKE || iType == unitTypeID::RAIDER || iType == unitTypeID::QUAD);
 }
 
 bool cUnit::isTankUnit() const
 {
-    return (iType == TANK || iType == SIEGETANK || iType == DEVASTATOR || iType == SONICTANK);
+    return (iType == unitTypeID::TANK || iType == unitTypeID::SIEGETANK || iType == unitTypeID::DEVASTATOR || iType == unitTypeID::SONICTANK);
 }
 
 bool cUnit::isLauncherUnit() const
 {
-    return iType == LAUNCHER || iType == DEVIATOR;
+    return iType == unitTypeID::LAUNCHER || iType == unitTypeID::DEVIATOR;
 }
 
 cUnit::cUnit()
@@ -3362,7 +3363,7 @@ cPlayer *cUnit::getPlayer()
 
 bool cUnit::isSaboteur()
 {
-    return iType == SABOTEUR;
+    return iType == unitTypeID::SABOTEUR;
 }
 
 bool cUnit::canAttackOnEnterStructure()
@@ -3453,7 +3454,7 @@ int cUnit::getPlayerId() const
     return iPlayer;
 }
 
-int cUnit::getType() const
+unitTypeID cUnit::getType() const
 {
     return iType;
 }
@@ -3739,7 +3740,7 @@ void cUnit::takeDamage(int damage, int unitWhoDealsDamage, int structureWhoDeals
                     .entityType = eBuildType::UNIT,
                     .entityID = iID,
                     .player = getPlayer(),
-                    .entitySpecificType = getType(),
+                    .entitySpecificType = std::to_underlying(getType()),
                     .atCell = originCell,
                     .originId = originId,
                     .originType = originType,
@@ -4306,7 +4307,7 @@ int cUnit::carryallFreeForTransfer(int iPlayer, cGameObjectContext* objects)
         cUnit *cUnit = objects->getUnit(i);
         if (!cUnit->isValid()) continue;
         if (cUnit->iPlayer != iPlayer) continue;
-        if (cUnit->iType != CARRYALL) continue; // skip non-carry-all units
+        if (cUnit->iType != unitTypeID::CARRYALL) continue; // skip non-carry-all units
         if (cUnit->isTransferring()) continue; // skip busy carry-alls
         if (cUnit->leavesMapAfterTransfer()) continue; // leaving the map, now or after its transfer
         return i;

@@ -25,6 +25,7 @@
 #include <map>
 #include <vector>
 #include <memory>
+#include "gameobjects/units/UnitTypeID.hpp"
 
 #define TILESIZE_WIDTH_PIXELS 32
 #define TILESIZE_HEIGHT_PIXELS 32
@@ -67,7 +68,7 @@ public:
     virtual void onNotifyGameEvent(const s_GameEvent &event) override;
 
     bool canDeployUnitAtCell(int iCell, int iUnitId);
-    bool canDeployUnitTypeAtCell(int iCell, int iUnitType);
+    bool canDeployUnitTypeAtCell(int iCell, unitTypeID iUnitType);
     bool occupiedByUnit(int iCell);
     bool occupied(int iCell);
     bool occupied(int iCll, int iUnitID);
@@ -438,14 +439,14 @@ public:
      */
     [[nodiscard]] bool isValidTerrainForStructureAtCell(int cell);
 
-    [[nodiscard]] int getRandomCellFromWithRandomDistanceValidForUnitType(int cell, int minRange, int maxRange, int unitType);
+    [[nodiscard]] int getRandomCellFromWithRandomDistanceValidForUnitType(int cell, int minRange, int maxRange, unitTypeID unitType);
 
     [[nodiscard]] bool isStructureVisible(cAbstractStructure *pStructure, int iPlayer);
 
     [[nodiscard]] bool isStructureVisible(cAbstractStructure *pStructure, cPlayer *thePlayer);
 
-    [[nodiscard]] int findNearByValidDropLocation(int cell, int range, int unitTypeToDrop);
-    [[nodiscard]] int findNearByValidDropLocation(int cell, int minRange, int maxRange, int unitTypeToDrop);
+    [[nodiscard]] int findNearByValidDropLocation(int cell, int range, unitTypeID unitTypeToDrop);
+    [[nodiscard]] int findNearByValidDropLocation(int cell, int minRange, int maxRange, unitTypeID unitTypeToDrop);
 
     [[nodiscard]] int findRandomCellToMoveToForSandworm();
     [[nodiscard]] bool isCellPassableForWorm(int cell);

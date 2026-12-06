@@ -538,7 +538,7 @@ bool cBullet::damageGroundUnit(int cell, double factor) const
                         .entityType = eBuildType::UNIT,
                         .entityID = groundUnitTakingDamage->iID,
                         .player = groundUnitTakingDamage->getPlayer(), // <-- is now changed
-                        .entitySpecificType = groundUnitTakingDamage->iType
+                        .entitySpecificType = std::to_underlying(groundUnitTakingDamage->iType)
                     }
                 };
                 m_eventEmitter->emit(event);

@@ -24,6 +24,7 @@
 
 #include <memory>
 #include "gameobjects/players/HouseID.hpp"
+#include "gameobjects/units/UnitTypeID.hpp"
 
 class cInfoContext;
 
@@ -57,7 +58,7 @@ public:
     float getInflictDamageFactor() const { return m_inflictDamageFactor; }
 
     // get move speed of a unit
-    float getMoveSpeed(int iUnitType, int slowDown);
+    float getMoveSpeed(unitTypeID iUnitType, int slowDown);
 
     // get build speed
     float getBuildSpeed(int iSpeed);

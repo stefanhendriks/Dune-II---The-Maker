@@ -106,34 +106,6 @@ enum class eMusicType {
     BRIEFING
 };
 
-// Unit types
-inline constexpr int SOLDIER = 0;
-inline constexpr int TROOPER = 1;
-inline constexpr int INFANTRY = 2;
-inline constexpr int TROOPERS = 3;
-inline constexpr int TRIKE = 4;
-inline constexpr int RAIDER = 5;
-inline constexpr int QUAD = 6;
-inline constexpr int TANK = 7;
-inline constexpr int LAUNCHER = 8;
-inline constexpr int SIEGETANK = 9;
-inline constexpr int DEVASTATOR = 10;
-inline constexpr int DEVIATOR = 11;
-inline constexpr int SONICTANK = 12;
-inline constexpr int HARVESTER = 13;
-inline constexpr int MCV = 14; // Start with 0
-inline constexpr int CARRYALL = 15; // air unit
-inline constexpr int ORNITHOPTER = 16; // air unit
-inline constexpr int SANDWORM = 17;
-
-// special units
-inline constexpr int SABOTEUR = 19;
-inline constexpr int FREMENTROOPER = 20;
-inline constexpr int FREMENTROOPERS = 21;
-
-// Frigate
-inline constexpr int FRIGATE = 29; // air unit (should be last!!)
-
 // Specials (super weapons)
 inline constexpr int SPECIAL_SABOTEUR = 0;
 inline constexpr int SPECIAL_FREMEN = 1; // special unit(s) for fremen support
