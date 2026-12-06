@@ -315,6 +315,10 @@ void cMapCamera::onMouseMovedTo(const s_MouseEvent &event)
         m_mouseOnEdge = atLeft || atRight || atTop || atBottom;
         m_edgeScrollDwell.update(m_mouseOnEdge, SDL_GetTicks());
         applyEdgeScroll();
+    } else if (m_mouse->isMapScrolling()) {
+        // a drag supersedes the edges: a drag ending on an edge must rest there again before it scrolls
+        m_mouseOnEdge = false;
+        m_edgeScrollDwell.update(false, SDL_GetTicks());
     }
 }
 
