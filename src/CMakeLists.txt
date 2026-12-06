@@ -1,7 +1,7 @@
 set(D2TM_SOURCES
     building/cItemBuilder.cpp
-    techtree/TechTree.cpp
-    techtree/TechTreeLoader.cpp
+    utils/techtree/TechTree.cpp
+    utils/techtree/TechTreeLoader.cpp
     context/AudioContext.cpp
     context/MusicJukeBox.cpp
     context/cGameObjectContext.cpp

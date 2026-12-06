@@ -13,11 +13,11 @@
  * This is a non-commercial educational project.
  */
 
-#include "techtree/TechTreeLoader.hpp"
+#include "utils/techtree/TechTreeLoader.hpp"
 
 #include <format>
 
-#include "techtree/TechTree.hpp"
+#include "utils/techtree/TechTree.hpp"
 #include "utils/Log.h"
 #include "utils/cIniFile.h"
 #include "utils/cIniUtils.h"

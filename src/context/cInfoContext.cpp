@@ -25,7 +25,7 @@
 #include "gameobjects/cUpgradeInfo.h"
 #include "gameobjects/units/cUnitInfos.h"
 #include "gameobjects/sTerrainInfo.h"
-#include "techtree/TechTree.hpp"
+#include "utils/techtree/TechTree.hpp"
 
 cInfoContext::cInfoContext() = default;
 

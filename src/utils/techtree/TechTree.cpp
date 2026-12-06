@@ -13,7 +13,7 @@
  * This is a non-commercial educational project.
  */
 
-#include "techtree/TechTree.hpp"
+#include "utils/techtree/TechTree.hpp"
 
 #include <algorithm>
 #include <format>

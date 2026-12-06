@@ -21,7 +21,7 @@
 
 #include "gameobjects/players/brains/sAiParameters.h"
 #include "gameobjects/players/HouseID.hpp"
-#include "techtree/TechTreeKind.hpp"
+#include "utils/techtree/TechTreeKind.hpp"
 #include "gameobjects/structures/StructureID.hpp"
 #include "gameobjects/UpgradeTypeID.hpp"
 
