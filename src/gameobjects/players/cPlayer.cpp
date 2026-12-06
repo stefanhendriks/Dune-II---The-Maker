@@ -234,11 +234,9 @@ void cPlayer::init(int id, std::unique_ptr<brains::cPlayerBrain> brain)
     }
 
     // Reset structures amount
-    for (int i = 0; i < MAX_STRUCTURETYPES; i++) {
-        iStructures[i] = 0;
-        iPrimaryBuilding[i] = -1;
-        iStructureUpgradeLevel[i] = 0;
-    }
+    iStructures.fill(0);
+    iPrimaryBuilding.fill(-1);
+    iStructureUpgradeLevel.fill(0);
 
     for (int i = 0; i < MAX_UPGRADETYPES; i++) {
         m_appliedUpgrades[i] = false;
@@ -391,7 +389,7 @@ std::string cPlayer::asString() const
 int cPlayer::getAmountOfStructuresForType(structureID structureType) const
 {
     if (structureType > structureID::RTURRET) return -1;
-    return iStructures[toIndex(structureType)];
+    return iStructures[structureType];
 }
 
 /**
@@ -616,7 +614,7 @@ Texture *cPlayer::getStructureBitmapAtIndex(std::size_t index)
  */
 Texture *cPlayer::getStructureBitmapFlash(structureID structureType)
 {
-    if (toIndex(structureType) >= MAX_STRUCTURETYPES) {
+    if (structureType >= structureID::COUNT) {
         d2tm_assert(false && "getStructureBitmapFlash called with invalid structure type index");
         return nullptr;
     }
@@ -690,19 +688,19 @@ Texture *cPlayer::getUnitShadowBitmap(int index)
 
 bool cPlayer::hasWor() const
 {
-    return iStructures[toIndex(structureID::WOR)] > 0;
+    return iStructures[structureID::WOR] > 0;
 }
 
 bool cPlayer::hasBarracks() const
 {
-    return iStructures[toIndex(structureID::BARRACKS)] > 0;
+    return iStructures[structureID::BARRACKS] > 0;
 }
 
 bool cPlayer::hasAtleastOneStructure(structureID structureType) const
 {
-    if (toIndex(structureType) >= MAX_STRUCTURETYPES) return false;
+    if (structureType >= structureID::COUNT) return false;
 
-    return iStructures[toIndex(structureType)] > 0;
+    return iStructures[structureType] > 0;
 }
 
 bool cPlayer::hasEnoughCreditsFor(float requestedAmount) const
@@ -718,7 +716,7 @@ bool cPlayer::hasEnoughCreditsForUnit(int unitType)
 
 bool cPlayer::hasEnoughCreditsForStructure(structureID structureType)
 {
-    if (toIndex(structureType) >= MAX_STRUCTURETYPES) return false;
+    if (structureType >= structureID::COUNT) return false;
     return this->credits >= m_infos->getStructureInfo(structureType).cost;
 }
 
@@ -799,21 +797,21 @@ eHouseBitFlag cPlayer::getHouseBitFlag()
 
 void cPlayer::increaseStructureAmount(structureID structureType)
 {
-    if (toIndex(structureType) >= MAX_STRUCTURETYPES) return;
-    iStructures[toIndex(structureType)]++;
+    if (structureType >= structureID::COUNT) return;
+    iStructures[structureType]++;
 
     log(std::format("increaseStructureAmount result: iStructures[{}(={})]={}",
-                    structureType, m_infos->getStructureInfo(structureType).name, iStructures[toIndex(structureType)]));
+                    structureType, m_infos->getStructureInfo(structureType).name, iStructures[structureType]));
 }
 
 void cPlayer::decreaseStructureAmount(structureID structureType)
 {
-    if (toIndex(structureType) >= MAX_STRUCTURETYPES) return;
+    if (structureType >= structureID::COUNT) return;
 
-    iStructures[toIndex(structureType)]--;
+    iStructures[structureType]--;
 
     log(std::format("decreaseStructureAmount result: iStructures[{}(={})]={}",
-                    structureType, m_infos->getStructureInfo(structureType).name, iStructures[toIndex(structureType)]));
+                    structureType, m_infos->getStructureInfo(structureType).name, iStructures[structureType]));
 }
 
 std::string cPlayer::getHouseName() const
@@ -1533,7 +1531,7 @@ eCantBuildReason cPlayer::canBuildStructure(structureID iStructureType)
     log(std::format("canBuildStructure: Wanting to build iStructureType = [{}]", iStructureType));
 
     d2tm_assert(iStructureType != structureID::INVALID && "Structure type must be valid");
-    d2tm_assert(toIndex(iStructureType) < MAX_STRUCTURETYPES && "Structure type must be < MAX_STRUCTURETYPES");
+    d2tm_assert(iStructureType < structureID::COUNT && "Structure type must be < MAX_STRUCTURETYPES");
 
     // Once known, a check will be made to see if the AI has a structure to produce that
     // unit type. If not, it will return false.
@@ -1910,7 +1908,7 @@ sSelectedUnitTypes cPlayer::getSelectedUnitTypes() const
 bool cPlayer::hasEnoughPowerFor(structureID structureType) const
 {
     d2tm_assert(structureType != structureID::INVALID && "hasEnoughPowerFor called with an invalid structureType!");
-    d2tm_assert(toIndex(structureType) < MAX_STRUCTURETYPES && "hasEnoughPowerFor called with structureType >= MAX_STRUCTURETYPES!");
+    d2tm_assert(structureType < structureID::COUNT && "hasEnoughPowerFor called with structureType >= MAX_STRUCTURETYPES!");
     int powerLeft = powerProduce_ - powerUsage_;
     return m_infos->getStructureInfo(structureType).power_drain <= powerLeft;
 }
@@ -1919,7 +1917,7 @@ void cPlayer::logStructures()
 {
     log("cPlayer::logStructures() START");
     for (int i = 0; i < MAX_STRUCTURETYPES; i++) {
-        log(std::format("[{}] amount [{}]", m_infos->getStructureInfo(toStructureID(i)).name, iStructures[i]));
+        log(std::format("[{}] amount [{}]", m_infos->getStructureInfo(toStructureID(i)).name, iStructures[toStructureID(i)]));
     }
     log("cPlayer::logStructures() END");
 }

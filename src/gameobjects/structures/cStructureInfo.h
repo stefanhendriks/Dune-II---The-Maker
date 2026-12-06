@@ -122,7 +122,7 @@ public:
     static constexpr std::size_t size() noexcept { return MAX_STRUCTURETYPES; }
 
     // recherche/existence
-    bool valid(structureID id) const noexcept { return toIndex(id) < MAX_STRUCTURETYPES; }
+    bool valid(structureID id) const noexcept { return id < structureID::COUNT; }
 
 
     // itérateurs

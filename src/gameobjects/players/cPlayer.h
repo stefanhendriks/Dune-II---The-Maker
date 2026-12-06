@@ -26,6 +26,7 @@
 #include "include/enums/HouseFlags.h"
 class cRectangle;
 #include "utils/Color.hpp"
+#include "utils/cEnumArray.h"
 
 
 #include "gameobjects/cUpgradeInfo.h"
@@ -293,21 +294,21 @@ public:
     }
 
     int getPrimaryStructureForStructureType(structureID structureType) const {
-        return iPrimaryBuilding[toIndex(structureType)];
+        return iPrimaryBuilding[structureType];
     }
 
     void setPrimaryBuildingForStructureType(structureID structureType, int structureIndex) {
-        iPrimaryBuilding[toIndex(structureType)] = structureIndex;
+        iPrimaryBuilding[structureType] = structureIndex;
     }
 
     int getStructureUpgradeLevel(structureID structureType) const {
-        return iStructureUpgradeLevel[toIndex(structureType)];
+        return iStructureUpgradeLevel[structureType];
     }
 
     void increaseStructureUpgradeLevel(structureID structureType) {
         if (structureType == structureID::INVALID) return;
-        if (toIndex(structureType) >= MAX_STRUCTURETYPES) return;
-        iStructureUpgradeLevel[toIndex(structureType)]++;
+        if (structureType >= structureID::COUNT) return;
+        iStructureUpgradeLevel[structureType]++;
     }
 
     bool isUpgradeApplied(int upgradeIndex) const {
@@ -645,9 +646,9 @@ private:
 
     Texture *getStructureBitmapAtIndex(std::size_t index);
 
-    int iPrimaryBuilding[MAX_STRUCTURETYPES] = {};    // remember the primary ID (structure id) of each structure type
-    int iStructures[MAX_STRUCTURETYPES] = {}; // remember what is built for each type of structure
-    int iStructureUpgradeLevel[MAX_STRUCTURETYPES] = {}; // remember the upgrade level for each structure type
+    EnumArray<int, structureID> iPrimaryBuilding {};    // remember the primary ID (structure id) of each structure type
+    EnumArray<int, structureID> iStructures {}; // remember what is built for each type of structure
+    EnumArray<int, structureID> iStructureUpgradeLevel {}; // remember the upgrade level for each structure type
     bool m_appliedUpgrades[MAX_UPGRADETYPES] = {}; // tracks which independent upgrades have been applied
 
     int powerUsage_ = 0;      // total amount of power usage

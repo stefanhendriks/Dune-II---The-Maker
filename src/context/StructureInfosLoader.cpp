@@ -95,7 +95,7 @@ bool StructureInfosLoader::load(const std::string& filename, cStructureInfos& st
     for (const auto& sectionName : file.getSectionNames()) {
         const structureID id = cIniUtils::getStructureType(sectionName);
         // getStructureType falls back to 0 for unknown names, which would pour this section's values into the Palace
-        if (toIndex(id) >= MAX_STRUCTURETYPES || (id == structureID::PALACE && !cIniUtils::caseInsCompare(sectionName, "PALACE"))) {
+        if (id >= structureID::COUNT || (id == structureID::PALACE && !cIniUtils::caseInsCompare(sectionName, "PALACE"))) {
             Logger::error(COMP_GAMERULES, "StructureInfosLoader::load", "[{}] Unknown structure section [{}], skipping it (expected e.g. [WOR])", filename, sectionName);
             continue;
         }

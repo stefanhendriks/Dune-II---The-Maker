@@ -53,14 +53,14 @@ void cStructureUtils::serviceInit(sGameServices* services)
 int cStructureUtils::getHeightOfStructureTypeInCells(structureID structureType)
 {
     d2tm_assert(structureType != structureID::INVALID);
-    d2tm_assert(toIndex(structureType) < MAX_STRUCTURETYPES);
+    d2tm_assert(structureType < structureID::COUNT);
     return m_infos->getStructureInfo(structureType).bmp_height / TILESIZE_HEIGHT_PIXELS;
 }
 
 int cStructureUtils::getWidthOfStructureTypeInCells(structureID structureType)
 {
     d2tm_assert(structureType != structureID::INVALID);
-    d2tm_assert(toIndex(structureType) < MAX_STRUCTURETYPES);
+    d2tm_assert(structureType < structureID::COUNT);
     return m_infos->getStructureInfo(structureType).bmp_width / TILESIZE_WIDTH_PIXELS;
 }
 
