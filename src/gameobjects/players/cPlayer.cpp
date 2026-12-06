@@ -108,8 +108,8 @@ void cPlayer::serviceInit(sGameServices* services)
     if (difficultySettings) {
         difficultySettings->setInfoContext(m_infos);
     }
-    Logger::info(COMP_PLAYER, "cPlayer", "MAX_STRUCTURE_BMPS=[{}], sizeof bmp_structure={}, sizeof(SDL_Surface *)={}",
-                 MAX_STRUCTURE_BMPS, sizeof(bmp_structure), sizeof(SDL_Surface *));
+    Logger::info(COMP_PLAYER, "cPlayer", "MAX_STRUCTURETYPES=[{}], sizeof bmp_structure={}, sizeof(SDL_Surface *)={}",
+                 MAX_STRUCTURETYPES, sizeof(bmp_structure), sizeof(SDL_Surface *));
 }
 
 cPlayer::~cPlayer()
@@ -148,8 +148,11 @@ void cPlayer::destroyAllegroBitmaps()
 
 void cPlayer::clearStructureTypeBitmaps()
 {
-    for (int i = 0; i < MAX_STRUCTURE_BMPS; i++) {
-        bmp_structure[i].reset();
+    for (auto &bitmap : bmp_structure) {
+        bitmap.reset();
+    }
+    for (auto &bitmap : bmp_structure_flash) {
+        bitmap.reset();
     }
 }
 
@@ -285,23 +288,22 @@ void cPlayer::setHouse(int iHouse)
 
         // now copy / set all structures for this player, with the correct color
         for (int i = 0; i < MAX_STRUCTURETYPES; i++) {
-            s_StructureInfo &structureType = m_infos->getStructureInfo(toStructureID(i));
+            const structureID type = toStructureID(i);
+            s_StructureInfo &structureType = m_infos->getStructureInfo(type);
 
             if (!structureType.configured) continue;
 
-            bmp_structure[i].reset(createPlayerTextureFromIndexedSurfaceWithPalette(m_renderer, this, structureType.bmp, TransparentColorIndex));
-            if (!bmp_structure[i]) {
+            bmp_structure[type].reset(createPlayerTextureFromIndexedSurfaceWithPalette(m_renderer, this, structureType.bmp, TransparentColorIndex));
+            if (!bmp_structure[type]) {
                 std::cerr << "Could not create bmp structure bitmap!? - Imminent crash.\n";
             }
 
-            // flash bitmaps are structure type index * 2
             if (structureType.flash) {
-                int j = MAX_STRUCTURETYPES + i;
                 SDL_Surface *bitmap = SDL_CreateSurface(structureType.bmp->w, structureType.bmp->h, SDL_PIXELFORMAT_RGBA32);
                 if (!bitmap) {
                     std::cerr << "Could not create FLASH bmp structure bitmap!? - Imminent crash.\n";
                 }
-                bmp_structure[j].reset(createPlayerTextureFromIndexedSurfaceWithPalette(m_renderer, this, structureType.flash, TransparentColorIndex));
+                bmp_structure_flash[type].reset(createPlayerTextureFromIndexedSurfaceWithPalette(m_renderer, this, structureType.flash, TransparentColorIndex));
             }
 
         }
@@ -590,21 +592,12 @@ int cPlayer::getAmountOfUnitsForType(const std::vector<int> &unitTypes) const
  */
 Texture *cPlayer::getStructureBitmap(structureID structureType)
 {
-    return getStructureBitmapAtIndex(toIndex(structureType));
-}
-
-Texture *cPlayer::getStructureBitmapAtIndex(std::size_t index)
-{
-    if (index >= MAX_STRUCTURE_BMPS) {
+    if (structureType >= structureID::COUNT) {
         d2tm_assert(false && "getStructureBitmap called with invalid index");
         return nullptr;
     }
 
-    if (bmp_structure[index]) {
-        return bmp_structure[index].get();
-    }
-
-    return nullptr;
+    return bmp_structure[structureType].get();
 }
 
 /**
@@ -620,7 +613,7 @@ Texture *cPlayer::getStructureBitmapFlash(structureID structureType)
         return nullptr;
     }
 
-    return getStructureBitmapAtIndex(MAX_STRUCTURETYPES + toIndex(structureType)); // by convention flash bmp's are stored starting at MAX + index
+    return bmp_structure_flash[structureType].get();
 }
 
 Texture *cPlayer::getFlagBitmap()

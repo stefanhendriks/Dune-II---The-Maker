@@ -17,12 +17,11 @@
 
 #include "include/definitions.h" // MAX_STRUCTURETYPES
 
-#include <cstddef>
 #include <cstdint>
 #include <format>
 #include <utility>
 
-// Structure types. The numeric values are used as array index (see toIndex) and in save data.
+// Structure types. The numeric values are used in save data; arrays indexed by structure type are EnumArray<T, structureID>.
 enum class structureID : std::uint8_t {
     PALACE = 0, // cPalace
     WINDTRAP = 1, // cWindTrap
@@ -51,12 +50,6 @@ enum class structureID : std::uint8_t {
 
     INVALID = 0xFFu // no structure type at all
 };
-
-// The one place where a structure type becomes a number: for indexing arrays by structure type.
-[[nodiscard]] constexpr std::size_t toIndex(structureID id) noexcept
-{
-    return static_cast<std::size_t>(id);
-}
 
 [[nodiscard]] constexpr structureID toStructureID(int value) noexcept
 {

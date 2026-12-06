@@ -28,6 +28,7 @@ class Texture;
 // STRUCTURES stuff: MAX_STRUCTURETYPES lives in definitions.h
 #include "include/definitions.h"
 #include "gameobjects/structures/StructureID.hpp"
+#include "utils/cEnumArray.h"
 
 
 struct s_FlagInfo {
@@ -107,12 +108,12 @@ public:
     // accès
     s_StructureInfo &operator[](structureID id) {
         if (!valid(id)) throw std::out_of_range("UpgradeInfo index");
-        return m_data[toIndex(id)];
+        return m_data[id];
     }
 
     const s_StructureInfo &operator[](structureID id) const {
         if (!valid(id)) throw std::out_of_range("UpgradeInfo index");
-        return m_data[toIndex(id)];
+        return m_data[id];
     }
 
     // getter explicite
@@ -133,5 +134,5 @@ public:
     auto end() const noexcept { return m_data.end(); }
 
 private:
-    std::array<s_StructureInfo, MAX_STRUCTURETYPES> m_data;
+    EnumArray<s_StructureInfo, structureID> m_data;
 };
