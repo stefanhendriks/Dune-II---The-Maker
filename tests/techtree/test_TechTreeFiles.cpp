@@ -203,7 +203,7 @@ TEST_CASE("the tech tree files offer every house what the hard coded rules did, 
                 state.setTechLevel(techLevel);
                 if (upgrades) {
                     state.onUpgradeCompleted(upgradeTypeID::HEAVYFCTRY_SAR_SONICTANK);
-                    state.onUpgradeCompleted(upgradeTypeID::HEAVYFCTRY_SAR_DEVASTATOR);
+                    state.onUpgradeCompleted(upgradeTypeID::HEAVYFCTRY_DEVASTATOR);
                     state.onUpgradeCompleted(upgradeTypeID::HEAVYFCTRY_SAR_DEVIATOR);
                 }
 
@@ -238,7 +238,7 @@ TEST_CASE("the tech tree files offer a rebuilt construction yard the same as the
         legacy.created(structureID::CONSTYARD);
         state.onBuildingConstructed(structureID::CONSTYARD);
         state.onUpgradeCompleted(upgradeTypeID::HEAVYFCTRY_SAR_SONICTANK);
-        state.onUpgradeCompleted(upgradeTypeID::HEAVYFCTRY_SAR_DEVASTATOR);
+        state.onUpgradeCompleted(upgradeTypeID::HEAVYFCTRY_DEVASTATOR);
         state.onUpgradeCompleted(upgradeTypeID::HEAVYFCTRY_SAR_DEVIATOR);
         CHECK(offeredByTree(tree, state) == legacy.items());
     }

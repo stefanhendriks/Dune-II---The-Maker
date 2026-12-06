@@ -168,12 +168,12 @@ TEST_CASE("The shipped upgrades.ini holds the old values")
     CHECK_FALSE(sonic.dependsOnStructureLevel);
     CHECK(sonic.providesTypeId == SONICTANK);
     CHECK(infos[upgradeTypeID::HEAVYFCTRY_SAR_DEVIATOR].providesTypeId == DEVIATOR);
-    CHECK(infos[upgradeTypeID::HEAVYFCTRY_SAR_DEVASTATOR].providesTypeId == DEVASTATOR);
+    CHECK(infos[upgradeTypeID::HEAVYFCTRY_DEVASTATOR].providesTypeId == DEVASTATOR);
 
     cUpgradeInfos cheatInfos;
     REQUIRE(makeLoader(true).load(std::string(D2TM_SOURCE_DIR) + "/resources/upgrades.ini.org", cheatInfos));
     CHECK(cheatInfos[upgradeTypeID::WOR_TROOPERS].buildTime == 5);
-    CHECK(cheatInfos[upgradeTypeID::HEAVYFCTRY_SAR_DEVASTATOR].buildTime == 5);
+    CHECK(cheatInfos[upgradeTypeID::HEAVYFCTRY_DEVASTATOR].buildTime == 5);
     CHECK(cheatInfos[upgradeTypeID::CONSTYARD_SLAB4].buildTime == 50);
 }
 

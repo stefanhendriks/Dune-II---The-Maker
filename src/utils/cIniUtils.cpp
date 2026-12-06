@@ -169,7 +169,7 @@ const std::unordered_map<std::string, upgradeTypeID> cIniUtils::upgradeNameMap =
     {"BARRACKS_INFANTRY", upgradeTypeID::BARRACKS_INFANTRY},
     {"HEAVYFCTRY_SAR_SONICTANK", upgradeTypeID::HEAVYFCTRY_SAR_SONICTANK},
     {"HEAVYFCTRY_SAR_DEVIATOR", upgradeTypeID::HEAVYFCTRY_SAR_DEVIATOR},
-    {"HEAVYFCTRY_SAR_DEVASTATOR", upgradeTypeID::HEAVYFCTRY_SAR_DEVASTATOR}
+    {"HEAVYFCTRY_DEVASTATOR", upgradeTypeID::HEAVYFCTRY_DEVASTATOR}
 };
 
 const std::unordered_map<std::string, int> cIniUtils::bulletNameMap = {
