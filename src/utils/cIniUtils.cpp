@@ -15,6 +15,7 @@
 
 #include "iniSections.h"
 #include "include/definitions.h"
+#include "gameobjects/structures/StructureID.hpp"
 #include "utils/common.h"
 
 #include "utils/cIniUtils.h"

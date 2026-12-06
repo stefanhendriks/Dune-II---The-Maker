@@ -14,6 +14,7 @@
  */
 
 #include "context/cInfoContext.h"
+#include "gameobjects/structures/StructureID.hpp"
 
 #include <stdexcept>
 

@@ -8,6 +8,7 @@
 
 #include "context/UnitInfosLoader.hpp"
 #include "definitions.h"
+#include "gameobjects/structures/StructureID.hpp"
 #include "gameobjects/units/cUnitInfos.h"
 #include "sidebar/cSideBar.h"
 

@@ -20,6 +20,7 @@
  *      Author: Stefan
  */
 #include "cOrderProcesser.h"
+#include "gameobjects/structures/StructureID.hpp"
 #include "utils/Log.h"
 #include "utils/RNG.hpp"
 #include "managers/cDrawManager.h"

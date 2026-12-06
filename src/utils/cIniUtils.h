@@ -20,6 +20,7 @@
 #include <sstream>
 #include <unordered_map>
 #include "include/definitions.h"
+#include "gameobjects/structures/StructureID.hpp"
 #include "iniSections.h"
 #include "utils/Color.hpp"
 #include "utils/HouseColors.h"

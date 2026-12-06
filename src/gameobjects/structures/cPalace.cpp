@@ -16,6 +16,7 @@
 #include "cPalace.h"
 
 #include "definitions.h"
+#include "gameobjects/structures/StructureID.hpp"
 
 cPalace::cPalace()
 {

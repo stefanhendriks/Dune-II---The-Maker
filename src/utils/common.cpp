@@ -14,6 +14,7 @@
  */
 
 #include "common.h"
+#include "gameobjects/structures/StructureID.hpp"
 #include "gameobjects/map/TerrainTypes.hpp"
 
 #include "gameobjects/projectiles/bullet.h"

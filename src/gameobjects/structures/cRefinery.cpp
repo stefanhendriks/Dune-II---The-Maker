@@ -16,6 +16,7 @@
 #include "cRefinery.h"
 
 #include "definitions.h"
+#include "gameobjects/structures/StructureID.hpp"
 #include "data/SoundPools.h"
 #include "gameobjects/units/cUnit.h"
 #include "gameobjects/players/cPlayer.h"

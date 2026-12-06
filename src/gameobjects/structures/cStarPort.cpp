@@ -18,6 +18,7 @@
 #include "cOrderProcesser.h"
 #include "gameobjects/map/cMap.h"
 #include "definitions.h"
+#include "gameobjects/structures/StructureID.hpp"
 #include "data/SoundPools.h"
 #include "gameobjects/players/cPlayer.h"
 #include "gameobjects/players/cPlayers.h"

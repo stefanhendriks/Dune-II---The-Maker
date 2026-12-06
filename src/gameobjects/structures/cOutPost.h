@@ -16,6 +16,7 @@
 #pragma once
 
 #include "cAbstractStructure.h"
+#include "gameobjects/structures/StructureID.hpp"
 
 class cOutPost : public cAbstractStructure {
 public:

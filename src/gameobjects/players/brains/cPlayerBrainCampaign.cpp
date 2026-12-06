@@ -14,6 +14,7 @@
  */
 
 #include "cPlayerBrainCampaign.h"
+#include "gameobjects/structures/StructureID.hpp"
 
 #include "actions/cRespondToThreatAction.h"
 #include "gameobjects/particles/cParticles.h"

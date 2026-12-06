@@ -14,6 +14,7 @@
  */
 
 #include "cMap.h"
+#include "gameobjects/structures/StructureID.hpp"
 #include "gameobjects/map/TerrainTypes.hpp"
 #include "gameobjects/structures/cAbstractStructure.h"
 #include "cMapCamera.h"

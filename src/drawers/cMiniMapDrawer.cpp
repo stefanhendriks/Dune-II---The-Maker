@@ -14,6 +14,7 @@
  */
 
 #include "cMiniMapDrawer.h"
+#include "gameobjects/structures/StructureID.hpp"
 #include "controls/eMouseTile.h"
 #include "gameobjects/map/TerrainTypes.hpp"
 #include "include/sGameServices.h"

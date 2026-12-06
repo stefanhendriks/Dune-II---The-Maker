@@ -18,6 +18,7 @@
 class cAbstractStructure;
 #include "sidebar/cBuildingListItem.h"
 #include "include/definitions.h"
+#include "gameobjects/structures/StructureID.hpp"
 
 class cPlayer;
 struct sGameServices;

@@ -16,6 +16,7 @@
 #pragma once
 
 #include "utils/GraphicsID.hpp"
+#include "gameobjects/structures/StructureID.hpp"
 #include <array>
 #include "utils/AudioID.hpp"
 #include <cstddef>

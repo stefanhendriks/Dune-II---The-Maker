@@ -14,6 +14,7 @@
  */
 
 #include "cBuildingListDrawer.h"
+#include "gameobjects/structures/StructureID.hpp"
 #include "include/sGameServices.h"
 #include "drawers/SDLDrawer.hpp"
 #include "gameobjects/structures/cOrderProcesser.h"

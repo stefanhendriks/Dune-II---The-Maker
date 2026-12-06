@@ -16,6 +16,7 @@
 #include "cOutPost.h"
 
 #include "definitions.h"
+#include "gameobjects/structures/StructureID.hpp"
 
 cOutPost::cOutPost()
 {

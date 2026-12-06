@@ -16,6 +16,7 @@
 #include "cHeavyFactory.h"
 
 #include "definitions.h"
+#include "gameobjects/structures/StructureID.hpp"
 #include "drawers/SDLDrawer.hpp"
 #include "gameobjects/map/cMapCamera.h"
 #include "gameobjects/players/cPlayer.h"

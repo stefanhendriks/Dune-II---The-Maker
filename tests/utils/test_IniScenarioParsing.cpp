@@ -1,6 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "definitions.h"
+#include "gameobjects/structures/StructureID.hpp"
 #include "utils/IniParsing.hpp"
 
 #include <sstream>

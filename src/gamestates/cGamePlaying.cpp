@@ -15,6 +15,7 @@
 
 #include "gamestates/cGamePlaying.h"
 #include "include/definitions.h"
+#include "gameobjects/structures/StructureID.hpp"
 #include "building/cItemBuilder.h"
 #include "gameobjects/structures/cStructureFactory.h"
 #include "gameobjects/particles/cParticles.h"

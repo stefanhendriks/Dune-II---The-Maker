@@ -16,6 +16,7 @@
 #pragma once
 
 #include "include/definitions.h"
+#include "gameobjects/structures/StructureID.hpp"
 #include "include/enums/MapEnums.h"
 #include <optional>
 #include <vector>

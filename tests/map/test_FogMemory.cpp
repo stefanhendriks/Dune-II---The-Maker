@@ -1,5 +1,6 @@
 #include <catch2/catch_test_macros.hpp>
 #include "gameobjects/map/FogMemory.hpp"
+#include "gameobjects/structures/StructureID.hpp"
 
 static s_RememberedTerrain terrain(int type, int tile)
 {

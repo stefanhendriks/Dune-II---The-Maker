@@ -14,6 +14,7 @@
  */
 
 #include "cAbstractStructure.h"
+#include "gameobjects/structures/StructureID.hpp"
 #include "gameobjects/map/TerrainTypes.hpp"
 
 #include "utils/Log.h"

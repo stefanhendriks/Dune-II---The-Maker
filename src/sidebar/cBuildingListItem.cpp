@@ -15,6 +15,7 @@
 
 #include <utility>
 #include "cBuildingListItem.h"
+#include "gameobjects/structures/StructureID.hpp"
 
 #include "utils/Log.h"
 #include "utils/common.h"

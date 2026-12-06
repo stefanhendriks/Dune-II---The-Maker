@@ -14,6 +14,7 @@
  */
 
 #include "cItemBuilder.h"
+#include "gameobjects/structures/StructureID.hpp"
 
 #include "include/sGameServices.h"
 #include "context/GameContext.hpp"

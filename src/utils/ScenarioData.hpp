@@ -16,6 +16,7 @@
 #pragma once
 
 #include "definitions.h"
+#include "gameobjects/structures/StructureID.hpp"
 
 #include <array>
 #include <optional>

@@ -14,6 +14,7 @@
  */
 
 #include "cPlayerBrainSkirmish.h"
+#include "gameobjects/structures/StructureID.hpp"
 #include "context/cInfoContext.h"
 #include "context/cGameObjectContext.h"
 #include "game/cGameSettings.h"

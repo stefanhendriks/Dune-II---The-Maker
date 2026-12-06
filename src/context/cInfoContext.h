@@ -18,6 +18,7 @@
 #include <memory>
 
 #include "gameobjects/players/brains/sAiParameters.h"
+#include "gameobjects/structures/StructureID.hpp"
 
 class cParticleInfos;
 class cStructureInfos;

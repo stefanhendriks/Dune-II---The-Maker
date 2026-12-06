@@ -14,6 +14,7 @@
  */
 
 #include "cStructureFactory.h"
+#include "gameobjects/structures/StructureID.hpp"
 #include "gameobjects/map/TerrainTypes.hpp"
 
 #include "gameobjects/units/cReinforcements.h"

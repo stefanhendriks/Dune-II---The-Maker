@@ -18,6 +18,7 @@
 #include "utils/GraphicsID.hpp"
 #include "cSideBar.h"
 #include "definitions.h"
+#include "gameobjects/structures/StructureID.hpp"
 
 #include "sidebar/cBuildingListItem.h"
 

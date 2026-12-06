@@ -14,6 +14,7 @@
  */
 
 #include "cStructureUtils.h"
+#include "gameobjects/structures/StructureID.hpp"
 #include "game/cGameSettings.h"
 #include "include/sGameServices.h"
 #include "utils/common.h"

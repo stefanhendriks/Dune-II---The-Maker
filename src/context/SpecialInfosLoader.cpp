@@ -19,6 +19,7 @@
 #include <utility>
 
 #include "definitions.h"
+#include "gameobjects/structures/StructureID.hpp"
 #include "include/enums/HouseFlags.h"
 #include "gameobjects/cSpecialInfos.h"
 #include "utils/Log.h"

@@ -14,6 +14,7 @@
  */
 
 #include "cPlayerBrain.h"
+#include "gameobjects/structures/StructureID.hpp"
 #include "context/cGameObjectContext.h"
 #include "context/cInfoContext.h"
 #include "gameobjects/players/cPlayer.h"

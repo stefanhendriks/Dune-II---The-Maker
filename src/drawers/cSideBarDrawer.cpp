@@ -14,6 +14,7 @@
  */
 
 #include "cSideBarDrawer.h"
+#include "gameobjects/structures/StructureID.hpp"
 #include "include/sGameServices.h"
 #include "drawers/SDLDrawer.hpp"
 #include "drawers/cOrderDrawer.h"
