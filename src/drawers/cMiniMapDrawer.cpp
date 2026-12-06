@@ -181,7 +181,7 @@ void cMiniMapDrawer::init()
 // TODO: Respond to game events instead of using the "think" function (tell, don't ask)
 void cMiniMapDrawer::think()
 {
-    if (m_player->hasAtleastOneStructure(RADAR)) {
+    if (m_player->hasAtleastOneStructure(structureID::RADAR)) {
         if (m_status == eMinimapStatus::NOTAVAILABLE) {
             // Route through POWERDOWN instead of jumping straight to POWERUP, so the
             // power check below (which plays the radar sound) always gets a chance to run,
@@ -195,7 +195,7 @@ void cMiniMapDrawer::think()
 
     if (m_status == eMinimapStatus::NOTAVAILABLE) return;
 
-    bool hasRadarAndEnoughPower = (m_player->getAmountOfStructuresForType(RADAR) > 0) && m_player->bEnoughPower();
+    bool hasRadarAndEnoughPower = (m_player->getAmountOfStructuresForType(structureID::RADAR) > 0) && m_player->bEnoughPower();
 
     // minimap state is enough power
     if (m_status == eMinimapStatus::POWERUP || m_status == eMinimapStatus::RENDERMAP) {

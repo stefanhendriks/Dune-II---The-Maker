@@ -22,9 +22,9 @@ cOutPost::cOutPost()
     // other variables (class specific)
 }
 
-int cOutPost::getType() const
+structureID cOutPost::getType() const
 {
-    return RADAR;
+    return structureID::RADAR;
 }
 
 void cOutPost::thinkFast()

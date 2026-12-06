@@ -34,7 +34,7 @@ void setDefaults(s_SpecialInfo& info)
     info.providesTypeId = -1;
     info.buildTime = 0;
     info.deployFrom = eDeployFromType::AT_RANDOM_CELL;
-    info.deployAtStructure = -1;
+    info.deployAtStructure = structureID::INVALID;
     info.units = 0;
     info.house = eHouseBitFlag::Unknown;
     info.autoBuild = false;

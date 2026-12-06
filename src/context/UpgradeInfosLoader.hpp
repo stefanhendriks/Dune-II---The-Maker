@@ -19,6 +19,7 @@
 #include <string>
 #include <string_view>
 
+#include "include/definitions.h"
 #include "utils/GraphicsID.hpp"
 
 class cUpgradeInfos;
@@ -31,16 +32,17 @@ class cUpgradeInfos;
 class UpgradeInfosLoader {
 public:
     using IconLookup = std::function<TextureID(std::string_view)>;
-    using CostLookup = std::function<int(int)>; // type id -> cost
+    using CostLookup = std::function<int(int)>; // unit type id -> cost
+    using StructureCostLookup = std::function<int(structureID)>; // structure type -> cost
 
-    UpgradeInfosLoader(IconLookup iconLookup, CostLookup structureCost, CostLookup unitCost, bool cheatMode);
+    UpgradeInfosLoader(IconLookup iconLookup, StructureCostLookup structureCost, CostLookup unitCost, bool cheatMode);
 
     // Returns false when the file could not be opened (all upgrades then stay disabled)
     bool load(const std::string& filename, cUpgradeInfos& upgradeInfos) const;
 
 private:
     IconLookup m_iconLookup;
-    CostLookup m_structureCost;
+    StructureCostLookup m_structureCost;
     CostLookup m_unitCost;
     bool m_cheatMode;
 };

@@ -80,12 +80,12 @@ struct s_AiSharedParameters {
     }
 
     // repairStalled: the player has no credits left, so repairing has stopped
-    bool ejectRepairingUnitsWhenAttacked(int attackedStructureType, bool repairStalled) const {
-        if (repairEjectWhenThreatened && (attackedStructureType == REPAIR || attackedStructureType == CONSTYARD)) {
+    bool ejectRepairingUnitsWhenAttacked(structureID attackedStructureType, bool repairStalled) const {
+        if (repairEjectWhenThreatened && (attackedStructureType == structureID::REPAIR || attackedStructureType == structureID::CONSTYARD)) {
             return true;
         }
         return repairEjectWhenStalled && repairStalled &&
-               (attackedStructureType == CONSTYARD || attackedStructureType == REPAIR || attackedStructureType == REFINERY);
+               (attackedStructureType == structureID::CONSTYARD || attackedStructureType == structureID::REPAIR || attackedStructureType == structureID::REFINERY);
     }
     bool operator==(const s_AiSharedParameters &) const = default;
 };

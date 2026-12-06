@@ -73,45 +73,45 @@ const std::unordered_map<std::string, std::string> cIniUtils::sceneFileMap = {
     {"LTANK.WSA", "ltank"}
 };
 
-const std::unordered_map<std::string, int> cIniUtils::structureMap = {
-    {"WINDTRAP", WINDTRAP},
-    {"PALACE", PALACE},
-    {"HEAVYFACTORY", HEAVYFACTORY},
-    {"LIGHTFACTORY", LIGHTFACTORY},
-    {"CONSTYARD", CONSTYARD},
-    {"SILO", SILO},
-    {"HIGHTECH", HIGHTECH},
-    {"IX", IX},
-    {"REPAIR", REPAIR},
-    {"RADAR", RADAR},
-    {"REFINERY", REFINERY},
-    {"WOR", WOR},
-    {"BARRACKS", BARRACKS},
-    {"STARPORT", STARPORT},
-    {"TURRET", TURRET},
-    {"ROCKETTURRET", RTURRET},
-    {"SLAB", SLAB1},
-    {"4SLAB", SLAB4},
-    {"WALL", WALL}
+const std::unordered_map<std::string, structureID> cIniUtils::structureMap = {
+    {"WINDTRAP", structureID::WINDTRAP},
+    {"PALACE", structureID::PALACE},
+    {"HEAVYFACTORY", structureID::HEAVYFACTORY},
+    {"LIGHTFACTORY", structureID::LIGHTFACTORY},
+    {"CONSTYARD", structureID::CONSTYARD},
+    {"SILO", structureID::SILO},
+    {"HIGHTECH", structureID::HIGHTECH},
+    {"IX", structureID::IX},
+    {"REPAIR", structureID::REPAIR},
+    {"RADAR", structureID::RADAR},
+    {"REFINERY", structureID::REFINERY},
+    {"WOR", structureID::WOR},
+    {"BARRACKS", structureID::BARRACKS},
+    {"STARPORT", structureID::STARPORT},
+    {"TURRET", structureID::TURRET},
+    {"ROCKETTURRET", structureID::RTURRET},
+    {"SLAB", structureID::SLAB1},
+    {"4SLAB", structureID::SLAB4},
+    {"WALL", structureID::WALL}
 };
 
-const std::unordered_map<std::string, int> cIniUtils::structureNameMap = {
-    {"Const Yard", CONSTYARD},
-    {"Palace", PALACE},
-    {"Heavy Fctry", HEAVYFACTORY},
-    {"Light Fctry", LIGHTFACTORY},
-    {"Windtrap", WINDTRAP},
-    {"Spice Silo", SILO},
-    {"Hi-Tech", HIGHTECH},
-    {"IX", IX},
-    {"Repair", REPAIR},
-    {"Outpost", RADAR},
-    {"Refinery", REFINERY},
-    {"WOR", WOR},
-    {"Barracks", BARRACKS},
-    {"Starport", STARPORT},
-    {"Turret", TURRET},
-    {"R-Turret", RTURRET}
+const std::unordered_map<std::string, structureID> cIniUtils::structureNameMap = {
+    {"Const Yard", structureID::CONSTYARD},
+    {"Palace", structureID::PALACE},
+    {"Heavy Fctry", structureID::HEAVYFACTORY},
+    {"Light Fctry", structureID::LIGHTFACTORY},
+    {"Windtrap", structureID::WINDTRAP},
+    {"Spice Silo", structureID::SILO},
+    {"Hi-Tech", structureID::HIGHTECH},
+    {"IX", structureID::IX},
+    {"Repair", structureID::REPAIR},
+    {"Outpost", structureID::RADAR},
+    {"Refinery", structureID::REFINERY},
+    {"WOR", structureID::WOR},
+    {"Barracks", structureID::BARRACKS},
+    {"Starport", structureID::STARPORT},
+    {"Turret", structureID::TURRET},
+    {"R-Turret", structureID::RTURRET}
 };
 
 const std::unordered_map<std::string, int> cIniUtils::unitNameMap = {
@@ -196,7 +196,7 @@ std::string cIniUtils::getSceneFileToScene(const std::string& scenefile)
     return "unknown";
 }
 
-int cIniUtils::getStructureType(const std::string& structureName)
+structureID cIniUtils::getStructureType(const std::string& structureName)
 {
     for (const auto& [key, value] : structureMap) {
         if (caseInsCompare(structureName, key)){
@@ -204,7 +204,7 @@ int cIniUtils::getStructureType(const std::string& structureName)
         }
     }
     Logger::warn(COMP_INIT, "cIniUtils::getStructureType", "could not find structure type for [{}]", structureName);
-    return 0; // just in case some miracle happened, we need to go on and not crash everything.
+    return structureID::PALACE; // just in case some miracle happened, we need to go on and not crash everything.
 }
 
 // SCENxxxx.ini loader (for both DUNE II as for DUNE II - The Maker)
@@ -263,7 +263,7 @@ eScenarioIniSection cIniUtils::getSectionType(const std::string& section, eScena
 }
 
 // return ID of structure
-int cIniUtils::getStructureTypeFromString(const std::string& structureStr)
+structureID cIniUtils::getStructureTypeFromString(const std::string& structureStr)
 {
     for (const auto& [key, value] : structureNameMap) {
         if (cIniUtils::caseInsCompare(structureStr, key)) {
@@ -271,7 +271,7 @@ int cIniUtils::getStructureTypeFromString(const std::string& structureStr)
         }
     }
     Logger::warn(COMP_INIT, "cIniUtils::getStructureTypeFromString", "could not find structure: {}", structureStr);
-    return CONSTYARD;
+    return structureID::CONSTYARD;
 }
 
 

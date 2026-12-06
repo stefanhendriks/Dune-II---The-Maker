@@ -23,9 +23,9 @@ cHighTech::cHighTech()
     animDir = eAnimationDirection::ANIM_NONE;
 }
 
-int cHighTech::getType() const
+structureID cHighTech::getType() const
 {
-    return HIGHTECH;
+    return structureID::HIGHTECH;
 }
 
 void cHighTech::thinkFast()

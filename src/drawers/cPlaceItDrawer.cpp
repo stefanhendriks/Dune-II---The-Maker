@@ -77,8 +77,8 @@ void cPlaceItDrawer::drawStatusOfStructureAtCell(cBuildingListItem *itemToPlace,
     if (mouseCell < 0) return;
     Color itemToPlaceColor;
 
-    int structureId = itemToPlace->getBuildId();
-    d2tm_assert(structureId > -1);
+    structureID structureId = toStructureID(itemToPlace->getBuildId());
+    d2tm_assert(structureId != structureID::INVALID);
 
     bool bWithinBuildDistance = false;
     int cellWidth = m_structureUtils->getWidthOfStructureTypeInCells(structureId);
@@ -192,7 +192,7 @@ void cPlaceItDrawer::drawStructureIdAtMousePos(cBuildingListItem *itemToPlace, i
 {
     d2tm_assert(itemToPlace);
 
-    int structureId = itemToPlace->getBuildId();
+    structureID structureId = toStructureID(itemToPlace->getBuildId());
 
     int iDrawX = m_objects->getMap()->mouse_draw_x(mouseCell);
     int iDrawY = m_objects->getMap()->mouse_draw_y(mouseCell);
@@ -204,13 +204,13 @@ void cPlaceItDrawer::drawStructureIdAtMousePos(cBuildingListItem *itemToPlace, i
     int scaledHeight = m_mapCamera->factorZoomLevel(height);
 
     Texture *bmp = nullptr;
-    if (structureId == SLAB1) {
+    if (structureId == structureID::SLAB1) {
         bmp = m_gfxdata->getTexture(m_texPlaceSlab1);
     }
-    else if (structureId == SLAB4) {
+    else if (structureId == structureID::SLAB4) {
         bmp = m_gfxdata->getTexture(m_texPlaceSlab4);
     }
-    else if (structureId == WALL) {
+    else if (structureId == structureID::WALL) {
         bmp = m_gfxdata->getTexture(m_texPlaceWall);
     }
     else {

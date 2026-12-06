@@ -23,9 +23,9 @@ cIx::cIx()
     // other variables (class specific)
 }
 
-int cIx::getType() const
+structureID cIx::getType() const
 {
-    return IX;
+    return structureID::IX;
 }
 
 void cIx::thinkFast()

@@ -46,7 +46,7 @@ const int SPECIAL_MISSION2 = 51;
 const int SPECIAL_MISSION3 = 52;
 
 struct s_SkirmishPlayer_PlaceForStructure {
-    int structureType;
+    structureID structureType = structureID::INVALID;
     int cell;
 };
 
@@ -209,9 +209,9 @@ private:
 
     s_SkirmishPlayer_PlaceForStructure thinkAboutNextStructureToBuildAndPlace();
 
-    int getStructureToBuild() const;
+    structureID getStructureToBuild() const;
 
-    int getStructureIdToBuildWithoutConsideringPowerUsage() const;
+    structureID getStructureIdToBuildWithoutConsideringPowerUsage() const;
 
     bool hasBuildOrderQueuedForStructure();
 

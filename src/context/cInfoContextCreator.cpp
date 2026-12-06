@@ -103,7 +103,7 @@ std::unique_ptr<cUpgradeInfos> cInfoContextCreator::createUpgradeInfos(const cIn
     auto upgradeInfos = std::make_unique<cUpgradeInfos>();
     const UpgradeInfosLoader loader(
         [this](std::string_view name) { return m_gfxinter->getTextureID(name); },
-        [infoContext](int structureType) { return infoContext->getStructureInfo(structureType).cost; },
+        [infoContext](structureID structureType) { return infoContext->getStructureInfo(structureType).cost; },
         [infoContext](int unitType) { return infoContext->getUnitInfo(unitType).cost; },
         settings->isCheatMode());
     loader.load((std::filesystem::path(m_rulesDirectory) / "upgrades.ini").string(), *upgradeInfos);

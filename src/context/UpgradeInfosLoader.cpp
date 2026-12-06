@@ -84,13 +84,13 @@ eListType listFromName(const std::string& name)
     return eListType::LIST_NONE;
 }
 
-// A structure name as used in structures.ini, -1 when unknown (getStructureType falls back to the Palace)
-int structureFromName(const std::string& name)
+// A structure name as used in structures.ini, structureID::INVALID when unknown (getStructureType falls back to the Palace)
+structureID structureFromName(const std::string& name)
 {
-    const int id = cIniUtils::getStructureType(name);
-    if (id == PALACE && !cIniUtils::caseInsCompare(name, "PALACE")) {
+    const structureID id = cIniUtils::getStructureType(name);
+    if (id == structureID::PALACE && !cIniUtils::caseInsCompare(name, "PALACE")) {
         Logger::error(COMP_GAMERULES, "UpgradeInfosLoader::load", "Unknown structure [{}]", name);
-        return -1;
+        return structureID::INVALID;
     }
     return id;
 }
@@ -124,7 +124,7 @@ unsigned char houseFlagsFromString(const std::string& text)
 
 } // namespace
 
-UpgradeInfosLoader::UpgradeInfosLoader(IconLookup iconLookup, CostLookup structureCost, CostLookup unitCost, bool cheatMode)
+UpgradeInfosLoader::UpgradeInfosLoader(IconLookup iconLookup, StructureCostLookup structureCost, CostLookup unitCost, bool cheatMode)
     : m_iconLookup(std::move(iconLookup)), m_structureCost(std::move(structureCost)), m_unitCost(std::move(unitCost)), m_cheatMode(cheatMode)
 {
 }
@@ -136,12 +136,12 @@ bool UpgradeInfosLoader::load(const std::string& filename, cUpgradeInfos& upgrad
         info.enabled = false;
         info.techLevel = -1;
         info.house = 0;
-        info.needsStructureType = -1;
+        info.needsStructureType = structureID::INVALID;
         info.icon = m_iconLookup("ICON_STR_PALACE");
         info.cost = 100;
         info.atUpgradeLevel = -1;
         info.dependsOnStructureLevel = true;
-        info.structureType = CONSTYARD;
+        info.structureType = structureID::CONSTYARD;
         info.providesTypeId = -1;
         info.providesType = STRUCTURE;
         info.providesTypeList = eListType::LIST_NONE;
@@ -174,8 +174,8 @@ bool UpgradeInfosLoader::load(const std::string& filename, cUpgradeInfos& upgrad
         info.atUpgradeLevel = section.getInt("AtUpgradeLevel", info.atUpgradeLevel);
         info.dependsOnStructureLevel = section.getBoolean("DependsOnStructureLevel", info.dependsOnStructureLevel);
         if (section.hasValue("Structure")) {
-            const int structure = structureFromName(section.getStringValue("Structure"));
-            if (structure >= 0) {
+            const structureID structure = structureFromName(section.getStringValue("Structure"));
+            if (structure != structureID::INVALID) {
                 info.structureType = structure;
             }
         }
@@ -185,8 +185,8 @@ bool UpgradeInfosLoader::load(const std::string& filename, cUpgradeInfos& upgrad
         info.cost = section.getInt("Cost", info.cost);
         const int percentage = section.getInt("CostPercentage", 50);
         if (section.hasValue("CostOfStructure")) {
-            const int structure = structureFromName(section.getStringValue("CostOfStructure"));
-            if (structure >= 0) {
+            const structureID structure = structureFromName(section.getStringValue("CostOfStructure"));
+            if (structure != structureID::INVALID) {
                 info.cost = m_structureCost(structure) * percentage / 100;
             }
         } else if (section.hasValue("CostOfUnit")) {
@@ -203,7 +203,7 @@ bool UpgradeInfosLoader::load(const std::string& filename, cUpgradeInfos& upgrad
         }
         if (section.hasValue("Provides")) {
             const std::string provides = section.getStringValue("Provides");
-            info.providesTypeId = info.providesType == eBuildType::UNIT ? cIniUtils::getUnitTypeFromString(provides) : structureFromName(provides);
+            info.providesTypeId = info.providesType == eBuildType::UNIT ? cIniUtils::getUnitTypeFromString(provides) : std::to_underlying(structureFromName(provides));
         }
         if (section.hasValue("List")) info.providesTypeList = listFromName(section.getStringValue("List"));
         if (section.hasValue("SubList")) info.providesTypeSubList = subListFromName(section.getStringValue("SubList"));

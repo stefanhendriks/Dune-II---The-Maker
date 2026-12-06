@@ -40,7 +40,7 @@ public:
 
     void think_guard() override;
 
-    int getType() const override;
+    structureID getType() const override;
 
     void setFrigateDroppedPackage(bool value) {
         frigateDroppedPackage = value;

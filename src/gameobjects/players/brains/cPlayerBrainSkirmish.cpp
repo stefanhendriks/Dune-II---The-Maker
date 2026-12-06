@@ -159,7 +159,7 @@ void cPlayerBrainSkirmish::addBuildOrder(s_buildOrder order)
         }
         else if (buildOrder.buildType == eBuildType::STRUCTURE) {
             msg = std::format("[{}] - type = STRUCTURE, buildId = {} (={}), priority = {}, place at {}, state = {}", id,
-                              buildOrder.buildId, m_info->getStructureInfo(buildOrder.buildId).name, buildOrder.priority,
+                              buildOrder.buildId, m_info->getStructureInfo(toStructureID(buildOrder.buildId)).name, buildOrder.priority,
                               buildOrder.placeAt, eBuildOrderStateString(buildOrder.state));
         }
         else if (buildOrder.buildType == eBuildType::SPECIAL) {
@@ -242,7 +242,7 @@ void cPlayerBrainSkirmish::onMyStructureCreated(const CommonEvent &event)
     // a structure was created, update our baseplan
     cAbstractStructure *pStructure = m_objects->getStructures()[event.entityID];
 
-    if (event.entitySpecificType == PALACE) {
+    if (toStructureID(event.entitySpecificType) == structureID::PALACE) {
         // built a palace, create super weapon missions asap!
         m_TIMER_produceMissionCooldown = 0;
     }
@@ -253,7 +253,7 @@ void cPlayerBrainSkirmish::onMyStructureCreated(const CommonEvent &event)
         if (!structurePosition.isDestroyed) continue; // not destroyed, hence cannot be rebuilt
 
         if (structurePosition.cell == placedAtCell) {
-            if (structurePosition.type == event.entitySpecificType) {
+            if (structurePosition.type == toStructureID(event.entitySpecificType)) {
                 // same structure type, at same place
                 structurePosition.structureId = event.entityID;
                 structurePosition.isDestroyed = false; // no longer destroyed!
@@ -280,7 +280,7 @@ void cPlayerBrainSkirmish::onMyStructureCreated(const CommonEvent &event)
             .isDestroyed = pStructure->isDead()
         };
 
-        if (pStructure->getType() == CONSTYARD) {
+        if (pStructure->getType() == structureID::CONSTYARD) {
             m_centerOfBaseCell = pStructure->getCell();
         }
 
@@ -299,7 +299,7 @@ void cPlayerBrainSkirmish::onMyStructureDestroyed(const CommonEvent &event)
             addBuildOrder(s_buildOrder{
                 .buildType = STRUCTURE,
                 .priority = 1,
-                .buildId = structurePosition.type,
+                .buildId = std::to_underlying(structurePosition.type),
                 .placeAt = structurePosition.cell,
                 .state = buildOrder::PROCESSME,
             });
@@ -312,7 +312,7 @@ void cPlayerBrainSkirmish::onMyStructureAttacked(const DamagedEvent &event)
     if (player->hasEnoughCreditsFor(m_aiParameters.shared.repairStructureMinCredits)) {
         cAbstractStructure *pStructure = m_objects->getStructures()[event.entityID];
         if (!pStructure->isRepairing()) {
-            s_StructureInfo &sStructures = m_info->getStructureInfo(event.entitySpecificType);
+            s_StructureInfo &sStructures = m_info->getStructureInfo(toStructureID(event.entitySpecificType));
             if (pStructure->getHitPoints() < sStructures.hp * m_aiParameters.shared.repairStructureBelowHpFraction) {
                 pStructure->startRepairing();
             }
@@ -331,7 +331,7 @@ void cPlayerBrainSkirmish::onMyStructureAttacked(const DamagedEvent &event)
             return;
         }
 
-        ejectRepairingUnitsToFight(event.entitySpecificType, originUnit);
+        ejectRepairingUnitsToFight(toStructureID(event.entitySpecificType), originUnit);
 
         int cell = originUnit->getCell();
 
@@ -352,7 +352,7 @@ void cPlayerBrainSkirmish::onMyStructureDecayed(const CommonEvent &event)
     if (player->hasEnoughCreditsFor(m_aiParameters.shared.repairStructureMinCredits)) {
         cAbstractStructure *pStructure = m_objects->getStructures()[event.entityID];
         if (!pStructure->isRepairing()) {
-            s_StructureInfo &sStructures = m_info->getStructureInfo(event.entitySpecificType);
+            s_StructureInfo &sStructures = m_info->getStructureInfo(toStructureID(event.entitySpecificType));
             if (pStructure->getHitPoints() < sStructures.hp * m_aiParameters.shared.repairStructureBelowHpFraction) {
                 pStructure->startRepairing();
             }
@@ -412,7 +412,7 @@ void cPlayerBrainSkirmish::thinkState_Base()
         }
     }
 
-    if (player->hasAtleastOneStructure(CONSTYARD)) {
+    if (player->hasAtleastOneStructure(structureID::CONSTYARD)) {
         if (!player->isBuildingStructure() &&
                 !player->isUpgradingConstyard() &&
                 !player->isBuildingStructureAwaitingPlacement() &&
@@ -422,11 +422,11 @@ void cPlayerBrainSkirmish::thinkState_Base()
             const s_SkirmishPlayer_PlaceForStructure &result = thinkAboutNextStructureToBuildAndPlace();
             // add it to the build queue
 
-            if (result.structureType > -1 && result.cell > -1) {
+            if (result.structureType != structureID::INVALID && result.cell > -1) {
                 addBuildOrder(s_buildOrder{
                     .buildType = STRUCTURE,
                     .priority = 1,
-                    .buildId = result.structureType,
+                    .buildId = std::to_underlying(result.structureType),
                     .placeAt = result.cell,
                     .state = buildOrder::PROCESSME,
                 });
@@ -631,9 +631,9 @@ void cPlayerBrainSkirmish::produceMissions()
 
 void cPlayerBrainSkirmish::produceEconomyImprovingMissions()
 {
-    int idealAmountHarvesters = player->getAmountOfStructuresForType(REFINERY) * m_aiParameters.skirmish.harvestersPerRefinery;
+    int idealAmountHarvesters = player->getAmountOfStructuresForType(structureID::REFINERY) * m_aiParameters.skirmish.harvestersPerRefinery;
     int amountOfHarvesters = player->getAmountOfUnitsForType(HARVESTER);
-    if (player->hasAtleastOneStructure(HEAVYFACTORY)) {
+    if (player->hasAtleastOneStructure(structureID::HEAVYFACTORY)) {
         if (amountOfHarvesters < idealAmountHarvesters) {
             if (!hasMission(MISSION_IMPROVE_ECONOMY_BUILD_ADDITIONAL_HARVESTER)) {
                 std::vector<s_groupKind> group = std::vector<s_groupKind>();
@@ -649,7 +649,7 @@ void cPlayerBrainSkirmish::produceEconomyImprovingMissions()
         }
     }
 
-    if (player->hasAtleastOneStructure(HIGHTECH)) {
+    if (player->hasAtleastOneStructure(structureID::HIGHTECH)) {
         if (player->getAmountOfUnitsForType(CARRYALL) < m_idealCarryallCount) {
             if (!hasMission(MISSION_IMPROVE_ECONOMY_BUILD_ADDITIONAL_CARRYALL)) {
                 std::vector<s_groupKind> group = std::vector<s_groupKind>();
@@ -841,7 +841,7 @@ void cPlayerBrainSkirmish::produceSkirmishGroundAttackMission(int missionId)
         });
     }
 
-    if (RNG::rnd(100) < smallChance && player->hasAtleastOneStructure(WOR)) {
+    if (RNG::rnd(100) < smallChance && player->hasAtleastOneStructure(structureID::WOR)) {
         int trooperUnit = TROOPER;
         if (player->canBuildUnitBool(TROOPERS)) {
             trooperUnit = TROOPERS;
@@ -855,7 +855,7 @@ void cPlayerBrainSkirmish::produceSkirmishGroundAttackMission(int missionId)
         });
     }
 
-    if (RNG::rnd(100) < smallChance && player->hasAtleastOneStructure(BARRACKS)) {
+    if (RNG::rnd(100) < smallChance && player->hasAtleastOneStructure(structureID::BARRACKS)) {
         int infantryUnit = INFANTRY;
         if (player->canBuildUnitBool(INFANTRY)) {
             infantryUnit = INFANTRY;
@@ -971,7 +971,7 @@ void cPlayerBrainSkirmish::thinkState_Evaluate()
                     ePlayerBrainSkirmishEconomyStateString(m_economyState))
        );
 
-    if (player->getAmountOfStructuresForType(CONSTYARD) == 0) {
+    if (player->getAmountOfStructuresForType(structureID::CONSTYARD) == 0) {
         // no constyards, endgame
         changeThinkStateTo(ePlayerBrainSkirmishThinkState::PLAYERBRAIN_SKIRMISH_STATE_ENDGAME);
         return;
@@ -980,7 +980,7 @@ void cPlayerBrainSkirmish::thinkState_Evaluate()
     // Re-iterate over all (pending) m_buildOrders - and check if we are still going to do that or we might want to
     // up/downplay some priorities and re-sort?
     // Example: Money is short, Harvester is in build queue, but not high in priority?
-    if (player->hasAtleastOneStructure(REFINERY)) {
+    if (player->hasAtleastOneStructure(structureID::REFINERY)) {
         evaluateEconomyState();
     }
 
@@ -1111,8 +1111,8 @@ void cPlayerBrainSkirmish::thinkState_ProcessBuildOrders()
         d2tm_assert(buildOrder.buildId > -1 && "(cPlayerBrainSkirmish) A build order with no buildId got in the m_buildOrders list, which is not allowed!");
 
         if (buildOrder.buildType == eBuildType::STRUCTURE) {
-            if (player->canBuildStructure(buildOrder.buildId) == eCantBuildReason::NONE) {
-                if (player->startBuildingStructure(buildOrder.buildId)) {
+            if (player->canBuildStructure(toStructureID(buildOrder.buildId)) == eCantBuildReason::NONE) {
+                if (player->startBuildingStructure(toStructureID(buildOrder.buildId))) {
                     buildOrder.state = buildOrder::eBuildOrderState::BUILDING;
                 }
             }
@@ -1195,14 +1195,14 @@ void cPlayerBrainSkirmish::thinkState_ProcessBuildOrders()
 
     // TODO: use an event "structure ready for placement" for this?
     if (player->isBuildingStructureAwaitingPlacement()) {
-        int structureType = player->getStructureTypeBeingBuilt();
+        structureID structureType = player->getStructureTypeBeingBuilt();
 
         s_buildOrder *matchingOrder = nullptr;
         for (auto &buildOrder : m_buildOrders) {
             if (buildOrder.buildType != eBuildType::STRUCTURE) {
                 continue;
             }
-            if (buildOrder.buildId == structureType) {
+            if (toStructureID(buildOrder.buildId) == structureType) {
                 matchingOrder = &buildOrder;
             }
         }
@@ -1211,11 +1211,11 @@ void cPlayerBrainSkirmish::thinkState_ProcessBuildOrders()
             int iCll = matchingOrder->placeAt;
 
             cBuildingListItem *pItem = player->getStructureBuildingListItemBeingBuilt();
-            const s_PlaceResult &placeResult = player->canPlaceStructureAt(iCll, pItem->getBuildId());
+            const s_PlaceResult &placeResult = player->canPlaceStructureAt(iCll, toStructureID(pItem->getBuildId()));
 
             if (placeResult.success) {
                 // no structure slot free: keep the order, so placing is retried once a slot frees up
-                if (!m_objects->getStructureFactory()->isStructureLimitReached() && !cStructureFactory::isModifyingTerrain(pItem->getBuildId())) {
+                if (!m_objects->getStructureFactory()->isStructureLimitReached() && !cStructureFactory::isModifyingTerrain(toStructureID(pItem->getBuildId()))) {
                     player->placeItem(iCll, pItem);
                     matchingOrder->state = buildOrder::eBuildOrderState::REMOVEME;
                 }
@@ -1236,7 +1236,7 @@ void cPlayerBrainSkirmish::thinkState_ProcessBuildOrders()
 bool cPlayerBrainSkirmish::findNewPlaceToPlaceStructureOrCancelBuild(s_buildOrder *pBuildOrder, cBuildingListItem *pItem)
 {
     // pick a new spot?
-    int newCell = player->findCellToPlaceStructure(pItem->getBuildId());
+    int newCell = player->findCellToPlaceStructure(toStructureID(pItem->getBuildId()));
 
     if (newCell < 0) {
         // cancel building this thing
@@ -1417,11 +1417,11 @@ s_SkirmishPlayer_PlaceForStructure cPlayerBrainSkirmish::thinkAboutNextStructure
     s_SkirmishPlayer_PlaceForStructure result;
 
     // think about structure type first
-    int structureTypeToBuild = getStructureToBuild();
+    structureID structureTypeToBuild = getStructureToBuild();
 
     // then where to place it
     int cellToPlaceStructureAt = -1;
-    if (structureTypeToBuild > -1) {
+    if (structureTypeToBuild != structureID::INVALID) {
         cellToPlaceStructureAt = player->findCellToPlaceStructure(structureTypeToBuild);
     }
 
@@ -1436,22 +1436,22 @@ s_SkirmishPlayer_PlaceForStructure cPlayerBrainSkirmish::thinkAboutNextStructure
  * This can be improved much further still, but that will be done another time...
  * @return
  */
-int cPlayerBrainSkirmish::getStructureToBuild() const
+structureID cPlayerBrainSkirmish::getStructureToBuild() const
 {
     if (!player->bEnoughPower()) {
-        return WINDTRAP;
+        return structureID::WINDTRAP;
     }
 
-    int structureIWantToBuild = getStructureIdToBuildWithoutConsideringPowerUsage();
+    structureID structureIWantToBuild = getStructureIdToBuildWithoutConsideringPowerUsage();
 
     // nothing the AI wants to build right now...
-    if (structureIWantToBuild < 0) {
-        return -1;
+    if (structureIWantToBuild == structureID::INVALID) {
+        return structureID::INVALID;
     }
 
     // determine if we have enough power for the thing we want to build, if not, build a windtrap first...
     if (!player->hasEnoughPowerFor(structureIWantToBuild)) {
-        return WINDTRAP;
+        return structureID::WINDTRAP;
     }
 
     // can build it?
@@ -1462,12 +1462,12 @@ int cPlayerBrainSkirmish::getStructureToBuild() const
             break;
         case REQUIRES_UPGRADE:
             // build the upgrade instead
-            if (structureIWantToBuild == RTURRET) {
+            if (structureIWantToBuild == structureID::RTURRET) {
                 // upgrade ...
-                cBuildingListItem *pItem = player->isUpgradeAvailableToGrantStructure(RTURRET);
+                cBuildingListItem *pItem = player->isUpgradeAvailableToGrantStructure(structureID::RTURRET);
                 if (!pItem) {
                     // we first need to upgrade to SLAB4 before we can upgrade to RTURRET
-                    pItem = player->isUpgradeAvailableToGrantStructure(SLAB4);
+                    pItem = player->isUpgradeAvailableToGrantStructure(structureID::SLAB4);
                 }
 
                 if (pItem != nullptr) {
@@ -1481,9 +1481,9 @@ int cPlayerBrainSkirmish::getStructureToBuild() const
                 }
 
                 // in both cases, we should first wait, so return -1 anyways
-                return -1;
+                return structureID::INVALID;
             }
-            else if (structureIWantToBuild == SLAB4) {
+            else if (structureIWantToBuild == structureID::SLAB4) {
 
             }
             break;
@@ -1497,152 +1497,152 @@ int cPlayerBrainSkirmish::getStructureToBuild() const
             break;
         case ALREADY_BUILDING:
             // already building something, so don't return any id to build
-            return -1;
+            return structureID::INVALID;
         case NOT_AVAILABLE:
             // The building is not available
-            return -1;
+            return structureID::INVALID;
         case STRUCTURE_LIMIT_REACHED:
             // no structure slot left, wait until one frees up
-            return -1;
+            return structureID::INVALID;
         case UNIT_LIMIT_REACHED:
             // only returned for units, never for structures
-            return -1;
+            return structureID::INVALID;
     }
 
     return structureIWantToBuild;
 }
 
-int cPlayerBrainSkirmish::getStructureIdToBuildWithoutConsideringPowerUsage() const
+structureID cPlayerBrainSkirmish::getStructureIdToBuildWithoutConsideringPowerUsage() const
 {
     player->logStructures();
 
-    if (!player->hasAtleastOneStructure(REFINERY))      return REFINERY;
+    if (!player->hasAtleastOneStructure(structureID::REFINERY))      return structureID::REFINERY;
     if (m_economyState == PLAYERBRAIN_ECONOMY_STATE_IMPROVE || m_economyState == PLAYERBRAIN_ECONOMY_STATE_BAD) {
-        if (player->getAmountOfStructuresForType(REFINERY) < m_aiParameters.skirmish.lowEconomyRefineries) {
-            return REFINERY;
+        if (player->getAmountOfStructuresForType(structureID::REFINERY) < m_aiParameters.skirmish.lowEconomyRefineries) {
+            return structureID::REFINERY;
         }
     }
 
     // don't build anything else for now
     if (m_economyState == PLAYERBRAIN_ECONOMY_STATE_BAD) {
-        return -1;
+        return structureID::INVALID;
     }
 
     if (m_TIMER_ai > m_MOMENT_whenToBuildAdditionalRefinery) {
         // time to think about an additional refinery
-        if (RNG::rnd(100) < m_aiParameters.skirmish.additionalRefineryChance && player->getAmountOfStructuresForType(REFINERY) < m_idealRefineriesCount) {
+        if (RNG::rnd(100) < m_aiParameters.skirmish.additionalRefineryChance && player->getAmountOfStructuresForType(structureID::REFINERY) < m_idealRefineriesCount) {
             // build one
-            return REFINERY;
+            return structureID::REFINERY;
         }
     }
 
     if (player->hasAlmostReachMaxSpiceStorageCapacity() && RNG::rnd(100) < m_aiParameters.skirmish.siloWhenStorageAlmostFullChance) {
-        return SILO;
+        return structureID::SILO;
     }
 
     // play around with the order... (depending on difficulty, or type of ai, etc?)
-    if (!player->hasAtleastOneStructure(LIGHTFACTORY))  return LIGHTFACTORY;
+    if (!player->hasAtleastOneStructure(structureID::LIGHTFACTORY))  return structureID::LIGHTFACTORY;
 
     // randomize the order a bit, but do make sure that we have both before continueing
-    if (!player->hasAtleastOneStructure(RADAR) && !player->hasAtleastOneStructure(HEAVYFACTORY)) {
+    if (!player->hasAtleastOneStructure(structureID::RADAR) && !player->hasAtleastOneStructure(structureID::HEAVYFACTORY)) {
         if (RNG::rnd(100) < m_aiParameters.skirmish.radarBeforeHeavyFactoryChance) {
-            return RADAR;
+            return structureID::RADAR;
         }
         else {
-            return HEAVYFACTORY;
+            return structureID::HEAVYFACTORY;
         }
     }
     else {
-        if (!player->hasAtleastOneStructure(RADAR)) return RADAR;
-        if (!player->hasAtleastOneStructure(HEAVYFACTORY)) return HEAVYFACTORY;
+        if (!player->hasAtleastOneStructure(structureID::RADAR)) return structureID::RADAR;
+        if (!player->hasAtleastOneStructure(structureID::HEAVYFACTORY)) return structureID::HEAVYFACTORY;
     }
 
     if (RNG::rnd(100) < m_aiParameters.skirmish.earlyInfantryStructureChance) {
-        if (player->isStructureTypeAvailableForConstruction(WOR)) {
-            if (!player->hasAtleastOneStructure(WOR)) return WOR;
+        if (player->isStructureTypeAvailableForConstruction(structureID::WOR)) {
+            if (!player->hasAtleastOneStructure(structureID::WOR)) return structureID::WOR;
         }
-        if (player->isStructureTypeAvailableForConstruction(BARRACKS)) {
-            if (!player->hasAtleastOneStructure(BARRACKS)) return BARRACKS;
+        if (player->isStructureTypeAvailableForConstruction(structureID::BARRACKS)) {
+            if (!player->hasAtleastOneStructure(structureID::BARRACKS)) return structureID::BARRACKS;
         }
     }
 
     // low chance on early palace (could be a specific "build profile" property?)
     if (RNG::rnd(100) < m_aiParameters.skirmish.earlyPalaceChance) {
-        if (!player->hasAtleastOneStructure(PALACE)) return PALACE;
+        if (!player->hasAtleastOneStructure(structureID::PALACE)) return structureID::PALACE;
     }
 
     if (RNG::rnd(100) < m_aiParameters.skirmish.earlyTurretChance) {
-        if (player->getAmountOfStructuresForType(TURRET) < m_aiParameters.skirmish.earlyTurretsMax) {
-            return TURRET;
+        if (player->getAmountOfStructuresForType(structureID::TURRET) < m_aiParameters.skirmish.earlyTurretsMax) {
+            return structureID::TURRET;
         }
     }
 
     if (RNG::rnd(100) < m_aiParameters.skirmish.earlyHighTechChance) {
-        if (player->isStructureTypeAvailableForConstruction(HIGHTECH)) {
-            if (!player->hasAtleastOneStructure(HIGHTECH))  return HIGHTECH;
+        if (player->isStructureTypeAvailableForConstruction(structureID::HIGHTECH)) {
+            if (!player->hasAtleastOneStructure(structureID::HIGHTECH))  return structureID::HIGHTECH;
         }
     }
 
-    int chanceToBuildRocketTurrets = m_aiParameters.skirmish.rocketTurretBaseChance - (player->getAmountOfStructuresForType(RTURRET) * m_aiParameters.skirmish.rocketTurretChancePenaltyPerTurret);
+    int chanceToBuildRocketTurrets = m_aiParameters.skirmish.rocketTurretBaseChance - (player->getAmountOfStructuresForType(structureID::RTURRET) * m_aiParameters.skirmish.rocketTurretChancePenaltyPerTurret);
     if (RNG::rnd(100) < chanceToBuildRocketTurrets) {
-        return RTURRET;
+        return structureID::RTURRET;
     }
 
-    int chanceToBuildTurrets = m_aiParameters.skirmish.turretBaseChance - (player->getAmountOfStructuresForType(TURRET) * m_aiParameters.skirmish.turretChancePenaltyPerTurret);
+    int chanceToBuildTurrets = m_aiParameters.skirmish.turretBaseChance - (player->getAmountOfStructuresForType(structureID::TURRET) * m_aiParameters.skirmish.turretChancePenaltyPerTurret);
     if (RNG::rnd(100) < chanceToBuildTurrets)  {
-        return TURRET;
+        return structureID::TURRET;
     }
 
-    if (!player->hasAtleastOneStructure(HIGHTECH))  return HIGHTECH;
-    if (!player->hasAtleastOneStructure(STARPORT))  return STARPORT;
+    if (!player->hasAtleastOneStructure(structureID::HIGHTECH))  return structureID::HIGHTECH;
+    if (!player->hasAtleastOneStructure(structureID::STARPORT))  return structureID::STARPORT;
 
     if (RNG::rnd(100) < m_aiParameters.skirmish.latePalaceChance) {
-        if (!player->hasAtleastOneStructure(PALACE)) return PALACE;
+        if (!player->hasAtleastOneStructure(structureID::PALACE)) return structureID::PALACE;
     }
 
-    if (!player->hasAtleastOneStructure(IX))  return IX;
+    if (!player->hasAtleastOneStructure(structureID::IX))  return structureID::IX;
 
     // take a shot at building the palace
     if (RNG::rnd(100) < m_aiParameters.skirmish.latePalaceChance) {
-        if (!player->hasAtleastOneStructure(PALACE)) return PALACE;
+        if (!player->hasAtleastOneStructure(structureID::PALACE)) return structureID::PALACE;
     }
 
-    if (player->getAmountOfStructuresForType(RTURRET) < m_aiParameters.skirmish.rocketTurretsMax)  return RTURRET;
+    if (player->getAmountOfStructuresForType(structureID::RTURRET) < m_aiParameters.skirmish.rocketTurretsMax)  return structureID::RTURRET;
 
     // take another shot at building the palace
     if (RNG::rnd(100) < m_aiParameters.skirmish.latePalaceChance) {
-        if (!player->hasAtleastOneStructure(PALACE)) return PALACE;
+        if (!player->hasAtleastOneStructure(structureID::PALACE)) return structureID::PALACE;
     }
 
-    if (!player->hasAtleastOneStructure(REPAIR))  return REPAIR;
+    if (!player->hasAtleastOneStructure(structureID::REPAIR))  return structureID::REPAIR;
 
     if (m_economyState == PLAYERBRAIN_ECONOMY_STATE_NORMAL) {
         if (RNG::rnd(100) < m_aiParameters.skirmish.additionalHeavyFactoryChance) {
-            if (player->getAmountOfStructuresForType(HEAVYFACTORY) < m_aiParameters.skirmish.productionStructuresMax) return HEAVYFACTORY;
+            if (player->getAmountOfStructuresForType(structureID::HEAVYFACTORY) < m_aiParameters.skirmish.productionStructuresMax) return structureID::HEAVYFACTORY;
         }
 
-        if (!player->hasAtleastOneStructure(PALACE)) return PALACE;
+        if (!player->hasAtleastOneStructure(structureID::PALACE)) return structureID::PALACE;
 
-        if (player->getAmountOfStructuresForType(HEAVYFACTORY) < m_aiParameters.skirmish.productionStructuresMax) return HEAVYFACTORY;
+        if (player->getAmountOfStructuresForType(structureID::HEAVYFACTORY) < m_aiParameters.skirmish.productionStructuresMax) return structureID::HEAVYFACTORY;
 
-        if (player->getAmountOfStructuresForType(LIGHTFACTORY) < m_aiParameters.skirmish.productionStructuresMax) return LIGHTFACTORY;
+        if (player->getAmountOfStructuresForType(structureID::LIGHTFACTORY) < m_aiParameters.skirmish.productionStructuresMax) return structureID::LIGHTFACTORY;
 
-        if (player->isStructureTypeAvailableForConstruction(WOR)) {
-            if (player->getAmountOfStructuresForType(WOR) < m_aiParameters.skirmish.productionStructuresMax) return WOR;
+        if (player->isStructureTypeAvailableForConstruction(structureID::WOR)) {
+            if (player->getAmountOfStructuresForType(structureID::WOR) < m_aiParameters.skirmish.productionStructuresMax) return structureID::WOR;
         }
 
-        if (player->isStructureTypeAvailableForConstruction(BARRACKS)) {
-            if (player->getAmountOfStructuresForType(BARRACKS) < m_aiParameters.skirmish.productionStructuresMax) return BARRACKS;
+        if (player->isStructureTypeAvailableForConstruction(structureID::BARRACKS)) {
+            if (player->getAmountOfStructuresForType(structureID::BARRACKS) < m_aiParameters.skirmish.productionStructuresMax) return structureID::BARRACKS;
         }
     }
 
     // already has everything, this makes more sense now
     if (player->hasAlmostReachMaxSpiceStorageCapacity()) {
-        return SILO;
+        return structureID::SILO;
     }
 
     // nothing to build
-    return -1;
+    return structureID::INVALID;
 }
 
 bool cPlayerBrainSkirmish::hasBuildOrderQueuedForStructure()

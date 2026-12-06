@@ -353,8 +353,8 @@ void cSideBarDrawer::drawPowerUsage() const
     m_sdlDrawer->renderRectFillColor(barX, barY, barWidth, barTotalHeight, Color::Black); //sdlDrawer->getColor_BLACK());
 
     // the maximum power (ie a full bar) is 1 + amount windtraps * power_give (100)
-    int maxPowerOutageOfWindtrap = m_infos->getStructureInfo(WINDTRAP).power_give;
-    float totalPowerOutput = (1 + (m_player->getAmountOfStructuresForType(WINDTRAP))) * maxPowerOutageOfWindtrap;
+    int maxPowerOutageOfWindtrap = m_infos->getStructureInfo(structureID::WINDTRAP).power_give;
+    float totalPowerOutput = (1 + (m_player->getAmountOfStructuresForType(structureID::WINDTRAP))) * maxPowerOutageOfWindtrap;
     float powerIn = static_cast<float>(m_player->getPowerProduced()) / totalPowerOutput;
     float powerUse = static_cast<float>(m_player->getPowerUsage()) / totalPowerOutput;
 
@@ -412,7 +412,7 @@ void cSideBarDrawer::drawCreditsUsage()
 
     // the maximum power (ie a full bar) is 1 + amount windtraps * power_give (100)
     int maxSpiceCapacity = 1000; // this is still hard coded, need to move to INI file
-    int structuresWithSpice = m_player->getAmountOfStructuresForType(REFINERY) + m_player->getAmountOfStructuresForType(SILO);
+    int structuresWithSpice = m_player->getAmountOfStructuresForType(structureID::REFINERY) + m_player->getAmountOfStructuresForType(structureID::SILO);
     float totalSpiceCapacity = (1 + structuresWithSpice) * maxSpiceCapacity;
     float maxSpice = m_player->getMaxCredits() / totalSpiceCapacity;
     float spiceStored = static_cast<float>(m_player->getCredits()) / totalSpiceCapacity;

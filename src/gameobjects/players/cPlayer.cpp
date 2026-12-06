@@ -286,7 +286,7 @@ void cPlayer::setHouse(int iHouse)
 
         // now copy / set all structures for this player, with the correct color
         for (int i = 0; i < MAX_STRUCTURETYPES; i++) {
-            s_StructureInfo &structureType = m_infos->getStructureInfo(i);
+            s_StructureInfo &structureType = m_infos->getStructureInfo(toStructureID(i));
 
             if (!structureType.configured) continue;
 
@@ -365,7 +365,7 @@ bool cPlayer::bEnoughPower() const
             // Dune 2 non-skirmish AI cheats; else it will be unplayable in some missions.
             // the Dune 2 AI basically has always enough power, to make it somewhat more 'fair' lets check for
             // ConstYard + Windtrap. If both destroyed we are out of power.
-            return hasAtleastOneStructure(WINDTRAP) || hasAtleastOneStructure(CONSTYARD);
+            return hasAtleastOneStructure(structureID::WINDTRAP) || hasAtleastOneStructure(structureID::CONSTYARD);
         }
     }
 
@@ -374,7 +374,7 @@ bool cPlayer::bEnoughPower() const
 
 bool cPlayer::hasRadarAndEnoughPower() const
 {
-    return getAmountOfStructuresForType(RADAR) > 0 && bEnoughPower();
+    return getAmountOfStructuresForType(structureID::RADAR) > 0 && bEnoughPower();
 }
 
 std::string cPlayer::asString() const
@@ -388,10 +388,10 @@ std::string cPlayer::asString() const
  * @param structureType
  * @return
  */
-int cPlayer::getAmountOfStructuresForType(int structureType) const
+int cPlayer::getAmountOfStructuresForType(structureID structureType) const
 {
-    if (structureType < 0 || structureType > RTURRET) return -1;
-    return iStructures[structureType];
+    if (structureType > structureID::RTURRET) return -1;
+    return iStructures[toIndex(structureType)];
 }
 
 /**
@@ -589,9 +589,14 @@ int cPlayer::getAmountOfUnitsForType(const std::vector<int> &unitTypes) const
  * @param index
  * @return
  */
-Texture *cPlayer::getStructureBitmap(int index)
+Texture *cPlayer::getStructureBitmap(structureID structureType)
 {
-    if (index < 0 || index >= MAX_STRUCTURE_BMPS) {
+    return getStructureBitmapAtIndex(toIndex(structureType));
+}
+
+Texture *cPlayer::getStructureBitmapAtIndex(std::size_t index)
+{
+    if (index >= MAX_STRUCTURE_BMPS) {
         d2tm_assert(false && "getStructureBitmap called with invalid index");
         return nullptr;
     }
@@ -609,14 +614,14 @@ Texture *cPlayer::getStructureBitmap(int index)
  * @param index
  * @return
  */
-Texture *cPlayer::getStructureBitmapFlash(int index)
+Texture *cPlayer::getStructureBitmapFlash(structureID structureType)
 {
-    if (index < 0 || index >= MAX_STRUCTURETYPES) {
+    if (toIndex(structureType) >= MAX_STRUCTURETYPES) {
         d2tm_assert(false && "getStructureBitmapFlash called with invalid structure type index");
         return nullptr;
     }
 
-    return getStructureBitmap(MAX_STRUCTURETYPES + index); // by convention flash bmp's are stored starting at MAX + index
+    return getStructureBitmapAtIndex(MAX_STRUCTURETYPES + toIndex(structureType)); // by convention flash bmp's are stored starting at MAX + index
 }
 
 Texture *cPlayer::getFlagBitmap()
@@ -685,20 +690,19 @@ Texture *cPlayer::getUnitShadowBitmap(int index)
 
 bool cPlayer::hasWor() const
 {
-    return iStructures[WOR] > 0;
+    return iStructures[toIndex(structureID::WOR)] > 0;
 }
 
 bool cPlayer::hasBarracks() const
 {
-    return iStructures[BARRACKS] > 0;
+    return iStructures[toIndex(structureID::BARRACKS)] > 0;
 }
 
-bool cPlayer::hasAtleastOneStructure(int structureType) const
+bool cPlayer::hasAtleastOneStructure(structureID structureType) const
 {
-    if (structureType < 0) return false;
-    if (structureType >= MAX_STRUCTURETYPES) return false;
+    if (toIndex(structureType) >= MAX_STRUCTURETYPES) return false;
 
-    return iStructures[structureType] > 0;
+    return iStructures[toIndex(structureType)] > 0;
 }
 
 bool cPlayer::hasEnoughCreditsFor(float requestedAmount) const
@@ -712,9 +716,9 @@ bool cPlayer::hasEnoughCreditsForUnit(int unitType)
     return this->credits >= m_infos->getUnitInfo(unitType).cost;
 }
 
-bool cPlayer::hasEnoughCreditsForStructure(int structureType)
+bool cPlayer::hasEnoughCreditsForStructure(structureID structureType)
 {
-    if (structureType < 0 || structureType >= MAX_STRUCTURETYPES) return false;
+    if (toIndex(structureType) >= MAX_STRUCTURETYPES) return false;
     return this->credits >= m_infos->getStructureInfo(structureType).cost;
 }
 
@@ -793,25 +797,23 @@ eHouseBitFlag cPlayer::getHouseBitFlag()
     }
 }
 
-void cPlayer::increaseStructureAmount(int structureType)
+void cPlayer::increaseStructureAmount(structureID structureType)
 {
-    if (structureType < 0) return;
-    if (structureType >= MAX_STRUCTURETYPES) return;
-    iStructures[structureType]++;
+    if (toIndex(structureType) >= MAX_STRUCTURETYPES) return;
+    iStructures[toIndex(structureType)]++;
 
     log(std::format("increaseStructureAmount result: iStructures[{}(={})]={}",
-                    structureType, m_infos->getStructureInfo(structureType).name, iStructures[structureType]));
+                    structureType, m_infos->getStructureInfo(structureType).name, iStructures[toIndex(structureType)]));
 }
 
-void cPlayer::decreaseStructureAmount(int structureType)
+void cPlayer::decreaseStructureAmount(structureID structureType)
 {
-    if (structureType < 0) return;
-    if (structureType >= MAX_STRUCTURETYPES) return;
+    if (toIndex(structureType) >= MAX_STRUCTURETYPES) return;
 
-    iStructures[structureType]--;
+    iStructures[toIndex(structureType)]--;
 
     log(std::format("decreaseStructureAmount result: iStructures[{}(={})]={}",
-                    structureType, m_infos->getStructureInfo(structureType).name, iStructures[structureType]));
+                    structureType, m_infos->getStructureInfo(structureType).name, iStructures[toIndex(structureType)]));
 }
 
 std::string cPlayer::getHouseName() const
@@ -863,10 +865,10 @@ void cPlayer::giveCredits(float amountToGive)
  */
 std::vector<int> cPlayer::getAllMyStructuresAsId()
 {
-    return getAllMyStructuresAsIdForType(-1);
+    return getAllMyStructuresAsIdForType(structureID::INVALID);
 }
 
-std::vector<int> cPlayer::getAllMyStructuresAsIdForType(int structureType)
+std::vector<int> cPlayer::getAllMyStructuresAsIdForType(structureID structureType)
 {
     std::vector<int> ids = std::vector<int>();
     for (int i = 0; i < MAX_STRUCTURES; i++) {
@@ -876,7 +878,7 @@ std::vector<int> cPlayer::getAllMyStructuresAsIdForType(int structureType)
         if (!abstractStructure->belongsTo(this)) continue;
 
         // should filter by structure type?
-        if (structureType > -1) {
+        if (structureType != structureID::INVALID) {
             if (abstractStructure->getType() != structureType) continue; // not the same? skip...
         }
 
@@ -981,9 +983,9 @@ void cPlayer::setBrain(std::unique_ptr<brains::cPlayerBrain> brain)
     brain_ = std::move(brain);
 }
 
-bool cPlayer::isStructureTypeAvailableForConstruction(int iStructureType) const
+bool cPlayer::isStructureTypeAvailableForConstruction(structureID iStructureType) const
 {
-    cBuildingListItem *pItem = sidebar->getBuildingListItem(eListType::LIST_CONSTYARD, iStructureType);
+    cBuildingListItem *pItem = sidebar->getBuildingListItem(eListType::LIST_CONSTYARD, std::to_underlying(iStructureType));
     return pItem != nullptr;
 }
 
@@ -1008,13 +1010,13 @@ bool cPlayer::canBuildSpecialType(int iType) const
     return result;
 }
 
-int cPlayer::getStructureTypeBeingBuilt() const
+structureID cPlayer::getStructureTypeBeingBuilt() const
 {
     cBuildingListItem *pItem = getStructureBuildingListItemBeingBuilt();
     if (pItem) {
-        return pItem->getBuildId();
+        return toStructureID(pItem->getBuildId());
     }
-    return -1;
+    return structureID::INVALID;
 }
 
 cBuildingListItem *cPlayer::getStructureBuildingListItemBeingBuilt() const
@@ -1053,9 +1055,9 @@ bool cPlayer::isBuildingAnythingForListAndSublist(eListType listType,
  * @param iStructureType
  * @return
  */
-cBuildingListItem *cPlayer::isUpgradeAvailableToGrantStructure(int iStructureType) const
+cBuildingListItem *cPlayer::isUpgradeAvailableToGrantStructure(structureID iStructureType) const
 {
-    return isUpgradeAvailableToGrant(STRUCTURE, iStructureType);
+    return isUpgradeAvailableToGrant(STRUCTURE, std::to_underlying(iStructureType));
 }
 
 
@@ -1155,11 +1157,11 @@ bool cPlayer::startBuildingUnit(int iUnitType) const
     return startedBuilding;
 }
 
-bool cPlayer::startBuildingStructure(int iStructureType) const
+bool cPlayer::startBuildingStructure(structureID iStructureType) const
 {
     eListType listType = eListType::LIST_CONSTYARD;
 
-    bool startedBuilding = sidebar->startBuildingItemIfOk(listType, iStructureType);
+    bool startedBuilding = sidebar->startBuildingItemIfOk(listType, std::to_underlying(iStructureType));
 
     if (m_settings->isDebugMode()) {
         const std::string result = startedBuilding ? "SUCCESS" : "FALSE";
@@ -1233,7 +1235,7 @@ cBuildingListItem *cPlayer::getSpecialAwaitingPlacement() const
  * @param structureType
  * @return
  */
-int cPlayer::findCellToPlaceStructure(int structureType)
+int cPlayer::findCellToPlaceStructure(structureID structureType)
 {
     // find place (fast, if possible), where to place it
     // ignore any units (we can move them out of the way). But do take
@@ -1324,7 +1326,7 @@ int cPlayer::findCellToPlaceStructure(int structureType)
     }
 
     if (!potentialCells.empty()) {
-        if (structureType == TURRET || structureType == RTURRET) {
+        if (structureType == structureID::TURRET || structureType == structureID::RTURRET) {
 //                // first shuffle, before going through the list
 //                std::random_shuffle(potentialCells.begin(), potentialCells.end());
 //
@@ -1380,7 +1382,7 @@ eCantBuildReason cPlayer::canBuildUnit(int iUnitType, bool checkIfAffordable)
         return eCantBuildReason::ALREADY_BUILDING;
     }
 
-    int iStrucType = m_structureUtils->getStructureTypeByUnitBuildId(iUnitType);
+    structureID iStrucType = m_structureUtils->getStructureTypeByUnitBuildId(iUnitType);
 
     // Do the reality-check, do we have the building needed?
     if (!hasAtleastOneStructure(iStrucType)) {
@@ -1390,9 +1392,9 @@ eCantBuildReason cPlayer::canBuildUnit(int iUnitType, bool checkIfAffordable)
     }
 
     if (iUnitType == DEVASTATOR || iUnitType == SONICTANK || iUnitType == DEVIATOR) {
-        if (!hasAtleastOneStructure(IX)) {
+        if (!hasAtleastOneStructure(structureID::IX)) {
             log(std::format("canBuildUnit: FALSE, because we do not own the required ADDITIONAL structure type [{}] for this unit: [{}]",
-                            m_infos->getStructureInfo(IX).name, m_infos->getUnitInfo(iUnitType).name));
+                            m_infos->getStructureInfo(structureID::IX).name, m_infos->getUnitInfo(iUnitType).name));
             return eCantBuildReason::REQUIRES_ADDITIONAL_STRUCTURE;
         }
     }
@@ -1423,7 +1425,7 @@ eCantBuildReason cPlayer::canBuildSpecial(int iType)
     log(std::format("canBuildSpecial: Wanting to build iType = [{}(={})] allowed?...", iType, special.description));
 
     // Do we have the building needed?
-    int iStrucType = PALACE; // TODO: get from "special" data structure?
+    structureID iStrucType = structureID::PALACE; // TODO: get from "special" data structure?
     if (!hasAtleastOneStructure(iStrucType)) {
         log(std::format("canBuildUnit: FALSE, because we do not own the required structure type [{}] for [{}]",
                         m_infos->getStructureInfo(iStrucType).name, special.description));
@@ -1526,12 +1528,12 @@ int cPlayer::findRandomStructureTarget(int iAttackPlayer)
     return (iTargets[RNG::rnd(iT)]);
 }
 
-eCantBuildReason cPlayer::canBuildStructure(int iStructureType)
+eCantBuildReason cPlayer::canBuildStructure(structureID iStructureType)
 {
     log(std::format("canBuildStructure: Wanting to build iStructureType = [{}]", iStructureType));
 
-    d2tm_assert(iStructureType > -1 && "Structure type must be > -1");
-    d2tm_assert(iStructureType < MAX_STRUCTURETYPES && "Structure type must be < MAX_STRUCTURETYPES");
+    d2tm_assert(iStructureType != structureID::INVALID && "Structure type must be valid");
+    d2tm_assert(toIndex(iStructureType) < MAX_STRUCTURETYPES && "Structure type must be < MAX_STRUCTURETYPES");
 
     // Once known, a check will be made to see if the AI has a structure to produce that
     // unit type. If not, it will return false.
@@ -1547,9 +1549,9 @@ eCantBuildReason cPlayer::canBuildStructure(int iStructureType)
     }
 
     // Do the reality-check, do we have the building needed?
-    if (!hasAtleastOneStructure(CONSTYARD)) {
+    if (!hasAtleastOneStructure(structureID::CONSTYARD)) {
         log(std::format("canBuildStructure: FALSE, reason REQUIRES_STRUCTURE: we do not own the required structure type [{}] for this structure: [{}]",
-                        m_infos->getStructureInfo(CONSTYARD).name, structureType.name));
+                        m_infos->getStructureInfo(structureID::CONSTYARD).name, structureType.name));
         return eCantBuildReason::REQUIRES_STRUCTURE;
     }
 
@@ -1576,7 +1578,7 @@ eCantBuildReason cPlayer::canBuildStructure(int iStructureType)
     return eCantBuildReason::NONE;
 }
 
-cAbstractStructure *cPlayer::placeStructure(int destinationCell, int iStructureTypeId, int healthPercentage)
+cAbstractStructure *cPlayer::placeStructure(int destinationCell, structureID iStructureTypeId, int healthPercentage)
 {
     cStructureFactory *pStructureFactory = m_objects->getStructureFactory();
     bool canPlace = canPlaceStructureAt(destinationCell, iStructureTypeId).success;
@@ -1603,7 +1605,7 @@ cAbstractStructure *cPlayer::placeStructure(int destinationCell, int iStructureT
  */
 cAbstractStructure *cPlayer::placeItem(int destinationCell, cBuildingListItem *itemToPlace)
 {
-    int iStructureTypeId = itemToPlace->getBuildId();
+    structureID iStructureTypeId = toStructureID(itemToPlace->getBuildId());
     cStructureFactory *pStructureFactory = m_objects->getStructureFactory();
 
     bool canPlace = canPlaceStructureAt(destinationCell, iStructureTypeId).success;
@@ -1734,8 +1736,8 @@ void cPlayer::onNotifyGameEvent(const s_GameEvent &event)
         case eGameEventType::GAME_EVENT_CREATED:
             if (const auto *commonEvent = std::get_if<CommonEvent>(&event.data)) {
                 if (commonEvent->player == this && commonEvent->entityType == eBuildType::STRUCTURE) {
-                    buildingListUpdater->onStructureCreated(commonEvent->entitySpecificType);
-                    if (commonEvent->entitySpecificType == CONSTYARD && selected_structure < 0) {
+                    buildingListUpdater->onStructureCreated(toStructureID(commonEvent->entitySpecificType));
+                    if (toStructureID(commonEvent->entitySpecificType) == structureID::CONSTYARD && selected_structure < 0) {
                         selected_structure = commonEvent->entityID;
                         getSideBar()->setSelectedListId(eListType::LIST_CONSTYARD);
                     }
@@ -1905,10 +1907,10 @@ sSelectedUnitTypes cPlayer::getSelectedUnitTypes() const
     return result;
 }
 
-bool cPlayer::hasEnoughPowerFor(int structureType) const
+bool cPlayer::hasEnoughPowerFor(structureID structureType) const
 {
-    d2tm_assert(structureType > -1 && "hasEnoughPowerFor called with structureType < 0!");
-    d2tm_assert(structureType < MAX_STRUCTURETYPES && "hasEnoughPowerFor called with structureType >= MAX_STRUCTURETYPES!");
+    d2tm_assert(structureType != structureID::INVALID && "hasEnoughPowerFor called with an invalid structureType!");
+    d2tm_assert(toIndex(structureType) < MAX_STRUCTURETYPES && "hasEnoughPowerFor called with structureType >= MAX_STRUCTURETYPES!");
     int powerLeft = powerProduce_ - powerUsage_;
     return m_infos->getStructureInfo(structureType).power_drain <= powerLeft;
 }
@@ -1917,7 +1919,7 @@ void cPlayer::logStructures()
 {
     log("cPlayer::logStructures() START");
     for (int i = 0; i < MAX_STRUCTURETYPES; i++) {
-        log(std::format("[{}] amount [{}]", m_infos->getStructureInfo(i).name, iStructures[i]));
+        log(std::format("[{}] amount [{}]", m_infos->getStructureInfo(toStructureID(i)).name, iStructures[i]));
     }
     log("cPlayer::logStructures() END");
 }
@@ -1953,9 +1955,9 @@ void cPlayer::cancelStructureBuildingListItemBeingBuilt()
  * @param iUnitIDToIgnore
  * @return
  */
-s_PlaceResult cPlayer::canPlaceStructureAt(int iCell, int iStructureType)
+s_PlaceResult cPlayer::canPlaceStructureAt(int iCell, structureID iStructureType)
 {
-    if (iStructureType != SLAB4) {
+    if (iStructureType != structureID::SLAB4) {
         return canPlaceStructureAt(iCell, iStructureType, -1);
     }
     // SLAB4 logic is a bit different
@@ -1989,7 +1991,7 @@ s_PlaceResult cPlayer::canPlaceStructureAt(int iCell, int iStructureType)
  * @param iUnitIDToIgnore
  * @return
  */
-s_PlaceResult cPlayer::canPlaceStructureAt(int iCell, int iStructureType, int iUnitIDToIgnore)
+s_PlaceResult cPlayer::canPlaceStructureAt(int iCell, structureID iStructureType, int iUnitIDToIgnore)
 {
     s_PlaceResult result;
 
@@ -2119,7 +2121,7 @@ void cPlayer::onEntityDiscovered(const CommonEvent &event)
         if (detectedEntityIsHuman || isHuman()) {
             if (discoveringPlayerIsSameTeamAsThisPlayer && !isSameTeamAs(pStructure->getPlayer())) {
                 // only things that can harm us will trigger attack music?
-                if (event.entitySpecificType == RTURRET || event.entitySpecificType == TURRET) {
+                if (toStructureID(event.entitySpecificType) == structureID::RTURRET || toStructureID(event.entitySpecificType) == structureID::TURRET) {
                     triggerMusic = true;
                 }
             }
@@ -2154,7 +2156,7 @@ bool cPlayer::startBuilding(eBuildType buildType, int buildId)
         case SPECIAL:
             return startBuildingSpecial(buildId);
         case STRUCTURE:
-            return startBuildingStructure(buildId);
+            return startBuildingStructure(toStructureID(buildId));
         case UNIT:
             return startBuildingUnit(buildId);
         case UPGRADE:
@@ -2240,7 +2242,7 @@ void cPlayer::onMyUnitDestroyed(const CommonEvent &event)
             }
         };
         m_eventEmitter->emit(newEvent);
-        const std::vector<int> &refineries = getAllMyStructuresAsIdForType(REFINERY);
+        const std::vector<int> &refineries = getAllMyStructuresAsIdForType(structureID::REFINERY);
 
         int harvesters = getAmountOfUnitsForType(HARVESTER);
 
@@ -2290,7 +2292,7 @@ void cPlayer::onMyUnitDestroyed(const CommonEvent &event)
 
 void cPlayer::reinforceHarvesterIfNeeded(int cell)
 {
-    const std::vector<int> &refineries = getAllMyStructuresAsIdForType(REFINERY);
+    const std::vector<int> &refineries = getAllMyStructuresAsIdForType(structureID::REFINERY);
     int harvesters = getAmountOfUnitsForType(HARVESTER);
 
     if (!refineries.empty()) { // and its player still has a refinery
@@ -2309,7 +2311,7 @@ void cPlayer::reinforceHarvesterIfNeeded(int cell)
             };
             m_eventEmitter->emit(event);
             // deliver
-            cAbstractStructure *refinery = m_objects->getMap()->findClosestStructureType(cell, REFINERY, this);
+            cAbstractStructure *refinery = m_objects->getMap()->findClosestStructureType(cell, structureID::REFINERY, this);
 
             // found a refinery, deliver harvester to that
             if (refinery) {
@@ -2666,9 +2668,9 @@ void cPlayer::deselectUnit(const int &unitId)
 
 void cPlayer::onMyStructureDestroyed(const CommonEvent &event)
 {
-    buildingListUpdater->onStructureDestroyed(event.entitySpecificType);
+    buildingListUpdater->onStructureDestroyed(toStructureID(event.entitySpecificType));
 
-    if (event.entitySpecificType == REFINERY) {
+    if (toStructureID(event.entitySpecificType) == structureID::REFINERY) {
         reinforceHarvesterIfNeeded(event.atCell);
     }
 }

@@ -78,7 +78,7 @@ struct s_UnitInfo {
     audioID eatSound;     // pack index of the sound played when this unit eats a unit (-1 = none)
 
     std::string name;         // name of unit
-    int structureTypeItLeavesFrom; // the type of structure this unit will 'leave' from when it is built. (ie Quad from Light Factory, etc)
+    structureID structureTypeItLeavesFrom; // the type of structure this unit will 'leave' from when it is built. (ie Quad from Light Factory, etc)
     bool queuable;        // can this item be queued in the buildList? (default = true for units)
 
     // UNIT : HARVESTER specific types

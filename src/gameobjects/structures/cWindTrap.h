@@ -37,7 +37,7 @@ public:
         drawWithShadow();
     }
 
-    int getType() const override;
+    structureID getType() const override;
 
     int getPowerOut() const;
 

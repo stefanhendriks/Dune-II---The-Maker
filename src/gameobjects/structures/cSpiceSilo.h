@@ -29,7 +29,7 @@ public:
 
     void think_guard() override;
 
-    int getType() const override;
+    structureID getType() const override;
 
     void startAnimating() override {}
 

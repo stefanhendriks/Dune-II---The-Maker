@@ -355,11 +355,11 @@ TEST_CASE("parseScenario - STRUCTURES entries", "[ini_scenario]")
 
     REQUIRE_FALSE(structures[0].generated);
     REQUIRE(structures[0].house == ATREIDES);
-    REQUIRE(structures[0].type == CONSTYARD);
+    REQUIRE(structures[0].type == structureID::CONSTYARD);
     REQUIRE(structures[0].cell == 2080);
 
     REQUIRE(structures[1].house == ORDOS);
-    REQUIRE(structures[1].type == REFINERY);
+    REQUIRE(structures[1].type == structureID::REFINERY);
     REQUIRE(structures[1].cell == 100);
 }
 
@@ -371,7 +371,7 @@ TEST_CASE("parseScenario - STRUCTURES with too few fields keep defaults", "[ini_
     auto structures = entriesOfType<ScenarioData::Structure>(data);
     REQUIRE(structures.size() == 1);
     REQUIRE_FALSE(structures[0].house.has_value());
-    REQUIRE(structures[0].type == -1);
+    REQUIRE(structures[0].type == structureID::INVALID);
     REQUIRE(structures[0].cell == -1);
 }
 
@@ -388,14 +388,14 @@ TEST_CASE("parseScenario - GEN entries are walls and slabs", "[ini_scenario]")
     REQUIRE(structures[0].generated);
     REQUIRE(structures[0].cell == 500);
     REQUIRE(structures[0].house == ATREIDES);
-    REQUIRE(structures[0].type == WALL);
+    REQUIRE(structures[0].type == structureID::WALL);
 
     REQUIRE(structures[1].generated);
     REQUIRE(structures[1].cell == 600);
-    REQUIRE(structures[1].type == SLAB1);
+    REQUIRE(structures[1].type == structureID::SLAB1);
 
     REQUIRE(structures[2].generated);
-    REQUIRE(structures[2].type == -1);
+    REQUIRE(structures[2].type == structureID::INVALID);
 }
 
 TEST_CASE("parseScenario - GEN entry with only a house keeps defaults", "[ini_scenario]")

@@ -89,7 +89,7 @@ void cMousePlaceState::onMouseLeftButtonClicked()
     }
 
     if (mayPlaceIt(itemToPlace, m_context->getMouseCell())) {
-        if (m_context->getObjects()->getStructureFactory()->isStructureLimitReached() && !cStructureFactory::isModifyingTerrain(itemToPlace->getBuildId())) {
+        if (m_context->getObjects()->getStructureFactory()->isStructureLimitReached() && !cStructureFactory::isModifyingTerrain(toStructureID(itemToPlace->getBuildId()))) {
             m_context->getDrawManager()->setMessage("Unable to create more.");
             return;
         }
@@ -107,8 +107,8 @@ bool cMousePlaceState::mayPlaceIt(cBuildingListItem *itemToPlace, int mouseCell)
         return false;
     }
 
-    int structureIdToPlace = itemToPlace->getBuildId();
-    d2tm_assert(structureIdToPlace > -1);
+    structureID structureIdToPlace = toStructureID(itemToPlace->getBuildId());
+    d2tm_assert(structureIdToPlace != structureID::INVALID);
 
     bool bWithinBuildDistance = false;
 
@@ -185,13 +185,13 @@ bool cMousePlaceState::mayPlaceIt(cBuildingListItem *itemToPlace, int mouseCell)
             int idOfStructureAtCell = m_context->getObjects()->getMap()->getCellIdStructuresLayer(iCll);
             if (idOfStructureAtCell > -1) {
                 // may not place when we're not placing a slab.. hack hack
-                if (structureIdToPlace != SLAB4) {
+                if (structureIdToPlace != structureID::SLAB4) {
                     return false;
                 }
             }
 
             // non slab 'structures' can be blocked by units
-            if (structureIdToPlace != SLAB4) {
+            if (structureIdToPlace != structureID::SLAB4) {
                 int unitIdOnMap = m_context->getObjects()->getMap()->getCellIdUnitLayer(iCll);
                 if (unitIdOnMap > -1) {
                     // temporarily dead units do not block, but alive units (non-dead) do block placement

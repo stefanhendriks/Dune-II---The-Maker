@@ -22,9 +22,9 @@ cConstYard::cConstYard()
     frames = 0;
 }
 
-int cConstYard::getType() const
+structureID cConstYard::getType() const
 {
-    return CONSTYARD;
+    return structureID::CONSTYARD;
 }
 
 void cConstYard::thinkFast()

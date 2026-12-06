@@ -246,7 +246,7 @@ public:
      *
      * @return pointer to cAbstractStructure
      */
-    [[nodiscard]] cAbstractStructure *findClosestAvailableStructureTypeWhereNoUnitIsHeadingTo(int cell, int structureType, cPlayer *pPlayer);
+    [[nodiscard]] cAbstractStructure *findClosestAvailableStructureTypeWhereNoUnitIsHeadingTo(int cell, structureID structureType, cPlayer *pPlayer);
 
     /**
      * Finds the closest structure (compared to cell param) of required type, for player.
@@ -256,7 +256,7 @@ public:
      *
      * @return pointer to cAbstractStructure
      */
-    [[nodiscard]] cAbstractStructure *findClosestAvailableStructureType(int cell, int structureType, cPlayer *pPlayer);
+    [[nodiscard]] cAbstractStructure *findClosestAvailableStructureType(int cell, structureID structureType, cPlayer *pPlayer);
 
     /**
      * Finds the closest structure (compared to cell param) of required type, for player.
@@ -266,7 +266,7 @@ public:
      *
      * @return pointer to cAbstractStructure
      */
-    [[nodiscard]] cAbstractStructure *findClosestStructureType(int cell, int structureType, cPlayer *player);
+    [[nodiscard]] cAbstractStructure *findClosestStructureType(int cell, structureID structureType, cPlayer *player);
 
     void cellTakeDamage(int cellNr, int damage);
 

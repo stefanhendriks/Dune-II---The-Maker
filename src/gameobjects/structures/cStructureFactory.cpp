@@ -73,26 +73,26 @@ cStructureFactory::~cStructureFactory()
     deleteAllExistingStructures();
 }
 
-std::unique_ptr<cAbstractStructure> cStructureFactory::createStructureInstance(int type)
+std::unique_ptr<cAbstractStructure> cStructureFactory::createStructureInstance(structureID type)
 {
     // Depending on type, create proper derived class. The constructor
     // will take care of the rest
-    if (type == CONSTYARD)		return std::make_unique<cConstYard>();
-    if (type == STARPORT)		return std::make_unique<cStarPort>();
-    if (type == WINDTRAP)		return std::make_unique<cWindTrap>();
-    if (type == SILO)			return std::make_unique<cSpiceSilo>();
-    if (type == REFINERY)		return std::make_unique<cRefinery>();
-    if (type == RADAR)			return std::make_unique<cOutPost>();
-    if (type == PALACE)			return std::make_unique<cPalace>();
-    if (type == HIGHTECH)		return std::make_unique<cHighTech>();
-    if (type == LIGHTFACTORY)      return std::make_unique<cLightFactory>();
-    if (type == HEAVYFACTORY)      return std::make_unique<cHeavyFactory>();
-    if (type == TURRET)      return std::make_unique<cGunTurret>();
-    if (type == RTURRET)      return std::make_unique<cRocketTurret>();
-    if (type == REPAIR)      return std::make_unique<cRepairFacility>();
-    if (type == IX)      return std::make_unique<cIx>();
-    if (type == WOR)      return std::make_unique<cWor>();
-    if (type == BARRACKS)      return std::make_unique<cBarracks>();
+    if (type == structureID::CONSTYARD)		return std::make_unique<cConstYard>();
+    if (type == structureID::STARPORT)		return std::make_unique<cStarPort>();
+    if (type == structureID::WINDTRAP)		return std::make_unique<cWindTrap>();
+    if (type == structureID::SILO)			return std::make_unique<cSpiceSilo>();
+    if (type == structureID::REFINERY)		return std::make_unique<cRefinery>();
+    if (type == structureID::RADAR)			return std::make_unique<cOutPost>();
+    if (type == structureID::PALACE)			return std::make_unique<cPalace>();
+    if (type == structureID::HIGHTECH)		return std::make_unique<cHighTech>();
+    if (type == structureID::LIGHTFACTORY)      return std::make_unique<cLightFactory>();
+    if (type == structureID::HEAVYFACTORY)      return std::make_unique<cHeavyFactory>();
+    if (type == structureID::TURRET)      return std::make_unique<cGunTurret>();
+    if (type == structureID::RTURRET)      return std::make_unique<cRocketTurret>();
+    if (type == structureID::REPAIR)      return std::make_unique<cRepairFacility>();
+    if (type == structureID::IX)      return std::make_unique<cIx>();
+    if (type == structureID::WOR)      return std::make_unique<cWor>();
+    if (type == structureID::BARRACKS)      return std::make_unique<cBarracks>();
     return nullptr;
 }
 
@@ -105,7 +105,7 @@ void cStructureFactory::deleteStructureInstance(cAbstractStructure *pStructure)
 /**
 	Shorter version, creates structure at full health.
 **/
-// cAbstractStructure *cStructureFactory::createStructure(int iCell, int iStructureType, int iPlayer)
+// cAbstractStructure *cStructureFactory::createStructure(int iCell, structureID iStructureType, int iPlayer)
 // {
 //     return createStructure(iCell, iStructureType, iPlayer, 100);
 // }
@@ -116,7 +116,7 @@ void cStructureFactory::deleteStructureInstance(cAbstractStructure *pStructure)
 	This method will return nullptr when either an error occurred, or the creation
 	of a non-structure type (ie SLAB/WALL) is done.
 **/
-cAbstractStructure *cStructureFactory::createStructure(int iCell, int iStructureType, int iPlayer, int iPercent)
+cAbstractStructure *cStructureFactory::createStructure(int iCell, structureID iStructureType, int iPlayer, int iPercent)
 {
     d2tm_assert(iPlayer >= 0);
     d2tm_assert(iPlayer <= MAX_PLAYERS);
@@ -128,7 +128,7 @@ cAbstractStructure *cStructureFactory::createStructure(int iCell, int iStructure
 
     // SLAB and WALL is not a real structure. The terrain is manipulated
     // therefore quit here, as we won't place real structure.
-    if (iStructureType == SLAB1 || iStructureType == SLAB4 || iStructureType == WALL) {
+    if (iStructureType == structureID::SLAB1 || iStructureType == structureID::SLAB4 || iStructureType == structureID::WALL) {
         return nullptr;
     }
 
@@ -203,7 +203,7 @@ cAbstractStructure *cStructureFactory::createStructure(int iCell, int iStructure
     clearFogForStructureType(iCell, str);
 
     // additional forces: (UNITS)
-    if (iStructureType == REFINERY) {
+    if (iStructureType == structureID::REFINERY) {
         REINFORCE(m_objects, m_info, m_eventEmitter, iPlayer, HARVESTER, iCell, -1);
     }
 
@@ -216,7 +216,7 @@ cAbstractStructure *cStructureFactory::createStructure(int iCell, int iStructure
             .entityType = eBuildType::STRUCTURE,
             .entityID = str->getStructureId(),
             .player = str->getPlayer(),
-            .entitySpecificType = iStructureType
+            .entitySpecificType = std::to_underlying(iStructureType)
         }
     };
     m_eventEmitter->emit(event);
@@ -229,7 +229,7 @@ cAbstractStructure *cStructureFactory::createStructure(int iCell, int iStructure
 	If this is a SLAB1, SLAB4, or WALL. Make changes in terrain.
     Also updates player catalog of structure types.
 **/
-void cStructureFactory::updatePlayerCatalogAndPlaceNonStructureTypeIfApplicable(int iCell, int iStructureType, int iPlayer)
+void cStructureFactory::updatePlayerCatalogAndPlaceNonStructureTypeIfApplicable(int iCell, structureID iStructureType, int iPlayer)
 {
     // add this structure to the array of the player (for some score management)
     cPlayer *cPlayer = m_objects->getPlayer(iPlayer);
@@ -237,12 +237,12 @@ void cStructureFactory::updatePlayerCatalogAndPlaceNonStructureTypeIfApplicable(
 
     auto mapEditor = cMapEditor(m_objects->getMap());
 
-    if (iStructureType == SLAB1) {
+    if (iStructureType == structureID::SLAB1) {
         mapEditor.createCell(iCell, TERRAIN_SLAB, 0);
         return; // done
     }
 
-    if (iStructureType == SLAB4) {
+    if (iStructureType == structureID::SLAB4) {
         if (m_objects->getMap()->occupiedByUnit(iCell) == false) {
             if (m_objects->getMap()->getCellType(iCell) == TERRAIN_ROCK) {
                 mapEditor.createCell(iCell, TERRAIN_SLAB, 0);
@@ -273,7 +273,7 @@ void cStructureFactory::updatePlayerCatalogAndPlaceNonStructureTypeIfApplicable(
         return;
     }
 
-    if (iStructureType == WALL) {
+    if (iStructureType == structureID::WALL) {
         mapEditor.createCell(iCell, TERRAIN_WALL, 0);
         // change surrounding walls here
         mapEditor.smoothAroundCell(iCell);
@@ -299,7 +299,7 @@ void cStructureFactory::clearFogForStructureType(int iCell, cAbstractStructure *
 	Clear the cells of a structure on location of iCell, the size that is cleared is
 	determined from the iStructureType
 **/
-void cStructureFactory::clearFogForStructureType(int iCell, int iStructureType, int iSight, int iPlayer)
+void cStructureFactory::clearFogForStructureType(int iCell, structureID iStructureType, int iSight, int iPlayer)
 {
     int iWidth = m_info->getStructureInfo(iStructureType).bmp_width / 32;;
     int iHeight = m_info->getStructureInfo(iStructureType).bmp_height / 32;
@@ -335,9 +335,9 @@ bool cStructureFactory::isStructureLimitReached()
     return m_objects->getStructures().isFull();
 }
 
-bool cStructureFactory::isModifyingTerrain(int buildId)
+bool cStructureFactory::isModifyingTerrain(structureID buildId)
 {
-   return buildId == SLAB1 || buildId == SLAB4 || buildId == WALL;
+   return buildId == structureID::SLAB1 || buildId == structureID::SLAB4 || buildId == structureID::WALL;
 }
 
 /**
@@ -353,7 +353,7 @@ bool cStructureFactory::isModifyingTerrain(int buildId)
  Any amount of cells that are "slabbed".
  </p>
 **/
-int cStructureFactory::getSlabStatus(int iCell, int iStructureType)
+int cStructureFactory::getSlabStatus(int iCell, structureID iStructureType)
 {
     if (!m_objects->getMapGeometry()->isValidCell(iCell)) return 0;
 
@@ -384,7 +384,7 @@ int cStructureFactory::getSlabStatus(int iCell, int iStructureType)
     return slabs; // ranges from 0 to <max slabs possible of building (ie height * width in cells)
 }
 
-void cStructureFactory::createSlabForStructureType(int iCell, int iStructureType)
+void cStructureFactory::createSlabForStructureType(int iCell, structureID iStructureType)
 {
     // DUPLICATED BY slabStructure?
     d2tm_assert(iCell > -1);
@@ -417,7 +417,7 @@ void cStructureFactory::deleteAllExistingStructures()
     m_objects->getStructures().destroyDetached();
 }
 
-void cStructureFactory::slabStructure(int iCll, int iStructureType, int iPlayer)
+void cStructureFactory::slabStructure(int iCll, structureID iStructureType, int iPlayer)
 {
     const s_StructureInfo &sStructures = m_info->getStructureInfo(iStructureType);
 
@@ -432,7 +432,7 @@ void cStructureFactory::slabStructure(int iCll, int iStructureType, int iPlayer)
 
     for (int sx = x; sx < endX; sx++) {
         for (int sy = y; sy < endY; sy++) {
-            createStructure(m_objects->getMapGeometry()->getCellWithMapBorders(sx, sy), SLAB1, iPlayer);
+            createStructure(m_objects->getMapGeometry()->getCellWithMapBorders(sx, sy), structureID::SLAB1, iPlayer);
         }
     }
 }

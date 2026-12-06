@@ -58,7 +58,7 @@ public:
 
     // Convenience getters for individual elements
     s_ParticleInfo& getParticleInfo(int i) const;
-    s_StructureInfo& getStructureInfo(int i) const;
+    s_StructureInfo& getStructureInfo(structureID id) const;
     s_BulletInfo& getBulletInfo(int i) const;
     s_SpecialInfo& getSpecialInfo(int i) const;
     s_UpgradeInfo& getUpgradeInfo(int i) const;

@@ -16,6 +16,7 @@
 #pragma once
 
 #include "cBuildingListItem.h"
+#include "include/definitions.h"
 
 class cPlayer;
 class cInfoContext;
@@ -31,10 +32,10 @@ public:
     // when structure is destroyed, etc
 
     // structure created and placed (ie, building windtrap, gives refinery in list, etc)
-    void onStructureCreated(int structureType);
+    void onStructureCreated(structureID structureType);
 
     // structure destroyed..
-    void onStructureDestroyed(int structureType);
+    void onStructureDestroyed(structureID structureType);
 
     // upgrade completed, like add 4slab
     void onUpgradeCompleted(cBuildingListItem *item);
@@ -60,9 +61,9 @@ private:
 
     void applyUpgrade(const s_UpgradeInfo &upgradeType);
 
-    void onStructureCreatedSkirmishMode(int structureType) const;
+    void onStructureCreatedSkirmishMode(structureID structureType) const;
 
-    void onStructureCreatedCampaignMode(int structureType) const;
+    void onStructureCreatedCampaignMode(structureID structureType) const;
 
     void onStructureDestroyedSkirmishMode() const;
 

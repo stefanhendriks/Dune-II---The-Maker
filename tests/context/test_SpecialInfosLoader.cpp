@@ -59,7 +59,7 @@ TEST_CASE("SpecialInfosLoader reads the values of a special section")
     CHECK(info.providesType == eBuildType::BULLET);
     CHECK(info.providesTypeId == ROCKET_BIG);
     CHECK(info.deployFrom == eDeployFromType::AT_STRUCTURE);
-    CHECK(info.deployAtStructure == PALACE);
+    CHECK(info.deployAtStructure == structureID::PALACE);
     CHECK(info.deployTargetType == eDeployTargetType::TARGET_INACCURATE_CELL);
     CHECK(info.deployTargetPrecision == 3);
     CHECK(info.units == 2);
@@ -97,7 +97,7 @@ TEST_CASE("The shipped specials.ini holds the old values")
     CHECK(saboteur.providesType == eBuildType::UNIT);
     CHECK(saboteur.providesTypeId == SABOTEUR);
     CHECK(saboteur.deployFrom == eDeployFromType::AT_STRUCTURE);
-    CHECK(saboteur.deployAtStructure == PALACE);
+    CHECK(saboteur.deployAtStructure == structureID::PALACE);
     CHECK(saboteur.units == 1);
     CHECK(saboteur.buildTime == 2468);
     CHECK(saboteur.description == "Saboteur");
@@ -106,7 +106,7 @@ TEST_CASE("The shipped specials.ini holds the old values")
     CHECK(fremen.house == eHouseBitFlag::Atreides);
     CHECK(fremen.providesTypeId == FREMENTROOPERS);
     CHECK(fremen.deployFrom == eDeployFromType::AT_RANDOM_CELL);
-    CHECK(fremen.deployAtStructure == PALACE);
+    CHECK(fremen.deployAtStructure == structureID::PALACE);
     CHECK(fremen.units == 6);
     CHECK(fremen.buildTime == 1371);
     CHECK(fremen.spawnBorderDistance == 4);

@@ -17,6 +17,8 @@
 
 #include <memory>
 
+#include "include/definitions.h"
+
 class cAbstractStructure;
 
 class cGameObjectContext;
@@ -38,28 +40,28 @@ public:
 
     void deleteStructureInstance(cAbstractStructure *pStructure);
 
-    cAbstractStructure *createStructure(int iCell, int iStructureType, int iPlayer, int iPercent = 100);
+    cAbstractStructure *createStructure(int iCell, structureID iStructureType, int iPlayer, int iPercent = 100);
 
-    // cAbstractStructure *createStructure(int iCell, int iStructureType, int iPlayer);
+    // cAbstractStructure *createStructure(int iCell, structureID iStructureType, int iPlayer);
 
     int getFreeSlot();
 
     bool isStructureLimitReached();
-    static bool isModifyingTerrain(int buildId);
+    static bool isModifyingTerrain(structureID buildId);
 
     void deleteAllExistingStructures();
 
     void clearFogForStructureType(int iCell, cAbstractStructure *str);
 
-    void clearFogForStructureType(int iCell, int iStructureType, int iSight, int iPlayer);
+    void clearFogForStructureType(int iCell, structureID iStructureType, int iSight, int iPlayer);
 
-    void createSlabForStructureType(int iCell, int iStructureType);
+    void createSlabForStructureType(int iCell, structureID iStructureType);
 
-    void updatePlayerCatalogAndPlaceNonStructureTypeIfApplicable(int iCell, int iStructureType, int iPlayer);
+    void updatePlayerCatalogAndPlaceNonStructureTypeIfApplicable(int iCell, structureID iStructureType, int iPlayer);
 
-    int getSlabStatus(int iCell, int iStructureType);
+    int getSlabStatus(int iCell, structureID iStructureType);
 
-    void slabStructure(int iCll, int iStructureType, int iPlayer);
+    void slabStructure(int iCll, structureID iStructureType, int iPlayer);
 
 private:
     cGameObjectContext *m_objects = nullptr;
@@ -71,5 +73,5 @@ private:
     sGameServices *m_services = nullptr;
     SDLDrawer *m_renderer = nullptr;
 
-    std::unique_ptr<cAbstractStructure> createStructureInstance(int type);
+    std::unique_ptr<cAbstractStructure> createStructureInstance(structureID type);
 };

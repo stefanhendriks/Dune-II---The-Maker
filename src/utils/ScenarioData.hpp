@@ -41,7 +41,7 @@ struct ScenarioData {
         std::optional<int> house;   // empty when the line has no house part at all
         std::string houseName;      // as written in the file, for logging
         bool generated = false;     // GENxxx= entry (wall/slab) instead of a regular entry
-        int type = -1;
+        structureID type = structureID::INVALID;
         int cell = -1;
     };
 

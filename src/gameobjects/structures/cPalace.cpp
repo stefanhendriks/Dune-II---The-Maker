@@ -23,9 +23,9 @@ cPalace::cPalace()
 
 }
 
-int cPalace::getType() const
+structureID cPalace::getType() const
 {
-    return PALACE;
+    return structureID::PALACE;
 }
 
 void cPalace::thinkFast()

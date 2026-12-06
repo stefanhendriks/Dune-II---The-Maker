@@ -118,15 +118,15 @@ TEST_CASE("Repairing units are ejected when the Repair Facility or Construction 
     parameters.repairEjectWhenThreatened = true;
     parameters.repairEjectWhenStalled = false;
 
-    CHECK(parameters.ejectRepairingUnitsWhenAttacked(REPAIR, false));
-    CHECK(parameters.ejectRepairingUnitsWhenAttacked(CONSTYARD, false));
-    CHECK_FALSE(parameters.ejectRepairingUnitsWhenAttacked(REFINERY, false));
-    CHECK_FALSE(parameters.ejectRepairingUnitsWhenAttacked(REFINERY, true));
-    CHECK_FALSE(parameters.ejectRepairingUnitsWhenAttacked(WINDTRAP, false));
+    CHECK(parameters.ejectRepairingUnitsWhenAttacked(structureID::REPAIR, false));
+    CHECK(parameters.ejectRepairingUnitsWhenAttacked(structureID::CONSTYARD, false));
+    CHECK_FALSE(parameters.ejectRepairingUnitsWhenAttacked(structureID::REFINERY, false));
+    CHECK_FALSE(parameters.ejectRepairingUnitsWhenAttacked(structureID::REFINERY, true));
+    CHECK_FALSE(parameters.ejectRepairingUnitsWhenAttacked(structureID::WINDTRAP, false));
 
     parameters.repairEjectWhenThreatened = false;
-    CHECK_FALSE(parameters.ejectRepairingUnitsWhenAttacked(REPAIR, false));
-    CHECK_FALSE(parameters.ejectRepairingUnitsWhenAttacked(CONSTYARD, false));
+    CHECK_FALSE(parameters.ejectRepairingUnitsWhenAttacked(structureID::REPAIR, false));
+    CHECK_FALSE(parameters.ejectRepairingUnitsWhenAttacked(structureID::CONSTYARD, false));
 }
 
 TEST_CASE("Repairing units are ejected when the Refinery is attacked only while repair is stalled")
@@ -135,11 +135,11 @@ TEST_CASE("Repairing units are ejected when the Refinery is attacked only while 
     parameters.repairEjectWhenThreatened = false;
     parameters.repairEjectWhenStalled = true;
 
-    CHECK(parameters.ejectRepairingUnitsWhenAttacked(REFINERY, true));
-    CHECK(parameters.ejectRepairingUnitsWhenAttacked(CONSTYARD, true));
-    CHECK(parameters.ejectRepairingUnitsWhenAttacked(REPAIR, true));
-    CHECK_FALSE(parameters.ejectRepairingUnitsWhenAttacked(REFINERY, false));
-    CHECK_FALSE(parameters.ejectRepairingUnitsWhenAttacked(WINDTRAP, true));
+    CHECK(parameters.ejectRepairingUnitsWhenAttacked(structureID::REFINERY, true));
+    CHECK(parameters.ejectRepairingUnitsWhenAttacked(structureID::CONSTYARD, true));
+    CHECK(parameters.ejectRepairingUnitsWhenAttacked(structureID::REPAIR, true));
+    CHECK_FALSE(parameters.ejectRepairingUnitsWhenAttacked(structureID::REFINERY, false));
+    CHECK_FALSE(parameters.ejectRepairingUnitsWhenAttacked(structureID::WINDTRAP, true));
 }
 
 TEST_CASE("AiParametersLoader keeps the defaults for keys that are missing")

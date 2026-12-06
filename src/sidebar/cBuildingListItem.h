@@ -22,6 +22,7 @@
  */
 #pragma once
 
+#include "include/definitions.h"
 #include "utils/GraphicsID.hpp"
 #include <string>
 #include "include/enums/BuildEnums.h"
@@ -45,7 +46,7 @@ public:
     cBuildingListItem(eBuildType type, int buildId, int cost, TextureID icon, cBuildingList *list, int subList, bool queuable);
 
     // easier constructors (they have no LIST, this is intentional and assigned later to the item by add**toList functions in the cBuildingList.cpp class
-    cBuildingListItem(int theID, s_StructureInfo entry, int subList);
+    cBuildingListItem(structureID theID, s_StructureInfo entry, int subList);
     cBuildingListItem(int theID, s_SpecialInfo entry, int subList);
     cBuildingListItem(int theID, s_UnitInfo entry, int subList);
     cBuildingListItem(int theID, s_UpgradeInfo entry);
@@ -320,7 +321,7 @@ private:
     cInfoContext* m_info = nullptr;
     cGameSettings* m_settings = nullptr;
 
-    cBuildingListItem(int theID, s_StructureInfo entry, cBuildingList *list, int subList);
+    cBuildingListItem(structureID theID, s_StructureInfo entry, cBuildingList *list, int subList);
     cBuildingListItem(int theID, s_UnitInfo entry, cBuildingList *list, int subList);
     cBuildingListItem(int theID, s_UpgradeInfo entry, cBuildingList *list, int subList);
     cBuildingListItem(int theID, s_SpecialInfo entry, cBuildingList *list, int subList);

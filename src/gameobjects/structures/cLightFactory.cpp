@@ -28,9 +28,9 @@ cLightFactory::cLightFactory() : cAbstractStructure()
     flashes = 0;
 }
 
-int cLightFactory::getType() const
+structureID cLightFactory::getType() const
 {
-    return LIGHTFACTORY;
+    return structureID::LIGHTFACTORY;
 }
 
 void cLightFactory::thinkFast()

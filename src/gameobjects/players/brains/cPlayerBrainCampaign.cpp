@@ -134,7 +134,7 @@ void cPlayerBrainCampaign::addBuildOrder(s_buildOrder order)
         }
         else if (buildOrder.buildType == eBuildType::STRUCTURE) {
             msg = std::format("[{}] - type = STRUCTURE, buildId = {} (={}), priority = {}, place at {}, state = {}", id,
-                              buildOrder.buildId, m_info->getStructureInfo(buildOrder.buildId).name, buildOrder.priority,
+                              buildOrder.buildId, m_info->getStructureInfo(toStructureID(buildOrder.buildId)).name, buildOrder.priority,
                               buildOrder.placeAt, eBuildOrderStateString(buildOrder.state));
         }
         else if (buildOrder.buildType == eBuildType::SPECIAL) {
@@ -220,7 +220,7 @@ void cPlayerBrainCampaign::onMyStructureCreated(const CommonEvent &event)
         if (!structurePosition.isDestroyed) continue; // not destroyed, hence cannot be rebuilt
 
         if (structurePosition.cell == placedAtCell) {
-            d2tm_assert(structurePosition.type == event.entitySpecificType); // should be same structure type...
+            d2tm_assert(structurePosition.type == toStructureID(event.entitySpecificType)); // should be same structure type...
             // seems my structure, same location.
             structurePosition.structureId = event.entityID;
             structurePosition.isDestroyed = false; // no longer destroyed!
@@ -240,7 +240,7 @@ void cPlayerBrainCampaign::onMyStructureCreated(const CommonEvent &event)
             .isDestroyed = pStructure->isDead()
         };
 
-        if (pStructure->getType() == CONSTYARD) {
+        if (pStructure->getType() == structureID::CONSTYARD) {
             m_centerOfBaseCell = pStructure->getCell();
         }
 
@@ -259,7 +259,7 @@ void cPlayerBrainCampaign::onMyStructureDestroyed(const CommonEvent &event)
             addBuildOrder(s_buildOrder{
                 .buildType = STRUCTURE,
                 .priority = 1,
-                .buildId = structurePosition.type,
+                .buildId = std::to_underlying(structurePosition.type),
                 .placeAt = structurePosition.cell,
                 .state = buildOrder::PROCESSME,
             });
@@ -298,7 +298,7 @@ void cPlayerBrainCampaign::onMyStructureAttacked(const DamagedEvent &event)
     if (player->hasEnoughCreditsFor(m_aiParameters.shared.repairStructureMinCredits)) {
         cAbstractStructure *pStructure = m_objects->getStructures()[event.entityID];
         if (!pStructure->isRepairing()) {
-            s_StructureInfo &sStructures = m_info->getStructureInfo(event.entitySpecificType);
+            s_StructureInfo &sStructures = m_info->getStructureInfo(toStructureID(event.entitySpecificType));
             if (pStructure->getHitPoints() < sStructures.hp * m_aiParameters.shared.repairStructureBelowHpFraction) {
                 pStructure->startRepairing();
             }
@@ -317,7 +317,7 @@ void cPlayerBrainCampaign::onMyStructureAttacked(const DamagedEvent &event)
             return;
         }
 
-        ejectRepairingUnitsToFight(event.entitySpecificType, originUnit);
+        ejectRepairingUnitsToFight(toStructureID(event.entitySpecificType), originUnit);
 
         int cell = originUnit->getCell();
         respondToThreat(originUnit, nullptr, cell, m_aiParameters.shared.respondersWhenStructureAttacked.roll());
@@ -329,7 +329,7 @@ void cPlayerBrainCampaign::onMyStructureDecayed(const CommonEvent &event)
     if (player->hasEnoughCreditsFor(m_aiParameters.shared.repairStructureMinCredits)) {
         cAbstractStructure *pStructure = m_objects->getStructures()[event.entityID];
         if (!pStructure->isRepairing()) {
-            s_StructureInfo &sStructures = m_info->getStructureInfo(event.entitySpecificType);
+            s_StructureInfo &sStructures = m_info->getStructureInfo(toStructureID(event.entitySpecificType));
             if (pStructure->getHitPoints() < sStructures.hp * m_aiParameters.shared.repairStructureBelowHpFraction) {
                 pStructure->startRepairing();
             }
@@ -406,7 +406,7 @@ void cPlayerBrainCampaign::produceMissions()
         infantryKind = TROOPERS;
     }
 
-    if (player->hasAtleastOneStructure(PALACE)) {
+    if (player->hasAtleastOneStructure(structureID::PALACE)) {
         if (player->couldBuildSpecial(SPECIAL_DEATHHAND) && !hasMission(SPECIAL_MISSION1)) {
             std::vector<s_groupKind> group = std::vector<s_groupKind>();
             // no need to add resources to mission, they are auto-produced.
@@ -967,7 +967,7 @@ void cPlayerBrainCampaign::produceLevel7Missions(int trikeKind, int infantryKind
     }
     // build ornithopters
     if (player->getHouse() == ATREIDES || player->getHouse() == ORDOS) {
-        if (player->hasAtleastOneStructure(HIGHTECH)) {
+        if (player->hasAtleastOneStructure(structureID::HIGHTECH)) {
             if (!hasMission(6)) {
                 group = std::vector<s_groupKind>();
                 if (RNG::rnd(100) < 10) {
@@ -984,7 +984,7 @@ void cPlayerBrainCampaign::produceLevel7Missions(int trikeKind, int infantryKind
         }
     }
     // build carry-alls if required
-    if (player->hasAtleastOneStructure(HIGHTECH)) {
+    if (player->hasAtleastOneStructure(structureID::HIGHTECH)) {
         if (!hasMission(7)) {
             group = std::vector<s_groupKind>();
             if (RNG::rnd(100) < 10) {
@@ -1176,7 +1176,7 @@ void cPlayerBrainCampaign::produceLevel8Missions(int trikeKind, int infantryKind
     }
     // build ornithopters
     if (player->getHouse() == ATREIDES || player->getHouse() == ORDOS) {
-        if (player->hasAtleastOneStructure(HIGHTECH)) {
+        if (player->hasAtleastOneStructure(structureID::HIGHTECH)) {
             if (!hasMission(6)) {
                 group = std::vector<s_groupKind>();
                 if (RNG::rnd(100) < 10) {
@@ -1193,7 +1193,7 @@ void cPlayerBrainCampaign::produceLevel8Missions(int trikeKind, int infantryKind
         }
     }
     // build carry-alls if required
-    if (player->hasAtleastOneStructure(HIGHTECH)) {
+    if (player->hasAtleastOneStructure(structureID::HIGHTECH)) {
         if (!hasMission(7)) {
             group = std::vector<s_groupKind>();
             if (RNG::rnd(100) < 10) {
@@ -1405,7 +1405,7 @@ void cPlayerBrainCampaign::produceLevel9Missions(int trikeKind, int infantryKind
     }
     // build ornithopters
     if (player->getHouse() == ATREIDES || player->getHouse() == ORDOS) {
-        if (player->hasAtleastOneStructure(HIGHTECH)) {
+        if (player->hasAtleastOneStructure(structureID::HIGHTECH)) {
             if (!hasMission(6)) {
                 group = std::vector<s_groupKind>();
                 if (RNG::rnd(100) < 10) {
@@ -1422,7 +1422,7 @@ void cPlayerBrainCampaign::produceLevel9Missions(int trikeKind, int infantryKind
         }
     }
     // build carry-alls if required
-    if (player->hasAtleastOneStructure(HIGHTECH)) {
+    if (player->hasAtleastOneStructure(structureID::HIGHTECH)) {
         if (!hasMission(7)) {
             group = std::vector<s_groupKind>();
             if (RNG::rnd(100) < 10) {
@@ -1439,7 +1439,7 @@ void cPlayerBrainCampaign::produceLevel9Missions(int trikeKind, int infantryKind
     }
     // build ornithopters
     if (player->getHouse() == ATREIDES || player->getHouse() == ORDOS) {
-        if (player->hasAtleastOneStructure(HIGHTECH)) {
+        if (player->hasAtleastOneStructure(structureID::HIGHTECH)) {
             if (!hasMission(6)) {
                 group = std::vector<s_groupKind>();
                 if (RNG::rnd(100) < 10) {
@@ -1456,7 +1456,7 @@ void cPlayerBrainCampaign::produceLevel9Missions(int trikeKind, int infantryKind
         }
     }
     // build carry-alls if required
-    if (player->hasAtleastOneStructure(HIGHTECH)) {
+    if (player->hasAtleastOneStructure(structureID::HIGHTECH)) {
         if (!hasMission(7)) {
             group = std::vector<s_groupKind>();
             if (RNG::rnd(100) < 10) {
@@ -1667,7 +1667,7 @@ void cPlayerBrainCampaign::thinkState_Evaluate()
 {
     log("thinkState_Evaluate()");
 
-    if (player->getAmountOfStructuresForType(CONSTYARD) == 0) {
+    if (player->getAmountOfStructuresForType(structureID::CONSTYARD) == 0) {
         // no constyards, endgame
         changeThinkStateTo(ePlayerBrainCampaignThinkState::PLAYERBRAIN_CAMPAIGN_STATE_ENDGAME);
         return;
@@ -1702,8 +1702,8 @@ void cPlayerBrainCampaign::thinkState_ProcessBuildOrders()
         d2tm_assert(buildOrder.buildId > -1 && "(cPlayerBrainCampaign) A build order with no buildId got in the m_buildOrders list, which is not allowed!");
 
         if (buildOrder.buildType == eBuildType::STRUCTURE) {
-            if (player->canBuildStructure(buildOrder.buildId) == eCantBuildReason::NONE) {
-                if (player->startBuildingStructure(buildOrder.buildId)) {
+            if (player->canBuildStructure(toStructureID(buildOrder.buildId)) == eCantBuildReason::NONE) {
+                if (player->startBuildingStructure(toStructureID(buildOrder.buildId))) {
                     buildOrder.state = buildOrder::eBuildOrderState::BUILDING;
                 }
             }
@@ -1734,13 +1734,13 @@ void cPlayerBrainCampaign::thinkState_ProcessBuildOrders()
     );
 
     if (player->isBuildingStructureAwaitingPlacement()) {
-        int structureType = player->getStructureTypeBeingBuilt();
+        structureID structureType = player->getStructureTypeBeingBuilt();
         for (auto &buildOrder : m_buildOrders) {
             if (buildOrder.buildType != eBuildType::STRUCTURE) {
                 continue;
             }
 
-            if (buildOrder.buildId == structureType) {
+            if (toStructureID(buildOrder.buildId) == structureType) {
                 int iCll = buildOrder.placeAt;
 
                 cBuildingListItem *pItem = player->getStructureBuildingListItemBeingBuilt();

@@ -15,6 +15,7 @@
 
 #pragma once
 
+#include "include/definitions.h"
 #include "include/enums/MapEnums.h"
 #include <optional>
 #include <vector>
@@ -35,7 +36,7 @@ struct s_RememberedTerrain {
  * covers the cell, as it looked when the cell dropped out of sight.
  */
 struct s_RememberedStructure {
-    int type = 0;
+    structureID type = structureID::PALACE;
     int ownerId = 0;
     int frame = 0;
     int offsetX = 0; // cell offset within the structure (0,0 = top left cell)

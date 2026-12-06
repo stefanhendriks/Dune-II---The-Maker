@@ -60,20 +60,20 @@ bool cPlayerBrain::recallForRepairWhenBadlyDamaged(cUnit *unit)
     const double health = unit->getHealthNormalized();
     // cheap checks first, looking for friendly units near this one is not
     if (health >= std::max(parameters.repairRecallAmbushedBelowHpFraction, parameters.repairRecallSiegingBelowHpFraction)) return false;
-    if (!player->hasAtleastOneStructure(REPAIR)) return false;
+    if (!player->hasAtleastOneStructure(structureID::REPAIR)) return false;
     if (health >= parameters.repairRecallBelowHpFraction(hasFriendlyUnitFightingNear(unit))) return false;
 
-    const eHeadTowardsStructureResult result = unit->findBestStructureCandidateAndHeadTowardsItOrWait(REPAIR, true, INTENT_REPAIR);
+    const eHeadTowardsStructureResult result = unit->findBestStructureCandidateAndHeadTowardsItOrWait(structureID::REPAIR, true, INTENT_REPAIR);
     return result == eHeadTowardsStructureResult::SUCCESS_RETURNING ||
            result == eHeadTowardsStructureResult::SUCCESS_AWAITING_CARRYALL;
 }
 
-void cPlayerBrain::ejectRepairingUnitsToFight(int attackedStructureType, cUnit *attacker)
+void cPlayerBrain::ejectRepairingUnitsToFight(structureID attackedStructureType, cUnit *attacker)
 {
     const bool repairStalled = player->getCredits() <= 0;
     if (!m_aiParameters.shared.ejectRepairingUnitsWhenAttacked(attackedStructureType, repairStalled)) return;
 
-    for (int structureId : player->getAllMyStructuresAsIdForType(REPAIR)) {
+    for (int structureId : player->getAllMyStructuresAsIdForType(structureID::REPAIR)) {
         auto *facility = dynamic_cast<cRepairFacility *>(m_objects->getStructure(structureId));
         if (!facility || !facility->hasUnitWithin()) continue;
 
@@ -111,8 +111,8 @@ void cPlayerBrain::thinkUnitsEjectedFromRepair()
             ++it;
             continue;
         }
-        if (unit->isEligibleForRepair() && player->hasAtleastOneStructure(REPAIR)) {
-            unit->findBestStructureCandidateAndHeadTowardsItOrWait(REPAIR, true, INTENT_REPAIR);
+        if (unit->isEligibleForRepair() && player->hasAtleastOneStructure(structureID::REPAIR)) {
+            unit->findBestStructureCandidateAndHeadTowardsItOrWait(structureID::REPAIR, true, INTENT_REPAIR);
         }
         it = m_idleTicksOfUnitsEjectedFromRepair.erase(it);
     }

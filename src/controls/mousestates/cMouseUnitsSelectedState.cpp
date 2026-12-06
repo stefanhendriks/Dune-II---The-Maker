@@ -305,7 +305,7 @@ void cMouseUnitsSelectedState::evaluateMouseMoveState()
             }
         }
         else if (hoverStructure->belongsTo(m_player)) {
-            if (hoverStructure->getType() == REFINERY) {
+            if (hoverStructure->getType() == structureID::REFINERY) {
                 if (m_harvestersSelected) {
                     setState(SELECTED_STATE_REFINERY);
                 }
@@ -314,7 +314,7 @@ void cMouseUnitsSelectedState::evaluateMouseMoveState()
                     m_mouseTile = eMouseTile::NORMAL; // allow "selecting" of structure, event though we have units selected
                 }
             }
-            else if (hoverStructure->getType() == REPAIR) {
+            else if (hoverStructure->getType() == structureID::REPAIR) {
                 if (m_repairableUnitsSelected) {
                     setState(SELECTED_STATE_REPAIR);
                 }
@@ -595,7 +595,7 @@ void cMouseUnitsSelectedState::onKeyPressed(const cKeyboardEvent &event)
             for (auto id: m_selectedUnits) {
                 cUnit *pUnit = m_context->getObjects()->getUnit(id);
                 if (pUnit->isEligibleForRepair()) {
-                    pUnit->findBestStructureCandidateAndHeadTowardsItOrWait(REPAIR, true, INTENT_REPAIR);
+                    pUnit->findBestStructureCandidateAndHeadTowardsItOrWait(structureID::REPAIR, true, INTENT_REPAIR);
                     pUnit->deselect();
                 }
             }

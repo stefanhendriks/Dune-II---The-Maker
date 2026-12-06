@@ -23,9 +23,9 @@ cSpiceSilo::cSpiceSilo()
 
 }
 
-int cSpiceSilo::getType() const
+structureID cSpiceSilo::getType() const
 {
-    return SILO;
+    return structureID::SILO;
 }
 
 

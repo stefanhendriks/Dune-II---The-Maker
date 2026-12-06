@@ -54,7 +54,7 @@ struct s_SpecialInfo {
     int spawnScatter; // for AT_RANDOM_CELL: each next unit spawns 1 up to this many cells away from the previous one
     unsigned char house; // which house(s) have access to this?
     bool autoBuild; // if true, then this item is built automatically
-    int deployAtStructure; // if deployFrom == STRUCTURE, then this is the structure type to deploy at
+    structureID deployAtStructure; // if deployFrom == STRUCTURE, then this is the structure type to deploy at
     eListType listType;
     int subListId;
 };

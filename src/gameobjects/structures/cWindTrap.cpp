@@ -31,9 +31,9 @@ cWindTrap::cWindTrap()
     iFrame = RNG::rnd(6); // start with random frame, so not all windtraps are in sync
 }
 
-int cWindTrap::getType() const
+structureID cWindTrap::getType() const
 {
-    return WINDTRAP;
+    return structureID::WINDTRAP;
 }
 
 cWindTrap::~cWindTrap()

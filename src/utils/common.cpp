@@ -265,7 +265,7 @@ std::string toStringBuildTypeSpecificType(const eBuildType &buildType, const int
         case eBuildType::UNIT:
             return infos->getUnitInfo(specificTypeId).name;
         case eBuildType::STRUCTURE:
-            return infos->getStructureInfo(specificTypeId).name;
+            return infos->getStructureInfo(toStructureID(specificTypeId)).name;
         case eBuildType::BULLET:
             return infos->getBulletInfo(specificTypeId).description;
         case eBuildType::UPGRADE:
