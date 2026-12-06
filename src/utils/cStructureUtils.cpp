@@ -31,6 +31,7 @@
 #include "gameobjects/map/MapGeometry.hpp"
 #include "gameobjects/players/cPlayer.h"
 #include "gameobjects/cSpecialInfos.h"
+#include "techtree/TechTree.hpp"
 
 #include <format>
 #include <utility>
@@ -172,7 +173,7 @@ int cStructureUtils::findStructureToDeployUnit(cPlayer *pPlayer, structureID str
 /**
  * Depending on list item, return a structure type; used to determine where to deploy this item.
  */
-structureID cStructureUtils::findStructureTypeByTypeOfList(cBuildingListItem *item)
+structureID cStructureUtils::findStructureTypeByTypeOfList(cBuildingListItem *item, houseID house)
 {
     if (!item) return structureID::INVALID;
     if (item->isTypeUpgrade()) {
@@ -191,57 +192,25 @@ structureID cStructureUtils::findStructureTypeByTypeOfList(cBuildingListItem *it
     }
 
     int unitBuildId = item->getBuildId();
-    return getStructureTypeByUnitBuildId(unitBuildId);
+    return getStructureTypeByUnitBuildId(unitBuildId, house);
 }
 
 /**
- * Return from which structure type a certain unit type will be deployed from.
- * TODO: configure this in unit type itself?
+ * Return from which structure type a certain unit type will be deployed from, according to the tech tree of the house.
  * @param unitBuildId
+ * @param house
  * @return
  */
-structureID cStructureUtils::getStructureTypeByUnitBuildId(int unitBuildId) const
+structureID cStructureUtils::getStructureTypeByUnitBuildId(int unitBuildId, houseID house) const
 {
-    switch(unitBuildId) {
-        case INFANTRY:
-            return structureID::BARRACKS;
-        case SOLDIER:
-            return structureID::BARRACKS;
-        case TROOPER:
-            return structureID::WOR;
-        case TROOPERS:
-            return structureID::WOR;
-        case QUAD:
-            return structureID::LIGHTFACTORY;
-        case TRIKE:
-            return structureID::LIGHTFACTORY;
-        case RAIDER:
-            return structureID::LIGHTFACTORY;
-        case TANK:
-            return structureID::HEAVYFACTORY;
-        case SIEGETANK:
-            return structureID::HEAVYFACTORY;
-        case LAUNCHER:
-            return structureID::HEAVYFACTORY;
-        case DEVASTATOR:
-            return structureID::HEAVYFACTORY;
-        case HARVESTER:
-            return structureID::HEAVYFACTORY;
-        case MCV:
-            return structureID::HEAVYFACTORY;
-        case SONICTANK:
-            return structureID::HEAVYFACTORY;
-        case DEVIATOR:
-            return structureID::HEAVYFACTORY;
-        case ORNITHOPTER:
-            return structureID::HIGHTECH;
-        case CARRYALL:
-            return structureID::HIGHTECH;
-        default:
-            Logger::warn(COMP_STRUCTURES, "cStructureUtils", "Item buildId is [{}], which is not mapped", unitBuildId);
-            d2tm_assert(false);
-            return structureID::INVALID;
+    const TechTree *techTree = m_infos->getTechTree(house, TechTreeKind::PLAYER);
+    const TechNode *node = techTree != nullptr ? techTree->findUnit(unitBuildId) : nullptr;
+    if (node == nullptr) {
+        Logger::warn(COMP_STRUCTURES, "cStructureUtils", "Item buildId is [{}], which is not in the tech tree of house [{}]", unitBuildId, house);
+        d2tm_assert(false);
+        return structureID::INVALID;
     }
+    return node->building;
 }
 
 void cStructureUtils::putStructureOnDimension(int dimensionId, cAbstractStructure *theStructure)

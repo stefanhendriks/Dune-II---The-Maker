@@ -78,6 +78,9 @@ public:
     // The node of an upgrade, nullptr when this house has no such upgrade.
     [[nodiscard]] const TechNode *findUpgrade(upgradeTypeID type) const;
 
+    // The node of a unit type, nullptr when this house can not build it.
+    [[nodiscard]] const TechNode *findUnit(int unitType) const;
+
     [[nodiscard]] bool canProduce(const TechNode &node, const PlayerTechState &state) const;
 
     // The nodes the player can get right now from the given building, in the order of the ini file.

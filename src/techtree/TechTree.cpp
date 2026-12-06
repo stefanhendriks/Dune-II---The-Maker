@@ -134,3 +134,11 @@ const TechNode *TechTree::findUpgrade(upgradeTypeID type) const
     }
     return nullptr;
 }
+
+const TechNode *TechTree::findUnit(int unitType) const
+{
+    for (const TechNode &node : m_nodes) {
+        if (node.category == NodeCategory::UNIT && node.unitType == unitType) return &node;
+    }
+    return nullptr;
+}

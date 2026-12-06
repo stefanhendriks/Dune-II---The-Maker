@@ -439,7 +439,7 @@ void cItemBuilder::itemIsDoneBuildingLogic(cBuildingListItem *item)
  */
 void cItemBuilder::deployUnit(cBuildingListItem *item, int buildId) const
 {
-    structureID structureTypeByItem = m_services->structureUtils->findStructureTypeByTypeOfList(item);
+    structureID structureTypeByItem = m_services->structureUtils->findStructureTypeByTypeOfList(item, m_player->getHouse());
     d2tm_assert(structureTypeByItem != structureID::INVALID);
     int structureToDeployUnit = m_services->structureUtils->findStructureToDeployUnit(m_player, structureTypeByItem);
     int buildIdToProduce = buildId;
