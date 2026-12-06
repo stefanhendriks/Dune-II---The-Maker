@@ -47,9 +47,9 @@ cGunTurret::cGunTurret()
 }
 
 
-int cGunTurret::getType() const
+structureID cGunTurret::getType() const
 {
-    return TURRET;
+    return structureID::TURRET;
 }
 
 void cGunTurret::thinkFast()
@@ -189,7 +189,7 @@ void cGunTurret::think_fire()
                 bulletType = ROCKET_RTURRET;
             }
             else {
-                if (!lowPower && getType() == RTURRET && iDistance > distanceForSecondaryFire) {
+                if (!lowPower && getType() == structureID::RTURRET && iDistance > distanceForSecondaryFire) {
                     bulletType = ROCKET_RTURRET; // long-range bullet,
                 }
                 else {
@@ -246,8 +246,8 @@ void cGunTurret::think_guard()
         iTargetID=-1;       // no target
 
         int distanceForAttacking = getRange();
-        if (lowPower && getType() == RTURRET) {
-            distanceForAttacking = m_info->getStructureInfo(TURRET).range;
+        if (lowPower && getType() == structureID::RTURRET) {
+            distanceForAttacking = m_info->getStructureInfo(structureID::TURRET).range;
         }
 
         // scan area for units

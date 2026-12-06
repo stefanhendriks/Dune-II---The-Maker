@@ -103,7 +103,7 @@ bool cSideBar::startBuildingItemIfOk(cBuildingListItem *item) const
     }
 
     if (item->isTypeStructure() &&
-        m_player->getObjects()->getStructureFactory()->isStructureLimitReached() && !cStructureFactory::isModifyingTerrain(item->getBuildId())) {
+        m_player->getObjects()->getStructureFactory()->isStructureLimitReached() && !cStructureFactory::isModifyingTerrain(toStructureID(item->getBuildId()))) {
         m_drawManager->setMessage("Unable to create more.");
         return false;
     }

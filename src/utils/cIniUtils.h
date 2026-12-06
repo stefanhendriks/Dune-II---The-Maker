@@ -19,6 +19,7 @@
 #include <string>
 #include <sstream>
 #include <unordered_map>
+#include "include/definitions.h"
 #include "iniSections.h"
 #include "utils/Color.hpp"
 #include "utils/HouseColors.h"
@@ -32,13 +33,13 @@ public:
     // Maps a scenario file name to its corresponding scene name.
     static std::string getSceneFileToScene(const std::string& scenefile);
     // Returns the structure type ID for the given structure name.
-    static int getStructureType(const std::string& structureName);
+    static structureID getStructureType(const std::string& structureName);
     // Returns the scenario file name for the specified house and region.
     static std::string getScenarioFileName(int iHouse, int iRegion);
     // Returns the section type ID for the given section name or last if not found.
     static eScenarioIniSection getSectionType(const std::string& section, eScenarioIniSection last);
     // Returns the structure type ID for the given structure name string (alternative to getStructureType).
-    static int getStructureTypeFromString(const std::string& structureStr); 
+    static structureID getStructureTypeFromString(const std::string& structureStr); 
     // Returns the bullet type ID for the given bullet name string.
     static int getBulletTypeFromString(const std::string& chunk);
     // Compares two strings case-insensitively. Returns true if they are equal.
@@ -90,10 +91,10 @@ private:
 
     static const std::unordered_map<std::string, eScenarioIniSection> sectionMap;
     static const std::unordered_map<std::string, int> houseMap;
-    static const std::unordered_map<std::string, int> structureMap;
+    static const std::unordered_map<std::string, structureID> structureMap;
     static const std::unordered_map<std::string, eScenarioIniSection> sectionTypeMap;
     static const std::unordered_map<std::string, std::string> sceneFileMap;
-    static const std::unordered_map<std::string, int> structureNameMap;
+    static const std::unordered_map<std::string, structureID> structureNameMap;
     static const std::unordered_map<std::string, int> unitNameMap;
     static const std::unordered_map<std::string, int> bulletNameMap;
     static const std::unordered_map<int, char> houseLetterMap;

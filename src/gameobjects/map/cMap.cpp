@@ -710,7 +710,7 @@ void cMap::clearShroud(int c, int size, int playerId)
                             .entityType = eBuildType::STRUCTURE,
                             .entityID = structureId,
                             .player = m_objects->getPlayer(playerId),
-                            .entitySpecificType = pStructure->getType(),
+                            .entitySpecificType = std::to_underlying(pStructure->getType()),
                             .atCell = cl
                         }
                     };
@@ -1329,10 +1329,10 @@ int cMap::findNearByValidDropLocation(int cell, int range, int unitTypeToDrop)
  * @param structureType
  * @return
  */
-cAbstractStructure *cMap::findClosestStructureType(int cell, int structureType, cPlayer *player)
+cAbstractStructure *cMap::findClosestStructureType(int cell, structureID structureType, cPlayer *player)
 {
     d2tm_assert(player);
-    d2tm_assert(structureType > -1);
+    d2tm_assert(structureType != structureID::INVALID);
     d2tm_assert(m_mapGeometry->isValidCell(cell));
 
     int foundStructureId = -1;    // found structure id
@@ -1421,10 +1421,10 @@ void cMap::cellInit(int cellNr)
     memset(pCell->iSeen, 1, sizeof(pCell->iSeen));
 }
 
-cAbstractStructure *cMap::findClosestAvailableStructureType(int cell, int structureType, cPlayer *pPlayer)
+cAbstractStructure *cMap::findClosestAvailableStructureType(int cell, structureID structureType, cPlayer *pPlayer)
 {
     d2tm_assert(pPlayer);
-    d2tm_assert(structureType > -1);
+    d2tm_assert(structureType != structureID::INVALID);
     d2tm_assert(m_mapGeometry->isValidCell(cell));
 
     int foundStructureId = -1;    // found structure id
@@ -1454,10 +1454,10 @@ cAbstractStructure *cMap::findClosestAvailableStructureType(int cell, int struct
 }
 
 cAbstractStructure *
-cMap::findClosestAvailableStructureTypeWhereNoUnitIsHeadingTo(int cell, int structureType, cPlayer *pPlayer)
+cMap::findClosestAvailableStructureTypeWhereNoUnitIsHeadingTo(int cell, structureID structureType, cPlayer *pPlayer)
 {
     d2tm_assert(pPlayer);
-    d2tm_assert(structureType > -1);
+    d2tm_assert(structureType != structureID::INVALID);
     d2tm_assert(m_mapGeometry->isValidCell(cell));
 
     int foundStructureId = -1;    // found structure id

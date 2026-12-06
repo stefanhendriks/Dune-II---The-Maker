@@ -383,8 +383,8 @@ void readScenarioStructureLine(ScenarioData& data, const std::string& slinefeed)
             structure.houseName = parts[0];
             structure.house = cIniUtils::getHouseFromString(ToTrim(parts[0]));
             auto typeName = ToTrim(parts[1]);
-            if (cIniUtils::caseInsCompare(typeName, "Wall"))     structure.type = WALL;
-            if (cIniUtils::caseInsCompare(typeName, "Concrete")) structure.type = SLAB1;
+            if (cIniUtils::caseInsCompare(typeName, "Wall"))     structure.type = structureID::WALL;
+            if (cIniUtils::caseInsCompare(typeName, "Concrete")) structure.type = structureID::SLAB1;
         }
     }
     data.entries.push_back(structure);

@@ -1055,7 +1055,7 @@ void cUnit::carryOutHarvestOrder()
 void cUnit::carryOutUnloadSpiceOrder(const n_UnloadSpice &order)
 {
     // finding a refinery is all this order does: it is replaced by the order to enter the refinery that is found
-    eHeadTowardsStructureResult result = findBestStructureCandidateAndHeadTowardsItOrWait(REFINERY, true, INTENT_RETURN_TO_REFINERY);
+    eHeadTowardsStructureResult result = findBestStructureCandidateAndHeadTowardsItOrWait(structureID::REFINERY, true, INTENT_RETURN_TO_REFINERY);
     if (result != eHeadTowardsStructureResult::FAILED_NO_STRUCTURE_AVAILABLE) return;
 
     // no refinery: a full harvester gives itself this order again until there is one
@@ -1422,17 +1422,17 @@ void cUnit::thinkActionAgnostic()
     }
 }
 
-cAbstractStructure *cUnit::findClosestAvailableStructureTypeWhereNoUnitIsHeadingTo(int structureType)
+cAbstractStructure *cUnit::findClosestAvailableStructureTypeWhereNoUnitIsHeadingTo(structureID structureType)
 {
     return m_map->findClosestAvailableStructureTypeWhereNoUnitIsHeadingTo(position.iCell, structureType, getPlayer());
 }
 
-cAbstractStructure *cUnit::findClosestAvailableStructureType(int structureType)
+cAbstractStructure *cUnit::findClosestAvailableStructureType(structureID structureType)
 {
     return m_map->findClosestAvailableStructureType(position.iCell, structureType, getPlayer());
 }
 
-cAbstractStructure *cUnit::findClosestStructureType(int structureType)
+cAbstractStructure *cUnit::findClosestStructureType(structureID structureType)
 {
     return m_map->findClosestStructureType(position.iCell, structureType, getPlayer());
 }
@@ -1776,7 +1776,7 @@ bool cUnit::dropCarriedUnit(cUnit &carriedUnit, bool isWithinMapBoundaries)
 // a carry-all only brings units to a refinery (to unload spice) or a repair facility (to be repaired)
 static eUnitActionIntent intentForEntering(const cAbstractStructure &structure)
 {
-    return structure.getType() == REFINERY ? eUnitActionIntent::INTENT_RETURN_TO_REFINERY : eUnitActionIntent::INTENT_REPAIR;
+    return structure.getType() == structureID::REFINERY ? eUnitActionIntent::INTENT_RETURN_TO_REFINERY : eUnitActionIntent::INTENT_REPAIR;
 }
 
 void cUnit::flyToAlternativeStructure(cUnit &carriedUnit, cAbstractStructure *takenStructure)
@@ -1862,7 +1862,7 @@ void cUnit::dropPackageAtStarport()
     }
 
     // find closest Starport to deliver next (Starport got mid-way destroyed)
-    cAbstractStructure *starport = findClosestAvailableStructureTypeWhereNoUnitIsHeadingTo(STARPORT);
+    cAbstractStructure *starport = findClosestAvailableStructureTypeWhereNoUnitIsHeadingTo(structureID::STARPORT);
     if (!starport) {
         // not found, die
         die(true, false);
@@ -3394,15 +3394,15 @@ void cUnit::move_to(int iGoalCell)
                     structureID = -1; // reset back, we don't allow capturing own/allied buildings
                 }
                 else if (isHarvester()) {
-                    if (pStructure->getType() == REFINERY) {
+                    if (pStructure->getType() == structureID::REFINERY) {
                         intent = eUnitActionIntent::INTENT_RETURN_TO_REFINERY;
                     }
-                    else if (pStructure->getType() == REPAIR) {
+                    else if (pStructure->getType() == structureID::REPAIR) {
                         intent = eUnitActionIntent::INTENT_REPAIR;
                     }
                 }
                 else {
-                    if (pStructure->getType() == REPAIR) {
+                    if (pStructure->getType() == structureID::REPAIR) {
                         intent = eUnitActionIntent::INTENT_REPAIR;
                     }
                 }
@@ -3512,7 +3512,7 @@ void cUnit::move_to_enter_structure(cAbstractStructure *pStructure, eUnitActionI
     move_to(pStructure->getRandomStructureCell(), pStructure->getStructureId(), intent);
 }
 
-sFindBestStructureResult cUnit::findBestStructureCandidateToHeadTo(int structureType)
+sFindBestStructureResult cUnit::findBestStructureCandidateToHeadTo(structureID structureType)
 {
     cAbstractStructure *candidate = findClosestAvailableStructureTypeWhereNoUnitIsHeadingTo(structureType);
     // TODO: we could do this even better, by scanning the structures once. Remembering distance and a 'state'
@@ -3553,12 +3553,12 @@ sFindBestStructureResult cUnit::findBestStructureCandidateToHeadTo(int structure
 }
 
 eHeadTowardsStructureResult cUnit::findBestStructureCandidateAndHeadTowardsItOrWait(
-    int structureType,
+    structureID structureType,
     bool allowCarryallTransfer,
     eUnitActionIntent actionIntent)
 {
     rendering.iFrame = 0; // stop animating
-    d2tm_assert(structureType > -1);
+    d2tm_assert(structureType != structureID::INVALID);
 
     // a unit inside a carry-all goes nowhere by itself, and must not get a second carry-all (#1830)
     if (isCarried()) return eHeadTowardsStructureResult::NOOP_ALREADY_BUSY;

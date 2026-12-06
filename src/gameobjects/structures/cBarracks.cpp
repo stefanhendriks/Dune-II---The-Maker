@@ -26,9 +26,9 @@ void cBarracks::thinkFast()
     cAbstractStructure::thinkFast();
 }
 
-int cBarracks::getType() const
+structureID cBarracks::getType() const
 {
-    return BARRACKS;
+    return structureID::BARRACKS;
 }
 
 void cBarracks::think_animation()

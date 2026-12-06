@@ -68,7 +68,7 @@ StructureInfosLoader::StructureInfosLoader(SurfaceLookup surfaceLookup, TextureL
 bool StructureInfosLoader::load(const std::string& filename, cStructureInfos& structureInfos) const
 {
     for (int i = 0; i < MAX_STRUCTURETYPES; i++) {
-        s_StructureInfo& info = structureInfos[static_cast<std::size_t>(i)];
+        s_StructureInfo& info = structureInfos[toStructureID(i)];
         info = s_StructureInfo{};
         info.bmp = m_surfaceLookup(FALLBACK_BITMAP); // in case an invalid bitmap, we are a windtrap
         info.sight = 1;
@@ -93,15 +93,15 @@ bool StructureInfosLoader::load(const std::string& filename, cStructureInfos& st
     }
 
     for (const auto& sectionName : file.getSectionNames()) {
-        const int id = cIniUtils::getStructureType(sectionName);
+        const structureID id = cIniUtils::getStructureType(sectionName);
         // getStructureType falls back to 0 for unknown names, which would pour this section's values into the Palace
-        if (id < 0 || id >= MAX_STRUCTURETYPES || (id == PALACE && !cIniUtils::caseInsCompare(sectionName, "PALACE"))) {
+        if (toIndex(id) >= MAX_STRUCTURETYPES || (id == structureID::PALACE && !cIniUtils::caseInsCompare(sectionName, "PALACE"))) {
             Logger::error(COMP_GAMERULES, "StructureInfosLoader::load", "[{}] Unknown structure section [{}], skipping it (expected e.g. [WOR])", filename, sectionName);
             continue;
         }
 
         const cSection section = file.getSection(sectionName);
-        s_StructureInfo& info = structureInfos[static_cast<std::size_t>(id)];
+        s_StructureInfo& info = structureInfos[id];
         info.configured = true;
         if (section.hasValue("Name")) {
             info.name = section.getStringValue("Name");

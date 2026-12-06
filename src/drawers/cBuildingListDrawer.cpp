@@ -223,7 +223,7 @@ void cBuildingListDrawer::drawList(cBuildingList *list, const bool shouldDrawStr
         m_sdlDrawer->renderSprite(m_gfxinter->getTexture(item->getIconId()), iDrawX, iDrawY);
 
         if (shouldDrawStructureSize) {
-            drawStructureSize(item->getBuildId(), iDrawX, iDrawY);
+            drawStructureSize(toStructureID(item->getBuildId()), iDrawX, iDrawY);
         }
 
         // when this item is being built.
@@ -282,7 +282,7 @@ void cBuildingListDrawer::drawList(cBuildingList *list, const bool shouldDrawStr
                 }
             }
 
-            bool cannotBuildDueStructureLimit = structureLimitReached && !cStructureFactory::isModifyingTerrain(item->getBuildId());
+            bool cannotBuildDueStructureLimit = structureLimitReached && !cStructureFactory::isModifyingTerrain(toStructureID(item->getBuildId()));
             bool cannotBuildDueUnitLimit = unitLimitReached && item->isTypeUnit();
             bool cannotBuildDueLimit = cannotBuildDueStructureLimit || cannotBuildDueUnitLimit;
 
@@ -421,7 +421,7 @@ void cBuildingListDrawer::drawMaxBuilt(int x, int y, int width, int height)
  * @param x
  * @param y
  */
-void cBuildingListDrawer::drawStructureSize(int structureId, int x, int y)
+void cBuildingListDrawer::drawStructureSize(structureID structureId, int x, int y)
 {
     // figure out size
     int iW= m_infos->getStructureInfo(structureId).bmp_width / 32;

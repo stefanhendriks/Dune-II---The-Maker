@@ -94,19 +94,19 @@ int cMouseDrawer::getHeightToolTip()
 
         int height = 50;
         switch (theStructure->getType()) {
-            case WINDTRAP:
+            case structureID::WINDTRAP:
                 height = 78;
                 break;
-            case REFINERY:
+            case structureID::REFINERY:
                 height = 78;
                 break;
-            case SILO:
+            case structureID::SILO:
                 height = 78;
                 break;
-            case TURRET:
+            case structureID::TURRET:
                 height = 78;
                 break;
-            case RTURRET:
+            case structureID::RTURRET:
                 height = 78;
                 break;
             default:
@@ -141,16 +141,16 @@ void cMouseDrawer::drawToolTip()
         drawToolTipGeneralInformation(theStructure);
 
 //		// depending on structure type give more info
-        int structureType = theStructure->getType();
-        if (structureType == WINDTRAP) {
+        structureID structureType = theStructure->getType();
+        if (structureType == structureID::WINDTRAP) {
             cWindTrap *windTrap = dynamic_cast<cWindTrap *>(theStructure);
             d2tm_assert(windTrap);
             drawToolTipWindTrapInformation(windTrap);
         }
-        else if (structureType == SILO || structureType == REFINERY) {
+        else if (structureType == structureID::SILO || structureType == structureID::REFINERY) {
             drawToolTipSiloInformation(theStructure);
         }
-        else if (structureType == TURRET || structureType == RTURRET) {
+        else if (structureType == structureID::TURRET || structureType == structureID::RTURRET) {
             drawToolTipTurretInformation(theStructure);
         }
     }
@@ -252,12 +252,12 @@ void cMouseDrawer::drawToolTipSiloInformation(cAbstractStructure *theStructure)
     // house Ordos, so you can actually check on the enemy spice etc.
     if (theStructure->getOwner() == HUMAN) {
         int spiceCapacityOfStructure = 0;
-        if (theStructure->getType() == REFINERY) {
+        if (theStructure->getType() == structureID::REFINERY) {
             cRefinery *refinery = dynamic_cast<cRefinery *>(theStructure);
             d2tm_assert(refinery);
             spiceCapacityOfStructure = refinery->getSpiceSiloCapacity();
         }
-        else if (theStructure->getType() == SILO) {
+        else if (theStructure->getType() == structureID::SILO) {
             cSpiceSilo *spiceSilo = dynamic_cast<cSpiceSilo *>(theStructure);
             d2tm_assert(spiceSilo);
             spiceCapacityOfStructure = spiceSilo->getSpiceSiloCapacity();

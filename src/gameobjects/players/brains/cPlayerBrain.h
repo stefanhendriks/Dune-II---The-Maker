@@ -76,7 +76,7 @@ protected:
      * When the attacked structure calls for it (see the repairEject* AI parameters), units in a Repair Facility
      * that can hit the attacker are ejected and attack it.
      */
-    void ejectRepairingUnitsToFight(int attackedStructureType, cUnit *attacker);
+    void ejectRepairingUnitsToFight(structureID attackedStructureType, cUnit *attacker);
 
     /**
      * Sends ejected units back to repair once they have been idle long enough after their fight. Call every think().

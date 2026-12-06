@@ -39,7 +39,7 @@ void cBuildingListUpdater::serviceInit(sGameServices* services)
     m_settings = services->settings;
 }
 
-void cBuildingListUpdater::onStructureCreated(int structureType)
+void cBuildingListUpdater::onStructureCreated(structureID structureType)
 {
     m_player->log("onStructureCreated - begin");
 
@@ -67,7 +67,7 @@ void cBuildingListUpdater::onStructureCreated(int structureType)
     m_player->log("onStructureCreated - end");
 }
 
-void cBuildingListUpdater::onStructureCreatedCampaignMode(int structureType) const
+void cBuildingListUpdater::onStructureCreatedCampaignMode(structureID structureType) const
 {
 
     // this is (should be) only called by the AI and in Campaign mode.
@@ -94,31 +94,31 @@ void cBuildingListUpdater::onStructureCreatedCampaignMode(int structureType) con
     d2tm_assert(listFootUnits);
     d2tm_assert(listConstYard);
 
-    if (structureType == CONSTYARD) {
+    if (structureType == structureID::CONSTYARD) {
         // add items
-        listConstYard->addStructureToList(SLAB1, 0);
-        listConstYard->addStructureToList(SLAB4, 0);
+        listConstYard->addStructureToList(structureID::SLAB1, 0);
+        listConstYard->addStructureToList(structureID::SLAB4, 0);
 
         // we don't care about techlevel here - since we only rebuild bases anyway...
-        listConstYard->addStructureToList(WALL, 0);
-        listConstYard->addStructureToList(WINDTRAP, 0);
-        listConstYard->addStructureToList(REFINERY, 0);
-        listConstYard->addStructureToList(LIGHTFACTORY, 0);
-        listConstYard->addStructureToList(BARRACKS, 0);
-        listConstYard->addStructureToList(WOR, 0);
-        listConstYard->addStructureToList(RADAR, 0);
-        listConstYard->addStructureToList(SILO, 0);
-        listConstYard->addStructureToList(PALACE, 0);
-        listConstYard->addStructureToList(TURRET, 0);
-        listConstYard->addStructureToList(RTURRET, 0);
-        listConstYard->addStructureToList(IX, 0);
-        listConstYard->addStructureToList(HEAVYFACTORY, 0);
-        listConstYard->addStructureToList(HIGHTECH, 0);
-        listConstYard->addStructureToList(REPAIR, 0);
-        listConstYard->addStructureToList(STARPORT, 0);
+        listConstYard->addStructureToList(structureID::WALL, 0);
+        listConstYard->addStructureToList(structureID::WINDTRAP, 0);
+        listConstYard->addStructureToList(structureID::REFINERY, 0);
+        listConstYard->addStructureToList(structureID::LIGHTFACTORY, 0);
+        listConstYard->addStructureToList(structureID::BARRACKS, 0);
+        listConstYard->addStructureToList(structureID::WOR, 0);
+        listConstYard->addStructureToList(structureID::RADAR, 0);
+        listConstYard->addStructureToList(structureID::SILO, 0);
+        listConstYard->addStructureToList(structureID::PALACE, 0);
+        listConstYard->addStructureToList(structureID::TURRET, 0);
+        listConstYard->addStructureToList(structureID::RTURRET, 0);
+        listConstYard->addStructureToList(structureID::IX, 0);
+        listConstYard->addStructureToList(structureID::HEAVYFACTORY, 0);
+        listConstYard->addStructureToList(structureID::HIGHTECH, 0);
+        listConstYard->addStructureToList(structureID::REPAIR, 0);
+        listConstYard->addStructureToList(structureID::STARPORT, 0);
     }
 
-    if (structureType == LIGHTFACTORY) {
+    if (structureType == structureID::LIGHTFACTORY) {
         if (house == ATREIDES) {
             listUnits->addUnitToList(TRIKE, SUBLIST_LIGHTFCTRY);
         }
@@ -135,7 +135,7 @@ void cBuildingListUpdater::onStructureCreatedCampaignMode(int structureType) con
     }
 
     // Heavyfactory
-    if (structureType == HEAVYFACTORY) {
+    if (structureType == structureID::HEAVYFACTORY) {
         listUnits->addUnitToList(TANK, SUBLIST_HEAVYFCTRY);
         listUnits->addUnitToList(HARVESTER, SUBLIST_HEAVYFCTRY);
         if (house != ORDOS) {
@@ -148,13 +148,13 @@ void cBuildingListUpdater::onStructureCreatedCampaignMode(int structureType) con
     ///////////////////////////////////
     // ADJUSTMENTS TO INFANTRY LIST
     ///////////////////////////////////
-    if (structureType == BARRACKS) {
+    if (structureType == structureID::BARRACKS) {
         listFootUnits->addUnitToList(SOLDIER, SUBLIST_INFANTRY);
         if (techLevel >= 2) {
             listFootUnits->addUnitToList(INFANTRY, SUBLIST_INFANTRY);
         }
     }
-    else if (structureType == WOR) {
+    else if (structureType == structureID::WOR) {
         listFootUnits->addUnitToList(TROOPER, SUBLIST_TROOPERS);
         if (techLevel > 2) {
             listFootUnits->addUnitToList(TROOPERS, SUBLIST_TROOPERS);
@@ -189,14 +189,14 @@ void cBuildingListUpdater::onStructureCreatedCampaignMode(int structureType) con
         }
     }
 
-    if (structureType == HIGHTECH) {
+    if (structureType == structureID::HIGHTECH) {
         listUnits->addUnitToList(CARRYALL, SUBLIST_HIGHTECH);
         if (house != HARKONNEN) {
             listUnits->addUnitToList(ORNITHOPTER, SUBLIST_HIGHTECH);
         }
     }
 
-    if (structureType == STARPORT) {
+    if (structureType == structureID::STARPORT) {
         cBuildingList *list = sideBar->getList(eListType::LIST_STARPORT);
         list->addUnitToList(INFANTRY, 0);
         list->addUnitToList(TROOPERS, 0);
@@ -217,7 +217,7 @@ void cBuildingListUpdater::onStructureCreatedCampaignMode(int structureType) con
         }
     }
 
-    if (structureType == PALACE) {
+    if (structureType == structureID::PALACE) {
         cBuildingList *listPalace = sideBar->getList(eListType::LIST_PALACE);
         // special weapons
         switch (house) {
@@ -237,7 +237,7 @@ void cBuildingListUpdater::onStructureCreatedCampaignMode(int structureType) con
     }
 }
 
-void cBuildingListUpdater::onStructureCreatedSkirmishMode(int structureType) const
+void cBuildingListUpdater::onStructureCreatedSkirmishMode(structureID structureType) const
 {
     // activate/deactivate any lists if needed
     cSideBar *sideBar = m_player->getSideBar();
@@ -252,53 +252,54 @@ void cBuildingListUpdater::onStructureCreatedSkirmishMode(int structureType) con
     d2tm_assert(listFootUnits);
     d2tm_assert(listConstYard);
 
-    if (structureType == CONSTYARD) {
+    if (structureType == structureID::CONSTYARD) {
         // add items
-        listConstYard->addStructureToList(SLAB1, 0);
+        listConstYard->addStructureToList(structureID::SLAB1, 0);
         m_player->log("onStructureCreated - added SLAB1 to list");
 
         if (techLevel >= 2) {
             if (house != HARKONNEN) {
-                listConstYard->addStructureToList(BARRACKS, 0);
+                listConstYard->addStructureToList(structureID::BARRACKS, 0);
                 m_player->log("onStructureCreated - added BARRACKS to list");
             }
             if (house == HARKONNEN) {
-                listConstYard->addStructureToList(WOR, 0);
+                listConstYard->addStructureToList(structureID::WOR, 0);
                 m_player->log("onStructureCreated - added WOR to list");
             }
         }
 
         if (techLevel >= 4) {
             //list->addItemToList(new cBuildingListItem(SLAB4, structures[SLAB4])); // only available after upgrading
-            listConstYard->addStructureToList(WALL, 0);
+            listConstYard->addStructureToList(structureID::WALL, 0);
             m_player->log("onStructureCreated - added WALL to list");
         }
 
-        listConstYard->addStructureToList(WINDTRAP, 0);
+        listConstYard->addStructureToList(structureID::WINDTRAP, 0);
         m_player->log("onStructureCreated - added WINDTRAP to list");
 
         // a rebuilt ConstYard: re-add what the structures we still own make available
-        for (int type = 0; type < MAX_STRUCTURETYPES; type++) {
-            if (type == CONSTYARD) continue;
+        for (int index = 0; index < MAX_STRUCTURETYPES; index++) {
+            const structureID type = toStructureID(index);
+            if (type == structureID::CONSTYARD) continue;
             if (!m_player->hasAtleastOneStructure(type)) continue;
             onStructureCreatedSkirmishMode(type);
         }
     }
 
-	if (structureType == BARRACKS) {
+	if (structureType == structureID::BARRACKS) {
 		if (techLevel >= 4) {
 			if (house == SARDAUKAR) {
-				listConstYard->addStructureToList(WOR, 0);
+				listConstYard->addStructureToList(structureID::WOR, 0);
 				m_player->log("onStructureCreated - added WOR to list");
 			}
 		}
     }
 
-    if (structureType == WINDTRAP) {
-        listConstYard->addStructureToList(REFINERY, 0);
+    if (structureType == structureID::WINDTRAP) {
+        listConstYard->addStructureToList(structureID::REFINERY, 0);
     }
 
-    if (structureType == STARPORT) {
+    if (structureType == structureID::STARPORT) {
         cBuildingList *list = sideBar->getList(eListType::LIST_STARPORT);
         list->addUnitToList(INFANTRY, 0);
         list->addUnitToList(TROOPERS, 0);
@@ -322,18 +323,18 @@ void cBuildingListUpdater::onStructureCreatedSkirmishMode(int structureType) con
         m_player->getOrderProcesser()->updatePricesForStarport();
     }
 
-    if (structureType == REFINERY) {
+    if (structureType == structureID::REFINERY) {
         if (techLevel >= 2) {
-            listConstYard->addStructureToList(SILO, 0);
-            listConstYard->addStructureToList(RADAR, 0);
+            listConstYard->addStructureToList(structureID::SILO, 0);
+            listConstYard->addStructureToList(structureID::RADAR, 0);
 
             if (house == ATREIDES ||
                     house == ORDOS ||
                     house == FREMEN) {
-                listConstYard->addStructureToList(BARRACKS, 0);
+                listConstYard->addStructureToList(structureID::BARRACKS, 0);
 
                 if (house == ORDOS && techLevel >= 4) {
-                    listConstYard->addStructureToList(WOR, 0);
+                    listConstYard->addStructureToList(structureID::WOR, 0);
                 }
             }
             else if (
@@ -341,45 +342,45 @@ void cBuildingListUpdater::onStructureCreatedSkirmishMode(int structureType) con
                 // house == SARDAUKAR ||
                 house == FREMEN ||
                 house == MERCENARY) {
-                listConstYard->addStructureToList(WOR, 0);
+                listConstYard->addStructureToList(structureID::WOR, 0);
             }
         }
 
         if (techLevel >= 3) {
-            listConstYard->addStructureToList(LIGHTFACTORY, 0);
+            listConstYard->addStructureToList(structureID::LIGHTFACTORY, 0);
         }
     }
 
 
-    if (structureType == RADAR) {
+    if (structureType == structureID::RADAR) {
         if (techLevel >= 5) {
-            listConstYard->addStructureToList(TURRET, 0);
+            listConstYard->addStructureToList(structureID::TURRET, 0);
         }
     }
 
-	if (structureType == IX) { //already techlevel 7, but we want to add palace only when IX is built, not when techlevel is 7 (since the player might not have built IX yet)
-				listConstYard->addStructureToList(PALACE, 0);
+	if (structureType == structureID::IX) { //already techlevel 7, but we want to add palace only when IX is built, not when techlevel is 7 (since the player might not have built IX yet)
+				listConstYard->addStructureToList(structureID::PALACE, 0);
 	}
 
-    if (structureType == STARPORT) {
+    if (structureType == structureID::STARPORT) {
         // House of IX is available if Starport is built
         if (techLevel >= 7) {
-            listConstYard->addStructureToList(IX, 0);
+            listConstYard->addStructureToList(structureID::IX, 0);
         }
     }
 
-    if (structureType == LIGHTFACTORY) {
+    if (structureType == structureID::LIGHTFACTORY) {
         if (techLevel >= 4) {
-            listConstYard->addStructureToList(HEAVYFACTORY, 0);
+            listConstYard->addStructureToList(structureID::HEAVYFACTORY, 0);
         }
 
         if (techLevel >= 5) {
-            listConstYard->addStructureToList(HIGHTECH, 0);
-            listConstYard->addStructureToList(REPAIR, 0);
+            listConstYard->addStructureToList(structureID::HIGHTECH, 0);
+            listConstYard->addStructureToList(structureID::REPAIR, 0);
         }
 
         if (techLevel >= 6) {
-            listConstYard->addStructureToList(STARPORT, 0);
+            listConstYard->addStructureToList(structureID::STARPORT, 0);
         }
 
         if (house == ATREIDES || house == SARDAUKAR) {
@@ -398,7 +399,7 @@ void cBuildingListUpdater::onStructureCreatedSkirmishMode(int structureType) con
     }
 
     // Heavyfactory
-    if (structureType == HEAVYFACTORY) {
+    if (structureType == structureID::HEAVYFACTORY) {
         listUnits->addUnitToList(TANK, SUBLIST_HEAVYFCTRY);
         listUnits->addUnitToList(HARVESTER, SUBLIST_HEAVYFCTRY);
     }
@@ -406,10 +407,10 @@ void cBuildingListUpdater::onStructureCreatedSkirmishMode(int structureType) con
     ///////////////////////////////////
     // ADJUSTMENTS TO INFANTRY LIST
     ///////////////////////////////////
-    if (structureType == BARRACKS) {
+    if (structureType == structureID::BARRACKS) {
         listFootUnits->addUnitToList(SOLDIER, SUBLIST_INFANTRY);
     }
-    else if (structureType == WOR) {
+    else if (structureType == structureID::WOR) {
         listFootUnits->addUnitToList(TROOPER, SUBLIST_TROOPERS);
     }
 
@@ -419,8 +420,8 @@ void cBuildingListUpdater::onStructureCreatedSkirmishMode(int structureType) con
 
     // Heavyfactory
     if (techLevel >= 7) {
-        if (m_player->hasAtleastOneStructure(HEAVYFACTORY) &&
-            m_player->hasAtleastOneStructure(IX)) {
+        if (m_player->hasAtleastOneStructure(structureID::HEAVYFACTORY) &&
+            m_player->hasAtleastOneStructure(structureID::IX)) {
 
             if (m_player->getHouse() == ATREIDES) {
                 listUnits->addUnitToList(SONICTANK, SUBLIST_HEAVYFCTRY);
@@ -459,11 +460,11 @@ void cBuildingListUpdater::onStructureCreatedSkirmishMode(int structureType) con
         }
     }
 
-    if (structureType == HIGHTECH) {
+    if (structureType == structureID::HIGHTECH) {
         listUnits->addUnitToList(CARRYALL, SUBLIST_HIGHTECH);
     }
 
-    if (structureType == PALACE) {
+    if (structureType == structureID::PALACE) {
         cBuildingList *listPalace = sideBar->getList(eListType::LIST_PALACE);
         // special weapons
         switch (house) {
@@ -491,7 +492,7 @@ void cBuildingListUpdater::onStructureCreatedSkirmishMode(int structureType) con
  *
  * @param structureType
  */
-void cBuildingListUpdater::onStructureDestroyed(int structureType)
+void cBuildingListUpdater::onStructureDestroyed(structureID structureType)
 {
     m_player->log("onStructureDestroyed - begin");
 
@@ -500,9 +501,9 @@ void cBuildingListUpdater::onStructureDestroyed(int structureType)
     cItemBuilder *pItemBuilder = m_player->getItemBuilder();
     cBuildingList *listConstYard = sideBar->getList(eListType::LIST_CONSTYARD);
 
-    if (structureType == STARPORT) {
-        if (!m_player->hasAtleastOneStructure(STARPORT)) {
-            listConstYard->removeItemFromListByBuildId(IX);
+    if (structureType == structureID::STARPORT) {
+        if (!m_player->hasAtleastOneStructure(structureID::STARPORT)) {
+            listConstYard->removeItemFromListByBuildId(std::to_underlying(structureID::IX));
             cOrderProcesser *pProcesser = m_player->getOrderProcesser();
             pProcesser->clear();
             cBuildingList *listStarport = sideBar->getList(eListType::LIST_STARPORT);
@@ -513,7 +514,7 @@ void cBuildingListUpdater::onStructureDestroyed(int structureType)
         }
     }
 
-    if (!m_player->hasAtleastOneStructure(CONSTYARD)) {
+    if (!m_player->hasAtleastOneStructure(structureID::CONSTYARD)) {
         pItemBuilder->removeItemsFromListType(eListType::LIST_CONSTYARD, SUBLIST_CONSTYARD);
         listConstYard->removeAllSublistItems(SUBLIST_CONSTYARD);
     }
@@ -573,7 +574,7 @@ void cBuildingListUpdater::evaluateUpgrades()
         }
 
         // check if m_player has the additional structure (if required)
-        if (upgradeInfo.needsStructureType > -1) {
+        if (upgradeInfo.needsStructureType != structureID::INVALID) {
             if (!m_player->hasAtleastOneStructure(upgradeInfo.needsStructureType)) {
                 // do not overwrite: a missing upgradeInfo.structureType (ie the ConstYard) must stay missing
                 hasRequiredStructureType = false;
@@ -703,7 +704,7 @@ void cBuildingListUpdater::applyUpgrade(const s_UpgradeInfo &upgradeInfo)
         list->addUnitToList(upgradeInfo.providesTypeId, subListType);
     }
     else if (upgradeInfo.providesType == STRUCTURE) {
-        list->addStructureToList(upgradeInfo.providesTypeId, subListType);
+        list->addStructureToList(toStructureID(upgradeInfo.providesTypeId), subListType);
     }
 }
 
@@ -826,8 +827,8 @@ void cBuildingListUpdater::onStructureDestroyedSkirmishMode() const
     cBuildingList *listFootUnits = sideBar->getList(eListType::LIST_FOOT_UNITS);
 
     if (m_player->getTechLevel() >= 7) {
-        if (!m_player->hasAtleastOneStructure(HEAVYFACTORY) ||
-                !m_player->hasAtleastOneStructure(IX)) {
+        if (!m_player->hasAtleastOneStructure(structureID::HEAVYFACTORY) ||
+                !m_player->hasAtleastOneStructure(structureID::IX)) {
             if (m_player->getHouse() == ATREIDES) {
                 pItemBuilder->removeItemsByBuildId(UNIT, SONICTANK);
                 listUnits->removeItemFromListByBuildId(SONICTANK);
@@ -843,32 +844,32 @@ void cBuildingListUpdater::onStructureDestroyedSkirmishMode() const
         }
     }
 
-    if (!m_player->hasAtleastOneStructure(HIGHTECH)) {
+    if (!m_player->hasAtleastOneStructure(structureID::HIGHTECH)) {
         pItemBuilder->removeItemsFromListType(eListType::LIST_UNITS, SUBLIST_HIGHTECH);
         listUnits->removeAllSublistItems(SUBLIST_HIGHTECH);
     }
 
-    if (!m_player->hasAtleastOneStructure(WOR)) {
+    if (!m_player->hasAtleastOneStructure(structureID::WOR)) {
         pItemBuilder->removeItemsFromListType(eListType::LIST_FOOT_UNITS, SUBLIST_TROOPERS);
         listFootUnits->removeAllSublistItems(SUBLIST_TROOPERS);
     }
 
-    if (!m_player->hasAtleastOneStructure(BARRACKS)) {
+    if (!m_player->hasAtleastOneStructure(structureID::BARRACKS)) {
         pItemBuilder->removeItemsFromListType(eListType::LIST_FOOT_UNITS, SUBLIST_INFANTRY);
         listFootUnits->removeAllSublistItems(SUBLIST_INFANTRY);
     }
 
-    if (!m_player->hasAtleastOneStructure(LIGHTFACTORY)) {
+    if (!m_player->hasAtleastOneStructure(structureID::LIGHTFACTORY)) {
         pItemBuilder->removeItemsFromListType(eListType::LIST_UNITS, SUBLIST_LIGHTFCTRY);
         listUnits->removeAllSublistItems(SUBLIST_LIGHTFCTRY);
     }
 
-    if (!m_player->hasAtleastOneStructure(HEAVYFACTORY)) {
+    if (!m_player->hasAtleastOneStructure(structureID::HEAVYFACTORY)) {
         pItemBuilder->removeItemsFromListType(eListType::LIST_UNITS, SUBLIST_HEAVYFCTRY);
         listUnits->removeAllSublistItems(SUBLIST_HEAVYFCTRY);
     }
 
-    if (!m_player->hasAtleastOneStructure(PALACE)) {
+    if (!m_player->hasAtleastOneStructure(structureID::PALACE)) {
         cBuildingList *listPalace = sideBar->getList(eListType::LIST_PALACE);
         pItemBuilder->removeItemsFromListType(eListType::LIST_PALACE, 0);
         listPalace->removeAllSublistItems(0);
@@ -881,22 +882,22 @@ void cBuildingListUpdater::onStructureDestroyedCampaignMode() const
     cItemBuilder *pItemBuilder = m_player->getItemBuilder();
     cBuildingList *listUnits = sideBar->getList(eListType::LIST_UNITS);
 
-    if (!m_player->hasAtleastOneStructure(HIGHTECH)) {
+    if (!m_player->hasAtleastOneStructure(structureID::HIGHTECH)) {
         pItemBuilder->removeItemsFromListType(eListType::LIST_UNITS, SUBLIST_HIGHTECH);
         listUnits->removeAllSublistItems(SUBLIST_HIGHTECH);
     }
 
-    if (!m_player->hasAtleastOneStructure(LIGHTFACTORY)) {
+    if (!m_player->hasAtleastOneStructure(structureID::LIGHTFACTORY)) {
         pItemBuilder->removeItemsFromListType(eListType::LIST_UNITS, SUBLIST_LIGHTFCTRY);
         listUnits->removeAllSublistItems(SUBLIST_LIGHTFCTRY);
     }
 
-    if (!m_player->hasAtleastOneStructure(HEAVYFACTORY)) {
+    if (!m_player->hasAtleastOneStructure(structureID::HEAVYFACTORY)) {
         pItemBuilder->removeItemsFromListType(eListType::LIST_UNITS, SUBLIST_HEAVYFCTRY);
         listUnits->removeAllSublistItems(SUBLIST_HEAVYFCTRY);
     }
 
-    if (!m_player->hasAtleastOneStructure(PALACE)) {
+    if (!m_player->hasAtleastOneStructure(structureID::PALACE)) {
         cBuildingList *listPalace = sideBar->getList(eListType::LIST_PALACE);
         pItemBuilder->removeItemsFromListType(eListType::LIST_PALACE, 0);
         listPalace->removeAllSublistItems(0);

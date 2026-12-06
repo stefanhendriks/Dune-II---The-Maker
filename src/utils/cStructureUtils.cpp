@@ -32,6 +32,7 @@
 #include "gameobjects/cSpecialInfos.h"
 
 #include <format>
+#include <utility>
 
 cStructureUtils::cStructureUtils()
 {
@@ -49,17 +50,17 @@ void cStructureUtils::serviceInit(sGameServices* services)
     m_settings = services->settings;
 }
 
-int cStructureUtils::getHeightOfStructureTypeInCells(int structureType)
+int cStructureUtils::getHeightOfStructureTypeInCells(structureID structureType)
 {
-    d2tm_assert(structureType >= 0);
-    d2tm_assert(structureType < MAX_STRUCTURETYPES);
+    d2tm_assert(structureType != structureID::INVALID);
+    d2tm_assert(toIndex(structureType) < MAX_STRUCTURETYPES);
     return m_infos->getStructureInfo(structureType).bmp_height / TILESIZE_HEIGHT_PIXELS;
 }
 
-int cStructureUtils::getWidthOfStructureTypeInCells(int structureType)
+int cStructureUtils::getWidthOfStructureTypeInCells(structureID structureType)
 {
-    d2tm_assert(structureType >= 0);
-    d2tm_assert(structureType < MAX_STRUCTURETYPES);
+    d2tm_assert(structureType != structureID::INVALID);
+    d2tm_assert(toIndex(structureType) < MAX_STRUCTURETYPES);
     return m_infos->getStructureInfo(structureType).bmp_width / TILESIZE_WIDTH_PIXELS;
 }
 
@@ -75,7 +76,7 @@ int cStructureUtils::findStarportToDeployUnit(cPlayer *pPlayer)
     int playerId = pPlayer->getId();
 
     // check primary building first if set
-    int primaryBuildingOfStructureType = pPlayer->getPrimaryStructureForStructureType(STARPORT);
+    int primaryBuildingOfStructureType = pPlayer->getPrimaryStructureForStructureType(structureID::STARPORT);
 
     if (primaryBuildingOfStructureType > -1) {
         cAbstractStructure *theStructure = m_objects->getStructures()[primaryBuildingOfStructureType];
@@ -91,7 +92,7 @@ int cStructureUtils::findStarportToDeployUnit(cPlayer *pPlayer)
     for (int i=0; i < MAX_STRUCTURES; i++) {
         cAbstractStructure *theStructure = m_objects->getStructures()[i];
         if (theStructure && theStructure->getOwner() == playerId) {
-            if (theStructure->getType() == STARPORT) {
+            if (theStructure->getType() == structureID::STARPORT) {
                 // when no id set, always set one id
                 if (starportId < 0) {
                     starportId = i;
@@ -131,16 +132,16 @@ int cStructureUtils::findStarportToDeployUnit(cPlayer *pPlayer)
  * Returns the structure ID of the found structure.
  *
  */
-int cStructureUtils::findStructureToDeployUnit(cPlayer *pPlayer, int structureType)
+int cStructureUtils::findStructureToDeployUnit(cPlayer *pPlayer, structureID structureType)
 {
     d2tm_assert(pPlayer);
-    d2tm_assert(structureType > -1);
+    d2tm_assert(structureType != structureID::INVALID);
 
     int playerId = pPlayer->getId();
 
     Logger::debug(COMP_STRUCTURES,"Primary building",
         "Looking for (type {}, name {}, pPlayer {})", 
-        structureType, m_infos->getStructureInfo(structureType).name, playerId);
+        std::to_underlying(structureType), m_infos->getStructureInfo(structureType).name, playerId);
 
     // check primary building first if set
     int primaryBuildingOfStructureType = pPlayer->getPrimaryStructureForStructureType(structureType);
@@ -170,14 +171,14 @@ int cStructureUtils::findStructureToDeployUnit(cPlayer *pPlayer, int structureTy
 /**
  * Depending on list item, return a structure type; used to determine where to deploy this item.
  */
-int cStructureUtils::findStructureTypeByTypeOfList(cBuildingListItem *item)
+structureID cStructureUtils::findStructureTypeByTypeOfList(cBuildingListItem *item)
 {
-    if (!item) return -1;
+    if (!item) return structureID::INVALID;
     if (item->isTypeUpgrade()) {
-        return -1; // no clue
+        return structureID::INVALID; // no clue
     }
     if (item->isTypeStructure()) {
-        return -1;
+        return structureID::INVALID;
     }
 
     if (item->isTypeSpecial()) {
@@ -185,7 +186,7 @@ int cStructureUtils::findStructureTypeByTypeOfList(cBuildingListItem *item)
         if (special.providesType == UNIT) {
             return special.deployAtStructure;
         }
-        return -1;
+        return structureID::INVALID;
     }
 
     int unitBuildId = item->getBuildId();
@@ -198,47 +199,47 @@ int cStructureUtils::findStructureTypeByTypeOfList(cBuildingListItem *item)
  * @param unitBuildId
  * @return
  */
-int cStructureUtils::getStructureTypeByUnitBuildId(int unitBuildId) const
+structureID cStructureUtils::getStructureTypeByUnitBuildId(int unitBuildId) const
 {
     switch(unitBuildId) {
         case INFANTRY:
-            return BARRACKS;
+            return structureID::BARRACKS;
         case SOLDIER:
-            return BARRACKS;
+            return structureID::BARRACKS;
         case TROOPER:
-            return WOR;
+            return structureID::WOR;
         case TROOPERS:
-            return WOR;
+            return structureID::WOR;
         case QUAD:
-            return LIGHTFACTORY;
+            return structureID::LIGHTFACTORY;
         case TRIKE:
-            return LIGHTFACTORY;
+            return structureID::LIGHTFACTORY;
         case RAIDER:
-            return LIGHTFACTORY;
+            return structureID::LIGHTFACTORY;
         case TANK:
-            return HEAVYFACTORY;
+            return structureID::HEAVYFACTORY;
         case SIEGETANK:
-            return HEAVYFACTORY;
+            return structureID::HEAVYFACTORY;
         case LAUNCHER:
-            return HEAVYFACTORY;
+            return structureID::HEAVYFACTORY;
         case DEVASTATOR:
-            return HEAVYFACTORY;
+            return structureID::HEAVYFACTORY;
         case HARVESTER:
-            return HEAVYFACTORY;
+            return structureID::HEAVYFACTORY;
         case MCV:
-            return HEAVYFACTORY;
+            return structureID::HEAVYFACTORY;
         case SONICTANK:
-            return HEAVYFACTORY;
+            return structureID::HEAVYFACTORY;
         case DEVIATOR:
-            return HEAVYFACTORY;
+            return structureID::HEAVYFACTORY;
         case ORNITHOPTER:
-            return HIGHTECH;
+            return structureID::HIGHTECH;
         case CARRYALL:
-            return HIGHTECH;
+            return structureID::HIGHTECH;
         default:
             Logger::warn(COMP_STRUCTURES, "cStructureUtils", "Item buildId is [{}], which is not mapped", unitBuildId);
             d2tm_assert(false);
-            return -1;
+            return structureID::INVALID;
     }
 }
 
@@ -323,15 +324,15 @@ int cStructureUtils::getTotalSpiceCapacityForPlayer(cPlayer *pPlayer)
         if (theStructure->getPlayer()->getId() != pPlayer->getId()) continue; // does not belong to pPlayer
 
         int capacity = 0;
-        if (theStructure->getType() == SILO) {
+        if (theStructure->getType() == structureID::SILO) {
             cSpiceSilo *spiceSilo = dynamic_cast<cSpiceSilo *>(theStructure);
             capacity = spiceSilo->getSpiceSiloCapacity();
         }
-        else if (theStructure->getType() == REFINERY) {
+        else if (theStructure->getType() == structureID::REFINERY) {
             cRefinery *refinery = dynamic_cast<cRefinery *>(theStructure);
             capacity = refinery->getSpiceSiloCapacity();
         }
-        else if (theStructure->getType() == CONSTYARD) {
+        else if (theStructure->getType() == structureID::CONSTYARD) {
             capacity = 1000; // by default CONSTYARD has space for some credits
         }
         totalCapacity += capacity;
@@ -351,12 +352,12 @@ int cStructureUtils::getTotalPowerOutForPlayer(cPlayer *pPlayer)
         if (theStructure->getPlayer()->getId() != pPlayer->getId()) continue; // not for pPlayer
 
         // TODO abstract it further so it wont need to cast/check for structure type
-        if (theStructure->getType() == WINDTRAP) {
+        if (theStructure->getType() == structureID::WINDTRAP) {
             cWindTrap *windTrap = dynamic_cast<cWindTrap *>(theStructure);
             int powerOutOfStructure = windTrap->getPowerOut();
             totalPowerOut += powerOutOfStructure;
         }
-        else if (theStructure->getType() == CONSTYARD) {
+        else if (theStructure->getType() == structureID::CONSTYARD) {
             totalPowerOut += 5;
         }
     }
@@ -374,35 +375,35 @@ int cStructureUtils::findHiTechToDeployAirUnit(cPlayer *pPlayer)
     int playerId = pPlayer->getId();
 
     // check primary building first if set
-    int primaryBuildingOfStructureType = pPlayer->getPrimaryStructureForStructureType(HIGHTECH);
+    int primaryBuildingOfStructureType = pPlayer->getPrimaryStructureForStructureType(structureID::HIGHTECH);
 
     if (primaryBuildingOfStructureType > -1) {
         cAbstractStructure *theStructure = m_objects->getStructures()[primaryBuildingOfStructureType];
         // this IF is needed, because the structure could be destroyed/replaced
         if (theStructure &&
                 theStructure->isValid() &&
-                theStructure->getType() == HIGHTECH &&
+                theStructure->getType() == structureID::HIGHTECH &&
                 theStructure->belongsTo(playerId) // in case this changed...
            ) {
             return primaryBuildingOfStructureType;
         }
     }
 
-    int structureIdFound = findStructureBy(playerId, HIGHTECH, false);
+    int structureIdFound = findStructureBy(playerId, structureID::HIGHTECH, false);
 
     // assign as primary building
     if (structureIdFound > -1) {
-        pPlayer->setPrimaryBuildingForStructureType(HIGHTECH, structureIdFound);
+        pPlayer->setPrimaryBuildingForStructureType(structureID::HIGHTECH, structureIdFound);
     }
 
     return structureIdFound;
 }
 
-int cStructureUtils::findStructureBy(int iPlayer, int iType, bool bFreeAround)
+int cStructureUtils::findStructureBy(int iPlayer, structureID iType, bool bFreeAround)
 {
     if (iPlayer < 0) return -1;
     if (iPlayer > AI_WORM) return -1;
-    if (iType < 0) return -1;
+    if (iType == structureID::INVALID) return -1;
 
     for (int i=0; i < MAX_STRUCTURES; i++) {
         cAbstractStructure *theStructure = m_objects->getStructures()[i];

@@ -27,9 +27,9 @@ cRepairFacility::cRepairFacility()
 {
 }
 
-int cRepairFacility::getType() const
+structureID cRepairFacility::getType() const
 {
-    return REPAIR;
+    return structureID::REPAIR;
 }
 
 void cRepairFacility::thinkFast()

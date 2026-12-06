@@ -244,7 +244,7 @@ public:
 
     int getAmountOfUnitsForType(int unitType) const;
 
-    int getAmountOfStructuresForType(int structureType) const;
+    int getAmountOfStructuresForType(structureID structureType) const;
 
     int getAmountOfUnitsForType(const std::vector<int> &unitTypes) const;
 
@@ -252,9 +252,9 @@ public:
 
     std::string asString() const;
 
-    Texture *getStructureBitmap(int index);
+    Texture *getStructureBitmap(structureID structureType);
 
-    Texture *getStructureBitmapFlash(int index);
+    Texture *getStructureBitmapFlash(structureID structureType);
 
     Texture *getFlagBitmap();
 
@@ -272,42 +272,42 @@ public:
 
     bool hasBarracks() const;
 
-    bool hasAtleastOneStructure(int structureType) const;
+    bool hasAtleastOneStructure(structureID structureType) const;
 
-    void decreaseStructureAmount(int structureType);
+    void decreaseStructureAmount(structureID structureType);
 
-    void increaseStructureAmount(int structureType);
+    void increaseStructureAmount(structureID structureType);
 
-    bool hasEnoughPowerFor(int structureType) const;
+    bool hasEnoughPowerFor(structureID structureType) const;
 
     bool hasEnoughCreditsFor(float requestedAmount) const;
 
     bool hasEnoughCreditsForUnit(int unitType);
 
-    bool hasEnoughCreditsForStructure(int structureType);
+    bool hasEnoughCreditsForStructure(structureID structureType);
 
     bool hasEnoughCreditsForUpgrade(int upgradeType);
 
-    bool isPrimaryStructureForStructureType(int structureType, int structureId) const {
+    bool isPrimaryStructureForStructureType(structureID structureType, int structureId) const {
         return getPrimaryStructureForStructureType(structureType) == structureId;
     }
 
-    int getPrimaryStructureForStructureType(int structureType) const {
-        return iPrimaryBuilding[structureType];
+    int getPrimaryStructureForStructureType(structureID structureType) const {
+        return iPrimaryBuilding[toIndex(structureType)];
     }
 
-    void setPrimaryBuildingForStructureType(int structureType, int structureIndex) {
-        iPrimaryBuilding[structureType] = structureIndex;
+    void setPrimaryBuildingForStructureType(structureID structureType, int structureIndex) {
+        iPrimaryBuilding[toIndex(structureType)] = structureIndex;
     }
 
-    int getStructureUpgradeLevel(int structureType) const {
-        return iStructureUpgradeLevel[structureType];
+    int getStructureUpgradeLevel(structureID structureType) const {
+        return iStructureUpgradeLevel[toIndex(structureType)];
     }
 
-    void increaseStructureUpgradeLevel(int structureType) {
-        if (structureType < 0) return;
-        if (structureType >= MAX_STRUCTURETYPES) return;
-        iStructureUpgradeLevel[structureType]++;
+    void increaseStructureUpgradeLevel(structureID structureType) {
+        if (structureType == structureID::INVALID) return;
+        if (toIndex(structureType) >= MAX_STRUCTURETYPES) return;
+        iStructureUpgradeLevel[toIndex(structureType)]++;
     }
 
     bool isUpgradeApplied(int upgradeIndex) const {
@@ -374,7 +374,7 @@ public:
 
     std::vector<int> getAllMyStructuresAsId();
 
-    std::vector<int> getAllMyStructuresAsIdForType(int structureType);
+    std::vector<int> getAllMyStructuresAsIdForType(structureID structureType);
 
     std::vector<int> getAllMyUnitsForGroupNr(const int groupId) const;
 
@@ -443,16 +443,16 @@ public:
      * @param iStructureType
      * @return
      */
-    bool isStructureTypeAvailableForConstruction(int iStructureType) const;
+    bool isStructureTypeAvailableForConstruction(structureID iStructureType) const;
     /**
      * Check if we can build structure of type. Returns a reason when it can't. If the reason is NONE it means it can be built.
      */
-    eCantBuildReason canBuildStructure(int iStructureType);
+    eCantBuildReason canBuildStructure(structureID iStructureType);
 
-    int getStructureTypeBeingBuilt() const;
+    structureID getStructureTypeBeingBuilt() const;
     cBuildingListItem *getStructureBuildingListItemBeingBuilt() const;
 
-    int  findCellToPlaceStructure(int iStructureType);
+    int  findCellToPlaceStructure(structureID iStructureType);
 
     /**
      * Returns true if anything is built from ConstYard
@@ -462,7 +462,7 @@ public:
     cBuildingListItem *getSpecialAwaitingPlacement() const;
 
     cBuildingListItem *isUpgradeAvailableToGrantUnit(int iUnitType) const;
-    cBuildingListItem *isUpgradeAvailableToGrantStructure(int iStructureType) const;
+    cBuildingListItem *isUpgradeAvailableToGrantStructure(structureID iStructureType) const;
 
     cBuildingListItem *isUpgradingList(eListType listType, int sublistId) const;
     cBuildingListItem *isUpgradingConstyard() const;
@@ -470,7 +470,7 @@ public:
     bool isBuildingSomethingInSameListSubListAsUnitType(int iUnitType) const;
 
     bool startBuildingUnit(int iUnitType) const;
-    bool startBuildingStructure(int iStructureType) const;
+    bool startBuildingStructure(structureID iStructureType) const;
     bool startBuildingSpecial(int iSpecialType) const;
     bool startUpgrading(int iUpgradeType) const;
 
@@ -497,7 +497,7 @@ public:
      * @param healthPercentage 0-100
      * @return
      */
-    cAbstractStructure *placeStructure(int destinationCell, int iStructureTypeId, int healthPercentage);
+    cAbstractStructure *placeStructure(int destinationCell, structureID iStructureTypeId, int healthPercentage);
 
     void onNotifyGameEvent(const s_GameEvent &event);
 
@@ -515,8 +515,8 @@ public:
 
     void cancelStructureBuildingListItemBeingBuilt();
 
-    s_PlaceResult canPlaceStructureAt(int iCell, int iStructureType, int iUnitIDToIgnore);
-    s_PlaceResult canPlaceStructureAt(int iCell, int iStructureType);
+    s_PlaceResult canPlaceStructureAt(int iCell, structureID iStructureType, int iUnitIDToIgnore);
+    s_PlaceResult canPlaceStructureAt(int iCell, structureID iStructureType);
     s_PlaceResult canPlaceConcreteAt(int iCell);
 
     void log(const std::string &txt) const;
@@ -642,6 +642,8 @@ private:
 
     std::array<std::unique_ptr<Texture>, MAX_UNITTYPES> bmp_unit; // the body of unit
     std::array<std::unique_ptr<Texture>, MAX_UNITTYPES> bmp_unit_top; // optionally a 'top' of unit (barrel of tank, for example)
+
+    Texture *getStructureBitmapAtIndex(std::size_t index);
 
     int iPrimaryBuilding[MAX_STRUCTURETYPES] = {};    // remember the primary ID (structure id) of each structure type
     int iStructures[MAX_STRUCTURETYPES] = {}; // remember what is built for each type of structure

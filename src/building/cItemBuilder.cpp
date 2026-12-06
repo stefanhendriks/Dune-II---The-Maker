@@ -116,7 +116,7 @@ int cItemBuilder::getTimerCap(cBuildingListItem *item)
     if (item->getBuildType() == UNIT) {
         // the given unit will get out of a specific structure. This type
         // is within the units properties.
-        int structureTypeItLeavesFrom = m_services->info->getUnitInfo(item->getBuildId()).structureTypeItLeavesFrom;
+        structureID structureTypeItLeavesFrom = m_services->info->getUnitInfo(item->getBuildId()).structureTypeItLeavesFrom;
         int structureCount = m_player->getAmountOfStructuresForType(structureTypeItLeavesFrom);
         if (structureCount > 1) {
             iTimerCap /= structureCount;
@@ -125,7 +125,7 @@ int cItemBuilder::getTimerCap(cBuildingListItem *item)
     else if (item->getBuildType() == STRUCTURE) {
         // the given unit will get out of a specific structure. This type
         // is within the units properties.
-        int structureCount = m_player->getAmountOfStructuresForType(CONSTYARD);
+        int structureCount = m_player->getAmountOfStructuresForType(structureID::CONSTYARD);
         if (structureCount > 1) {
             iTimerCap /= structureCount;
         }
@@ -437,8 +437,8 @@ void cItemBuilder::itemIsDoneBuildingLogic(cBuildingListItem *item)
  */
 void cItemBuilder::deployUnit(cBuildingListItem *item, int buildId) const
 {
-    int structureTypeByItem = m_services->structureUtils->findStructureTypeByTypeOfList(item);
-    d2tm_assert(structureTypeByItem > -1);
+    structureID structureTypeByItem = m_services->structureUtils->findStructureTypeByTypeOfList(item);
+    d2tm_assert(structureTypeByItem != structureID::INVALID);
     int structureToDeployUnit = m_services->structureUtils->findStructureToDeployUnit(m_player, structureTypeByItem);
     int buildIdToProduce = buildId;
     if (structureToDeployUnit > -1) {

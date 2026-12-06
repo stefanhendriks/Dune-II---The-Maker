@@ -114,7 +114,7 @@ void cBuildingList::addUpgradeToList(int upgradeType)
     }
 }
 
-void cBuildingList::addStructureToList(int structureType, int subList)
+void cBuildingList::addStructureToList(structureID structureType, int subList)
 {
     cBuildingListItem *item = new cBuildingListItem(structureType, m_info->getStructureInfo(structureType), subList);
     if (!addItemToList(item)) {

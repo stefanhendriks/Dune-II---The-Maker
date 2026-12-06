@@ -32,9 +32,9 @@ cRefinery::cRefinery()
     shouldAnimateWhenUnitHeadsTowardsStructure = true;
 }
 
-int cRefinery::getType() const
+structureID cRefinery::getType() const
 {
-    return REFINERY;
+    return structureID::REFINERY;
 }
 
 void cRefinery::thinkFast()

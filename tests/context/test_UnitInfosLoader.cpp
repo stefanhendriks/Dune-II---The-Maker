@@ -104,7 +104,7 @@ TEST_CASE("UnitInfosLoader gives units without a section the defaults")
     CHECK(info.queuable);
     CHECK(info.dieWhenLowerThanHP == 1);
     CHECK(info.listType == eListType::LIST_NONE);
-    CHECK(info.structureTypeItLeavesFrom == 0);
+    CHECK(info.structureTypeItLeavesFrom == structureID::PALACE);
 }
 
 TEST_CASE("UnitInfosLoader keeps defaults and reports failure when the file is missing")

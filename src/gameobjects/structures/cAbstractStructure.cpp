@@ -158,26 +158,26 @@ cPlayer *cAbstractStructure::getPlayer()
 
 int cAbstractStructure::getMaxHP()
 {
-    int type = getType();
+    structureID type = getType();
     return m_info->getStructureInfo(type).hp;
 }
 
 int cAbstractStructure::getCaptureHP()
 {
-    int type = getType();
+    structureID type = getType();
     // TODO: Capture hp threshold (property in structure)
     return (static_cast<float>(m_info->getStructureInfo(type).hp)) * 0.30f;
 }
 
 int cAbstractStructure::getSight()
 {
-    int type = getType();
+    structureID type = getType();
     return m_info->getStructureInfo(type).sight;
 }
 
 int cAbstractStructure::getRange()
 {
-    int type = getType();
+    structureID type = getType();
     return m_info->getStructureInfo(type).range;
 }
 
@@ -286,7 +286,7 @@ void cAbstractStructure::die(int originId, eBuildType originType, int killingDam
             .entityType = eBuildType::STRUCTURE,
             .entityID = getStructureId(),
             .player = pPlayer,
-            .entitySpecificType = getType(),
+            .entitySpecificType = std::to_underlying(getType()),
             .atCell = iCell,
             .originId = originId,
             .originType = originType,
@@ -500,7 +500,7 @@ void cAbstractStructure::decay(int hp)
             .entityType = eBuildType::STRUCTURE,
             .entityID = getStructureId(),
             .player = getPlayer(),
-            .entitySpecificType = getType()
+            .entitySpecificType = std::to_underlying(getType())
         }
     };
     m_eventEmitter->emit(event);
@@ -551,7 +551,7 @@ void cAbstractStructure::damage(int hp, int originId, eBuildType originType)
                 .entityType = eBuildType::STRUCTURE,
                 .entityID = getStructureId(),
                 .player = getPlayer(),
-                .entitySpecificType = getType(),
+                .entitySpecificType = std::to_underlying(getType()),
                 .originId = originId,
                 .originType = originType,
                 .damage = damage
@@ -879,7 +879,7 @@ static constexpr int CREW_ESCAPE_CHANCE_PERCENTAGE = 25; // per cell of a destro
 // The structure is destroyed: on each of its cells the crew can escape, as an infantry unit of the owner
 void cAbstractStructure::spawnCrew()
 {
-    if (getType() == WALL || getType() == SLAB1 || getType() == SLAB4) return; // nobody works there
+    if (getType() == structureID::WALL || getType() == structureID::SLAB1 || getType() == structureID::SLAB4) return; // nobody works there
 
     const auto *mapGeometry = m_objects->getMapGeometry();
     const int cellX = mapGeometry->getCellX(iCell);
@@ -1002,15 +1002,15 @@ void cAbstractStructure::drawWithShadow()
 bool cAbstractStructure::canSpawnUnits() const
 {
     // TODO: make this virtual and implement at the structure classes themselves
-    return getType() == REFINERY ||
-           getType() == HEAVYFACTORY ||
-           getType() == LIGHTFACTORY ||
-           getType() == WOR ||
-           getType() == BARRACKS ||
+    return getType() == structureID::REFINERY ||
+           getType() == structureID::HEAVYFACTORY ||
+           getType() == structureID::LIGHTFACTORY ||
+           getType() == structureID::WOR ||
+           getType() == structureID::BARRACKS ||
            /*getType() == PALACE ||*/
-           getType() == STARPORT ||
-           getType() == HIGHTECH ||
-           getType() == REPAIR;
+           getType() == structureID::STARPORT ||
+           getType() == structureID::HIGHTECH ||
+           getType() == structureID::REPAIR;
 }
 
 /**
@@ -1020,35 +1020,35 @@ bool cAbstractStructure::canSpawnUnits() const
  */
 bool cAbstractStructure::canHaveRallyPoint() const
 {
-    return getType() == REFINERY ||
-           getType() == BARRACKS ||
-           getType() == WOR ||
-           getType() == PALACE ||
-           getType() == LIGHTFACTORY ||
-           getType() == HEAVYFACTORY ||
-           getType() == STARPORT ||
-           getType() == REPAIR;
+    return getType() == structureID::REFINERY ||
+           getType() == structureID::BARRACKS ||
+           getType() == structureID::WOR ||
+           getType() == structureID::PALACE ||
+           getType() == structureID::LIGHTFACTORY ||
+           getType() == structureID::HEAVYFACTORY ||
+           getType() == structureID::STARPORT ||
+           getType() == structureID::REPAIR;
 }
 
 eListType cAbstractStructure::getAssociatedListID() const
 {
     // TODO: make this virtual and implement at the structure classes themselves
     switch (getType()) {
-        case CONSTYARD:
+        case structureID::CONSTYARD:
             return eListType::LIST_CONSTYARD;
-        case LIGHTFACTORY:
+        case structureID::LIGHTFACTORY:
             return eListType::LIST_UNITS;
-        case HEAVYFACTORY:
+        case structureID::HEAVYFACTORY:
             return eListType::LIST_UNITS;
-        case HIGHTECH:
+        case structureID::HIGHTECH:
             return eListType::LIST_UNITS;
-        case PALACE:
+        case structureID::PALACE:
             return eListType::LIST_PALACE;
-        case BARRACKS:
+        case structureID::BARRACKS:
             return eListType::LIST_FOOT_UNITS;
-        case WOR:
+        case structureID::WOR:
             return eListType::LIST_FOOT_UNITS;
-        case STARPORT:
+        case structureID::STARPORT:
             return eListType::LIST_STARPORT;
         default:
             return eListType::LIST_NONE;

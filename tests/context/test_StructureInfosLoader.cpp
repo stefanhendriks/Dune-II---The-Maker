@@ -54,7 +54,7 @@ TEST_CASE("StructureInfosLoader reads values, assets and flags of a structure se
     REQUIRE(makeLoader().load(path.string(), infos));
     std::filesystem::remove(path);
 
-    const s_StructureInfo& info = infos[RADAR];
+    const s_StructureInfo& info = infos[structureID::RADAR];
     CHECK(info.name == "Outpost");
     CHECK(info.configured);
     CHECK(info.bmp_width == 64);
@@ -84,7 +84,7 @@ TEST_CASE("StructureInfosLoader gives structures without a section the defaults"
     REQUIRE(makeLoader().load(path.string(), infos));
     std::filesystem::remove(path);
 
-    const s_StructureInfo& info = infos[WOR];
+    const s_StructureInfo& info = infos[structureID::WOR];
     CHECK(info.name == "Unknown");
     CHECK_FALSE(info.configured);
     CHECK(info.bmp == reinterpret_cast<SDL_Surface*>(14)); // the windtrap bitmap
@@ -106,7 +106,7 @@ TEST_CASE("StructureInfosLoader keeps defaults and reports failure when the file
     cStructureInfos infos;
 
     CHECK_FALSE(makeLoader().load("this_file_does_not_exist_structures.ini", infos));
-    CHECK(infos[RADAR].name == "Unknown");
+    CHECK(infos[structureID::RADAR].name == "Unknown");
 }
 
 TEST_CASE("StructureInfosLoader skips unknown sections and malformed flags")
@@ -117,9 +117,9 @@ TEST_CASE("StructureInfosLoader skips unknown sections and malformed flags")
     REQUIRE(makeLoader().load(path.string(), infos));
     std::filesystem::remove(path);
 
-    CHECK(infos[PALACE].hp == 1);
-    CHECK(infos[WOR].hp == 12);
-    CHECK(infos[WOR].flags.empty());
+    CHECK(infos[structureID::PALACE].hp == 1);
+    CHECK(infos[structureID::WOR].hp == 12);
+    CHECK(infos[structureID::WOR].flags.empty());
 }
 
 TEST_CASE("The shipped structures.ini describes every structure")
@@ -128,13 +128,13 @@ TEST_CASE("The shipped structures.ini describes every structure")
 
     REQUIRE(makeLoader().load(std::string(D2TM_SOURCE_DIR) + "/resources/structures.ini.org", infos));
 
-    for (const int type : {PALACE, WINDTRAP, HEAVYFACTORY, LIGHTFACTORY, CONSTYARD, SILO, HIGHTECH, IX, REPAIR, RADAR, REFINERY, WOR, BARRACKS,
-                           STARPORT, TURRET, RTURRET, SLAB1, SLAB4, WALL}) {
-        CHECK(infos[static_cast<std::size_t>(type)].configured);
-        CHECK(infos[static_cast<std::size_t>(type)].icon != TextureID::invalid);
+    for (const structureID type : {structureID::PALACE, structureID::WINDTRAP, structureID::HEAVYFACTORY, structureID::LIGHTFACTORY, structureID::CONSTYARD, structureID::SILO, structureID::HIGHTECH, structureID::IX, structureID::REPAIR, structureID::RADAR, structureID::REFINERY, structureID::WOR, structureID::BARRACKS,
+                           structureID::STARPORT, structureID::TURRET, structureID::RTURRET, structureID::SLAB1, structureID::SLAB4, structureID::WALL}) {
+        CHECK(infos[type].configured);
+        CHECK(infos[type].icon != TextureID::invalid);
     }
-    CHECK(infos[BARRACKS].flags.size() == 2);
-    CHECK(infos[HEAVYFACTORY].flash != nullptr);
-    CHECK(infos[SLAB1].hp == 25);
-    CHECK(infos[WALL].hp == 200);
+    CHECK(infos[structureID::BARRACKS].flags.size() == 2);
+    CHECK(infos[structureID::HEAVYFACTORY].flash != nullptr);
+    CHECK(infos[structureID::SLAB1].hp == 25);
+    CHECK(infos[structureID::WALL].hp == 200);
 }

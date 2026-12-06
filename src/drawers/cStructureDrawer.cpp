@@ -215,16 +215,16 @@ TextureID cStructureDrawer::determinePreBuildAnimationIndex(cAbstractStructure *
 void cStructureDrawer::drawStructureAnimationTurret(cAbstractStructure *structure)
 {
     d2tm_assert(structure);
-    d2tm_assert(structure->getType() == TURRET || structure->getType() == RTURRET);
+    d2tm_assert(structure->getType() == structureID::TURRET || structure->getType() == structureID::RTURRET);
 
     int iHeadFacing = -1;
     int facingAngles = 8;
-    if (structure->getType() == TURRET) {
+    if (structure->getType() == structureID::TURRET) {
         cGunTurret *gunTurret = dynamic_cast<cGunTurret *>(structure);
         iHeadFacing = gunTurret->getHeadFacing();
         facingAngles = gunTurret->getFacingAngles();
     }
-    else if (structure->getType() == RTURRET) {
+    else if (structure->getType() == structureID::RTURRET) {
         cRocketTurret *rocketTurret = dynamic_cast<cRocketTurret *>(structure);
         iHeadFacing = rocketTurret->getHeadFacing();
         facingAngles = rocketTurret->getFacingAngles();
@@ -268,11 +268,11 @@ void cStructureDrawer::drawStructureAnimationTurret(cAbstractStructure *structur
             // override frame
 //            structure->setFrame(frame);
 
-            if (structure->getType() == TURRET) {
+            if (structure->getType() == structureID::TURRET) {
                 cGunTurret *gunTurret = dynamic_cast<cGunTurret *>(structure);
                 gunTurret->setShouldHeadFacing(facingAngle);
             }
-            else if (structure->getType() == RTURRET) {
+            else if (structure->getType() == structureID::RTURRET) {
                 cRocketTurret *rocketTurret = dynamic_cast<cRocketTurret *>(structure);
                 rocketTurret->setShouldHeadFacing(facingAngle);
             }
@@ -286,7 +286,7 @@ void cStructureDrawer::drawStructureAnimationTurret(cAbstractStructure *structur
 void cStructureDrawer::drawStructureAnimationRefinery(cAbstractStructure *structure)
 {
     d2tm_assert(structure);
-    d2tm_assert(structure->getType() == REFINERY);
+    d2tm_assert(structure->getType() == structureID::REFINERY);
 
     drawStructureAnimation(structure);
 }
@@ -315,10 +315,10 @@ void cStructureDrawer::drawStructureForLayer(cAbstractStructure *structure, int 
         // that it will cause the switching between pre-build/building state as if the
         // building is being 'readied' after placement.
         if (iDrawPreBuild == TextureID::invalid) {
-            if (structure->getType() == TURRET || structure->getType() == RTURRET) {
+            if (structure->getType() == structureID::TURRET || structure->getType() == structureID::RTURRET) {
                 drawStructureAnimationTurret(structure);
             }
-            else if (structure->getType() == REFINERY) {
+            else if (structure->getType() == structureID::REFINERY) {
                 drawStructureAnimationRefinery(structure);
             }
             else {
@@ -333,7 +333,7 @@ void cStructureDrawer::drawStructureForLayer(cAbstractStructure *structure, int 
     else if (layer == 2) {
         // TODO: REMOVE THIS CODE AND create particles for this
         // now draw the repair alpha when repairing
-        if (structure->getType() == REPAIR && structure->hasUnitWithin()) {
+        if (structure->getType() == structureID::REPAIR && structure->hasUnitWithin()) {
             renderIconOfUnitBeingRepaired(structure);
         }
 

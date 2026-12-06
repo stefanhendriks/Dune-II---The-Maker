@@ -33,9 +33,9 @@ cStarPort::cStarPort()
     frigateDroppedPackage = false;
 }
 
-int cStarPort::getType() const
+structureID cStarPort::getType() const
 {
-    return STARPORT;
+    return structureID::STARPORT;
 }
 
 void cStarPort::thinkFast()

@@ -13,6 +13,7 @@
  * This is a non-commercial educational project.
  */
 
+#include <utility>
 #include "cBuildingListItem.h"
 
 #include "utils/Log.h"
@@ -83,8 +84,8 @@ void cBuildingListItem::serviceInit(cInfoContext* info, cGameSettings* settings)
  * @param list
  * @param subList
  */
-cBuildingListItem::cBuildingListItem(int theID, s_StructureInfo entry, cBuildingList *list, int subList) :
-    cBuildingListItem(STRUCTURE, theID, entry.cost, entry.icon, list, subList, entry.queuable)
+cBuildingListItem::cBuildingListItem(structureID theID, s_StructureInfo entry, cBuildingList *list, int subList) :
+    cBuildingListItem(STRUCTURE, std::to_underlying(theID), entry.cost, entry.icon, list, subList, entry.queuable)
 {
 }
 
@@ -112,7 +113,7 @@ cBuildingListItem::cBuildingListItem(int theID, s_UpgradeInfo entry, cBuildingLi
 {
 }
 
-cBuildingListItem::cBuildingListItem(int theID, s_StructureInfo entry, int subList) : cBuildingListItem(theID, entry, nullptr, subList)
+cBuildingListItem::cBuildingListItem(structureID theID, s_StructureInfo entry, int subList) : cBuildingListItem(theID, entry, nullptr, subList)
 {
 }
 
@@ -170,7 +171,7 @@ void cBuildingListItem::increaseProgress(int byAmount)
 int cBuildingListItem::getTotalBuildTime() const
 {
     if (m_type == STRUCTURE) {
-        return m_info->getStructureInfo(m_buildId).buildTime;
+        return m_info->getStructureInfo(toStructureID(m_buildId)).buildTime;
     }
     if (m_type == UPGRADE) {
         return m_info->getUpgradeInfo(m_buildId).buildTime;
@@ -249,7 +250,7 @@ s_StructureInfo &cBuildingListItem::getStructureInfo()
         Logger::error(COMP_STRUCTURES, "cBuildingListItem::getStructureInfo", "type is not STRUCTURE - falling back to buildId 1 as safety");
         buildId = 1;
     }
-    return m_info->getStructureInfo(buildId);
+    return m_info->getStructureInfo(toStructureID(buildId));
 }
 
 void cBuildingListItem::resetTimesOrdered()
@@ -344,7 +345,7 @@ int cBuildingListItem::getTotalBuildTimeInTicks(eBuildType type, int buildId, cI
             buildTime = info->getUnitInfo(buildId).buildTime;
             break;
         case STRUCTURE:
-            buildTime = info->getStructureInfo(buildId).buildTime;
+            buildTime = info->getStructureInfo(toStructureID(buildId)).buildTime;
             break;
         case SPECIAL:
             buildTime = info->getSpecialInfo(buildId).buildTime;
@@ -366,7 +367,7 @@ int cBuildingListItem::getListId(eBuildType type, int buildId, cInfoContext* inf
         case UNIT:
             return eListTypeAsInt(info->getUnitInfo(buildId).listType);
         case STRUCTURE:
-            return info->getStructureInfo(buildId).list;
+            return info->getStructureInfo(toStructureID(buildId)).list;
         case SPECIAL:
             return eListTypeAsInt(info->getSpecialInfo(buildId).listType);
             break;

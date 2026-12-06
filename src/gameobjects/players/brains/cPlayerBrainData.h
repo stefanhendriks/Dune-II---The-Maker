@@ -123,7 +123,7 @@ enum ePlayerBrainSkirmishThinkState {
 
 struct s_structurePosition {
     int cell;
-    int type;
+    structureID type;
     int structureId;
     bool isDestroyed;
 };

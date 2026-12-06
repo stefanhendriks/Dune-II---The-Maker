@@ -17,6 +17,7 @@
 
 class cAbstractStructure;
 #include "sidebar/cBuildingListItem.h"
+#include "include/definitions.h"
 
 class cPlayer;
 struct sGameServices;
@@ -33,19 +34,19 @@ public:
 
     void serviceInit(sGameServices* services);
 
-    int findStructureToDeployUnit(cPlayer *pPlayer, int structureType);
+    int findStructureToDeployUnit(cPlayer *pPlayer, structureID structureType);
 
     int findStarportToDeployUnit(cPlayer *pPlayer);
 
     int findHiTechToDeployAirUnit(cPlayer *pPlayer);
 
-    int findStructureBy(int iPlayer, int iType, bool bFreeAround);
+    int findStructureBy(int iPlayer, structureID iType, bool bFreeAround);
 
-    int findStructureTypeByTypeOfList(cBuildingListItem *item);
+    structureID findStructureTypeByTypeOfList(cBuildingListItem *item);
 
-    int getHeightOfStructureTypeInCells(int structureType);
+    int getHeightOfStructureTypeInCells(structureID structureType);
 
-    int getWidthOfStructureTypeInCells(int structureType);
+    int getWidthOfStructureTypeInCells(structureID structureType);
 
     void putStructureOnDimension(int dimensionId, cAbstractStructure *theStructure);
 
@@ -59,7 +60,7 @@ public:
 
     int getTotalSpiceCapacityForPlayer(cPlayer *pPlayer);
 
-    int getStructureTypeByUnitBuildId(int unitBuildId) const;
+    structureID getStructureTypeByUnitBuildId(int unitBuildId) const;
 
 private:
     cGameObjectContext* m_objects = nullptr;

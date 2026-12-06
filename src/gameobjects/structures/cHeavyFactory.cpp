@@ -28,9 +28,9 @@ cHeavyFactory::cHeavyFactory() : cAbstractStructure()
     TIMER_animation = 0;
 }
 
-int cHeavyFactory::getType() const
+structureID cHeavyFactory::getType() const
 {
-    return HEAVYFACTORY;
+    return structureID::HEAVYFACTORY;
 }
 
 void cHeavyFactory::thinkFast()

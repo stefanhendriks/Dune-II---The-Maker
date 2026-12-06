@@ -22,9 +22,9 @@ cWor::cWor()
     // other variables (class specific)
 }
 
-int cWor::getType() const
+structureID cWor::getType() const
 {
-    return WOR;
+    return structureID::WOR;
 }
 
 void cWor::thinkFast()

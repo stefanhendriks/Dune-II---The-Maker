@@ -619,7 +619,7 @@ void cGamePlaying::onKeyPressedGamePlaying(const cKeyboardEvent &event)
         for (int i = 0; i < m_objects->getUnitsSize(); i++) {
             cUnit *u = m_objects->getUnit(i);
             if (u->isSelected() && u->iType == MCV && u->getPlayer()->isHuman()) {
-                bool canPlace = u->getPlayer()->canPlaceStructureAt(u->getCell(), CONSTYARD, u->iID).success;
+                bool canPlace = u->getPlayer()->canPlaceStructureAt(u->getCell(), structureID::CONSTYARD, u->iID).success;
                 if (canPlace) {
                     // at the structure cap the Construction Yard can't be created; keep the MCV (and any other selected ones)
                     if (m_structureFactory->isStructureLimitReached()) {
@@ -634,7 +634,7 @@ void cGamePlaying::onKeyPressedGamePlaying(const cKeyboardEvent &event)
                     }
                     int iLocation = u->getCell();
                     u->die(false, false);
-                    humanPlayer->placeStructure(iLocation, CONSTYARD, 100);
+                    humanPlayer->placeStructure(iLocation, structureID::CONSTYARD, 100);
                 }
             }
         }
@@ -654,7 +654,7 @@ void cGamePlaying::onKeyPressedGamePlaying(const cKeyboardEvent &event)
     cAbstractStructure *selectedStructure = humanPlayer->getSelectedStructure();
     if (selectedStructure) {
         if (event.isAction(eKeyAction::DEPLOY_UNIT)) {
-            if (selectedStructure->getType() == REPAIR) {
+            if (selectedStructure->getType() == structureID::REPAIR) {
                 s_GameEvent deployEvent {
                     .eventType = eGameEventType::GAME_EVENT_DEPLOY_UNIT,
                     .data = CommonEvent {
@@ -807,7 +807,7 @@ void cGamePlaying::onEventEntityDestroyed(const CommonEvent &event)
         return;
     }
 
-    const auto structureInfo = (*m_info->getStructureInfos())[event.entitySpecificType];
+    const auto structureInfo = (*m_info->getStructureInfos())[toStructureID(event.entitySpecificType)];
     int unitTypeToSpawn = structureInfo.uponDestructionSpawnUnitType;
     if (unitTypeToSpawn < 0) {
         return;

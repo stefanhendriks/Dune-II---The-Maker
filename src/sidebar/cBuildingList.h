@@ -61,7 +61,7 @@ public:
 
     void addUpgradeToList(int structureTypeToUpgrade);
 
-    void addStructureToList(int structureType, int subList);
+    void addStructureToList(structureID structureType, int subList);
 
     void addSpecialToList(int specialType, int subList);
 

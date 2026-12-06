@@ -277,7 +277,7 @@ public:
      * @param structureType
      * @return
      */
-    sFindBestStructureResult findBestStructureCandidateToHeadTo(int structureType);
+    sFindBestStructureResult findBestStructureCandidateToHeadTo(structureID structureType);
 
     /**
      * Finds structureType, and if found it will move unit towards it with the action intent given.
@@ -291,12 +291,12 @@ public:
      * @param actionIntent
      * @return
      */
-    eHeadTowardsStructureResult findBestStructureCandidateAndHeadTowardsItOrWait(int structureType, bool allowCarryallTransfer,
+    eHeadTowardsStructureResult findBestStructureCandidateAndHeadTowardsItOrWait(structureID structureType, bool allowCarryallTransfer,
             eUnitActionIntent actionIntent);
 
-    cAbstractStructure *findClosestAvailableStructureTypeWhereNoUnitIsHeadingTo(int structureType);
-    cAbstractStructure *findClosestAvailableStructureType(int structureType);
-    cAbstractStructure *findClosestStructureType(int structureType);
+    cAbstractStructure *findClosestAvailableStructureTypeWhereNoUnitIsHeadingTo(structureID structureType);
+    cAbstractStructure *findClosestAvailableStructureType(structureID structureType);
+    cAbstractStructure *findClosestStructureType(structureID structureType);
 
     cTimer moveTimer;         // movement timer
     cTimer turnTimer;       // turning around

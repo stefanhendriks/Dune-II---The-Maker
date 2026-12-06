@@ -42,7 +42,7 @@ public:
 
     void think_guard() override;
 
-    int getType() const override;
+    structureID getType() const override;
 
     std::string getStatusForMessageBar() const override {
         return getDefaultStatusMessageBar();

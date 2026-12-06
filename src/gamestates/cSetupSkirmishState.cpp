@@ -881,13 +881,13 @@ void cSetupSkirmishState::prepareSkirmishGameToPlayAndTransitionToCombatState(in
         }
 
         // create constyard
-        const s_PlaceResult &result = pPlayer->canPlaceStructureAt(pPlayer->getFocusCell(), CONSTYARD);
+        const s_PlaceResult &result = pPlayer->canPlaceStructureAt(pPlayer->getFocusCell(), structureID::CONSTYARD);
         if (!result.success) {
             // when failure, create mcv instead
             cUnits::unitCreate(m_objects, m_services->info, m_eventEmitter, pPlayer->getFocusCell(), MCV, p, true);
         }
         else {
-            pPlayer->placeStructure(pPlayer->getFocusCell(), CONSTYARD, 100);
+            pPlayer->placeStructure(pPlayer->getFocusCell(), structureID::CONSTYARD, 100);
         }
     }
 

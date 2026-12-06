@@ -22,7 +22,7 @@ cRocketTurret::cRocketTurret()
 
 }
 
-int cRocketTurret::getType() const
+structureID cRocketTurret::getType() const
 {
-    return RTURRET;
+    return structureID::RTURRET;
 }

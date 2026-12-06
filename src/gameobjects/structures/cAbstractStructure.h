@@ -124,7 +124,7 @@ public:
     virtual void think_animation()=0; // think animation stuff
     virtual void think_guard();       // think guard stuff
 
-    virtual int getType() const = 0;		  // implementation gives type of structure
+    virtual structureID getType() const = 0;		  // implementation gives type of structure
     void think_prebuild();            // prebuild animation
     void think_repair();              // repair thinking
     void think_decay();              // think about damaging through time

@@ -104,25 +104,25 @@ public:
     {}
 
     // accès
-    s_StructureInfo &operator[](std::size_t i) {
-        if (i >= MAX_STRUCTURETYPES) throw std::out_of_range("UpgradeInfo index");
-        return m_data[i];
+    s_StructureInfo &operator[](structureID id) {
+        if (!valid(id)) throw std::out_of_range("UpgradeInfo index");
+        return m_data[toIndex(id)];
     }
 
-    const s_StructureInfo &operator[](std::size_t i) const {
-        if (i >= MAX_STRUCTURETYPES) throw std::out_of_range("UpgradeInfo index");
-        return m_data[i];
+    const s_StructureInfo &operator[](structureID id) const {
+        if (!valid(id)) throw std::out_of_range("UpgradeInfo index");
+        return m_data[toIndex(id)];
     }
 
     // getter explicite
-    s_StructureInfo &get(std::size_t i) { return (*this)[i]; }
-    const s_StructureInfo &get(std::size_t i) const { return (*this)[i]; }
+    s_StructureInfo &get(structureID id) { return (*this)[id]; }
+    const s_StructureInfo &get(structureID id) const { return (*this)[id]; }
 
     // taille
     static constexpr std::size_t size() noexcept { return MAX_STRUCTURETYPES; }
 
     // recherche/existence
-    bool valid(std::size_t i) const noexcept { return i < MAX_STRUCTURETYPES; }
+    bool valid(structureID id) const noexcept { return toIndex(id) < MAX_STRUCTURETYPES; }
 
 
     // itérateurs

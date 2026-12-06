@@ -130,8 +130,8 @@ s_ParticleInfo& cInfoContext::getParticleInfo(int i) const {
     return (*m_particleInfos)[i];
 }
 
-s_StructureInfo& cInfoContext::getStructureInfo(int i) const {
-    return (*m_structureInfos)[i];
+s_StructureInfo& cInfoContext::getStructureInfo(structureID id) const {
+    return (*m_structureInfos)[id];
 }
 
 s_BulletInfo& cInfoContext::getBulletInfo(int i) const {
