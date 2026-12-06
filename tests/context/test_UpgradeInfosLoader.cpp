@@ -64,8 +64,6 @@ TEST_CASE("UpgradeInfosLoader reads the values of an upgrade section")
     CHECK(info.enabled);
     CHECK(info.description == "Rockets");
     CHECK(info.cost == 123);
-    CHECK(info.atUpgradeLevel == 1);
-    CHECK_FALSE(info.dependsOnStructureLevel);
     CHECK(info.providesType == eBuildType::UNIT);
     CHECK(info.providesTypeId == LAUNCHER);
     CHECK(info.providesTypeList == eListType::LIST_UNITS);
@@ -112,7 +110,6 @@ TEST_CASE("UpgradeInfosLoader keeps defaults for missing sections, keys and file
     CHECK(infos[upgradeTypeID::HITECH_ORNI].enabled);
     CHECK(infos[upgradeTypeID::HITECH_ORNI].cost == 100);
     CHECK(infos[upgradeTypeID::HITECH_ORNI].buildTime == 8);
-    CHECK(infos[upgradeTypeID::HITECH_ORNI].dependsOnStructureLevel);
     CHECK_FALSE(infos[upgradeTypeID::WOR_TROOPERS].enabled);
 
     cUpgradeInfos missing;
@@ -129,7 +126,6 @@ TEST_CASE("The shipped upgrades.ini holds the old values")
     const s_UpgradeInfo& slab = infos[upgradeTypeID::CONSTYARD_SLAB4];
     CHECK(slab.enabled);
     CHECK(slab.cost == 200);
-    CHECK(slab.atUpgradeLevel == 0);
     CHECK(slab.providesType == eBuildType::STRUCTURE);
     CHECK(slab.providesTypeId == std::to_underlying(structureID::SLAB4));
     CHECK(slab.providesTypeList == eListType::LIST_CONSTYARD);
@@ -138,7 +134,6 @@ TEST_CASE("The shipped upgrades.ini holds the old values")
     CHECK(slab.description == "Build 4 concrete slabs at once");
 
     const s_UpgradeInfo& turret = infos[upgradeTypeID::CONSTYARD_RTURRET];
-    CHECK(turret.atUpgradeLevel == 1);
     CHECK(turret.providesTypeId == std::to_underlying(structureID::RTURRET));
     CHECK(turret.buildTime == 150);
 
@@ -149,9 +144,6 @@ TEST_CASE("The shipped upgrades.ini holds the old values")
 
     CHECK(infos[upgradeTypeID::HEAVYFCTRY_MVC].cost == 300);
     CHECK(infos[upgradeTypeID::HEAVYFCTRY_MVC].providesTypeId == MCV);
-    CHECK(infos[upgradeTypeID::HEAVYFCTRY_LAUNCHER].atUpgradeLevel == 1);
-    CHECK(infos[upgradeTypeID::HEAVYFCTRY_SIEGETANK].atUpgradeLevel == 2);
-    CHECK(infos[upgradeTypeID::HEAVYFCTRY_SIEGETANK_ORD].atUpgradeLevel == 1);
 
     const s_UpgradeInfo& orni = infos[upgradeTypeID::HITECH_ORNI];
     CHECK(orni.providesTypeId == ORNITHOPTER);
@@ -165,7 +157,6 @@ TEST_CASE("The shipped upgrades.ini holds the old values")
 
     const s_UpgradeInfo& sonic = infos[upgradeTypeID::HEAVYFCTRY_SONICTANK];
     CHECK(sonic.cost == 150);
-    CHECK_FALSE(sonic.dependsOnStructureLevel);
     CHECK(sonic.providesTypeId == SONICTANK);
     CHECK(infos[upgradeTypeID::HEAVYFCTRY_DEVIATOR].providesTypeId == DEVIATOR);
     CHECK(infos[upgradeTypeID::HEAVYFCTRY_DEVASTATOR].providesTypeId == DEVASTATOR);

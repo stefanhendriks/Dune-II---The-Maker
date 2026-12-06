@@ -20,6 +20,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <map>
 #include <memory>
 #include <filesystem>
 #include <set>
@@ -387,4 +388,68 @@ TEST_CASE("a unit that only comes with an upgrade still has a building, from the
     CHECK(sonic->needs == std::vector<structureID>{structureID::IX});
 
     CHECK(infos.findUnitNode(houseID::ATREIDES, DEVASTATOR) == nullptr);
+}
+
+namespace {
+
+// The old way to chain upgrades: every structure type had one shared upgrade level, and an upgrade was offered
+// when that level was the one of the upgrade. Ordos skipped the Launcher, so their Siege Tank was level 1.
+int legacyUpgradeLevel(houseID house, upgradeTypeID type)
+{
+    switch (type) {
+        case upgradeTypeID::CONSTYARD_RTURRET: return 1;
+        case upgradeTypeID::HEAVYFCTRY_LAUNCHER: return 1;
+        case upgradeTypeID::HEAVYFCTRY_SIEGETANK: return house == houseID::ORDOS ? 1 : 2;
+        default: return 0;
+    }
+}
+
+bool isLevelUpgrade(upgradeTypeID type)
+{
+    return type != upgradeTypeID::HEAVYFCTRY_SONICTANK && type != upgradeTypeID::HEAVYFCTRY_DEVIATOR && type != upgradeTypeID::HEAVYFCTRY_DEVASTATOR;
+}
+
+} // namespace
+
+TEST_CASE("the upgrades the tech tree offers follow the old upgrade levels, whatever order they are bought in")
+{
+    for (const HouseFile &houseFile : HOUSES) {
+        const TechTree tree = loadHouse(houseFile.file);
+
+        for (int techLevel = 1; techLevel <= 9; techLevel++) {
+            for (const bool buyLast : {false, true}) {
+                INFO("house " << houseFile.file << " tech level " << techLevel << (buyLast ? " buying the last offer first" : ""));
+                PlayerTechState state;
+                state.setTechLevel(techLevel);
+                for (const structureID built : BUILD_ORDER) {
+                    state.onBuildingConstructed(built);
+                }
+
+                std::map<structureID, int> structureLevel;
+                std::set<upgradeTypeID> bought;
+
+                for (int round = 0; round < 20; round++) {
+                    std::vector<upgradeTypeID> legacyOffers;
+                    std::vector<upgradeTypeID> treeOffers;
+                    for (const TechNode &node : tree.getNodes()) {
+                        if (node.category != NodeCategory::UPGRADE) continue;
+                        if (bought.contains(node.upgradeType)) continue;
+                        if (!tree.canProduce(node, state)) continue;
+                        treeOffers.push_back(node.upgradeType);
+                        // the old rules, for what canProduce does not say: the shared level of the structure
+                        if (!isLevelUpgrade(node.upgradeType) || structureLevel[node.building] == legacyUpgradeLevel(houseFile.house, node.upgradeType)) {
+                            legacyOffers.push_back(node.upgradeType);
+                        }
+                    }
+                    REQUIRE(treeOffers == legacyOffers);
+                    if (treeOffers.empty()) break;
+
+                    const upgradeTypeID next = buyLast ? treeOffers.back() : treeOffers.front();
+                    bought.insert(next);
+                    state.onUpgradeCompleted(next);
+                    if (isLevelUpgrade(next)) structureLevel[tree.findUpgrade(next)->building]++;
+                }
+            }
+        }
+    }
 }

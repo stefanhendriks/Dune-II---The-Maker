@@ -242,7 +242,6 @@ void cPlayer::init(int id, std::unique_ptr<brains::cPlayerBrain> brain)
     // Reset structures amount
     iStructures.fill(0);
     iPrimaryBuilding.fill(-1);
-    iStructureUpgradeLevel.fill(0);
 
     m_appliedUpgrades.fill(false);
 

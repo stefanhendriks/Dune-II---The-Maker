@@ -86,8 +86,6 @@ bool UpgradeInfosLoader::load(const std::string& filename, cUpgradeInfos& upgrad
         info.enabled = false;
         info.icon = m_iconLookup("ICON_STR_PALACE");
         info.cost = 100;
-        info.atUpgradeLevel = -1;
-        info.dependsOnStructureLevel = true;
         info.providesTypeId = -1;
         info.providesType = STRUCTURE;
         info.providesTypeList = eListType::LIST_NONE;
@@ -115,8 +113,6 @@ bool UpgradeInfosLoader::load(const std::string& filename, cUpgradeInfos& upgrad
         info.enabled = section.getBoolean("Enabled", true);
         info.description = section.getStringValue("Description", info.description);
         if (section.hasValue("Icon")) info.icon = m_iconLookup(section.getStringValue("Icon"));
-        info.atUpgradeLevel = section.getInt("AtUpgradeLevel", info.atUpgradeLevel);
-        info.dependsOnStructureLevel = section.getBoolean("DependsOnStructureLevel", info.dependsOnStructureLevel);
 
         // either a fixed Cost, or a percentage of the cost of a structure or unit
         info.cost = section.getInt("Cost", info.cost);
