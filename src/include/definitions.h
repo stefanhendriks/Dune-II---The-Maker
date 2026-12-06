@@ -138,6 +138,8 @@ enum class structureID : std::uint8_t {
     SLAB4 = 25, // 4 slabs
     WALL = 26, // 1 wall
 
+    COUNT = MAX_STRUCTURETYPES, // not a structure: the size of an EnumArray<T, structureID>, and the first value that is out of range
+
     INVALID = 0xFFu // no structure type at all
 };
 
