@@ -16,6 +16,7 @@
 #pragma once
 
 #include "utils/GraphicsID.hpp"
+#include "gameobjects/structures/StructureID.hpp"
 #include <string>
 
 #include <array>

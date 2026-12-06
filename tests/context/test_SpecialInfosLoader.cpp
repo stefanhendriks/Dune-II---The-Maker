@@ -22,6 +22,7 @@
 
 #include "context/SpecialInfosLoader.hpp"
 #include "definitions.h"
+#include "gameobjects/structures/StructureID.hpp"
 #include "gameobjects/cSpecialInfos.h"
 #include "include/enums/HouseFlags.h"
 

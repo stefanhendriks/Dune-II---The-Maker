@@ -16,6 +16,7 @@
 #pragma once
 
 #include "gameobjects/units/cUnit.h"
+#include "gameobjects/structures/StructureID.hpp"
 #include "gameobjects/players/brains/cPlayerBrain.h"
 #include "gameobjects/players/brains/cPlayerBrainData.h"
 #include "gameobjects/players/brains/missions/cPlayerBrainMission.h"

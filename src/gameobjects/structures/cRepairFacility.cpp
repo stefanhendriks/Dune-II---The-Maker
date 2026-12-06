@@ -16,6 +16,7 @@
 #include "cRepairFacility.h"
 
 #include "definitions.h"
+#include "gameobjects/structures/StructureID.hpp"
 #include "gameobjects/units/cUnit.h"
 #include "gameobjects/players/cPlayer.h"
 #include "context/cGameObjectContext.h"

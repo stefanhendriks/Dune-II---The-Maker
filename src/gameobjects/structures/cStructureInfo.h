@@ -27,6 +27,7 @@ class Texture;
 
 // STRUCTURES stuff: MAX_STRUCTURETYPES lives in definitions.h
 #include "include/definitions.h"
+#include "gameobjects/structures/StructureID.hpp"
 
 
 struct s_FlagInfo {

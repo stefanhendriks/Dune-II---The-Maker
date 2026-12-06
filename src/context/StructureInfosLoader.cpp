@@ -18,6 +18,7 @@
 #include <utility>
 
 #include "definitions.h"
+#include "gameobjects/structures/StructureID.hpp"
 #include "gameobjects/structures/cStructureInfo.h"
 #include "utils/IniParsing.hpp"
 #include "utils/Log.h"

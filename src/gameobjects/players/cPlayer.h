@@ -20,6 +20,7 @@
 #include "controls/mousestates/eMouseStates.h"
 #include "utils/AudioID.hpp"
 #include "definitions.h"
+#include "gameobjects/structures/StructureID.hpp"
 #include "observers/cScenarioObserver.h"
 #include "gameobjects/players/brains/cPlayerBrain.h"
 #include "include/enums/CombatEnums.h"

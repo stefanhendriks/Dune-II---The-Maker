@@ -17,6 +17,7 @@
 
 #include "drawers/SDLDrawer.hpp"
 #include "definitions.h"
+#include "gameobjects/structures/StructureID.hpp"
 #include "gameobjects/map/cMapCamera.h"
 #include "gameobjects/players/cPlayer.h"
 

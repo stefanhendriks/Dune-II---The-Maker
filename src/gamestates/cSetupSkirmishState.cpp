@@ -14,6 +14,7 @@
  */
 
 #include "gamestates/cSetupSkirmishState.h"
+#include "gameobjects/structures/StructureID.hpp"
 #include "gameobjects/map/TerrainTypes.hpp"
 
 #include "controls/eKeyAction.h"

@@ -14,6 +14,7 @@
  */
 
 #include "cSideBar.h"
+#include "gameobjects/structures/StructureID.hpp"
 #include "game/cGameSettings.h"
 #include "building/cItemBuilder.h"
 #include "managers/cDrawManager.h"

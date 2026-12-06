@@ -20,6 +20,7 @@
 #include <string_view>
 
 #include "include/definitions.h"
+#include "gameobjects/structures/StructureID.hpp"
 #include "utils/GraphicsID.hpp"
 
 class cUpgradeInfos;

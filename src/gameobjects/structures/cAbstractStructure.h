@@ -17,6 +17,7 @@
 
 class cFlag;
 #include "include/enums/ListEnums.h"
+#include "gameobjects/structures/StructureID.hpp"
 #include "observers/cScenarioObserver.h"
 #include "gameobjects/structures/cStructureInfo.h"
 #include "include/enums/BuildEnums.h"

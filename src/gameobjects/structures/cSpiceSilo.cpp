@@ -16,6 +16,7 @@
 #include "cSpiceSilo.h"
 #include "context/cInfoContext.h"
 #include "definitions.h"
+#include "gameobjects/structures/StructureID.hpp"
 
 cSpiceSilo::cSpiceSilo()
 {

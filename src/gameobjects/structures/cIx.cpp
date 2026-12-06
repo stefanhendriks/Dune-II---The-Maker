@@ -16,6 +16,7 @@
 #include "cIx.h"
 
 #include "definitions.h"
+#include "gameobjects/structures/StructureID.hpp"
 
 // Constructor
 cIx::cIx()

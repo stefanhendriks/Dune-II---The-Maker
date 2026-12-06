@@ -14,6 +14,7 @@
  */
 
 #include "cMouseDrawer.h"
+#include "gameobjects/structures/StructureID.hpp"
 #include "include/sGameServices.h"
 #include "controls/cGameControlsContext.h"
 #include "controls/cMouse.h"

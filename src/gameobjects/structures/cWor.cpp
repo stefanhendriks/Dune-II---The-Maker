@@ -16,6 +16,7 @@
 #include "cWor.h"
 
 #include "definitions.h"
+#include "gameobjects/structures/StructureID.hpp"
 
 cWor::cWor()
 {

@@ -16,6 +16,7 @@
 #pragma once
 
 #include "observers/cScenarioObserver.h"
+#include "gameobjects/structures/StructureID.hpp"
 #include "sAiParameters.h"
 
 #include <map>

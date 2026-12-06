@@ -16,6 +16,7 @@
 #pragma once
 
 #include "cGunTurret.h"
+#include "gameobjects/structures/StructureID.hpp"
 
 class cRocketTurret : public cGunTurret {
 public:

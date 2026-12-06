@@ -6,6 +6,7 @@
 #include <string>
 
 #include "context/AiParametersLoader.hpp"
+#include "gameobjects/structures/StructureID.hpp"
 #include "gameobjects/players/brains/sAiParameters.h"
 
 namespace {

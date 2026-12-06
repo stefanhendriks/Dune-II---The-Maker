@@ -16,6 +16,7 @@
 #pragma once
 
 #include "include/enums/BuildEnums.h"
+#include "gameobjects/structures/StructureID.hpp"
 
 namespace brains {
 

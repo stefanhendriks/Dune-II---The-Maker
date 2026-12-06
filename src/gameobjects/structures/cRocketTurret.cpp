@@ -16,6 +16,7 @@
 #include "cRocketTurret.h"
 
 #include "definitions.h"
+#include "gameobjects/structures/StructureID.hpp"
 
 cRocketTurret::cRocketTurret()
 {

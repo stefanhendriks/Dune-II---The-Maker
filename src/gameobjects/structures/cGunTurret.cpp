@@ -17,6 +17,7 @@
 
 #include "gameobjects/map/cMap.h"
 #include "definitions.h"
+#include "gameobjects/structures/StructureID.hpp"
 #include "gameobjects/particles/cParticle.h"
 #include "gameobjects/projectiles/bullet.h"
 #include "gameobjects/projectiles/cBullets.h"

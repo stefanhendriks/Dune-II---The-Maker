@@ -16,6 +16,7 @@
 #include "cHighTech.h"
 
 #include "definitions.h"
+#include "gameobjects/structures/StructureID.hpp"
 
 cHighTech::cHighTech()
 {

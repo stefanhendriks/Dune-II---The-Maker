@@ -16,6 +16,7 @@
 #pragma once
 
 #include "cAbstractStructure.h"
+#include "gameobjects/structures/StructureID.hpp"
 #include "include/enums/CombatEnums.h"
 
 class cHighTech : public cAbstractStructure {

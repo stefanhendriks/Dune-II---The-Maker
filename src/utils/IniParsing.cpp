@@ -17,6 +17,7 @@
 
 #include "cEnumArray.h"
 #include "definitions.h"
+#include "gameobjects/structures/StructureID.hpp"
 #include "iniUnitsParts.h"
 #include "utils/Log.h"
 #include "utils/ScenarioData.hpp"

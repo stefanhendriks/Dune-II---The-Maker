@@ -14,6 +14,7 @@
  */
 
 #include "cBuildingListUpdater.h"
+#include "gameobjects/structures/StructureID.hpp"
 #include "building/cItemBuilder.h"
 #include "gameobjects/players/cPlayer.h"
 #include "utils/Log.h"

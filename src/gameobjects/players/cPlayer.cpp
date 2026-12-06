@@ -14,6 +14,7 @@
  */
 
 #include "cPlayer.h"
+#include "gameobjects/structures/StructureID.hpp"
 
 #include "building/cItemBuilder.h"
 #include "game/cEventEmitter.h"

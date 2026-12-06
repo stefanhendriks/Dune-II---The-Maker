@@ -14,6 +14,7 @@
  */
 
 #include "cMouseUnitsSelectedState.h"
+#include "gameobjects/structures/StructureID.hpp"
 #include "controls/eMouseTile.h"
 
 #include "controls/eKeyAction.h"

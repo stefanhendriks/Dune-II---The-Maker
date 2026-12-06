@@ -23,6 +23,7 @@
 #pragma once
 
 #include "include/definitions.h"
+#include "gameobjects/structures/StructureID.hpp"
 #include "utils/GraphicsID.hpp"
 #include <string>
 #include "include/enums/BuildEnums.h"

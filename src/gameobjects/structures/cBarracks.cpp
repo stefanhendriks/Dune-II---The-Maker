@@ -16,6 +16,7 @@
 #include "cBarracks.h"
 
 #include "definitions.h"
+#include "gameobjects/structures/StructureID.hpp"
 
 cBarracks::cBarracks()
 {

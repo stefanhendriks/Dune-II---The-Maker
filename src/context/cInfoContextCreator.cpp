@@ -14,6 +14,7 @@
  */
 
 #include "context/cInfoContextCreator.h"
+#include "gameobjects/structures/StructureID.hpp"
 #include "context/AiParametersLoader.hpp"
 #include "context/BulletInfosLoader.hpp"
 #include "context/ParticleInfosLoader.hpp"

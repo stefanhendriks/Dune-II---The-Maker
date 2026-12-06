@@ -8,6 +8,7 @@
 
 #include "context/StructureInfosLoader.hpp"
 #include "definitions.h"
+#include "gameobjects/structures/StructureID.hpp"
 #include "gameobjects/structures/cStructureInfo.h"
 
 namespace {

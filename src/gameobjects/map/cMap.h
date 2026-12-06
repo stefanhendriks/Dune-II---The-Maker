@@ -16,6 +16,7 @@
 #pragma once
 
 #include "definitions.h"
+#include "gameobjects/structures/StructureID.hpp"
 #include "gameobjects/map/cCell.h"
 #include "gameobjects/map/FogMemory.hpp"
 #include "gameobjects/map/MapGeometry.hpp"
