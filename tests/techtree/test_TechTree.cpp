@@ -25,6 +25,7 @@
 #include "definitions.h"
 #include "utils/techtree/TechTree.hpp"
 #include "utils/techtree/TechTreeLoader.hpp"
+#include "gameobjects/units/UnitTypeID.hpp"
 
 namespace {
 
@@ -72,7 +73,7 @@ TEST_CASE("TechTreeLoader reads a unit, a structure and an upgrade")
     const TechNode *devastator = find(tree, "DEVASTATOR");
     REQUIRE(devastator != nullptr);
     CHECK(devastator->category == NodeCategory::UNIT);
-    CHECK(devastator->unitType == DEVASTATOR);
+    CHECK(devastator->unitType == unitTypeID::DEVASTATOR);
     CHECK(devastator->building == structureID::HEAVYFACTORY);
     CHECK(devastator->needs == std::vector<structureID>{structureID::IX, structureID::RADAR});
     CHECK(devastator->techLevel == 7);

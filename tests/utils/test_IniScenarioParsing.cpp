@@ -7,6 +7,7 @@
 
 #include <sstream>
 #include <string>
+#include "gameobjects/units/UnitTypeID.hpp"
 
 namespace {
 
@@ -305,12 +306,12 @@ TEST_CASE("parseScenario - UNITS entries", "[ini_scenario]")
 
     REQUIRE(units[0].house == houseID::ATREIDES);
     REQUIRE(units[0].houseName == "Atreides");
-    REQUIRE(units[0].type == TRIKE);
+    REQUIRE(units[0].type == unitTypeID::TRIKE);
     REQUIRE(units[0].cell == 1234);
 
     REQUIRE(units[1].house == houseID::HARKONNEN);
     REQUIRE(units[1].houseName == "Harkonnen");
-    REQUIRE(units[1].type == QUAD);
+    REQUIRE(units[1].type == unitTypeID::QUAD);
     REQUIRE(units[1].cell == 4321);
 }
 
@@ -325,10 +326,10 @@ TEST_CASE("parseScenario - UNITS lines with missing fields keep defaults", "[ini
     REQUIRE(units.size() == 3);
 
     REQUIRE(units[0].house == houseID::ATREIDES);
-    REQUIRE(units[0].type == -1);
+    REQUIRE(units[0].type == unitTypeID::INVALID);
     REQUIRE(units[0].cell == -1);
 
-    REQUIRE(units[1].type == TRIKE);
+    REQUIRE(units[1].type == unitTypeID::TRIKE);
     REQUIRE(units[1].cell == -1);
 
     REQUIRE(units[2].houseName.empty());
@@ -342,7 +343,7 @@ TEST_CASE("parseScenario - UNITS with unknown house or unit resolve to -1", "[in
     auto units = entriesOfType<ScenarioData::Unit>(data);
     REQUIRE(units.size() == 1);
     REQUIRE(units[0].house == houseID::INVALID);
-    REQUIRE(units[0].type == -1);
+    REQUIRE(units[0].type == unitTypeID::INVALID);
     REQUIRE(units[0].cell == 10);
 }
 
@@ -420,7 +421,7 @@ TEST_CASE("parseScenario - REINFORCEMENTS to the home base", "[ini_scenario]")
     auto reinforcements = entriesOfType<ScenarioData::Reinforcement>(data);
     REQUIRE(reinforcements.size() == 1);
     REQUIRE(reinforcements[0].house == houseID::ATREIDES);
-    REQUIRE(reinforcements[0].unitType == QUAD);
+    REQUIRE(reinforcements[0].unitType == unitTypeID::QUAD);
     REQUIRE(reinforcements[0].location == ScenarioData::Reinforcement::Location::HOMEBASE);
     REQUIRE(reinforcements[0].delay == 5 * 20);
     REQUIRE_FALSE(reinforcements[0].repeat);

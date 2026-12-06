@@ -11,6 +11,7 @@
 #include "gameobjects/structures/StructureID.hpp"
 #include "gameobjects/units/cUnitInfos.h"
 #include "sidebar/cSideBar.h"
+#include "gameobjects/units/UnitTypeID.hpp"
 
 namespace {
 
@@ -61,7 +62,7 @@ TEST_CASE("UnitInfosLoader reads values, assets and lists of a unit section")
     REQUIRE(makeLoader().load(path.string(), infos));
     std::filesystem::remove(path);
 
-    const s_UnitInfo& info = infos[SABOTEUR];
+    const s_UnitInfo& info = infos[unitTypeID::SABOTEUR];
     CHECK(info.configured);
     CHECK(info.name == "Sneaky");
     CHECK(info.bmp_width == 32);
@@ -90,7 +91,7 @@ TEST_CASE("UnitInfosLoader gives units without a section the defaults")
     REQUIRE(makeLoader().load(path.string(), infos));
     std::filesystem::remove(path);
 
-    const s_UnitInfo& info = infos[TRIKE];
+    const s_UnitInfo& info = infos[unitTypeID::TRIKE];
     CHECK_FALSE(info.configured);
     CHECK(info.bmp == reinterpret_cast<SDL_Surface*>(9)); // the quad bitmap
     CHECK(info.top == nullptr);
@@ -113,7 +114,7 @@ TEST_CASE("UnitInfosLoader keeps defaults and reports failure when the file is m
     cUnitInfos infos;
 
     CHECK_FALSE(makeLoader().load("this_file_does_not_exist_units.ini", infos));
-    CHECK(infos[TRIKE].hp == -1);
+    CHECK(infos[unitTypeID::TRIKE].hp == -1);
 }
 
 TEST_CASE("UnitInfosLoader skips unknown sections and accepts a plain number as sublist")
@@ -124,9 +125,9 @@ TEST_CASE("UnitInfosLoader skips unknown sections and accepts a plain number as 
     REQUIRE(makeLoader().load(path.string(), infos));
     std::filesystem::remove(path);
 
-    CHECK(infos[QUAD].hp == -1);
-    CHECK(infos[TRIKE].hp == 12);
-    CHECK(infos[TRIKE].subListId == 2);
+    CHECK(infos[unitTypeID::QUAD].hp == -1);
+    CHECK(infos[unitTypeID::TRIKE].hp == 12);
+    CHECK(infos[unitTypeID::TRIKE].subListId == 2);
 }
 
 TEST_CASE("The shipped units.ini describes every unit")
@@ -135,12 +136,12 @@ TEST_CASE("The shipped units.ini describes every unit")
 
     REQUIRE(makeLoader().load(std::string(D2TM_SOURCE_DIR) + "/resources/units.ini.org", infos));
 
-    for (const int type : {SOLDIER, TROOPER, INFANTRY, TROOPERS, TRIKE, RAIDER, QUAD, TANK, SIEGETANK, LAUNCHER, DEVASTATOR, DEVIATOR,
-                           SONICTANK, HARVESTER, MCV, CARRYALL, ORNITHOPTER, SANDWORM, SABOTEUR, FREMENTROOPER, FREMENTROOPERS, FRIGATE}) {
-        CHECK(infos[static_cast<std::size_t>(type)].configured);
-        CHECK(infos[static_cast<std::size_t>(type)].bmp != nullptr);
+    for (const unitTypeID type : {unitTypeID::SOLDIER, unitTypeID::TROOPER, unitTypeID::INFANTRY, unitTypeID::TROOPERS, unitTypeID::TRIKE, unitTypeID::RAIDER, unitTypeID::QUAD, unitTypeID::TANK, unitTypeID::SIEGETANK, unitTypeID::LAUNCHER, unitTypeID::DEVASTATOR, unitTypeID::DEVIATOR,
+                           unitTypeID::SONICTANK, unitTypeID::HARVESTER, unitTypeID::MCV, unitTypeID::CARRYALL, unitTypeID::ORNITHOPTER, unitTypeID::SANDWORM, unitTypeID::SABOTEUR, unitTypeID::FREMENTROOPER, unitTypeID::FREMENTROOPERS, unitTypeID::FRIGATE}) {
+        CHECK(infos[type].configured);
+        CHECK(infos[type].bmp != nullptr);
     }
-    CHECK(infos[TRIKE].deathSound != audioID::invalid);
-    CHECK(infos[SOLDIER].canBeSquished);
-    CHECK(infos[FRIGATE].airborn);
+    CHECK(infos[unitTypeID::TRIKE].deathSound != audioID::invalid);
+    CHECK(infos[unitTypeID::SOLDIER].canBeSquished);
+    CHECK(infos[unitTypeID::FRIGATE].airborn);
 }
