@@ -28,6 +28,7 @@ set(TEST_FILES
     ${CMAKE_CURRENT_SOURCE_DIR}/map/test_MapGeometry.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/map/test_BoxedInCells.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/map/test_ConcreteFootprint.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/map/test_EdgeScrollDwell.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/map/test_FogMemory.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/map/test_CellIds.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/map/test_cSeedMapGenerator.cpp
