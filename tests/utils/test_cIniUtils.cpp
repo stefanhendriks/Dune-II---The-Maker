@@ -89,3 +89,10 @@ TEST_CASE("houseColorFromString - negative value throws out_of_range", "[color_p
 {
     REQUIRE_THROWS_AS(cIniUtils::houseColorFromString("0, -1, 0"), std::out_of_range);
 }
+
+TEST_CASE("findUnitType - knows the Sardaukar unit names", "[unit_names]")
+{
+    REQUIRE(cIniUtils::findUnitType("SARDAUKAR") == unitTypeID::SARDAUKAR);
+    REQUIRE(cIniUtils::findUnitType("SARDAUKARS") == unitTypeID::SARDAUKARS);
+    REQUIRE(cIniUtils::getUnitTypeFromString("sardaukar") == unitTypeID::SARDAUKAR);
+}
