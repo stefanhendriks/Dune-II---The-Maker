@@ -1617,7 +1617,8 @@ cAbstractStructure *cPlayer::placeItem(int destinationCell, cBuildingListItem *i
         return nullptr;
     }
 
-    if (m_autoSlabStructures) {
+    // terrain-modifying items (slab, wall) lay their own cells, only on valid terrain
+    if (m_autoSlabStructures && !cStructureFactory::isModifyingTerrain(iStructureTypeId)) {
         pStructureFactory->slabStructure(destinationCell, iStructureTypeId, getId());
     }
 
