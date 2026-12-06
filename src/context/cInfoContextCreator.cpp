@@ -152,29 +152,34 @@ brains::s_AiParameters cInfoContextCreator::createAiParameters()
  House Rules
  ********************************/
 
-// The rules of the houses are in <rules directory>/techtree/<House>.ini
+// The rules of the houses are in <rules directory>/techtree/<House>.ini, those of the campaign computer players in <House>Campaign.ini
 void cInfoContextCreator::installTechTrees(cInfoContext& infoContext) {
-    struct sHouseFile {
+    struct sHouseName {
         houseID house;
-        const char* file;
+        const char* name;
     };
-    constexpr sHouseFile HOUSE_FILES[] = {
-        {houseID::ATREIDES, "Atreides.ini"},
-        {houseID::HARKONNEN, "Harkonnen.ini"},
-        {houseID::ORDOS, "Ordos.ini"},
-        {houseID::SARDAUKAR, "Sardaukar.ini"},
-        {houseID::FREMEN, "Fremen.ini"},
-        {houseID::MERCENARY, "Mercenary.ini"},
+    constexpr sHouseName HOUSE_NAMES[] = {
+        {houseID::ATREIDES, "Atreides"},
+        {houseID::HARKONNEN, "Harkonnen"},
+        {houseID::ORDOS, "Ordos"},
+        {houseID::SARDAUKAR, "Sardaukar"},
+        {houseID::FREMEN, "Fremen"},
+        {houseID::MERCENARY, "Mercenary"},
     };
 
-    for (const auto& [house, file] : HOUSE_FILES) {
-        const std::string path = (std::filesystem::path(m_rulesDirectory) / "techtree" / file).string();
-        auto techTree = std::make_unique<TechTree>();
-        std::vector<std::string> errors;
-        if (!TechTreeLoader().load(path, *techTree, errors)) {
-            // a house without rules can not play
-            throw std::runtime_error(std::format("Tech tree {} could not be loaded: {}", path, errors.empty() ? "unknown error" : errors.front()));
-        }
-        infoContext.setTechTree(house, std::move(techTree));
+    for (const auto& [house, name] : HOUSE_NAMES) {
+        installTechTree(infoContext, house, TechTreeKind::PLAYER, std::format("{}.ini", name));
+        installTechTree(infoContext, house, TechTreeKind::CAMPAIGN, std::format("{}Campaign.ini", name));
     }
+}
+
+void cInfoContextCreator::installTechTree(cInfoContext& infoContext, houseID house, TechTreeKind kind, const std::string& file) {
+    const std::string path = (std::filesystem::path(m_rulesDirectory) / "techtree" / file).string();
+    auto techTree = std::make_unique<TechTree>();
+    std::vector<std::string> errors;
+    if (!TechTreeLoader().load(path, *techTree, errors)) {
+        // a house without rules can not play
+        throw std::runtime_error(std::format("Tech tree {} could not be loaded: {}", path, errors.empty() ? "unknown error" : errors.front()));
+    }
+    infoContext.setTechTree(house, kind, std::move(techTree));
 }

@@ -285,3 +285,69 @@ TEST_CASE("TechTree finds the node of an upgrade")
     CHECK(node->building == structureID::WOR);
     CHECK(tree.findUpgrade(upgradeTypeID::HEAVYFCTRY_SAR_SONICTANK) == nullptr);
 }
+
+namespace {
+
+// The old campaign rules, transliterated from cBuildingListUpdater::onStructureCreatedCampaignMode,
+// for a computer player that owns all the buildings of BUILD_ORDER. The campaign computer players buy no upgrades.
+Items legacyCampaignItems(houseID house, int techLevel)
+{
+    Items items = {"SLAB", "4SLAB", "WALL", "WINDTRAP", "REFINERY", "LIGHTFACTORY", "BARRACKS", "WOR", "RADAR", "SILO",
+                   "PALACE", "TURRET", "ROCKETTURRET", "IX", "HEAVYFACTORY", "HIGHTECH", "REPAIR", "STARPORT"};
+
+    if (house == houseID::ATREIDES) items.insert("TRIKE");
+    if (house == houseID::ORDOS) items.insert("RAIDER");
+    if (house == houseID::HARKONNEN) items.insert("QUAD");
+    if (techLevel >= 3) items.insert("QUAD");
+
+    items.insert({"TANK", "HARVESTER", "SIEGETANK", "MCV"});
+    if (house != houseID::ORDOS) items.insert("LAUNCHER");
+
+    items.insert("SOLDIER");
+    if (techLevel >= 2) items.insert("INFANTRY");
+    items.insert("TROOPER");
+    if (techLevel > 2) items.insert("TROOPERS");
+
+    if (techLevel >= 7) {
+        if (house == houseID::ATREIDES) items.insert("SONICTANK");
+        if (house == houseID::HARKONNEN) items.insert("DEVASTATOR");
+        if (house == houseID::ORDOS) items.insert("DEVIATOR");
+    }
+
+    items.insert("CARRYALL");
+    if (house != houseID::HARKONNEN) items.insert("ORNITHOPTER");
+    return items;
+}
+
+} // namespace
+
+TEST_CASE("the campaign tech tree files offer the computer players what the hard coded campaign rules did")
+{
+    for (const HouseFile &houseFile : HOUSES) {
+        const TechTree tree = loadHouse(std::string(houseFile.file) + "Campaign");
+
+        for (int techLevel = 1; techLevel <= 9; techLevel++) {
+            INFO("house " << houseFile.file << " tech level " << techLevel);
+            PlayerTechState state;
+            state.setTechLevel(techLevel);
+            for (const structureID built : BUILD_ORDER) {
+                state.onBuildingConstructed(built);
+            }
+            CHECK(offeredByTree(tree, state) == legacyCampaignItems(houseFile.house, techLevel));
+        }
+    }
+}
+
+TEST_CASE("the campaign computer player gets all structures from the construction yard, and no unit without its building")
+{
+    const TechTree tree = loadHouse("AtreidesCampaign");
+    PlayerTechState state;
+    state.setTechLevel(1);
+    state.onBuildingConstructed(structureID::CONSTYARD);
+
+    const Items offered = offeredByTree(tree, state);
+    CHECK(offered.contains("PALACE"));
+    CHECK(offered.contains("IX"));
+    CHECK_FALSE(offered.contains("TANK"));
+    CHECK_FALSE(offered.contains("SOLDIER"));
+}

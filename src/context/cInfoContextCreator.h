@@ -18,6 +18,9 @@
 #include <memory>
 #include <string>
 
+#include "gameobjects/players/HouseID.hpp"
+#include "techtree/TechTreeKind.hpp"
+
 class cParticleInfos;
 class cStructureInfos;
 class cBulletInfos;
@@ -54,6 +57,7 @@ public:
     void installInfos(cInfoContext& infoContext);
     // Reads techtree/<House>.ini of the rules directory for every house that has one
     void installTechTrees(cInfoContext& infoContext);
+    void installTechTree(cInfoContext& infoContext, houseID house, TechTreeKind kind, const std::string& file);
 
 private:
 
