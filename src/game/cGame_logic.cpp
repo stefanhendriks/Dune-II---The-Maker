@@ -14,6 +14,7 @@
  */
 
 #include "building/cItemBuilder.h"
+#include "gameobjects/players/HouseID.hpp"
 #include "controls/eMouseTile.h"
 #include "config.h"
 #include "context/AudioContext.hpp"
@@ -223,7 +224,7 @@ cGame::cGame()
         }
     );
     m_mentatFlow = std::make_unique<MentatFlow>(
-        [this](int house) {
+        [this](houseID house) {
             prepareMentatToTellAboutHouse(house);
         },
         [this]() {
@@ -402,7 +403,7 @@ void cGame::init()
 
     m_cScreenFader->inititialize();
 
-    m_dataCampaign->housePlayer = -1;
+    m_dataCampaign->housePlayer = houseID::INVALID;
     m_dataCampaign->mission = 0;
     m_dataCampaign->region = 1;
 
@@ -1094,7 +1095,7 @@ void cGame::prepareMentatForPlayer()
     }
 }
 
-void cGame::prepareMentatToTellAboutHouse(int house)
+void cGame::prepareMentatToTellAboutHouse(houseID house)
 {
     m_gameObjectsContext->getPlayer(HUMAN)->setHouse(house);
     m_dataCampaign->housePlayer = house;

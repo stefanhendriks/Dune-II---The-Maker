@@ -14,6 +14,7 @@
  */
 
 #include "gamestates/cMentatState.h"
+#include "gameobjects/players/HouseID.hpp"
 #include "controls/eMouseTile.h"
 #include "gameobjects/mentat/AtreidesMentat.h"
 #include "gameobjects/mentat/HarkonnenMentat.h"
@@ -72,21 +73,21 @@ eGameStateType cMentatState::getType()
     return eGameStateType::GAMESTATE_MENTAT;
 }
 
-void cMentatState::prepareMentat(int house)
+void cMentatState::prepareMentat(houseID house)
 {
     // this state is cached, so decide per use (not at construction) whether a skirmish game is active
     m_allowMissionSelect = !m_settings->isSkirmish();
     auto* humanPlayer = m_objects->getPlayer(HUMAN);
-    house = (m_house > GENERALHOUSE) ? m_house : humanPlayer->getHouse();
+    house = (m_house > houseID::GENERALHOUSE) ? m_house : humanPlayer->getHouse();
     switch (m_mode) {
         case MentatMode::Briefing:
-            if (house == ATREIDES)
+            if (house == houseID::ATREIDES)
                 m_mentat = std::make_unique<AtreidesMentat>(m_ctx, m_settings, m_stateTransitions, m_mentatFlow, m_allowMissionSelect);
-            else if (house == HARKONNEN)
+            else if (house == houseID::HARKONNEN)
                 m_mentat = std::make_unique<HarkonnenMentat>(m_ctx, m_settings, m_stateTransitions, m_mentatFlow, m_allowMissionSelect);
-            else if (house == ORDOS)
+            else if (house == houseID::ORDOS)
                 m_mentat = std::make_unique<OrdosMentat>(m_ctx, m_settings, m_stateTransitions, m_mentatFlow, m_allowMissionSelect);
-            else if (house == SARDAUKAR)
+            else if (house == houseID::SARDAUKAR)
                 m_mentat = std::make_unique<SardaukarMentat>(m_ctx, m_settings, m_stateTransitions, m_mentatFlow, m_allowMissionSelect);
             else 
                 m_mentat = std::make_unique<BeneMentat>(m_ctx, m_settings, m_stateTransitions, m_missionFlow, humanPlayer, m_dataCampaign);
@@ -96,13 +97,13 @@ void cMentatState::prepareMentat(int house)
             m_scenarioLoader->loadBriefing(house, m_dataCampaign->region, eScenarioIniSection::BRIEFING, m_mentat.get());
             break;
         case MentatMode::WinBrief:
-            if (house == ATREIDES)
+            if (house == houseID::ATREIDES)
                 m_mentat = std::make_unique<AtreidesMentat>(m_ctx, m_settings, m_stateTransitions, m_mentatFlow, m_allowMissionSelect);
-            else if (house == HARKONNEN)
+            else if (house == houseID::HARKONNEN)
                 m_mentat = std::make_unique<HarkonnenMentat>(m_ctx, m_settings, m_stateTransitions, m_mentatFlow, m_allowMissionSelect);
-            else if (house == ORDOS) 
+            else if (house == houseID::ORDOS) 
                 m_mentat = std::make_unique<OrdosMentat>(m_ctx, m_settings, m_stateTransitions, m_mentatFlow, m_allowMissionSelect);
-            else if (house == SARDAUKAR)
+            else if (house == houseID::SARDAUKAR)
                 m_mentat = std::make_unique<SardaukarMentat>(m_ctx, m_settings, m_stateTransitions, m_mentatFlow, m_allowMissionSelect);
             else 
                 m_mentat = std::make_unique<BeneMentat>(m_ctx, m_settings, m_stateTransitions, m_missionFlow, humanPlayer, m_dataCampaign);
@@ -114,13 +115,13 @@ void cMentatState::prepareMentat(int house)
             m_scenarioLoader->loadBriefing(house, m_dataCampaign->region, eScenarioIniSection::WIN, m_mentat.get());
             break;
         case MentatMode::LoseBrief:
-            if (house == ATREIDES) 
+            if (house == houseID::ATREIDES) 
                 m_mentat = std::make_unique<AtreidesMentat>(m_ctx, m_settings, m_stateTransitions, m_mentatFlow, m_allowMissionSelect);
-            else if (house == HARKONNEN)
+            else if (house == houseID::HARKONNEN)
                 m_mentat = std::make_unique<HarkonnenMentat>(m_ctx, m_settings, m_stateTransitions, m_mentatFlow, m_allowMissionSelect);
-            else if (house == ORDOS)
+            else if (house == houseID::ORDOS)
                 m_mentat = std::make_unique<OrdosMentat>(m_ctx, m_settings, m_stateTransitions, m_mentatFlow, m_allowMissionSelect);
-            else if (house == SARDAUKAR)
+            else if (house == houseID::SARDAUKAR)
                 m_mentat = std::make_unique<SardaukarMentat>(m_ctx, m_settings, m_stateTransitions, m_mentatFlow, m_allowMissionSelect);
             else 
                 m_mentat = std::make_unique<BeneMentat>(m_ctx, m_settings, m_stateTransitions, m_missionFlow, humanPlayer, m_dataCampaign);

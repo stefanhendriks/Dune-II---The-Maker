@@ -16,6 +16,7 @@
 #pragma once
 
 #include "utils/cRectangle.h"
+#include "gameobjects/players/HouseID.hpp"
 #include "observers/cInputObserver.h"
 #include "utils/GraphicsID.hpp"
 class Graphics;
@@ -64,10 +65,10 @@ public:
     void thinkMouth();
     void thinkEyes();
     void thinkMovie();
-    void setHouse(int value) {
+    void setHouse(houseID value) {
         house = value;
     }
-    int getHouse() {
+    houseID getHouse() {
         return house;
     }
     void resetSpeak();
@@ -121,7 +122,7 @@ protected:
     void buildRightButton(Texture *bmp, int x, int y);
     std::unique_ptr<GuiButton> leftGuiButton;
     std::unique_ptr<GuiButton> rightGuiButton;
-    int house;
+    houseID house;
     int offsetX;
     int offsetY;
     int movieTopleftX;

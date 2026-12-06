@@ -16,6 +16,7 @@
 #pragma once
 
 #include <functional>
+#include "gameobjects/players/HouseID.hpp"
 #include <utility>
 
 /**
@@ -24,7 +25,7 @@
  */
 class MentatFlow {
 public:
-    using HouseCallback = std::function<void(int)>;
+    using HouseCallback = std::function<void(houseID)>;
     using Callback = std::function<void()>;
 
     MentatFlow(HouseCallback prepareToTellAboutHouse, Callback prepareForPlayer, Callback leave)
@@ -33,7 +34,7 @@ public:
           m_leave(std::move(leave)) {
     }
 
-    void prepareToTellAboutHouse(int house) const {
+    void prepareToTellAboutHouse(houseID house) const {
         m_prepareToTellAboutHouse(house);
     }
 

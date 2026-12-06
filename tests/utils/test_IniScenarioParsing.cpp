@@ -1,6 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "definitions.h"
+#include "gameobjects/players/HouseID.hpp"
 #include "gameobjects/structures/StructureID.hpp"
 #include "utils/IniParsing.hpp"
 
@@ -31,29 +32,29 @@ std::vector<T> entriesOfType(const ScenarioData& data)
 
 TEST_CASE("getHouseDirectoryName - known houses", "[ini_scenario]")
 {
-    REQUIRE(getHouseDirectoryName(ATREIDES) == "atreides");
-    REQUIRE(getHouseDirectoryName(HARKONNEN) == "harkonnen");
-    REQUIRE(getHouseDirectoryName(SARDAUKAR) == "sardaukar");
-    REQUIRE(getHouseDirectoryName(ORDOS) == "ordos");
-    REQUIRE(getHouseDirectoryName(FREMEN) == "fremen");
-    REQUIRE(getHouseDirectoryName(MERCENARY) == "mercenary");
+    REQUIRE(getHouseDirectoryName(houseID::ATREIDES) == "atreides");
+    REQUIRE(getHouseDirectoryName(houseID::HARKONNEN) == "harkonnen");
+    REQUIRE(getHouseDirectoryName(houseID::SARDAUKAR) == "sardaukar");
+    REQUIRE(getHouseDirectoryName(houseID::ORDOS) == "ordos");
+    REQUIRE(getHouseDirectoryName(houseID::FREMEN) == "fremen");
+    REQUIRE(getHouseDirectoryName(houseID::MERCENARY) == "mercenary");
 }
 
 TEST_CASE("getHouseDirectoryName - unknown house", "[ini_scenario]")
 {
-    REQUIRE(getHouseDirectoryName(-1) == "unknown");
-    REQUIRE(getHouseDirectoryName(GENERALHOUSE) == "unknown");
-    REQUIRE(getHouseDirectoryName(999) == "unknown");
+    REQUIRE(getHouseDirectoryName(houseID::INVALID) == "unknown");
+    REQUIRE(getHouseDirectoryName(houseID::GENERALHOUSE) == "unknown");
+    REQUIRE(getHouseDirectoryName(houseID::COUNT) == "unknown");
 }
 
 TEST_CASE("getBriefingFileName - one file per playable house", "[ini_scenario]")
 {
-    REQUIRE(getBriefingFileName(ATREIDES) == "mentata.ini");
-    REQUIRE(getBriefingFileName(ORDOS) == "mentato.ini");
-    REQUIRE(getBriefingFileName(HARKONNEN) == "mentath.ini");
-    REQUIRE(getBriefingFileName(SARDAUKAR) == "mentats.ini");
-    REQUIRE(getBriefingFileName(FREMEN).empty());
-    REQUIRE(getBriefingFileName(-1).empty());
+    REQUIRE(getBriefingFileName(houseID::ATREIDES) == "mentata.ini");
+    REQUIRE(getBriefingFileName(houseID::ORDOS) == "mentato.ini");
+    REQUIRE(getBriefingFileName(houseID::HARKONNEN) == "mentath.ini");
+    REQUIRE(getBriefingFileName(houseID::SARDAUKAR) == "mentats.ini");
+    REQUIRE(getBriefingFileName(houseID::FREMEN).empty());
+    REQUIRE(getBriefingFileName(houseID::INVALID).empty());
 }
 
 TEST_CASE("getTechLevelByRegion - region to mission mapping", "[ini_scenario]")
@@ -92,7 +93,7 @@ TEST_CASE("parseScenario - empty input gives default data", "[ini_scenario]")
     REQUIRE_FALSE(data.focusCell.has_value());
     REQUIRE_FALSE(data.winFlags.has_value());
     REQUIRE_FALSE(data.loseFlags.has_value());
-    REQUIRE(data.playerHouse[0] == -1);
+    REQUIRE(data.playerHouse[0] == houseID::INVALID);
 }
 
 TEST_CASE("parseScenario - comments, blank lines and CRLF are ignored", "[ini_scenario]")
@@ -169,13 +170,13 @@ TEST_CASE("parseScenario - house sections get consecutive player ids", "[ini_sce
         "[Sardaukar]\n"
         "[Fremen]\n"
         "[Mercenary]\n");
-    REQUIRE(data.playerHouse[0] == ATREIDES);
-    REQUIRE(data.playerHouse[1] == HARKONNEN);
-    REQUIRE(data.playerHouse[2] == ORDOS);
-    REQUIRE(data.playerHouse[3] == SARDAUKAR);
-    REQUIRE(data.playerHouse[4] == FREMEN);
-    REQUIRE(data.playerHouse[5] == MERCENARY);
-    REQUIRE(data.playerHouse[6] == -1);
+    REQUIRE(data.playerHouse[0] == houseID::ATREIDES);
+    REQUIRE(data.playerHouse[1] == houseID::HARKONNEN);
+    REQUIRE(data.playerHouse[2] == houseID::ORDOS);
+    REQUIRE(data.playerHouse[3] == houseID::SARDAUKAR);
+    REQUIRE(data.playerHouse[4] == houseID::FREMEN);
+    REQUIRE(data.playerHouse[5] == houseID::MERCENARY);
+    REQUIRE(data.playerHouse[6] == houseID::INVALID);
 }
 
 TEST_CASE("parseScenario - credits are stored minus one, quota as is", "[ini_scenario]")
@@ -217,7 +218,7 @@ TEST_CASE("parseScenario - more house sections than players are clamped to the l
         text += "[Atreides]\nCredits=" + std::to_string(100 + i) + "\n";
     }
     auto data = scenarioFrom(text);
-    REQUIRE(data.playerHouse[MAX_PLAYERS - 1] == ATREIDES);
+    REQUIRE(data.playerHouse[MAX_PLAYERS - 1] == houseID::ATREIDES);
     REQUIRE(data.playerCredits[MAX_PLAYERS - 1] == 100 + MAX_PLAYERS + 1 - 1);
 }
 
@@ -228,9 +229,9 @@ TEST_CASE("parseScenario - SKIRMISH is not a house slot", "[ini_scenario]")
         "StartCell=1234\n"
         "[Atreides]\n"
         "Credits=1000\n");
-    REQUIRE(data.playerHouse[0] == ATREIDES);
+    REQUIRE(data.playerHouse[0] == houseID::ATREIDES);
     REQUIRE(data.playerCredits[0] == 999);
-    REQUIRE(data.playerHouse[1] == -1);
+    REQUIRE(data.playerHouse[1] == houseID::INVALID);
 }
 
 TEST_CASE("parseScenario - MAP seed lines", "[ini_scenario]")
@@ -302,12 +303,12 @@ TEST_CASE("parseScenario - UNITS entries", "[ini_scenario]")
     auto units = entriesOfType<ScenarioData::Unit>(data);
     REQUIRE(units.size() == 2);
 
-    REQUIRE(units[0].house == ATREIDES);
+    REQUIRE(units[0].house == houseID::ATREIDES);
     REQUIRE(units[0].houseName == "Atreides");
     REQUIRE(units[0].type == TRIKE);
     REQUIRE(units[0].cell == 1234);
 
-    REQUIRE(units[1].house == HARKONNEN);
+    REQUIRE(units[1].house == houseID::HARKONNEN);
     REQUIRE(units[1].houseName == "Harkonnen");
     REQUIRE(units[1].type == QUAD);
     REQUIRE(units[1].cell == 4321);
@@ -323,7 +324,7 @@ TEST_CASE("parseScenario - UNITS lines with missing fields keep defaults", "[ini
     auto units = entriesOfType<ScenarioData::Unit>(data);
     REQUIRE(units.size() == 3);
 
-    REQUIRE(units[0].house == ATREIDES);
+    REQUIRE(units[0].house == houseID::ATREIDES);
     REQUIRE(units[0].type == -1);
     REQUIRE(units[0].cell == -1);
 
@@ -340,7 +341,7 @@ TEST_CASE("parseScenario - UNITS with unknown house or unit resolve to -1", "[in
         "ID001=Nobody,Spaceship,256,10,0,0\n");
     auto units = entriesOfType<ScenarioData::Unit>(data);
     REQUIRE(units.size() == 1);
-    REQUIRE(units[0].house == -1);
+    REQUIRE(units[0].house == houseID::INVALID);
     REQUIRE(units[0].type == -1);
     REQUIRE(units[0].cell == 10);
 }
@@ -355,11 +356,11 @@ TEST_CASE("parseScenario - STRUCTURES entries", "[ini_scenario]")
     REQUIRE(structures.size() == 2);
 
     REQUIRE_FALSE(structures[0].generated);
-    REQUIRE(structures[0].house == ATREIDES);
+    REQUIRE(structures[0].house == houseID::ATREIDES);
     REQUIRE(structures[0].type == structureID::CONSTYARD);
     REQUIRE(structures[0].cell == 2080);
 
-    REQUIRE(structures[1].house == ORDOS);
+    REQUIRE(structures[1].house == houseID::ORDOS);
     REQUIRE(structures[1].type == structureID::REFINERY);
     REQUIRE(structures[1].cell == 100);
 }
@@ -388,7 +389,7 @@ TEST_CASE("parseScenario - GEN entries are walls and slabs", "[ini_scenario]")
 
     REQUIRE(structures[0].generated);
     REQUIRE(structures[0].cell == 500);
-    REQUIRE(structures[0].house == ATREIDES);
+    REQUIRE(structures[0].house == houseID::ATREIDES);
     REQUIRE(structures[0].type == structureID::WALL);
 
     REQUIRE(structures[1].generated);
@@ -418,7 +419,7 @@ TEST_CASE("parseScenario - REINFORCEMENTS to the home base", "[ini_scenario]")
         "1=Atreides,Quad,Homebase,5\n");
     auto reinforcements = entriesOfType<ScenarioData::Reinforcement>(data);
     REQUIRE(reinforcements.size() == 1);
-    REQUIRE(reinforcements[0].house == ATREIDES);
+    REQUIRE(reinforcements[0].house == houseID::ATREIDES);
     REQUIRE(reinforcements[0].unitType == QUAD);
     REQUIRE(reinforcements[0].location == ScenarioData::Reinforcement::Location::HOMEBASE);
     REQUIRE(reinforcements[0].delay == 5 * 20);
@@ -669,7 +670,7 @@ TEST_CASE("parseRegionFile - region house makes the region visible", "[ini_regio
         "House=Atreides\n");
     REQUIRE(data.worldRegions.size() == 1);
     const auto& region = data.worldRegions.at(2);
-    REQUIRE(region.house == ATREIDES);
+    REQUIRE(region.house == houseID::ATREIDES);
     REQUIRE(region.alpha == 255);
     REQUIRE_FALSE(region.selectable.has_value());
 }
@@ -706,7 +707,7 @@ TEST_CASE("parseRegionFile - the last of House and Select decides the alpha", "[
         "House=Ordos\n"
         "Select=1\n");
     REQUIRE(selectLast.worldRegions.at(0).alpha == 1);
-    REQUIRE(selectLast.worldRegions.at(0).house == ORDOS);
+    REQUIRE(selectLast.worldRegions.at(0).house == houseID::ORDOS);
 }
 
 TEST_CASE("parseRegionFile - several regions are tracked independently", "[ini_region]")
@@ -718,9 +719,9 @@ TEST_CASE("parseRegionFile - several regions are tracked independently", "[ini_r
         "House=Harkonnen\n"
         "Select=1\n");
     REQUIRE(data.worldRegions.size() == 2);
-    REQUIRE(data.worldRegions.at(0).house == ATREIDES);
+    REQUIRE(data.worldRegions.at(0).house == houseID::ATREIDES);
     REQUIRE_FALSE(data.worldRegions.at(0).selectable.has_value());
-    REQUIRE(data.worldRegions.at(1).house == HARKONNEN);
+    REQUIRE(data.worldRegions.at(1).house == houseID::HARKONNEN);
     REQUIRE(data.worldRegions.at(1).selectable == true);
 }
 
@@ -746,11 +747,11 @@ TEST_CASE("parseRegionFile - conquer regions are numbered in file order", "[ini_
     REQUIRE(data.conquests.size() == 2);
 
     REQUIRE(data.conquests[0].regionConquer == 3);
-    REQUIRE(data.conquests[0].house == ATREIDES);
+    REQUIRE(data.conquests[0].house == houseID::ATREIDES);
     REQUIRE(data.conquests[0].text == "First conquest");
 
     REQUIRE(data.conquests[1].regionConquer == 8);
-    REQUIRE(data.conquests[1].house == HARKONNEN);
+    REQUIRE(data.conquests[1].house == houseID::HARKONNEN);
     REQUIRE(data.conquests[1].text == "Second conquest");
 
     REQUIRE(data.worldRegions.empty());
@@ -775,7 +776,7 @@ TEST_CASE("parseRegionFile - a plain region after a conquer stops adding to the 
     REQUIRE(data.conquests.size() == 1);
     REQUIRE_FALSE(data.conquests[0].house.has_value());
     REQUIRE_FALSE(data.conquests[0].text.has_value());
-    REQUIRE(data.worldRegions.at(6).house == ORDOS);
+    REQUIRE(data.worldRegions.at(6).house == houseID::ORDOS);
 }
 
 TEST_CASE("parseRegionFile - a conquer after a region stops adding to the region", "[ini_region]")
@@ -787,7 +788,7 @@ TEST_CASE("parseRegionFile - a conquer after a region stops adding to the region
         "Select=1\n");
     REQUIRE(data.worldRegions.empty());
     REQUIRE(data.conquests.size() == 1);
-    REQUIRE(data.conquests[0].house == ORDOS);
+    REQUIRE(data.conquests[0].house == houseID::ORDOS);
 }
 
 TEST_CASE("parseRegionFile - invalid lines, comments and CRLF are skipped", "[ini_region]")
@@ -800,7 +801,7 @@ TEST_CASE("parseRegionFile - invalid lines, comments and CRLF are skipped", "[in
         "Region=2\r\n"
         "House=Fremen\r\n");
     REQUIRE(data.worldRegions.size() == 1);
-    REQUIRE(data.worldRegions.at(1).house == FREMEN);
+    REQUIRE(data.worldRegions.at(1).house == houseID::FREMEN);
 }
 
 TEST_CASE("parseRegionFile - region number zero or negative is not stored", "[ini_region]")

@@ -14,6 +14,7 @@
  */
 
 #include "iniSections.h"
+#include "gameobjects/players/HouseID.hpp"
 #include "include/definitions.h"
 #include "gameobjects/structures/StructureID.hpp"
 #include "utils/common.h"
@@ -38,15 +39,15 @@ const std::unordered_map<std::string, eScenarioIniSection> cIniUtils::sectionMap
     {"Mercenary", eScenarioIniSection::HOUSEMERCENARY}
 };
 
-const std::unordered_map<std::string, int> cIniUtils::houseMap = {
-    {"Atreides", ATREIDES},
-    {"Harkonnen", HARKONNEN},
-    {"Ordos", ORDOS},
-    {"Sardaukar", SARDAUKAR},
-    {"Mercenary", MERCENARY},
-    {"Fremen", FREMEN},
-    {"Corrino", CORRINO},
-    {"General", GENERALHOUSE}
+const std::unordered_map<std::string, houseID> cIniUtils::houseMap = {
+    {"Atreides", houseID::ATREIDES},
+    {"Harkonnen", houseID::HARKONNEN},
+    {"Ordos", houseID::ORDOS},
+    {"Sardaukar", houseID::SARDAUKAR},
+    {"Mercenary", houseID::MERCENARY},
+    {"Fremen", houseID::FREMEN},
+    {"Corrino", houseID::CORRINO},
+    {"General", houseID::GENERALHOUSE}
 };
 
 const std::unordered_map<std::string, eScenarioIniSection> cIniUtils::sectionTypeMap = {
@@ -146,13 +147,13 @@ const std::unordered_map<std::string, int> cIniUtils::unitNameMap = {
     {"FREMENTROOPERS", FREMENTROOPERS}
 };
 
-const std::unordered_map<int, char> cIniUtils::houseLetterMap = {
-    {ATREIDES,   'a'},
-    {HARKONNEN,  'h'},
-    {ORDOS,      'o'},
-    {SARDAUKAR,  's'},
-    {MERCENARY,  'm'},
-    {FREMEN,     'f'}
+const std::unordered_map<houseID, char> cIniUtils::houseLetterMap = {
+    {houseID::ATREIDES,   'a'},
+    {houseID::HARKONNEN,  'h'},
+    {houseID::ORDOS,      'o'},
+    {houseID::SARDAUKAR,  's'},
+    {houseID::MERCENARY,  'm'},
+    {houseID::FREMEN,     'f'}
 };
 
 const std::unordered_map<std::string, int> cIniUtils::bulletNameMap = {
@@ -216,19 +217,19 @@ int cIniUtils::getUnitTypeFromString(const std::string& chunk)
             return value;
         }
     }
-    Logger::warn(COMP_INIT, "cIniUtils::getUnitTypeFromString", "could not determine what unit type '{}' is. Returning -1.", chunk);
+    Logger::warn(COMP_INIT, "cIniUtils::getUnitTypeFromString", "could not determine what unit type '{}' is. Returning INVALID.", chunk);
     return -1;
 }
 
-int cIniUtils::getHouseFromString(const std::string& chunk)
+houseID cIniUtils::getHouseFromString(const std::string& chunk)
 {
     for (const auto& [key, value] : houseMap) {
         if (caseInsCompare(chunk, key)) {
             return value;
         }
     }
-    Logger::warn(COMP_INIT, "cIniUtils::getHouseFromString", "could not determine what house type '{}' is. Returning -1.", chunk);
-    return -1;
+    Logger::warn(COMP_INIT, "cIniUtils::getHouseFromString", "could not determine what house type '{}' is. Returning INVALID.", chunk);
+    return houseID::INVALID;
 }
 
 /**
@@ -238,7 +239,7 @@ int cIniUtils::getHouseFromString(const std::string& chunk)
  * @param iRegion
  * @return
  */
-std::string cIniUtils::getScenarioFileName(int iHouse, int iRegion)
+std::string cIniUtils::getScenarioFileName(houseID iHouse, int iRegion)
 {
     char cHouse = ' ';
     auto it = houseLetterMap.find(iHouse);

@@ -7,6 +7,7 @@
 #include <string>
 
 #include "definitions.h"
+#include "gameobjects/players/HouseID.hpp"
 #include "gameobjects/players/cHousesInfo.h"
 #include "utils/cIniFile.h"
 
@@ -33,7 +34,7 @@ TEST_CASE("House difficulty factors are read from the house section")
     cHousesInfo houses;
     houses.installHouses(loadIni("[ORDOS]\nMoveSpeedFactor=0.5\nBuildSpeedFactor=0.6\nHarvestSpeedFactor=0.7\nDumpSpeedFactor=0.8\nInflictDamageFactor=0.9\n"));
 
-    const auto& difficulty = houses.getDifficulty(ORDOS);
+    const auto& difficulty = houses.getDifficulty(houseID::ORDOS);
     CHECK(difficulty.getMoveSpeedFactor() == 0.5f);
     CHECK(difficulty.getBuildSpeedFactor() == 0.6f);
     CHECK(difficulty.getHarvestSpeedFactor() == 0.7f);
@@ -46,16 +47,16 @@ TEST_CASE("House difficulty factors keep the old values for missing keys, sectio
     cHousesInfo houses;
     houses.installHouses(loadIni("[SARDAUKAR]\nBuildSpeedFactor=2.0\n[HARKONNEN]\nMINIMAPCOLOR = 255,0,0\n"));
 
-    CHECK(houses.getDifficulty(SARDAUKAR).getBuildSpeedFactor() == 2.0f);
-    CHECK(houses.getDifficulty(SARDAUKAR).getMoveSpeedFactor() == 1.2f);
-    CHECK(houses.getDifficulty(SARDAUKAR).getInflictDamageFactor() == 1.25f);
-    CHECK(houses.getDifficulty(HARKONNEN).getHarvestSpeedFactor() == 1.1f);
-    CHECK(houses.getDifficulty(ORDOS).getMoveSpeedFactor() == 0.8f);
-    CHECK(houses.getDifficulty(ATREIDES).getBuildSpeedFactor() == 1.0f);
-    CHECK(houses.getDifficulty(FREMEN).getDumpSpeedFactor() == 1.0f);
+    CHECK(houses.getDifficulty(houseID::SARDAUKAR).getBuildSpeedFactor() == 2.0f);
+    CHECK(houses.getDifficulty(houseID::SARDAUKAR).getMoveSpeedFactor() == 1.2f);
+    CHECK(houses.getDifficulty(houseID::SARDAUKAR).getInflictDamageFactor() == 1.25f);
+    CHECK(houses.getDifficulty(houseID::HARKONNEN).getHarvestSpeedFactor() == 1.1f);
+    CHECK(houses.getDifficulty(houseID::ORDOS).getMoveSpeedFactor() == 0.8f);
+    CHECK(houses.getDifficulty(houseID::ATREIDES).getBuildSpeedFactor() == 1.0f);
+    CHECK(houses.getDifficulty(houseID::FREMEN).getDumpSpeedFactor() == 1.0f);
 
     const cHousesInfo untouched;
-    CHECK(untouched.getDifficulty(HARKONNEN).getMoveSpeedFactor() == 1.2f);
+    CHECK(untouched.getDifficulty(houseID::HARKONNEN).getMoveSpeedFactor() == 1.2f);
 }
 
 TEST_CASE("The shipped houses.ini.org holds the old house difficulty factors")
@@ -66,7 +67,7 @@ TEST_CASE("The shipped houses.ini.org holds the old house difficulty factors")
     REQUIRE(ini->load(std::string(D2TM_SOURCE_DIR) + "/resources/houses.ini.org"));
     shipped.installHouses(ini);
 
-    for (const int house : {ATREIDES, ORDOS, HARKONNEN, SARDAUKAR}) {
+    for (const houseID house : {houseID::ATREIDES, houseID::ORDOS, houseID::HARKONNEN, houseID::SARDAUKAR}) {
         CHECK(shipped.getDifficulty(house).getMoveSpeedFactor() == defaults.getDifficulty(house).getMoveSpeedFactor());
         CHECK(shipped.getDifficulty(house).getBuildSpeedFactor() == defaults.getDifficulty(house).getBuildSpeedFactor());
         CHECK(shipped.getDifficulty(house).getHarvestSpeedFactor() == defaults.getDifficulty(house).getHarvestSpeedFactor());

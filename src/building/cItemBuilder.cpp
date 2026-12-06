@@ -14,6 +14,7 @@
  */
 
 #include "cItemBuilder.h"
+#include "gameobjects/players/HouseID.hpp"
 #include "gameobjects/structures/StructureID.hpp"
 
 #include "include/sGameServices.h"
@@ -335,10 +336,10 @@ void cItemBuilder::itemIsDoneBuildingLogic(cBuildingListItem *item)
                             bool passable = m_services->objects->getMap()->isCellPassableForFootUnits(iCll);
 
                             if (passable) {
-                                cUnits::unitCreate(m_services->objects, m_services->info, m_eventEmitter, iCll, special.providesTypeId, FREMEN, false);
+                                cUnits::unitCreate(m_services->objects, m_services->info, m_eventEmitter, iCll, special.providesTypeId, AI_CPU5, false);
                             }
                             else {
-                                REINFORCE(m_services->objects, m_services->info, m_eventEmitter, FREMEN, special.providesTypeId, iCll, -1);
+                                REINFORCE(m_services->objects, m_services->info, m_eventEmitter, AI_CPU5, special.providesTypeId, iCll, -1);
                             }
 
                             int x = m_services->objects->getMapGeometry()->getCellX(iCll);
@@ -431,7 +432,7 @@ void cItemBuilder::itemIsDoneBuildingLogic(cBuildingListItem *item)
 }
 
 /**
- * Creates a unit and deploys it somewhere. Called after building complete (or super weapon FREMEN)
+ * Creates a unit and deploys it somewhere. Called after building complete (or super weapon houseID::FREMEN)
  *
  * @param item
  * @param buildId

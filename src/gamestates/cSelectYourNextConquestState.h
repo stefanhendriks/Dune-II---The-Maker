@@ -16,11 +16,13 @@
 #pragma once
 
 #include "utils/GraphicsID.hpp"
+#include "gameobjects/players/HouseID.hpp"
 #include "definitions.h"
 #include "cGameState.h"
 
 #include <array>
 #include <memory>
+#include <optional>
 #include <string>
 
 
@@ -63,8 +65,8 @@ enum eRegionSceneState {
 
 class cRegion {
 public:
-    int iHouse;         // who (which house) owns this?
-    int oldHouse;       // avoid recreate Texture
+    houseID iHouse;         // who (which house) owns this?
+    std::optional<houseID> oldHouse; // avoid recreate Texture (empty: not created yet)
     int x, y;           // x and y position of the region
     int iAlpha;         // Alpha (0 = not visible, > 0 goes up to 255)
     TextureID iTile;          // tile refering to gfxworld.dat
@@ -94,7 +96,7 @@ public:
         iRegionConquer[iRegionIndex] = iRegion;
     }
 
-    void setRegionHouse(int iRegionIndex, int iHouse) {
+    void setRegionHouse(int iRegionIndex, houseID iHouse) {
         iRegionHouse[iRegionIndex] = iHouse;
     }
 
@@ -103,14 +105,14 @@ public:
     }
 
     void regionSetupLostMission();
-    void regionSetupNextMission(int iMission, int iHouse);
+    void regionSetupNextMission(int iMission, houseID iHouse);
     void installWorld();
 
     void conquerRegions();
 
     void calculateOffset();
 
-    void fastForwardUntilMission(int missionNr, int house);
+    void fastForwardUntilMission(int missionNr, houseID house);
 
 private:
     cGameSettings* m_settings = nullptr;
@@ -133,7 +135,7 @@ private:
     int iRegionSceneAlpha;          // scene alpha
 
     int iRegionConquer[MAX_REGIONS];     // INDEX = REGION NR , > -1 means conquered..
-    int iRegionHouse[MAX_REGIONS];       // I guess... this is the house that the conquered region will become
+    houseID iRegionHouse[MAX_REGIONS];       // I guess... this is the house that the conquered region will become
 
     std::array<std::string, MAX_REGIONS> cRegionText; // text for this
 
@@ -161,7 +163,7 @@ private:
 
     void drawStateIntroduction() const;
 
-    void drawLogoInFourCorners(int iHouse) const;
+    void drawLogoInFourCorners(houseID iHouse) const;
 
     void transitionToNextRegionSceneState(eRegionSceneState newSceneState);
 
@@ -170,7 +172,7 @@ private:
     void onMouseMove(const s_MouseEvent &event);
 
     int regionOver(int mouseX, int mouseY);
-    void regionNew(int x, int y, int iAlpha, int iHouse, TextureID iTile);
+    void regionNew(int x, int y, int iAlpha, houseID iHouse, TextureID iTile);
 
     cRegion *getRegionMouseIsOver() const;
 

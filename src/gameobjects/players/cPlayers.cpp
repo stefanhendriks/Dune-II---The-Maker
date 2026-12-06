@@ -165,7 +165,7 @@ void cPlayers::initPlayers(bool rememberHouse, cGameSettings* gameSettings, s_Da
     for (int i = 0; i < MAX_PLAYERS_CAPACITY; i++) {
         cPlayer* pPlayer = m_players[i];
 
-        int h = pPlayer->getHouse();
+        houseID h = pPlayer->getHouse();
 
         std::unique_ptr<brains::cPlayerBrain> brain;
         bool autoSlabStructures = false;

@@ -14,6 +14,7 @@
  */
 
 #include "MusicJukeBox.hpp"
+#include "gameobjects/players/HouseID.hpp"
 
 #include "utils/RNG.hpp"
 
@@ -34,7 +35,7 @@ bool isAudioFile(const std::filesystem::path &path)
 }
 
 // empty when there is no directory for this type (or house, for briefing music)
-std::filesystem::path repertoryDir(eMusicType type, int house)
+std::filesystem::path repertoryDir(eMusicType type, houseID house)
 {
     switch (type) {
     case eMusicType::WIN: return "win";
@@ -45,10 +46,10 @@ std::filesystem::path repertoryDir(eMusicType type, int house)
     case eMusicType::CONQUEST: return "conquest";
     case eMusicType::BRIEFING:
         switch (house) {
-        case ATREIDES: return "briefing/atreides";
-        case HARKONNEN: return "briefing/harkonnen";
-        case ORDOS: return "briefing/ordos";
-        case SARDAUKAR: return "briefing/sardaukar";
+        case houseID::ATREIDES: return "briefing/atreides";
+        case houseID::HARKONNEN: return "briefing/harkonnen";
+        case houseID::ORDOS: return "briefing/ordos";
+        case houseID::SARDAUKAR: return "briefing/sardaukar";
         default: return "";
         }
     }
@@ -87,7 +88,7 @@ void MusicJukeBox::setCustomMusicEnabled(bool enabled)
     m_customMusicEnabled = enabled;
 }
 
-MusicChoice MusicJukeBox::choose(eMusicType type, audioID archiveTrack, int house) const
+MusicChoice MusicJukeBox::choose(eMusicType type, audioID archiveTrack, houseID house) const
 {
     MusicChoice choice{archiveTrack, std::nullopt};
     if (!m_customMusicEnabled) {

@@ -14,6 +14,7 @@
  */
 
 #include "utils/ScenarioLoader.hpp"
+#include "gameobjects/players/HouseID.hpp"
 #include "gameobjects/map/TerrainTypes.hpp"
 
 #include <filesystem>
@@ -80,7 +81,7 @@ ScenarioLoader::ScenarioLoader(sGameServices* services)
     m_gameConditionChecker = services->gameConditionChecker;
 }
 
-void ScenarioLoader::loadRegionfile(std::span<cRegion> world, int iHouse, int iMission, cSelectYourNextConquestState *selectYourNextConquestState)
+void ScenarioLoader::loadRegionfile(std::span<cRegion> world, houseID iHouse, int iMission, cSelectYourNextConquestState *selectYourNextConquestState)
 {
     auto filename = std::format("campaign/{}/mission{}.ini", getHouseDirectoryName(iHouse), iMission);
     Logger::info(COMP_REGIONINI, "ScenarioLoader::loadRegionfile", "Opening mission file: {}", filename);
@@ -113,7 +114,7 @@ void ScenarioLoader::loadScenario(AbstractMentat *pMentat, cReinforcements *rein
 {
     m_settings->setSkirmish(false);
     m_missionFlow->init();
-    int iHouse = dataCampaign->housePlayer;
+    houseID iHouse = dataCampaign->housePlayer;
     int iRegion = dataCampaign->region;
 
     std::string filename = cIniUtils::getScenarioFileName(iHouse, iRegion);
@@ -133,7 +134,7 @@ void ScenarioLoader::loadScenario(AbstractMentat *pMentat, cReinforcements *rein
     populateScenario(data, pMentat, reinforcements, iHouse);
 }
 
-void ScenarioLoader::populateScenario(const ScenarioData& data, AbstractMentat *pMentat, cReinforcements *reinforcements, int iHouse)
+void ScenarioLoader::populateScenario(const ScenarioData& data, AbstractMentat *pMentat, cReinforcements *reinforcements, houseID iHouse)
 {
     if (data.briefScene) {
         pMentat->loadScene(*data.briefScene);
@@ -170,7 +171,7 @@ void ScenarioLoader::populateScenario(const ScenarioData& data, AbstractMentat *
 
     auto populateReinforcement = [&](const ScenarioData::Reinforcement& reinforcement) {
         int playerId = -1;
-        if (reinforcement.house > -1) {
+        if (reinforcement.house != houseID::INVALID) {
             playerId = findPlayerIdByHouse(reinforcement.house);
         }
 
@@ -270,7 +271,7 @@ void ScenarioLoader::populateScenario(const ScenarioData& data, AbstractMentat *
     m_objects->getMap()->setDesiredAmountOfWorms(m_objects->getPlayer(AI_WORM)->getAmountOfUnitsForType(SANDWORM));
 }
 
-int ScenarioLoader::findPlayerIdByHouse(int house) const
+int ScenarioLoader::findPlayerIdByHouse(houseID house) const
 {
     for (int i = 0; i < MAX_PLAYERS; i++) {
         if (m_objects->getPlayer(i)->getHouse() == house) {
@@ -280,7 +281,7 @@ int ScenarioLoader::findPlayerIdByHouse(int house) const
     return -1;
 }
 
-void ScenarioLoader::INI_Scenario_SetupPlayers(int iHumanID, std::span<const int> iPl_credits, std::span<const int> iPl_house, std::span<const int> iPl_quota)
+void ScenarioLoader::INI_Scenario_SetupPlayers(int iHumanID, std::span<const int> iPl_credits, std::span<const houseID> iPl_house, std::span<const int> iPl_quota)
 {
     Logger::info(COMP_SCENARIOINI, "ScenarioLoader::INI_Scenario_SetupPlayers", "INI: Going to setup players");
     int iCPUId = 1; // index for CPU's, starts at 1 because ID 0 is HUMAN player
@@ -289,9 +290,9 @@ void ScenarioLoader::INI_Scenario_SetupPlayers(int iHumanID, std::span<const int
     bool fremenIsHumanAlly = false;
 
     for (int playerIndex = 0; playerIndex < MAX_PLAYERS; playerIndex++) {
-        int houseForPlayer = iPl_house[playerIndex];
+        houseID houseForPlayer = iPl_house[playerIndex];
         Logger::info(COMP_SCENARIOINI, "ScenarioLoader::INI_Scenario_SetupPlayers", "House for id [{}] is [{}] - human id is [{}]", playerIndex, houseForPlayer, iHumanID);
-        if (houseForPlayer > -1) {
+        if (houseForPlayer != houseID::INVALID) {
             int creditsPlayer = iPl_credits[playerIndex];
             int quota = iPl_quota[playerIndex];
 
@@ -302,8 +303,8 @@ void ScenarioLoader::INI_Scenario_SetupPlayers(int iHumanID, std::span<const int
                 m_objects->getPlayer(HUMAN)->setTeam(0);
                 m_objects->getPlayer(HUMAN)->setAutoSlabStructures(false);
 
-                m_objects->getPlayer(AI_CPU5)->setHouse(FREMEN);
-                if (houseForPlayer == ATREIDES) {
+                m_objects->getPlayer(AI_CPU5)->setHouse(houseID::FREMEN);
+                if (houseForPlayer == houseID::ATREIDES) {
                     fremenIsHumanAlly = true;
                 }
 
@@ -321,7 +322,7 @@ void ScenarioLoader::INI_Scenario_SetupPlayers(int iHumanID, std::span<const int
                     m_objects->getPlayer(iCPUId)->setQuota(quota);
                 }
 
-                if (houseForPlayer == FREMEN) {
+                if (houseForPlayer == houseID::FREMEN) {
                     d2tm_assert(false && "No FREMEN supported in INI files yet");
                 }
 
@@ -339,7 +340,7 @@ void ScenarioLoader::INI_Scenario_SetupPlayers(int iHumanID, std::span<const int
     // CPU slots this scenario doesn't use may still hold a house from the region screen
     // (which sets house = player index); clear them so they don't count as enemies
     for (int unusedCPUId = iCPUId; unusedCPUId < AI_CPU5; unusedCPUId++) {
-        m_objects->getPlayer(unusedCPUId)->setHouse(GENERALHOUSE);
+        m_objects->getPlayer(unusedCPUId)->setHouse(houseID::GENERALHOUSE);
     }
 
     if (fremenIsHumanAlly) {
@@ -352,7 +353,7 @@ void ScenarioLoader::INI_Scenario_SetupPlayers(int iHumanID, std::span<const int
     m_objects->getPlayer(AI_WORM)->setTeam(2); // the WORM player is nobody's ally, ever
 }
 
-void ScenarioLoader::loadBriefing(int iHouse, int iScenarioFind, eScenarioIniSection iSectionFind, AbstractMentat *pMentat)
+void ScenarioLoader::loadBriefing(houseID iHouse, int iScenarioFind, eScenarioIniSection iSectionFind, AbstractMentat *pMentat)
 {
     Logger::info(COMP_SCENARIOINI, "ScenarioLoader::INI_Load_Briefing", "[BRIEFING] Opening file");
 

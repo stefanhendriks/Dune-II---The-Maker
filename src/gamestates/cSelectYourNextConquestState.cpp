@@ -14,6 +14,7 @@
  */
 
 #include "cSelectYourNextConquestState.h"
+#include "gameobjects/players/HouseID.hpp"
 #include "controls/eMouseTile.h"
 
 #include <cmath>
@@ -109,7 +110,7 @@ cSelectYourNextConquestState::cSelectYourNextConquestState(sGameServices* servic
     iRegionSceneAlpha = 0;  // alpha for scene in introduction state
 
     std::fill(std::begin(iRegionConquer), std::end(iRegionConquer), -1);
-    std::fill(std::begin(iRegionHouse), std::end(iRegionHouse), -1);
+    std::fill(std::begin(iRegionHouse), std::end(iRegionHouse), houseID::INVALID);
     for (auto &text : cRegionText) {
         text.clear();
     }
@@ -179,7 +180,7 @@ void cSelectYourNextConquestState::thinkFast()
             iRegionSceneAlpha = 255;
         }
 
-        int iHouse = m_objects->getPlayer(0)->getHouse();
+        houseID iHouse = m_objects->getPlayer(0)->getHouse();
         int iMission = m_dataCampaign->mission;
 
         bool hasMessage = m_drawManager->hasMessage();
@@ -213,7 +214,7 @@ void cSelectYourNextConquestState::thinkFast()
         for (int i = 0; i < 27; i++) {
             cRegion &regionPiece = world[i];
 
-            if (regionPiece.iHouse < 0) continue; // skip pieces that do not belong to any house
+            if (regionPiece.iHouse == houseID::INVALID) continue; // skip pieces that do not belong to any house
 
             if (regionPiece.iAlpha < 255) {
                 regionPiece.iAlpha += 3;
@@ -229,8 +230,8 @@ void cSelectYourNextConquestState::thinkFast()
 
         for (int i = 0; i < MAX_REGIONS; i++) {
             if (iRegionConquer[i] < 0) continue;
-            int houseThatConquersTheRegion = iRegionHouse[i];
-            if (houseThatConquersTheRegion < 0) continue;
+            houseID houseThatConquersTheRegion = iRegionHouse[i];
+            if (houseThatConquersTheRegion == houseID::INVALID) continue;
 
             int iRegNr = iRegionConquer[i];
 
@@ -264,7 +265,7 @@ void cSelectYourNextConquestState::thinkFast()
                 if (region.iAlpha >= 255) {
                     // remove this from the 'regionToConquer' index
                     iRegionConquer[i] = -1;
-                    houseThatConquersTheRegion = -1; //
+                    houseThatConquersTheRegion = houseID::INVALID; //
                     isFinishedConqueringRegions = false;
 
                     break;
@@ -310,7 +311,7 @@ void cSelectYourNextConquestState::draw() const
     // 3. Click next region
     // 4. Set up region and go to eGameState::BRIEFING, which will do the rest...-> fade out
 
-    int iHouse = m_objects->getPlayer(0)->getHouse();
+    houseID iHouse = m_objects->getPlayer(0)->getHouse();
     if (state == eRegionState::REGSTATE_INTRODUCTION) {
         drawStateIntroduction();
     }
@@ -335,21 +336,21 @@ void cSelectYourNextConquestState::draw() const
     m_drawManager->drawMouse();
 }
 
-void cSelectYourNextConquestState::drawLogoInFourCorners(int iHouse) const
+void cSelectYourNextConquestState::drawLogoInFourCorners(houseID iHouse) const
 {
     TextureID iLogo = TextureID::invalid;
 
     // Draw your logo
-    if (iHouse == ATREIDES)
+    if (iHouse == houseID::ATREIDES)
         iLogo = m_texBmpNcatr;
 
-    if (iHouse == ORDOS)
+    if (iHouse == houseID::ORDOS)
         iLogo = m_texBmpNcord;
 
-    if (iHouse == HARKONNEN)
+    if (iHouse == houseID::HARKONNEN)
         iLogo = m_texBmpNchar;
 
-    if (iHouse == SARDAUKAR)
+    if (iHouse == houseID::SARDAUKAR)
         iLogo = m_texBmpNchar;
 
         // Draw 4 times the logo (in each corner)
@@ -491,15 +492,15 @@ void cSelectYourNextConquestState::regionSetupLostMission()
     selectNextConquestAlpha = 1;
 
     // prepare players, so we know house index == player index (for colorizing region pieces)
-    for (int i = 1; i < FREMEN; i++) {
+    for (int i = 1; i < std::to_underlying(houseID::FREMEN); i++) {
         m_objects->getPlayer(i)->init(i, nullptr);
-        m_objects->getPlayer(i)->setHouse(i);
+        m_objects->getPlayer(i)->setHouse(toHouseID(i));
     }
 
     return;
 }
 
-void cSelectYourNextConquestState::regionSetupNextMission(int iMission, int iHouse)
+void cSelectYourNextConquestState::regionSetupNextMission(int iMission, houseID iHouse)
 {
     // The first mission, nothing is 'ready', as the pieces gets placed and taken by the houses.
     // Later, after mission 2, the pieces are already taken. That's what this function takes care off
@@ -513,7 +514,7 @@ void cSelectYourNextConquestState::regionSetupNextMission(int iMission, int iHou
 
     // clear conquer stuff
     std::fill(std::begin(iRegionConquer), std::end(iRegionConquer), -1);
-    std::fill(std::begin(iRegionHouse), std::end(iRegionHouse), -1);
+    std::fill(std::begin(iRegionHouse), std::end(iRegionHouse), houseID::INVALID);
     for (auto &text : cRegionText) {
         text.clear();
     }
@@ -525,9 +526,9 @@ void cSelectYourNextConquestState::regionSetupNextMission(int iMission, int iHou
     selectNextConquestAlpha = 1;
 
     // prepare players, so we know house index == player index (for colorizing region pieces)
-    for (int i = 1; i < FREMEN; i++) {
+    for (int i = 1; i < std::to_underlying(houseID::FREMEN); i++) {
         m_objects->getPlayer(i)->init(i, nullptr);
-        m_objects->getPlayer(i)->setHouse(i);
+        m_objects->getPlayer(i)->setHouse(toHouseID(i));
     }
 
     return;
@@ -542,10 +543,10 @@ void cSelectYourNextConquestState::regionDraw(cRegion &regionPiece) const
 
     // HACK HACK - Using a temp player variable, we do a trick to calculate the proper palette for this
     // highly not efficient.... but will do for now
-    if (regionPiece.iHouse > -1) {
+    if (regionPiece.iHouse != houseID::INVALID) {
         // single player campaign has house ID == player ID, so we can do this hack and assume player with iHouse
         // is the player we want to get the correct house collor for this piece...
-        cPlayer* temp = m_objects->getPlayer(regionPiece.iHouse);
+        cPlayer* temp = m_objects->getPlayer(std::to_underlying(regionPiece.iHouse));
         // select_palette(temp.pal);
         if (regionPiece.iHouse!=regionPiece.oldHouse) {
             regionPiece.bmpColor = createPlayerTextureFromIndexedSurfaceWithPalette(m_ctx->getSDLDrawer(), temp, regionPiece.bmp, TransparentColorIndex);
@@ -556,8 +557,8 @@ void cSelectYourNextConquestState::regionDraw(cRegion &regionPiece) const
 
     // select your next conquest... always draw them in the human playing house color
     if (regionPiece.bSelectable && state == eRegionState::REGSTATE_SELECT_NEXT_CONQUEST) {
-        int iHouse = m_objects->getPlayer(HUMAN)->getHouse();
-        cPlayer* temp = m_objects->getPlayer(iHouse);
+        houseID iHouse = m_objects->getPlayer(HUMAN)->getHouse();
+        cPlayer* temp = m_objects->getPlayer(std::to_underlying(iHouse));
         if (regionPiece.iHouse!=regionPiece.oldHouse) {
             regionPiece.bmpColor = createPlayerTextureFromIndexedSurfaceWithPalette(m_ctx->getSDLDrawer(), temp, regionPiece.bmp, TransparentColorIndex);
         }
@@ -597,7 +598,7 @@ int cSelectYourNextConquestState::regionOver(int mouseX, int mouseY)
     return c - 1;
 }
 
-void cSelectYourNextConquestState::regionNew(int x, int y, int iAlpha, int iHouse, TextureID iTile)
+void cSelectYourNextConquestState::regionNew(int x, int y, int iAlpha, houseID iHouse, TextureID iTile)
 {
     int iNew = -1;
 
@@ -627,8 +628,8 @@ void cSelectYourNextConquestState::installWorld()
     for (int i = 0; i < MAX_REGIONS; i++) {
         world[i].bSelectable = false;
         world[i].iAlpha = 0;
-        world[i].iHouse = -1;
-        world[i].oldHouse = -2; // all <0 except iHouse = -1 (for cache)
+        world[i].iHouse = houseID::INVALID;
+        world[i].oldHouse.reset(); // never equal to iHouse (for cache)
         world[i].iTile = TextureID::invalid;
         world[i].x = -1;
         world[i].y = -1;
@@ -638,39 +639,39 @@ void cSelectYourNextConquestState::installWorld()
     // Now create the regions (x,y wise)
 
     // FIRST ROW (EASY, SAME Y AXIS)
-    regionNew(16, 73, 1, -1, m_gfxworld->getTextureID("PIECE_DUNE_001"));
-    regionNew(126, 73, 1, -1, m_gfxworld->getTextureID("PIECE_DUNE_002"));
-    regionNew(210, 73, 1, -1, m_gfxworld->getTextureID("PIECE_DUNE_003"));
-    regionNew(306, 73, 1, -1, m_gfxworld->getTextureID("PIECE_DUNE_004"));
-    regionNew(438, 73, 1, -1, m_gfxworld->getTextureID("PIECE_DUNE_005"));
-    regionNew(510, 73, 1, -1, m_gfxworld->getTextureID("PIECE_DUNE_006"));
+    regionNew(16, 73, 1, houseID::INVALID, m_gfxworld->getTextureID("PIECE_DUNE_001"));
+    regionNew(126, 73, 1, houseID::INVALID, m_gfxworld->getTextureID("PIECE_DUNE_002"));
+    regionNew(210, 73, 1, houseID::INVALID, m_gfxworld->getTextureID("PIECE_DUNE_003"));
+    regionNew(306, 73, 1, houseID::INVALID, m_gfxworld->getTextureID("PIECE_DUNE_004"));
+    regionNew(438, 73, 1, houseID::INVALID, m_gfxworld->getTextureID("PIECE_DUNE_005"));
+    regionNew(510, 73, 1, houseID::INVALID, m_gfxworld->getTextureID("PIECE_DUNE_006"));
 
     // SECOND ROW, HARDER FROM NOW ON (DIFFERENT Y AXIS ALL THE TIME)
-    regionNew(16, 91, 1, -1, m_gfxworld->getTextureID("PIECE_DUNE_007"));
-    regionNew(158, 149, 1, -1, m_gfxworld->getTextureID("PIECE_DUNE_008"));
-    regionNew(282, 135, 1, -1, m_gfxworld->getTextureID("PIECE_DUNE_009"));
-    regionNew(362, 105, 1, -1, m_gfxworld->getTextureID("PIECE_DUNE_010"));
-    regionNew(456, 117, 1, -1, m_gfxworld->getTextureID("PIECE_DUNE_011"));
-    regionNew(544, 105, 1, -1, m_gfxworld->getTextureID("PIECE_DUNE_012"));
+    regionNew(16, 91, 1, houseID::INVALID, m_gfxworld->getTextureID("PIECE_DUNE_007"));
+    regionNew(158, 149, 1, houseID::INVALID, m_gfxworld->getTextureID("PIECE_DUNE_008"));
+    regionNew(282, 135, 1, houseID::INVALID, m_gfxworld->getTextureID("PIECE_DUNE_009"));
+    regionNew(362, 105, 1, houseID::INVALID, m_gfxworld->getTextureID("PIECE_DUNE_010"));
+    regionNew(456, 117, 1, houseID::INVALID, m_gfxworld->getTextureID("PIECE_DUNE_011"));
+    regionNew(544, 105, 1, houseID::INVALID, m_gfxworld->getTextureID("PIECE_DUNE_012"));
 
     // THIRD ROW
-    regionNew(16, 155, 1, -1, m_gfxworld->getTextureID("PIECE_DUNE_013"));
-    regionNew(58, 165, 1, -1, m_gfxworld->getTextureID("PIECE_DUNE_014"));
-    regionNew(190, 213, 1, -1, m_gfxworld->getTextureID("PIECE_DUNE_015"));
-    regionNew(312, 163, 1, -1, m_gfxworld->getTextureID("PIECE_DUNE_016"));
-    regionNew(388, 163, 1, -1, m_gfxworld->getTextureID("PIECE_DUNE_017"));
-    regionNew(502, 167, 1, -1, m_gfxworld->getTextureID("PIECE_DUNE_018"));
-    regionNew(576, 167, 1, -1, m_gfxworld->getTextureID("PIECE_DUNE_019"));
+    regionNew(16, 155, 1, houseID::INVALID, m_gfxworld->getTextureID("PIECE_DUNE_013"));
+    regionNew(58, 165, 1, houseID::INVALID, m_gfxworld->getTextureID("PIECE_DUNE_014"));
+    regionNew(190, 213, 1, houseID::INVALID, m_gfxworld->getTextureID("PIECE_DUNE_015"));
+    regionNew(312, 163, 1, houseID::INVALID, m_gfxworld->getTextureID("PIECE_DUNE_016"));
+    regionNew(388, 163, 1, houseID::INVALID, m_gfxworld->getTextureID("PIECE_DUNE_017"));
+    regionNew(502, 167, 1, houseID::INVALID, m_gfxworld->getTextureID("PIECE_DUNE_018"));
+    regionNew(576, 167, 1, houseID::INVALID, m_gfxworld->getTextureID("PIECE_DUNE_019"));
 
     // FOURTH ROW
-    regionNew(16, 237, 1, -1, m_gfxworld->getTextureID("PIECE_DUNE_020"));
-    regionNew(62, 255, 1, -1, m_gfxworld->getTextureID("PIECE_DUNE_021"));
-    regionNew(134, 245, 1, -1, m_gfxworld->getTextureID("PIECE_DUNE_022"));
-    regionNew(282, 257, 1, -1, m_gfxworld->getTextureID("PIECE_DUNE_023"));
-    regionNew(360, 253, 1, -1, m_gfxworld->getTextureID("PIECE_DUNE_024"));
-    regionNew(406, 213, 1, -1, m_gfxworld->getTextureID("PIECE_DUNE_025"));
-    regionNew(448, 269, 1, -1, m_gfxworld->getTextureID("PIECE_DUNE_026"));
-    regionNew(514, 227, 1, -1, m_gfxworld->getTextureID("PIECE_DUNE_027"));
+    regionNew(16, 237, 1, houseID::INVALID, m_gfxworld->getTextureID("PIECE_DUNE_020"));
+    regionNew(62, 255, 1, houseID::INVALID, m_gfxworld->getTextureID("PIECE_DUNE_021"));
+    regionNew(134, 245, 1, houseID::INVALID, m_gfxworld->getTextureID("PIECE_DUNE_022"));
+    regionNew(282, 257, 1, houseID::INVALID, m_gfxworld->getTextureID("PIECE_DUNE_023"));
+    regionNew(360, 253, 1, houseID::INVALID, m_gfxworld->getTextureID("PIECE_DUNE_024"));
+    regionNew(406, 213, 1, houseID::INVALID, m_gfxworld->getTextureID("PIECE_DUNE_025"));
+    regionNew(448, 269, 1, houseID::INVALID, m_gfxworld->getTextureID("PIECE_DUNE_026"));
+    regionNew(514, 227, 1, houseID::INVALID, m_gfxworld->getTextureID("PIECE_DUNE_027"));
 }
 
 eGameStateType cSelectYourNextConquestState::getType()
@@ -745,7 +746,7 @@ void cSelectYourNextConquestState::onNotifyKeyboardEvent(const cKeyboardEvent &e
     }
 }
 
-void cSelectYourNextConquestState::fastForwardUntilMission(int missionNr, int house)
+void cSelectYourNextConquestState::fastForwardUntilMission(int missionNr, houseID house)
 {
     fastForward = true;
     for (int m = 1; m < missionNr; m++) {
@@ -753,8 +754,8 @@ void cSelectYourNextConquestState::fastForwardUntilMission(int missionNr, int ho
 
         for (int i = 0; i < MAX_REGIONS; i++) {
             if (iRegionConquer[i] < 0) continue;
-            int houseThatConquersTheRegion = iRegionHouse[i];
-            if (houseThatConquersTheRegion < 0) continue;
+            houseID houseThatConquersTheRegion = iRegionHouse[i];
+            if (houseThatConquersTheRegion == houseID::INVALID) continue;
 
             int iRegNr = iRegionConquer[i];
 

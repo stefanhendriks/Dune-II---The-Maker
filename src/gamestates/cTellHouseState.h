@@ -16,6 +16,7 @@
 #pragma once
 
 #include "cGameState.h"
+#include "gameobjects/players/HouseID.hpp"
 #include "utils/AudioID.hpp"
 #include "gameobjects/mentat/AbstractMentat.h"
 
@@ -42,11 +43,11 @@ public:
     void onNotifyKeyboardEvent(const cKeyboardEvent &event) override;
 
     eGameStateType getType() override;
-    void prepareMentat(int house);
+    void prepareMentat(houseID house);
 
 private:
     std::unique_ptr<AbstractMentat> m_mentat;
-    int m_house = -1;
+    houseID m_house = houseID::INVALID;
     s_DataCampaign* m_dataCampaign = nullptr;
     cMouse* m_mouse = nullptr;
     ScenarioLoader* m_scenarioLoader = nullptr;

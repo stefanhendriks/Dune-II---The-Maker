@@ -16,6 +16,7 @@
 #pragma once
 
 #include <array>
+#include "gameobjects/players/HouseID.hpp"
 #include <cstddef>
 #include <filesystem>
 #include <string>
@@ -37,14 +38,14 @@ public:
     CampaignProgressLoadResult load(std::string& error);
     bool save(std::string& error) const;
 
-    int nextMission(int house) const;
-    int highestUnlockedMission(int house) const;
-    static bool supportsHouse(int house);
-    bool markStarted(int house);
-    bool recordMissionVictory(int house, int mission);
+    int nextMission(houseID house) const;
+    int highestUnlockedMission(houseID house) const;
+    static bool supportsHouse(houseID house);
+    bool markStarted(houseID house);
+    bool recordMissionVictory(houseID house, int mission);
 
 private:
-    static std::size_t houseIndex(int house);
+    static std::size_t houseIndex(houseID house);
 
     std::filesystem::path m_filePath;
     std::array<int, 4> m_nextMission{};

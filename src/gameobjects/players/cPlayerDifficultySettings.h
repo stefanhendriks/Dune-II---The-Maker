@@ -23,6 +23,7 @@
 #pragma once
 
 #include <memory>
+#include "gameobjects/players/HouseID.hpp"
 
 class cInfoContext;
 
@@ -75,7 +76,7 @@ public:
      * @param house
      * @return
      */
-    static std::unique_ptr<cPlayerDifficultySettings> createFromHouse(int house);
+    static std::unique_ptr<cPlayerDifficultySettings> createFromHouse(houseID house);
 
 protected:
 

@@ -56,6 +56,7 @@ enum eLogComponent {
 };
 
 #include <format>
+#include "gameobjects/players/HouseID.hpp"
 #include <cstddef>
 #include <fstream>
 #include <string_view>
@@ -73,7 +74,7 @@ public:
 
     void setDebug(bool debug);
 
-    void log(eLogLevel level, eLogComponent component, std::string_view event, std::string_view message, int playerId = -1, int houseId = -1);
+    void log(eLogLevel level, eLogComponent component, std::string_view event, std::string_view message, int playerId = -1, houseID houseId = houseID::INVALID);
 
     void print(eLogLevel level, eLogComponent component, std::string_view event, std::string_view message);
 
@@ -99,10 +100,10 @@ public:
     void info(eLogComponent comp, std::string_view event, std::format_string<Args...> fmt, Args&&... args);
 
     template <typename... Args>
-    void log(eLogLevel level, eLogComponent component, std::string_view event, int playerId, int houseId, std::format_string<Args...> fmt, Args&&... args);
+    void log(eLogLevel level, eLogComponent component, std::string_view event, int playerId, houseID houseId, std::format_string<Args...> fmt, Args&&... args);
 
 private:
-    void doLog(eLogLevel level, eLogComponent comp, std::string_view event, std::string_view message, int playerId = -1, int houseId = -1, bool echoToStdout = true);
+    void doLog(eLogLevel level, eLogComponent comp, std::string_view event, std::string_view message, int playerId = -1, houseID houseId = houseID::INVALID, bool echoToStdout = true);
     void flushPendingLine(bool forceFlush);
 
     std::ofstream m_file;

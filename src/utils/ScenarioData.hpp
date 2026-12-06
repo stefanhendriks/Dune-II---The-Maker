@@ -16,6 +16,7 @@
 #pragma once
 
 #include "definitions.h"
+#include "gameobjects/players/HouseID.hpp"
 #include "gameobjects/structures/StructureID.hpp"
 
 #include <array>
@@ -32,14 +33,14 @@ struct ScenarioData {
     static constexpr int MAX_BLOOMS_AND_FIELDS = 30;
 
     struct Unit {
-        std::optional<int> house;   // empty when the line has no house part at all
+        std::optional<houseID> house;   // empty when the line has no house part at all
         std::string houseName;      // as written in the file, for logging
         int type = -1;
         int cell = -1;
     };
 
     struct Structure {
-        std::optional<int> house;   // empty when the line has no house part at all
+        std::optional<houseID> house;   // empty when the line has no house part at all
         std::string houseName;      // as written in the file, for logging
         bool generated = false;     // GENxxx= entry (wall/slab) instead of a regular entry
         structureID type = structureID::INVALID;
@@ -49,7 +50,7 @@ struct ScenarioData {
     struct Reinforcement {
         enum class Location { HOMEBASE, ENEMYBASE, CELL, INVALID };
 
-        int house = -1;
+        houseID house = houseID::INVALID;
         int unitType = -1;
         Location location = Location::INVALID;
         int cell = -1;              // only for Location::CELL
@@ -67,7 +68,7 @@ struct ScenarioData {
     std::optional<int> loseFlags;
 
     // [HOUSE] sections, indexed by player id (order of the sections in the file)
-    std::array<int, MAX_PLAYERS> playerHouse{};
+    std::array<houseID, MAX_PLAYERS> playerHouse{};
     std::array<int, MAX_PLAYERS> playerCredits{};
     std::array<int, MAX_PLAYERS> playerQuota{};
     int humanPlayerId = -1;
@@ -82,7 +83,7 @@ struct ScenarioData {
 
     ScenarioData()
     {
-        playerHouse.fill(-1);
+        playerHouse.fill(houseID::INVALID);
         playerCredits.fill(0);
         playerQuota.fill(0);
         blooms.fill(-1);

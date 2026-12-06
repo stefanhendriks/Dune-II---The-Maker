@@ -14,6 +14,7 @@
  */
 
 #include "cPlayer.h"
+#include "gameobjects/players/HouseID.hpp"
 #include "gameobjects/structures/StructureID.hpp"
 
 #include "building/cItemBuilder.h"
@@ -223,7 +224,7 @@ void cPlayer::init(int id, std::unique_ptr<brains::cPlayerBrain> brain)
 
     setBrain(std::move(brain));
 
-    house = GENERALHOUSE;
+    house = houseID::GENERALHOUSE;
 
     /**
      * Ok, so this is confusing.
@@ -258,9 +259,9 @@ void cPlayer::init(int id, std::unique_ptr<brains::cPlayerBrain> brain)
  * Sets house value , but also sets up difficulty settings + creates bitmaps for that corresponding house
  * @param iHouse
  */
-void cPlayer::setHouse(int iHouse)
+void cPlayer::setHouse(houseID iHouse)
 {
-    int currentHouse = house;
+    houseID currentHouse = house;
     Logger::info(COMP_PLAYER, "cPlayer::setHouse", "Current house is [{}/{}], setting house to [{}/{}]",
                  currentHouse, getHouseNameForId(currentHouse), iHouse, getHouseNameForId(iHouse));
     house = iHouse; // use rules of this house
@@ -325,16 +326,16 @@ void cPlayer::setHouse(int iHouse)
     }
 }
 
-Color cPlayer::getEmblemBackgroundColorForHouse(int houseId)
+Color cPlayer::getEmblemBackgroundColorForHouse(houseID houseId)
 {
     switch (houseId) {
-        case ATREIDES:
+        case houseID::ATREIDES:
             return Color{8, 12, 89,255};
-        case HARKONNEN:
+        case houseID::HARKONNEN:
             return Color{60, 0, 0,255};
-        case ORDOS:
+        case houseID::ORDOS:
             return Color{0, 32, 0,255};
-        case SARDAUKAR:
+        case houseID::SARDAUKAR:
             return Color{101, 12, 101,255};
         default:
             return Color{100, 255, 100,255};
@@ -725,16 +726,16 @@ bool cPlayer::hasEnoughCreditsForUpgrade(upgradeTypeID upgradeType)
 Color cPlayer::getHouseFadingColor() const
 {
     Color color = Color::White; //{255, 255, 255,255};
-    if (house == ATREIDES) {
+    if (house == houseID::ATREIDES) {
         color = Color::Blue; //Color{0, 0, 255,255};
     }
-    if (house == HARKONNEN) {
+    if (house == houseID::HARKONNEN) {
         color = Color::Red; //Color{255, 0, 0,255};
     }
-    if (house == ORDOS) {
+    if (house == houseID::ORDOS) {
         color = Color::Green; //Color{0, 255, 0,255};
     }
-    if (house == SARDAUKAR) {
+    if (house == houseID::SARDAUKAR) {
         color = Color::Purple; //Color{255, 0, 255,255};
     }
 
@@ -772,15 +773,15 @@ Color cPlayer::getSelectFadingColor() const
 eHouseBitFlag cPlayer::getHouseBitFlag()
 {
     switch (house) {
-        case ATREIDES:
+        case houseID::ATREIDES:
             return eHouseBitFlag::Atreides;
-        case HARKONNEN:
+        case houseID::HARKONNEN:
             return eHouseBitFlag::Harkonnen;
-        case ORDOS:
+        case houseID::ORDOS:
             return eHouseBitFlag::Ordos;
-        case SARDAUKAR:
+        case houseID::SARDAUKAR:
             return eHouseBitFlag::Sardaukar;
-        case FREMEN:
+        case houseID::FREMEN:
             return eHouseBitFlag::Fremen;
         default:
             return eHouseBitFlag::Unknown;
@@ -811,30 +812,30 @@ std::string cPlayer::getHouseName() const
     return getHouseNameForId(house);
 }
 
-std::string cPlayer::getHouseNameForId(int house)
+std::string cPlayer::getHouseNameForId(houseID house)
 {
-    if (house == ATREIDES) {
+    if (house == houseID::ATREIDES) {
         return "Atreides";
     }
-    else if (house == HARKONNEN) {
+    else if (house == houseID::HARKONNEN) {
         return "Harkonnen";
     }
-    else if (house == ORDOS) {
+    else if (house == houseID::ORDOS) {
         return "Ordos";
     }
-    else if (house == SARDAUKAR) {
+    else if (house == houseID::SARDAUKAR) {
         return "Sardaukar";
     }
-    else if (house == FREMEN) {
+    else if (house == houseID::FREMEN) {
         return "Fremen";
     }
-    else if (house == MERCENARY) {
+    else if (house == houseID::MERCENARY) {
         return "Mercenary";
     }
-    else if (house == GENERALHOUSE) {
+    else if (house == houseID::GENERALHOUSE) {
         return "Generalhouse (none)";
     }
-    else if (house == CORRINO) {
+    else if (house == houseID::CORRINO) {
         return "Corrino / House for worms";
     }
     return "Unknown !?";
@@ -1792,16 +1793,18 @@ int cPlayer::getScoutingUnitType()
 {
     // TODO: make this configurable within house props
     switch (house) {
-        case HARKONNEN:
+        case houseID::HARKONNEN:
             return QUAD;
-        case ATREIDES:
+        case houseID::ATREIDES:
             return TRIKE;
-        case ORDOS:
+        case houseID::ORDOS:
             return RAIDER;
-        case SARDAUKAR:
+        case houseID::SARDAUKAR:
             return QUAD;
-        case FREMEN:
+        case houseID::FREMEN:
             return TRIKE;
+        default:
+            break;
     }
 
     return TRIKE;
@@ -1812,16 +1815,18 @@ int cPlayer::getInfantryType()
 {
     // TODO: make this configurable within house props
     switch (house) {
-        case HARKONNEN:
+        case houseID::HARKONNEN:
             return TROOPERS;
-        case ATREIDES:
+        case houseID::ATREIDES:
             return INFANTRY;
-        case ORDOS:
+        case houseID::ORDOS:
             return INFANTRY;
-        case SARDAUKAR:
+        case houseID::SARDAUKAR:
             return TROOPERS;
-        case FREMEN:
+        case houseID::FREMEN:
             return FREMENTROOPERS;
+        default:
+            break;
     }
 
     return INFANTRY;
@@ -1831,16 +1836,18 @@ int cPlayer::getSoldierType()
 {
     // TODO: make this configurable within house props
     switch (house) {
-        case HARKONNEN:
+        case houseID::HARKONNEN:
             return TROOPER;
-        case ATREIDES:
+        case houseID::ATREIDES:
             return SOLDIER;
-        case ORDOS:
+        case houseID::ORDOS:
             return SOLDIER;
-        case SARDAUKAR:
+        case houseID::SARDAUKAR:
             return TROOPER;
-        case FREMEN:
+        case houseID::FREMEN:
             return FREMENTROOPER;
+        default:
+            break;
     }
 
     return SOLDIER;
@@ -1850,16 +1857,18 @@ int cPlayer::getSpecialUnitType()
 {
     // TODO: make this configurable within house props
     switch (house) {
-        case HARKONNEN:
+        case houseID::HARKONNEN:
             return DEVASTATOR;
-        case ATREIDES:
+        case houseID::ATREIDES:
             return SONICTANK;
-        case ORDOS:
+        case houseID::ORDOS:
             return DEVIATOR;
-        case SARDAUKAR:
+        case houseID::SARDAUKAR:
             return DEVASTATOR;
-        case FREMEN:
+        case houseID::FREMEN:
             return TRIKE;
+        default:
+            break;
     }
 
     return TRIKE;

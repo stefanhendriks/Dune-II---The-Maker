@@ -15,10 +15,12 @@
 
 #pragma once
 
+#include "gameobjects/players/HouseID.hpp"
+
 static constexpr int LAST_CAMPAIGN_MISSION = 9;
 
 struct s_DataCampaign {
-    int housePlayer;
+    houseID housePlayer = houseID::INVALID;
     int region;                   // what region is selected?
     int mission;		            // what mission are we playing?
 };

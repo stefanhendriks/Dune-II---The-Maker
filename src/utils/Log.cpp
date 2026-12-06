@@ -14,6 +14,7 @@
  */
 
 #include "utils/Log.h"
+#include "gameobjects/players/HouseID.hpp"
 
 #include "definitions.h"
 
@@ -84,15 +85,15 @@ std::string_view getLogComponentString(eLogComponent component)
     return findEnumString(componentNames, component);
 }
 
-std::string_view getLogHouseString(int houseId)
+std::string_view getLogHouseString(houseID houseId)
 {
-    static const std::unordered_map<int, std::string_view> houseNames = {
-        { ATREIDES, "ATREIDES" },
-        { HARKONNEN, "HARKONNEN" },
-        { ORDOS, "ORDOS" },
-        { FREMEN, "FREMEN" },
-        { SARDAUKAR, "SARDAUKAR" },
-        { MERCENARY, "MERCENARY" },
+    static const std::unordered_map<houseID, std::string_view> houseNames = {
+        { houseID::ATREIDES, "ATREIDES" },
+        { houseID::HARKONNEN, "HARKONNEN" },
+        { houseID::ORDOS, "ORDOS" },
+        { houseID::FREMEN, "FREMEN" },
+        { houseID::SARDAUKAR, "SARDAUKAR" },
+        { houseID::MERCENARY, "MERCENARY" },
     };
 
     const auto it = houseNames.find(houseId);
@@ -123,7 +124,7 @@ void cLog::setDebug(bool debug)
     m_debugMode = debug;
 }
 
-void cLog::log(eLogLevel level, eLogComponent component, std::string_view event, std::string_view message, int playerId, int houseId)
+void cLog::log(eLogLevel level, eLogComponent component, std::string_view event, std::string_view message, int playerId, houseID houseId)
 {
     doLog(level, component, event, message, playerId, houseId);
 }
@@ -152,10 +153,10 @@ void cLog::flushPendingLine(bool forceFlush)
 
 void cLog::logFileOnly(eLogLevel level, eLogComponent component, std::string_view event, std::string_view message)
 {
-    doLog(level, component, event, message, -1, -1, false);
+    doLog(level, component, event, message, -1, houseID::INVALID, false);
 }
 
-void cLog::doLog(eLogLevel level, eLogComponent comp, std::string_view event, std::string_view message, int playerId, int houseId, bool echoToStdout)
+void cLog::doLog(eLogLevel level, eLogComponent comp, std::string_view event, std::string_view message, int playerId, houseID houseId, bool echoToStdout)
 {
     if (!m_debugMode && (level == LOG_TRACE || level == LOG_DEBUG)) {
         // trace and debug levels are only available in debug mode
@@ -171,7 +172,7 @@ void cLog::doLog(eLogLevel level, eLogComponent comp, std::string_view event, st
         event,
         message,
         (playerId >= 0 ? std::to_string(playerId) : ""),
-        (houseId >= 0 ? getLogHouseString(houseId) : "")
+        (houseId != houseID::INVALID ? getLogHouseString(houseId) : "")
     );
 
     if (echoToStdout && m_debugMode && (level == LOG_ERROR || level == LOG_FATAL) ) {

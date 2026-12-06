@@ -14,6 +14,7 @@
  */
 
 #include "cPlayerBrainCampaign.h"
+#include "gameobjects/players/HouseID.hpp"
 #include "gameobjects/structures/StructureID.hpp"
 
 #include "actions/cRespondToThreatAction.h"
@@ -392,17 +393,17 @@ void cPlayerBrainCampaign::produceMissions()
 {
     // TODO: we can also read 'TEAMS' from a Scenario and use that instead of hard-coding?
     int trikeKind = TRIKE;
-    if (player->getHouse() == ORDOS) {
+    if (player->getHouse() == houseID::ORDOS) {
         trikeKind = RAIDER;
     }
-    else if (player->getHouse() == HARKONNEN) {
+    else if (player->getHouse() == houseID::HARKONNEN) {
         trikeKind = QUAD;
     }
 
     int soldierKind = SOLDIER;
     int infantryKind = INFANTRY;
 
-    if (player->getHouse() == HARKONNEN || player->getHouse() == SARDAUKAR) {
+    if (player->getHouse() == houseID::HARKONNEN || player->getHouse() == houseID::SARDAUKAR) {
         soldierKind = TROOPER;
         infantryKind = TROOPERS;
     }
@@ -475,7 +476,7 @@ void cPlayerBrainCampaign::produceLevel5Missions(int trikeKind, int infantryKind
 {
     std::vector<s_groupKind> group = std::vector<s_groupKind>();
     if (!hasMission(0)) {
-        if (player->getHouse() != HARKONNEN && player->getHouse() != SARDAUKAR) {
+        if (player->getHouse() != houseID::HARKONNEN && player->getHouse() != houseID::SARDAUKAR) {
             group.push_back(s_groupKind{
                 .buildType = eBuildType::UNIT,
                 .type = trikeKind,
@@ -514,7 +515,7 @@ void cPlayerBrainCampaign::produceLevel5Missions(int trikeKind, int infantryKind
                 .produced = 0,
             });
         }
-        if (player->getHouse() != ORDOS) {
+        if (player->getHouse() != houseID::ORDOS) {
             if (RNG::rnd(100) < 75) {
                 group.push_back(s_groupKind{
                     .buildType = eBuildType::UNIT,
@@ -555,7 +556,7 @@ void cPlayerBrainCampaign::produceLevel5Missions(int trikeKind, int infantryKind
                 .ordered = 0,
                 .produced = 0,
             });
-            if (player->getHouse() != ORDOS) {
+            if (player->getHouse() != houseID::ORDOS) {
                 if (RNG::rnd(100) < 75) {
                     group.push_back(s_groupKind{
                         .buildType = eBuildType::UNIT,
@@ -622,7 +623,7 @@ void cPlayerBrainCampaign::produceLevel6Missions(int trikeKind, int infantryKind
 {
     std::vector<s_groupKind> group = std::vector<s_groupKind>();
     if (!hasMission(0)) {
-        if (player->getHouse() != HARKONNEN && player->getHouse() != SARDAUKAR) {
+        if (player->getHouse() != houseID::HARKONNEN && player->getHouse() != houseID::SARDAUKAR) {
             group.push_back(s_groupKind{
                 .buildType = eBuildType::UNIT,
                 .type = trikeKind,
@@ -661,7 +662,7 @@ void cPlayerBrainCampaign::produceLevel6Missions(int trikeKind, int infantryKind
                 .produced = 0,
             });
         }
-        if (player->getHouse() != ORDOS) {
+        if (player->getHouse() != houseID::ORDOS) {
             if (RNG::rnd(100) < 75) {
                 group.push_back(s_groupKind{
                     .buildType = eBuildType::UNIT,
@@ -729,7 +730,7 @@ void cPlayerBrainCampaign::produceLevel6Missions(int trikeKind, int infantryKind
                     .produced = 0,
                 });
             }
-            if (player->getHouse() != ORDOS) {
+            if (player->getHouse() != houseID::ORDOS) {
                 if (RNG::rnd(100) < 75) {
                     group.push_back(s_groupKind{
                         .buildType = eBuildType::UNIT,
@@ -797,7 +798,7 @@ void cPlayerBrainCampaign::produceLevel7Missions(int trikeKind, int infantryKind
 {
     std::vector<s_groupKind> group = std::vector<s_groupKind>();
     if (!hasMission(0)) {
-        if (player->getHouse() != HARKONNEN && player->getHouse() != SARDAUKAR) {
+        if (player->getHouse() != houseID::HARKONNEN && player->getHouse() != houseID::SARDAUKAR) {
             group.push_back(s_groupKind{
                 .buildType = eBuildType::UNIT,
                 .type = trikeKind,
@@ -836,7 +837,7 @@ void cPlayerBrainCampaign::produceLevel7Missions(int trikeKind, int infantryKind
                 .produced = 0,
             });
         }
-        if (player->getHouse() != ORDOS) {
+        if (player->getHouse() != houseID::ORDOS) {
             if (RNG::rnd(100) < 75) {
                 group.push_back(s_groupKind{
                     .buildType = eBuildType::UNIT,
@@ -904,7 +905,7 @@ void cPlayerBrainCampaign::produceLevel7Missions(int trikeKind, int infantryKind
                     .produced = 0,
                 });
             }
-            if (player->getHouse() != ORDOS) {
+            if (player->getHouse() != houseID::ORDOS) {
                 if (RNG::rnd(100) < 75) {
                     group.push_back(s_groupKind{
                         .buildType = eBuildType::UNIT,
@@ -967,7 +968,7 @@ void cPlayerBrainCampaign::produceLevel7Missions(int trikeKind, int infantryKind
         }
     }
     // build ornithopters
-    if (player->getHouse() == ATREIDES || player->getHouse() == ORDOS) {
+    if (player->getHouse() == houseID::ATREIDES || player->getHouse() == houseID::ORDOS) {
         if (player->hasAtleastOneStructure(structureID::HIGHTECH)) {
             if (!hasMission(6)) {
                 group = std::vector<s_groupKind>();
@@ -1006,7 +1007,7 @@ void cPlayerBrainCampaign::produceLevel8Missions(int trikeKind, int infantryKind
 {
     std::vector<s_groupKind> group = std::vector<s_groupKind>();
     if (!hasMission(0)) {
-        if (player->getHouse() != HARKONNEN && player->getHouse() != SARDAUKAR) {
+        if (player->getHouse() != houseID::HARKONNEN && player->getHouse() != houseID::SARDAUKAR) {
             group.push_back(s_groupKind{
                 .buildType = eBuildType::UNIT,
                 .type = trikeKind,
@@ -1045,7 +1046,7 @@ void cPlayerBrainCampaign::produceLevel8Missions(int trikeKind, int infantryKind
                 .produced = 0,
             });
         }
-        if (player->getHouse() != ORDOS) {
+        if (player->getHouse() != houseID::ORDOS) {
             if (RNG::rnd(100) < 75) {
                 group.push_back(s_groupKind{
                     .buildType = eBuildType::UNIT,
@@ -1113,7 +1114,7 @@ void cPlayerBrainCampaign::produceLevel8Missions(int trikeKind, int infantryKind
                     .produced = 0,
                 });
             }
-            if (player->getHouse() != ORDOS) {
+            if (player->getHouse() != houseID::ORDOS) {
                 if (RNG::rnd(100) < 75) {
                     group.push_back(s_groupKind{
                         .buildType = eBuildType::UNIT,
@@ -1176,7 +1177,7 @@ void cPlayerBrainCampaign::produceLevel8Missions(int trikeKind, int infantryKind
         }
     }
     // build ornithopters
-    if (player->getHouse() == ATREIDES || player->getHouse() == ORDOS) {
+    if (player->getHouse() == houseID::ATREIDES || player->getHouse() == houseID::ORDOS) {
         if (player->hasAtleastOneStructure(structureID::HIGHTECH)) {
             if (!hasMission(6)) {
                 group = std::vector<s_groupKind>();
@@ -1215,7 +1216,7 @@ void cPlayerBrainCampaign::produceLevel9Missions(int trikeKind, int infantryKind
 {
     std::vector<s_groupKind> group = std::vector<s_groupKind>();
     if (!hasMission(0)) {
-        if (player->getHouse() != HARKONNEN && player->getHouse() != SARDAUKAR) {
+        if (player->getHouse() != houseID::HARKONNEN && player->getHouse() != houseID::SARDAUKAR) {
             group.push_back(s_groupKind{
                 .buildType = eBuildType::UNIT,
                 .type = trikeKind,
@@ -1254,7 +1255,7 @@ void cPlayerBrainCampaign::produceLevel9Missions(int trikeKind, int infantryKind
                 .produced = 0,
             });
         }
-        if (player->getHouse() != ORDOS) {
+        if (player->getHouse() != houseID::ORDOS) {
             group.push_back(s_groupKind{
                 .buildType = eBuildType::UNIT,
                 .type = LAUNCHER,
@@ -1279,7 +1280,7 @@ void cPlayerBrainCampaign::produceLevel9Missions(int trikeKind, int infantryKind
                 .produced = 0,
             });
 
-            if (player->getHouse() == ATREIDES) {
+            if (player->getHouse() == houseID::ATREIDES) {
                 group.push_back(s_groupKind{
                     .buildType = eBuildType::UNIT,
                     .type = SONICTANK,
@@ -1288,7 +1289,7 @@ void cPlayerBrainCampaign::produceLevel9Missions(int trikeKind, int infantryKind
                     .produced = 0,
                 });
             }
-            else if (player->getHouse() == HARKONNEN || player->getHouse() == SARDAUKAR) {
+            else if (player->getHouse() == houseID::HARKONNEN || player->getHouse() == houseID::SARDAUKAR) {
                 group.push_back(s_groupKind{
                     .buildType = eBuildType::UNIT,
                     .type = DEVASTATOR,
@@ -1344,7 +1345,7 @@ void cPlayerBrainCampaign::produceLevel9Missions(int trikeKind, int infantryKind
                     .produced = 0,
                 });
             }
-            if (player->getHouse() != ORDOS) {
+            if (player->getHouse() != houseID::ORDOS) {
                 group.push_back(s_groupKind{
                     .buildType = eBuildType::UNIT,
                     .type = LAUNCHER,
@@ -1405,7 +1406,7 @@ void cPlayerBrainCampaign::produceLevel9Missions(int trikeKind, int infantryKind
         }
     }
     // build ornithopters
-    if (player->getHouse() == ATREIDES || player->getHouse() == ORDOS) {
+    if (player->getHouse() == houseID::ATREIDES || player->getHouse() == houseID::ORDOS) {
         if (player->hasAtleastOneStructure(structureID::HIGHTECH)) {
             if (!hasMission(6)) {
                 group = std::vector<s_groupKind>();
@@ -1439,7 +1440,7 @@ void cPlayerBrainCampaign::produceLevel9Missions(int trikeKind, int infantryKind
         }
     }
     // build ornithopters
-    if (player->getHouse() == ATREIDES || player->getHouse() == ORDOS) {
+    if (player->getHouse() == houseID::ATREIDES || player->getHouse() == houseID::ORDOS) {
         if (player->hasAtleastOneStructure(structureID::HIGHTECH)) {
             if (!hasMission(6)) {
                 group = std::vector<s_groupKind>();
@@ -1478,7 +1479,7 @@ void cPlayerBrainCampaign::produceLevel4Missions(int trikeKind, int infantryKind
 {
     std::vector<s_groupKind> group = std::vector<s_groupKind>();
     if (!hasMission(0)) {
-        if (player->getHouse() != HARKONNEN && player->getHouse() != SARDAUKAR) {
+        if (player->getHouse() != houseID::HARKONNEN && player->getHouse() != houseID::SARDAUKAR) {
             group.push_back(s_groupKind{
                 .buildType = eBuildType::UNIT,
                 .type = trikeKind,
@@ -1577,7 +1578,7 @@ void cPlayerBrainCampaign::produceLevel3Missions(int trikeKind, int soldierKind,
 {
     std::vector<s_groupKind> group = std::vector<s_groupKind>();
     if (!hasMission(0)) {
-        if (player->getHouse() != HARKONNEN && player->getHouse() != SARDAUKAR) {
+        if (player->getHouse() != houseID::HARKONNEN && player->getHouse() != houseID::SARDAUKAR) {
             group.push_back(s_groupKind{
                 .buildType = eBuildType::UNIT,
                 .type = QUAD,

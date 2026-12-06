@@ -96,18 +96,6 @@ inline constexpr int MAX_STRUCTURETYPES = 50; // max of building types
 inline constexpr int MAX_ICONS = 30; // max of 30 icons per list
 inline constexpr int MAX_ITEMS = MAX_ICONS; // because in theory the item builder should be able to build each icon simultaniously
 
-// House id's
-inline constexpr int GENERALHOUSE = 0; // no house at all, general house (gray)
-inline constexpr int HARKONNEN = 1;
-inline constexpr int ATREIDES = 2;
-inline constexpr int ORDOS = 3;
-inline constexpr int SARDAUKAR = 4;
-inline constexpr int FREMEN = 5;
-inline constexpr int MERCENARY = 6;
-inline constexpr int CORRINO = 7; // == SARDAUKAR!!!   ---- in this code we use this 'house' for sandworms
-inline constexpr int SANDHOUSE = 9;
-inline constexpr int GREYHOUSE = 10;
-
 enum class eMusicType {
     WIN,
     LOSE,

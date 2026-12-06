@@ -14,6 +14,7 @@
  */
 
 #include "gamestates/cGamePlaying.h"
+#include "gameobjects/players/HouseID.hpp"
 #include "include/definitions.h"
 #include "gameobjects/structures/StructureID.hpp"
 #include "building/cItemBuilder.h"
@@ -416,7 +417,7 @@ void cGamePlaying::onPlayerDefeated(cPlayer *player)
         m_scenarioFlow->setPlayerToInteractFor(m_controlledPlayer);
     }
 
-    player->setHouse(GENERALHOUSE);
+    player->setHouse(houseID::GENERALHOUSE);
 
     for (int unitId : player->getAllMyUnits()) {
         cUnit *pUnit = m_objects->getUnit(unitId);
@@ -675,7 +676,7 @@ void cGamePlaying::onKeyPressedGamePlaying(const cKeyboardEvent &event)
 void cGamePlaying::tryDebugSwitchToPlayer(int playerIndex)
 {
     cPlayer *targetPlayer = m_objects->getPlayer(playerIndex);
-    if (targetPlayer->getHouse() == GENERALHOUSE || !targetPlayer->isAlive()) {
+    if (targetPlayer->getHouse() == houseID::GENERALHOUSE || !targetPlayer->isAlive()) {
         // m_controlledPlayer->addNotification(
         //     std::format("Player {} is not active.", playerIndex), eNotificationType::NEUTRAL);
         const s_GameEvent newEvent {

@@ -19,10 +19,10 @@
 class cIniFile;
 #include <SDL3/SDL.h>
 #include "utils/Color.hpp"
+#include "gameobjects/players/HouseID.hpp"
 #include "utils/HouseColors.h"
 #include "gameobjects/players/cPlayerDifficultySettings.h"
-
-#define MAX_HOUSES        12      // 12 different type of houses
+#include "utils/cEnumArray.h"
 
 // House properties
 struct s_HouseInfo {
@@ -37,21 +37,21 @@ public:
 
     ~cHousesInfo() = default;
 
-    const HouseColors& getColors(int house) const {
+    const HouseColors& getColors(houseID house) const {
         return m_houseInfo[house].colors;
     }
 
-    Color getMinimapColor(int house) const {
+    Color getMinimapColor(houseID house) const {
         return m_houseInfo[house].minimap_color;
     }
 
-    const cPlayerDifficultySettings& getDifficulty(int house) const {
+    const cPlayerDifficultySettings& getDifficulty(houseID house) const {
         return m_houseInfo[house].difficulty;
     }
 
     void installHouses(std::shared_ptr<cIniFile> gameCfg);
 
 private:
-    s_HouseInfo m_houseInfo[MAX_HOUSES];
+    EnumArray<s_HouseInfo, houseID> m_houseInfo;
 };
 
