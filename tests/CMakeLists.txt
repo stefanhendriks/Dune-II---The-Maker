@@ -32,6 +32,7 @@ set(TEST_FILES
     ${CMAKE_CURRENT_SOURCE_DIR}/map/test_cSeedMapGenerator.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/map/test_cPreviewMapsSave.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/techtree/test_TechTree.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/techtree/test_TechTreeFiles.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/utils/test_cHandleArgument.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/utils/test_cExpandingRectangle.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/utils/test_cIniFile.cpp

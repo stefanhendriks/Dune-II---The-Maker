@@ -56,6 +56,8 @@ copy resources\terrain.ini.org bin\terrain.ini || exit /b 1
 copy resources\specials.ini.org bin\specials.ini || exit /b 1
 copy resources\upgrades.ini.org bin\upgrades.ini || exit /b 1
 copy resources\particles.ini.org bin\particles.ini || exit /b 1
+mkdir bin	echtree || exit /b 1
+copy resources	echtree\*.ini bin	echtree || exit /b 1
 copy resources\bin\settings.ini bin || exit /b 1
 copy resources\bin\AI.ini bin || exit /b 1
 echo 13. Copy txt files
