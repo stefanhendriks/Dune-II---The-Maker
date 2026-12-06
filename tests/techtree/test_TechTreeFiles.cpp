@@ -1,0 +1,253 @@
+/**
+ * @file test_TechTreeFiles.cpp
+ *
+ * Dune 2 - The Maker
+ *
+ * @author Stefan Hendriks & the D2TM Team
+ * @www http://www.dune2themaker.com
+ * @copyright Copyright (c) 2002 - 2026 Stefan Hendriks and contributors
+ * @license This software is released under the MIT License. See LICENSE.md.
+ *
+ * Note: Dune 2 is a trademark of Westwood Studios/Electronic Arts.
+ *
+ * This is a non-commercial educational project.
+ */
+
+
+// The shipped tech tree files (resources/techtree) must give every house the same build lists as the
+// hard coded rules did. The oracle below is a copy of that old, event driven code (skirmish mode, which
+// is also what a human player gets): it only adds items when a structure is created.
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <filesystem>
+#include <set>
+#include <string>
+#include <vector>
+
+#include "gameobjects/players/HouseID.hpp"
+#include "techtree/TechTree.hpp"
+#include "techtree/TechTreeLoader.hpp"
+
+namespace {
+
+using Items = std::set<std::string>;
+
+struct HouseFile {
+    houseID house;
+    const char *file;
+};
+
+const std::vector<HouseFile> HOUSES = {
+    {houseID::ATREIDES, "Atreides"},
+    {houseID::HARKONNEN, "Harkonnen"},
+    {houseID::ORDOS, "Ordos"},
+    {houseID::SARDAUKAR, "Sardaukar"},
+    {houseID::FREMEN, "Fremen"},
+    {houseID::MERCENARY, "Mercenary"},
+};
+
+TechTree loadHouse(const std::string &file)
+{
+    TechTree tree;
+    std::vector<std::string> errors;
+    const auto path = std::filesystem::path(D2TM_SOURCE_DIR) / "resources" / "techtree" / (file + ".ini");
+    TechTreeLoader().load(path.string(), tree, errors);
+    INFO("errors in " << path.string() << ": " << errors.size() << (errors.empty() ? "" : " first: " + errors.front()));
+    REQUIRE(errors.empty());
+    return tree;
+}
+
+// The old rules, transliterated from cBuildingListUpdater::onStructureCreatedSkirmishMode
+class LegacyRules {
+public:
+    LegacyRules(houseID house, int techLevel, bool sardaukarUpgrades)
+        : m_house(house), m_techLevel(techLevel), m_sardaukarUpgrades(sardaukarUpgrades) {}
+
+    void created(structureID type)
+    {
+        m_owned.insert(type);
+        onCreated(type);
+    }
+
+    [[nodiscard]] const Items &items() const { return m_items; }
+
+private:
+    bool owns(structureID type) const { return m_owned.contains(type); }
+
+    void onCreated(structureID type)
+    {
+        const houseID house = m_house;
+        const int techLevel = m_techLevel;
+
+        if (type == structureID::CONSTYARD) {
+            m_items.insert("SLAB");
+            if (techLevel >= 2) {
+                if (house != houseID::HARKONNEN) m_items.insert("BARRACKS");
+                if (house == houseID::HARKONNEN) m_items.insert("WOR");
+            }
+            if (techLevel >= 4) m_items.insert("WALL");
+            m_items.insert("WINDTRAP");
+            const std::set<structureID> owned = m_owned;
+            for (const structureID other : owned) {
+                if (other != structureID::CONSTYARD) onCreated(other);
+            }
+        }
+        if (type == structureID::BARRACKS) {
+            if (techLevel >= 4 && house == houseID::SARDAUKAR) m_items.insert("WOR");
+        }
+        if (type == structureID::WINDTRAP) m_items.insert("REFINERY");
+        if (type == structureID::REFINERY) {
+            if (techLevel >= 2) {
+                m_items.insert("SILO");
+                m_items.insert("RADAR");
+                if (house == houseID::ATREIDES || house == houseID::ORDOS || house == houseID::FREMEN) {
+                    m_items.insert("BARRACKS");
+                    if (house == houseID::ORDOS && techLevel >= 4) m_items.insert("WOR");
+                } else if (house == houseID::HARKONNEN || house == houseID::FREMEN || house == houseID::MERCENARY) {
+                    m_items.insert("WOR");
+                }
+            }
+            if (techLevel >= 3) m_items.insert("LIGHTFACTORY");
+        }
+        if (type == structureID::RADAR) {
+            if (techLevel >= 5) m_items.insert("TURRET");
+        }
+        if (type == structureID::IX) m_items.insert("PALACE");
+        if (type == structureID::STARPORT) {
+            if (techLevel >= 7) m_items.insert("IX");
+        }
+        if (type == structureID::LIGHTFACTORY) {
+            if (techLevel >= 4) m_items.insert("HEAVYFACTORY");
+            if (techLevel >= 5) {
+                m_items.insert("HIGHTECH");
+                m_items.insert("REPAIR");
+            }
+            if (techLevel >= 6) m_items.insert("STARPORT");
+            if (house == houseID::ATREIDES || house == houseID::SARDAUKAR) {
+                m_items.insert("TRIKE");
+            } else if (house == houseID::ORDOS) {
+                m_items.insert("RAIDER");
+            } else if (house == houseID::HARKONNEN) {
+                m_items.insert("QUAD");
+            } else {
+                m_items.insert("TRIKE");
+                m_items.insert("QUAD");
+            }
+        }
+        if (type == structureID::HEAVYFACTORY) {
+            m_items.insert("TANK");
+            m_items.insert("HARVESTER");
+        }
+        if (type == structureID::BARRACKS) m_items.insert("SOLDIER");
+        else if (type == structureID::WOR) m_items.insert("TROOPER");
+
+        if (techLevel >= 7 && owns(structureID::HEAVYFACTORY) && owns(structureID::IX)) {
+            if (house == houseID::ATREIDES) {
+                m_items.insert("SONICTANK");
+            } else if (house == houseID::HARKONNEN) {
+                m_items.insert("DEVASTATOR");
+            } else if (house == houseID::ORDOS) {
+                m_items.insert("DEVIATOR");
+            } else if (house == houseID::SARDAUKAR && m_sardaukarUpgrades) {
+                m_items.insert("SONICTANK");
+                m_items.insert("DEVASTATOR");
+                m_items.insert("DEVIATOR");
+            }
+        }
+        if (type == structureID::HIGHTECH) m_items.insert("CARRYALL");
+    }
+
+    houseID m_house;
+    int m_techLevel;
+    bool m_sardaukarUpgrades;
+    std::set<structureID> m_owned;
+    Items m_items;
+};
+
+// The order in which the test player builds, every structure gets built once.
+const std::vector<structureID> BUILD_ORDER = {
+    structureID::CONSTYARD, structureID::WINDTRAP, structureID::REFINERY, structureID::BARRACKS, structureID::WOR,
+    structureID::RADAR, structureID::SILO, structureID::LIGHTFACTORY, structureID::HEAVYFACTORY, structureID::HIGHTECH,
+    structureID::REPAIR, structureID::TURRET, structureID::STARPORT, structureID::IX, structureID::PALACE,
+};
+
+// What the tree offers: structures of the construction yard and units of every building
+Items offeredByTree(const TechTree &tree, const PlayerTechState &state)
+{
+    Items result;
+    for (const TechNode &node : tree.getNodes()) {
+        if (node.category == NodeCategory::UPGRADE) continue;
+        if (tree.canProduce(node, state)) result.insert(node.id);
+    }
+    return result;
+}
+
+} // namespace
+
+TEST_CASE("the tech tree files offer every house what the hard coded rules did, at every tech level")
+{
+    for (const HouseFile &houseFile : HOUSES) {
+        const TechTree tree = loadHouse(houseFile.file);
+
+        for (int techLevel = 1; techLevel <= 9; techLevel++) {
+            for (const bool upgrades : {false, true}) {
+                INFO("house " << houseFile.file << " tech level " << techLevel << (upgrades ? " with upgrades" : ""));
+                LegacyRules legacy(houseFile.house, techLevel, upgrades);
+                PlayerTechState state;
+                state.setTechLevel(techLevel);
+                if (upgrades) {
+                    state.onUpgradeCompleted(upgradeTypeID::HEAVYFCTRY_SAR_SONICTANK);
+                    state.onUpgradeCompleted(upgradeTypeID::HEAVYFCTRY_SAR_DEVASTATOR);
+                    state.onUpgradeCompleted(upgradeTypeID::HEAVYFCTRY_SAR_DEVIATOR);
+                }
+
+                // the old rules only add: what was offered once stays in the list
+                Items offered;
+                for (const structureID built : BUILD_ORDER) {
+                    legacy.created(built);
+                    state.onBuildingConstructed(built);
+                    const Items now = offeredByTree(tree, state);
+                    offered.insert(now.begin(), now.end());
+                    CHECK(offered == legacy.items());
+                }
+            }
+        }
+    }
+}
+
+TEST_CASE("the tech tree files offer a rebuilt construction yard the same as the old rules")
+{
+    for (const HouseFile &houseFile : HOUSES) {
+        const TechTree tree = loadHouse(houseFile.file);
+        INFO("house " << houseFile.file);
+        LegacyRules legacy(houseFile.house, 9, true);
+        PlayerTechState state;
+        state.setTechLevel(9);
+        for (const structureID built : BUILD_ORDER) {
+            if (built == structureID::CONSTYARD) continue;
+            legacy.created(built);
+            state.onBuildingConstructed(built);
+        }
+        // the construction yard arrives last: the old code re-adds what the other structures make available
+        legacy.created(structureID::CONSTYARD);
+        state.onBuildingConstructed(structureID::CONSTYARD);
+        state.onUpgradeCompleted(upgradeTypeID::HEAVYFCTRY_SAR_SONICTANK);
+        state.onUpgradeCompleted(upgradeTypeID::HEAVYFCTRY_SAR_DEVASTATOR);
+        state.onUpgradeCompleted(upgradeTypeID::HEAVYFCTRY_SAR_DEVIATOR);
+        CHECK(offeredByTree(tree, state) == legacy.items());
+    }
+}
+
+TEST_CASE("the super tank of a house leaves the tech tree when the House of IX is lost")
+{
+    const TechTree tree = loadHouse("Atreides");
+    PlayerTechState state;
+    state.setTechLevel(9);
+    for (const structureID built : BUILD_ORDER) {
+        state.onBuildingConstructed(built);
+    }
+    CHECK(offeredByTree(tree, state).contains("SONICTANK"));
+    state.onBuildingDestroyed(structureID::IX);
+    CHECK_FALSE(offeredByTree(tree, state).contains("SONICTANK"));
+}

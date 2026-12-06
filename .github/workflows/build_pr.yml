@@ -34,6 +34,7 @@ jobs:
               - 'resources/specials.ini.org'
               - 'resources/upgrades.ini'
               - 'resources/upgrades.ini.org'
+              - 'resources/techtree/**'
               - 'resources/particles.ini'
               - 'resources/particles.ini.org'
               - 'CMakeLists.txt'
