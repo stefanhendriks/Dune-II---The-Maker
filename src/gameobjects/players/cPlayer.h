@@ -645,7 +645,6 @@ private:
     std::array<std::unique_ptr<Texture>, MAX_UNITTYPES> bmp_unit; // the body of unit
     std::array<std::unique_ptr<Texture>, MAX_UNITTYPES> bmp_unit_top; // optionally a 'top' of unit (barrel of tank, for example)
 
-
     EnumArray<int, structureID> iPrimaryBuilding {};    // remember the primary ID (structure id) of each structure type
     EnumArray<int, structureID> iStructures {}; // remember what is built for each type of structure
     EnumArray<int, structureID> iStructureUpgradeLevel {}; // remember the upgrade level for each structure type
