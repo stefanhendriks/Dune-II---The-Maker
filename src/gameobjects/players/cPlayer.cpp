@@ -39,6 +39,7 @@
 #include "sidebar/cSideBar.h"
 #include "gameobjects/units/cUnits.h"
 #include "context/cInfoContext.h"
+#include "techtree/TechTree.hpp"
 #include "context/cGameObjectContext.h"
 #include "game/cGameSettings.h"
 #include "include/sGameServices.h"
@@ -1373,7 +1374,7 @@ eCantBuildReason cPlayer::canBuildUnit(int iUnitType, bool checkIfAffordable)
         return eCantBuildReason::ALREADY_BUILDING;
     }
 
-    structureID iStrucType = m_structureUtils->getStructureTypeByUnitBuildId(iUnitType);
+    structureID iStrucType = m_structureUtils->getStructureTypeByUnitBuildId(iUnitType, getHouse());
 
     // Do the reality-check, do we have the building needed?
     if (!hasAtleastOneStructure(iStrucType)) {
@@ -1382,10 +1383,14 @@ eCantBuildReason cPlayer::canBuildUnit(int iUnitType, bool checkIfAffordable)
         return eCantBuildReason::REQUIRES_STRUCTURE;
     }
 
-    if (iUnitType == DEVASTATOR || iUnitType == SONICTANK || iUnitType == DEVIATOR) {
-        if (!hasAtleastOneStructure(structureID::IX)) {
+    // the tech tree names the other structures that are needed (for example, the Ix for a super tank)
+    const TechTree *techTree = m_infos->getTechTree(getHouse(), TechTreeKind::PLAYER);
+    const TechNode *node = techTree != nullptr ? techTree->findUnit(iUnitType) : nullptr;
+    if (node != nullptr) {
+        for (const structureID needed : node->needs) {
+            if (hasAtleastOneStructure(needed)) continue;
             log(std::format("canBuildUnit: FALSE, because we do not own the required ADDITIONAL structure type [{}] for this unit: [{}]",
-                            m_infos->getStructureInfo(structureID::IX).name, m_infos->getUnitInfo(iUnitType).name));
+                            m_infos->getStructureInfo(needed).name, m_infos->getUnitInfo(iUnitType).name));
             return eCantBuildReason::REQUIRES_ADDITIONAL_STRUCTURE;
         }
     }

@@ -351,3 +351,20 @@ TEST_CASE("the campaign computer player gets all structures from the constructio
     CHECK_FALSE(offered.contains("TANK"));
     CHECK_FALSE(offered.contains("SOLDIER"));
 }
+
+TEST_CASE("the tech tree tells which building makes a unit and what else is needed")
+{
+    const TechTree tree = loadHouse("Atreides");
+
+    const TechNode *sonic = tree.findUnit(SONICTANK);
+    REQUIRE(sonic != nullptr);
+    CHECK(sonic->building == structureID::HEAVYFACTORY);
+    CHECK(sonic->needs == std::vector<structureID>{structureID::IX});
+
+    const TechNode *trike = tree.findUnit(TRIKE);
+    REQUIRE(trike != nullptr);
+    CHECK(trike->building == structureID::LIGHTFACTORY);
+    CHECK(trike->needs.empty());
+
+    CHECK(tree.findUnit(DEVASTATOR) == nullptr);
+}

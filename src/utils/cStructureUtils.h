@@ -19,6 +19,7 @@ class cAbstractStructure;
 #include "sidebar/cBuildingListItem.h"
 #include "include/definitions.h"
 #include "gameobjects/structures/StructureID.hpp"
+#include "gameobjects/players/HouseID.hpp"
 
 class cPlayer;
 struct sGameServices;
@@ -43,7 +44,7 @@ public:
 
     int findStructureBy(int iPlayer, structureID iType, bool bFreeAround);
 
-    structureID findStructureTypeByTypeOfList(cBuildingListItem *item);
+    structureID findStructureTypeByTypeOfList(cBuildingListItem *item, houseID house);
 
     int getHeightOfStructureTypeInCells(structureID structureType);
 
@@ -61,7 +62,7 @@ public:
 
     int getTotalSpiceCapacityForPlayer(cPlayer *pPlayer);
 
-    structureID getStructureTypeByUnitBuildId(int unitBuildId) const;
+    structureID getStructureTypeByUnitBuildId(int unitBuildId, houseID house) const;
 
 private:
     cGameObjectContext* m_objects = nullptr;
