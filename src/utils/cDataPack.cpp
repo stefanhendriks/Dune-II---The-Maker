@@ -22,6 +22,13 @@
 #include <iomanip>
 #include <SDL3_image/SDL_image.h>
 
+bool hasIncompleteIndexedPalette(const SDL_Surface *surface)
+{
+    if (!surface || !SDL_ISPIXELFORMAT_INDEXED(surface->format)) return false;
+    const SDL_Palette *palette = SDL_GetSurfacePalette(const_cast<SDL_Surface *>(surface));
+    return !palette || palette->ncolors < REQUIRED_INDEXED_PALETTE_COLORS;
+}
+
 DataPack::DataPack(const std::string &packName, MIX_Mixer *mixer)
     : m_mixer(mixer)
 {
@@ -78,6 +85,13 @@ SDL_Surface *DataPack::getSurface(int index)
     SDL_Surface *out = IMG_Load_IO(tmp, true);
     if (!out) {
         Logger::error(COMP_SDL3, "getSurface", "Failed to load image {} : {}", index, SDL_GetError());
+    }
+    if (hasIncompleteIndexedPalette(out)) {
+        const SDL_Palette *palette = SDL_GetSurfacePalette(out);
+        Logger::error(COMP_SDL3, "getSurface", "Image '{}' (index {}) is indexed but has {} palette colours, 256 are required. Image rejected.",
+                      reader->getNames()[index], index, palette ? palette->ncolors : 0);
+        SDL_DestroySurface(out);
+        out = nullptr;
     }
     surfaceCache[index] = out;
     return out;
