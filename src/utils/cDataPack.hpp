@@ -51,6 +51,12 @@
 
 class ReaderPack;
 
+// Number of colours an indexed (8 bit) image must have in its palette to be usable as a texture.
+constexpr int REQUIRED_INDEXED_PALETTE_COLORS = 256;
+
+// True when the surface is an indexed image with a palette of fewer than 256 colours (such an image is rejected).
+bool hasIncompleteIndexedPalette(const SDL_Surface *surface);
+
 class DataPack {
 public:
     // read pack packName and load it on memory; mixer required for audio loading
