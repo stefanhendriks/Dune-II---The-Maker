@@ -2586,7 +2586,7 @@ void cPlayer::deploySelectedUnits()
     for (int id : getSelectedUnits()) {
         cUnit *pUnit = m_objects->getUnit(id);
         if (!pUnit->canGive(eUnitOrder::Deploy)) continue;
-        if (!canPlaceStructureAt(pUnit->getCell(), CONSTYARD, pUnit->iID).success) continue;
+        if (!canPlaceStructureAt(pUnit->getCell(), structureID::CONSTYARD, pUnit->iID).success) continue;
 
         // at the structure cap the Construction Yard can't be created; keep the unit (and any other selected ones)
         if (m_objects->getStructureFactory()->isStructureLimitReached()) {
@@ -2601,7 +2601,7 @@ void cPlayer::deploySelectedUnits()
         }
         int cell = pUnit->getCell();
         pUnit->die(false, false);
-        placeStructure(cell, CONSTYARD, 100);
+        placeStructure(cell, structureID::CONSTYARD, 100);
     }
 }
 
