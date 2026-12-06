@@ -132,7 +132,7 @@ BuildTime=150
 BuildTimeCheatMode=5
 
 ; Sardaukar only, tracked individually
-[HEAVYFCTRY_SAR_SONICTANK]
+[HEAVYFCTRY_SONICTANK]
 Description=Build SonicTank at Heavy Factory
 Icon=ICON_UNIT_SONICTANK
 CostOfUnit=SONICTANK
@@ -145,7 +145,7 @@ SubList=HEAVYFCTRY
 BuildTime=150
 BuildTimeCheatMode=5
 
-[HEAVYFCTRY_SAR_DEVIATOR]
+[HEAVYFCTRY_DEVIATOR]
 Description=Build Deviator at Heavy Factory
 Icon=ICON_UNIT_DEVIATOR
 CostOfUnit=DEVIATOR

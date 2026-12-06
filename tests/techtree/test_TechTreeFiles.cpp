@@ -202,9 +202,9 @@ TEST_CASE("the tech tree files offer every house what the hard coded rules did, 
                 PlayerTechState state;
                 state.setTechLevel(techLevel);
                 if (upgrades) {
-                    state.onUpgradeCompleted(upgradeTypeID::HEAVYFCTRY_SAR_SONICTANK);
+                    state.onUpgradeCompleted(upgradeTypeID::HEAVYFCTRY_SONICTANK);
                     state.onUpgradeCompleted(upgradeTypeID::HEAVYFCTRY_DEVASTATOR);
-                    state.onUpgradeCompleted(upgradeTypeID::HEAVYFCTRY_SAR_DEVIATOR);
+                    state.onUpgradeCompleted(upgradeTypeID::HEAVYFCTRY_DEVIATOR);
                 }
 
                 // the old rules only add: what was offered once stays in the list
@@ -237,9 +237,9 @@ TEST_CASE("the tech tree files offer a rebuilt construction yard the same as the
         // the construction yard arrives last: the old code re-adds what the other structures make available
         legacy.created(structureID::CONSTYARD);
         state.onBuildingConstructed(structureID::CONSTYARD);
-        state.onUpgradeCompleted(upgradeTypeID::HEAVYFCTRY_SAR_SONICTANK);
+        state.onUpgradeCompleted(upgradeTypeID::HEAVYFCTRY_SONICTANK);
         state.onUpgradeCompleted(upgradeTypeID::HEAVYFCTRY_DEVASTATOR);
-        state.onUpgradeCompleted(upgradeTypeID::HEAVYFCTRY_SAR_DEVIATOR);
+        state.onUpgradeCompleted(upgradeTypeID::HEAVYFCTRY_DEVIATOR);
         CHECK(offeredByTree(tree, state) == legacy.items());
     }
 }
@@ -286,7 +286,7 @@ TEST_CASE("TechTree finds the node of an upgrade")
     const TechNode *node = tree.findUpgrade(upgradeTypeID::WOR_TROOPERS);
     REQUIRE(node != nullptr);
     CHECK(node->building == structureID::WOR);
-    CHECK(tree.findUpgrade(upgradeTypeID::HEAVYFCTRY_SAR_SONICTANK) == nullptr);
+    CHECK(tree.findUpgrade(upgradeTypeID::HEAVYFCTRY_SONICTANK) == nullptr);
 }
 
 namespace {
