@@ -270,7 +270,7 @@ std::string toStringBuildTypeSpecificType(const eBuildType &buildType, const int
         case eBuildType::BULLET:
             return infos->getBulletInfo(specificTypeId).description;
         case eBuildType::UPGRADE:
-            return infos->getUpgradeInfo(specificTypeId).description;
+            return infos->getUpgradeInfo(toUpgradeTypeID(specificTypeId)).description;
         case eBuildType::UNKNOWN:
             return "Unknown";
         default:

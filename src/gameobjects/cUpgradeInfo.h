@@ -17,6 +17,8 @@
 
 #include "utils/GraphicsID.hpp"
 #include "gameobjects/structures/StructureID.hpp"
+#include "gameobjects/UpgradeTypeID.hpp"
+#include "utils/cEnumArray.h"
 #include <string>
 
 #include <array>
@@ -25,9 +27,6 @@
 
 #include "include/enums/BuildEnums.h"
 #include "include/enums/ListEnums.h"
-
-// UPGRADES stuff
-#define MAX_UPGRADETYPES       50    // maximum of upgrades
 
 /**
  * Upgrades are tied to structures (ie this is used to upgrade a structure type). After
@@ -64,25 +63,25 @@ public:
     {}
 
     // accès
-    s_UpgradeInfo &operator[](std::size_t i) {
-        if (i >= MAX_UPGRADETYPES) throw std::out_of_range("UpgradeInfo index");
-        return m_data[i];
+    s_UpgradeInfo &operator[](upgradeTypeID id) {
+        if (!valid(id)) throw std::out_of_range("UpgradeInfo index");
+        return m_data[id];
     }
 
-    const s_UpgradeInfo &operator[](std::size_t i) const {
-        if (i >= MAX_UPGRADETYPES) throw std::out_of_range("UpgradeInfo index");
-        return m_data[i];
+    const s_UpgradeInfo &operator[](upgradeTypeID id) const {
+        if (!valid(id)) throw std::out_of_range("UpgradeInfo index");
+        return m_data[id];
     }
 
     // getter explicite
-    s_UpgradeInfo &get(std::size_t i) { return (*this)[i]; }
-    const s_UpgradeInfo &get(std::size_t i) const { return (*this)[i]; }
+    s_UpgradeInfo &get(upgradeTypeID id) { return (*this)[id]; }
+    const s_UpgradeInfo &get(upgradeTypeID id) const { return (*this)[id]; }
 
     // taille
-    static constexpr std::size_t size() noexcept { return MAX_UPGRADETYPES; }
+    static constexpr std::size_t size() noexcept { return static_cast<std::size_t>(upgradeTypeID::COUNT); }
 
     // recherche/existence
-    bool valid(std::size_t i) const noexcept { return i < MAX_UPGRADETYPES; }
+    bool valid(upgradeTypeID id) const noexcept { return id < upgradeTypeID::COUNT; }
 
 
     // itérateurs
@@ -92,5 +91,5 @@ public:
     auto end() const noexcept { return m_data.end(); }
 
 private:
-    std::array<s_UpgradeInfo, MAX_UPGRADETYPES> m_data;
+    EnumArray<s_UpgradeInfo, upgradeTypeID> m_data;
 };

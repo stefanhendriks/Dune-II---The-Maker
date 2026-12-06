@@ -60,7 +60,7 @@ TEST_CASE("UpgradeInfosLoader reads the values of an upgrade section")
     REQUIRE(makeLoader().load(path.string(), infos));
     std::filesystem::remove(path);
 
-    const s_UpgradeInfo& info = infos[UPGRADE_TYPE_HEAVYFCTRY_LAUNCHER];
+    const s_UpgradeInfo& info = infos[upgradeTypeID::HEAVYFCTRY_LAUNCHER];
     CHECK(info.enabled);
     CHECK(info.description == "Rockets");
     CHECK(info.house == (eHouseBitFlag::Atreides | eHouseBitFlag::Sardaukar));
@@ -87,8 +87,8 @@ TEST_CASE("UpgradeInfosLoader derives the cost from a structure or unit")
     REQUIRE(makeLoader().load(path.string(), infos));
     std::filesystem::remove(path);
 
-    CHECK(infos[UPGRADE_TYPE_HEAVYFCTRY_MVC].cost == 300);
-    CHECK(infos[UPGRADE_TYPE_HEAVYFCTRY_SAR_SONICTANK].cost == 30);
+    CHECK(infos[upgradeTypeID::HEAVYFCTRY_MVC].cost == 300);
+    CHECK(infos[upgradeTypeID::HEAVYFCTRY_SAR_SONICTANK].cost == 30);
 }
 
 TEST_CASE("UpgradeInfosLoader uses BuildTimeCheatMode only in cheat mode")
@@ -101,8 +101,8 @@ TEST_CASE("UpgradeInfosLoader uses BuildTimeCheatMode only in cheat mode")
     REQUIRE(makeLoader(true).load(path.string(), cheat));
     std::filesystem::remove(path);
 
-    CHECK(normal[UPGRADE_TYPE_WOR_TROOPERS].buildTime == 150);
-    CHECK(cheat[UPGRADE_TYPE_WOR_TROOPERS].buildTime == 5);
+    CHECK(normal[upgradeTypeID::WOR_TROOPERS].buildTime == 150);
+    CHECK(cheat[upgradeTypeID::WOR_TROOPERS].buildTime == 5);
 }
 
 TEST_CASE("UpgradeInfosLoader keeps defaults for missing sections, keys and file")
@@ -113,16 +113,16 @@ TEST_CASE("UpgradeInfosLoader keeps defaults for missing sections, keys and file
     REQUIRE(makeLoader().load(path.string(), infos));
     std::filesystem::remove(path);
 
-    CHECK(infos[UPGRADE_TYPE_HITECH_ORNI].enabled);
-    CHECK(infos[UPGRADE_TYPE_HITECH_ORNI].techLevel == 8);
-    CHECK(infos[UPGRADE_TYPE_HITECH_ORNI].cost == 100);
-    CHECK(infos[UPGRADE_TYPE_HITECH_ORNI].buildTime == 5);
-    CHECK(infos[UPGRADE_TYPE_HITECH_ORNI].dependsOnStructureLevel);
-    CHECK_FALSE(infos[UPGRADE_TYPE_WOR_TROOPERS].enabled);
+    CHECK(infos[upgradeTypeID::HITECH_ORNI].enabled);
+    CHECK(infos[upgradeTypeID::HITECH_ORNI].techLevel == 8);
+    CHECK(infos[upgradeTypeID::HITECH_ORNI].cost == 100);
+    CHECK(infos[upgradeTypeID::HITECH_ORNI].buildTime == 5);
+    CHECK(infos[upgradeTypeID::HITECH_ORNI].dependsOnStructureLevel);
+    CHECK_FALSE(infos[upgradeTypeID::WOR_TROOPERS].enabled);
 
     cUpgradeInfos missing;
     CHECK_FALSE(makeLoader().load("does_not_exist_upgrades.ini", missing));
-    CHECK_FALSE(missing[UPGRADE_TYPE_HITECH_ORNI].enabled);
+    CHECK_FALSE(missing[upgradeTypeID::HITECH_ORNI].enabled);
 }
 
 TEST_CASE("The shipped upgrades.ini holds the old values")
@@ -132,7 +132,7 @@ TEST_CASE("The shipped upgrades.ini holds the old values")
 
     const auto allHouses = eHouseBitFlag::Atreides | eHouseBitFlag::Harkonnen | eHouseBitFlag::Ordos | eHouseBitFlag::Sardaukar;
 
-    const s_UpgradeInfo& slab = infos[UPGRADE_TYPE_CONSTYARD_SLAB4];
+    const s_UpgradeInfo& slab = infos[upgradeTypeID::CONSTYARD_SLAB4];
     CHECK(slab.enabled);
     CHECK(slab.house == allHouses);
     CHECK(slab.techLevel == 4);
@@ -147,14 +147,14 @@ TEST_CASE("The shipped upgrades.ini holds the old values")
     CHECK(slab.buildTime == 50);
     CHECK(slab.description == "Build 4 concrete slabs at once");
 
-    const s_UpgradeInfo& turret = infos[UPGRADE_TYPE_CONSTYARD_RTURRET];
+    const s_UpgradeInfo& turret = infos[upgradeTypeID::CONSTYARD_RTURRET];
     CHECK(turret.techLevel == 6);
     CHECK(turret.needsStructureType == structureID::RADAR);
     CHECK(turret.atUpgradeLevel == 1);
     CHECK(turret.providesTypeId == std::to_underlying(structureID::RTURRET));
     CHECK(turret.buildTime == 150);
 
-    const s_UpgradeInfo& quad = infos[UPGRADE_TYPE_LIGHTFCTRY_QUAD];
+    const s_UpgradeInfo& quad = infos[upgradeTypeID::LIGHTFCTRY_QUAD];
     CHECK(quad.house == (eHouseBitFlag::Atreides | eHouseBitFlag::Ordos | eHouseBitFlag::Sardaukar));
     CHECK(quad.cost == 200); // half of the structure cost given by the test lookup (400)
     CHECK(quad.structureType == structureID::LIGHTFACTORY);
@@ -162,43 +162,43 @@ TEST_CASE("The shipped upgrades.ini holds the old values")
     CHECK(quad.providesTypeId == QUAD);
     CHECK(quad.providesTypeSubList == SUBLIST_LIGHTFCTRY);
 
-    CHECK(infos[UPGRADE_TYPE_HEAVYFCTRY_MVC].house == allHouses);
-    CHECK(infos[UPGRADE_TYPE_HEAVYFCTRY_MVC].cost == 300);
-    CHECK(infos[UPGRADE_TYPE_HEAVYFCTRY_MVC].providesTypeId == MCV);
-    CHECK(infos[UPGRADE_TYPE_HEAVYFCTRY_LAUNCHER].atUpgradeLevel == 1);
-    CHECK(infos[UPGRADE_TYPE_HEAVYFCTRY_SIEGETANK].atUpgradeLevel == 2);
-    CHECK(infos[UPGRADE_TYPE_HEAVYFCTRY_SIEGETANK_ORD].house == eHouseBitFlag::Ordos);
-    CHECK(infos[UPGRADE_TYPE_HEAVYFCTRY_SIEGETANK_ORD].atUpgradeLevel == 1);
+    CHECK(infos[upgradeTypeID::HEAVYFCTRY_MVC].house == allHouses);
+    CHECK(infos[upgradeTypeID::HEAVYFCTRY_MVC].cost == 300);
+    CHECK(infos[upgradeTypeID::HEAVYFCTRY_MVC].providesTypeId == MCV);
+    CHECK(infos[upgradeTypeID::HEAVYFCTRY_LAUNCHER].atUpgradeLevel == 1);
+    CHECK(infos[upgradeTypeID::HEAVYFCTRY_SIEGETANK].atUpgradeLevel == 2);
+    CHECK(infos[upgradeTypeID::HEAVYFCTRY_SIEGETANK_ORD].house == eHouseBitFlag::Ordos);
+    CHECK(infos[upgradeTypeID::HEAVYFCTRY_SIEGETANK_ORD].atUpgradeLevel == 1);
 
-    const s_UpgradeInfo& orni = infos[UPGRADE_TYPE_HITECH_ORNI];
+    const s_UpgradeInfo& orni = infos[upgradeTypeID::HITECH_ORNI];
     CHECK(orni.techLevel == 8);
     CHECK(orni.structureType == structureID::HIGHTECH);
     CHECK(orni.needsStructureType == structureID::INVALID);
     CHECK(orni.providesTypeId == ORNITHOPTER);
     CHECK(orni.providesTypeSubList == SUBLIST_HIGHTECH);
 
-    const s_UpgradeInfo& troopers = infos[UPGRADE_TYPE_WOR_TROOPERS];
+    const s_UpgradeInfo& troopers = infos[upgradeTypeID::WOR_TROOPERS];
     CHECK(troopers.house == (eHouseBitFlag::Harkonnen | eHouseBitFlag::Ordos | eHouseBitFlag::Sardaukar));
     CHECK(troopers.providesTypeList == eListType::LIST_FOOT_UNITS);
     CHECK(troopers.providesTypeSubList == SUBLIST_TROOPERS);
     CHECK(troopers.buildTime == 150);
-    CHECK(infos[UPGRADE_TYPE_BARRACKS_INFANTRY].providesTypeSubList == SUBLIST_INFANTRY);
+    CHECK(infos[upgradeTypeID::BARRACKS_INFANTRY].providesTypeSubList == SUBLIST_INFANTRY);
 
-    const s_UpgradeInfo& sonic = infos[UPGRADE_TYPE_HEAVYFCTRY_SAR_SONICTANK];
+    const s_UpgradeInfo& sonic = infos[upgradeTypeID::HEAVYFCTRY_SAR_SONICTANK];
     CHECK(sonic.house == eHouseBitFlag::Sardaukar);
     CHECK(sonic.cost == 150);
     CHECK(sonic.structureType == structureID::IX);
     CHECK(sonic.needsStructureType == structureID::HEAVYFACTORY);
     CHECK_FALSE(sonic.dependsOnStructureLevel);
     CHECK(sonic.providesTypeId == SONICTANK);
-    CHECK(infos[UPGRADE_TYPE_HEAVYFCTRY_SAR_DEVIATOR].providesTypeId == DEVIATOR);
-    CHECK(infos[UPGRADE_TYPE_HEAVYFCTRY_SAR_DEVASTATOR].providesTypeId == DEVASTATOR);
+    CHECK(infos[upgradeTypeID::HEAVYFCTRY_SAR_DEVIATOR].providesTypeId == DEVIATOR);
+    CHECK(infos[upgradeTypeID::HEAVYFCTRY_SAR_DEVASTATOR].providesTypeId == DEVASTATOR);
 
     cUpgradeInfos cheatInfos;
     REQUIRE(makeLoader(true).load(std::string(D2TM_SOURCE_DIR) + "/resources/upgrades.ini.org", cheatInfos));
-    CHECK(cheatInfos[UPGRADE_TYPE_WOR_TROOPERS].buildTime == 5);
-    CHECK(cheatInfos[UPGRADE_TYPE_HEAVYFCTRY_SAR_DEVASTATOR].buildTime == 5);
-    CHECK(cheatInfos[UPGRADE_TYPE_CONSTYARD_SLAB4].buildTime == 50);
+    CHECK(cheatInfos[upgradeTypeID::WOR_TROOPERS].buildTime == 5);
+    CHECK(cheatInfos[upgradeTypeID::HEAVYFCTRY_SAR_DEVASTATOR].buildTime == 5);
+    CHECK(cheatInfos[upgradeTypeID::CONSTYARD_SLAB4].buildTime == 50);
 }
 
 TEST_CASE("UpgradeInfosLoader keeps the defaults when a structure or unit name is unknown")
@@ -211,7 +211,7 @@ TEST_CASE("UpgradeInfosLoader keeps the defaults when a structure or unit name i
     REQUIRE(makeLoader().load(path.string(), infos));
     std::filesystem::remove(path);
 
-    CHECK(infos[UPGRADE_TYPE_HEAVYFCTRY_MVC].cost == 100);
-    CHECK(infos[UPGRADE_TYPE_HEAVYFCTRY_MVC].structureType == structureID::CONSTYARD);
-    CHECK(infos[UPGRADE_TYPE_HEAVYFCTRY_SAR_SONICTANK].cost == 100);
+    CHECK(infos[upgradeTypeID::HEAVYFCTRY_MVC].cost == 100);
+    CHECK(infos[upgradeTypeID::HEAVYFCTRY_MVC].structureType == structureID::CONSTYARD);
+    CHECK(infos[upgradeTypeID::HEAVYFCTRY_SAR_SONICTANK].cost == 100);
 }

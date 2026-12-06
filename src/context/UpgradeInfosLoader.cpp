@@ -34,20 +34,25 @@ struct NamedId {
     int id;
 };
 
-constexpr std::array<NamedId, 13> kUpgradeNames = {{
-    {"CONSTYARD_SLAB4", UPGRADE_TYPE_CONSTYARD_SLAB4},
-    {"CONSTYARD_RTURRET", UPGRADE_TYPE_CONSTYARD_RTURRET},
-    {"LIGHTFCTRY_QUAD", UPGRADE_TYPE_LIGHTFCTRY_QUAD},
-    {"HEAVYFCTRY_MVC", UPGRADE_TYPE_HEAVYFCTRY_MVC},
-    {"HEAVYFCTRY_LAUNCHER", UPGRADE_TYPE_HEAVYFCTRY_LAUNCHER},
-    {"HEAVYFCTRY_SIEGETANK", UPGRADE_TYPE_HEAVYFCTRY_SIEGETANK},
-    {"HEAVYFCTRY_SIEGETANK_ORD", UPGRADE_TYPE_HEAVYFCTRY_SIEGETANK_ORD},
-    {"HITECH_ORNI", UPGRADE_TYPE_HITECH_ORNI},
-    {"WOR_TROOPERS", UPGRADE_TYPE_WOR_TROOPERS},
-    {"BARRACKS_INFANTRY", UPGRADE_TYPE_BARRACKS_INFANTRY},
-    {"HEAVYFCTRY_SAR_SONICTANK", UPGRADE_TYPE_HEAVYFCTRY_SAR_SONICTANK},
-    {"HEAVYFCTRY_SAR_DEVIATOR", UPGRADE_TYPE_HEAVYFCTRY_SAR_DEVIATOR},
-    {"HEAVYFCTRY_SAR_DEVASTATOR", UPGRADE_TYPE_HEAVYFCTRY_SAR_DEVASTATOR},
+struct NamedUpgrade {
+    const char* name;
+    upgradeTypeID id;
+};
+
+constexpr std::array<NamedUpgrade, 13> kUpgradeNames = {{
+    {"CONSTYARD_SLAB4", upgradeTypeID::CONSTYARD_SLAB4},
+    {"CONSTYARD_RTURRET", upgradeTypeID::CONSTYARD_RTURRET},
+    {"LIGHTFCTRY_QUAD", upgradeTypeID::LIGHTFCTRY_QUAD},
+    {"HEAVYFCTRY_MVC", upgradeTypeID::HEAVYFCTRY_MVC},
+    {"HEAVYFCTRY_LAUNCHER", upgradeTypeID::HEAVYFCTRY_LAUNCHER},
+    {"HEAVYFCTRY_SIEGETANK", upgradeTypeID::HEAVYFCTRY_SIEGETANK},
+    {"HEAVYFCTRY_SIEGETANK_ORD", upgradeTypeID::HEAVYFCTRY_SIEGETANK_ORD},
+    {"HITECH_ORNI", upgradeTypeID::HITECH_ORNI},
+    {"WOR_TROOPERS", upgradeTypeID::WOR_TROOPERS},
+    {"BARRACKS_INFANTRY", upgradeTypeID::BARRACKS_INFANTRY},
+    {"HEAVYFCTRY_SAR_SONICTANK", upgradeTypeID::HEAVYFCTRY_SAR_SONICTANK},
+    {"HEAVYFCTRY_SAR_DEVIATOR", upgradeTypeID::HEAVYFCTRY_SAR_DEVIATOR},
+    {"HEAVYFCTRY_SAR_DEVASTATOR", upgradeTypeID::HEAVYFCTRY_SAR_DEVASTATOR},
 }};
 
 constexpr std::array<NamedId, 6> kSubLists = {{
@@ -59,12 +64,12 @@ constexpr std::array<NamedId, 6> kSubLists = {{
     {"TROOPERS", SUBLIST_TROOPERS},
 }};
 
-int upgradeIdFromName(const std::string& name)
+upgradeTypeID upgradeIdFromName(const std::string& name)
 {
     for (const auto& upgrade : kUpgradeNames) {
         if (cIniUtils::caseInsCompare(name, upgrade.name)) return upgrade.id;
     }
-    return -1;
+    return upgradeTypeID::INVALID;
 }
 
 int subListFromName(const std::string& name)
@@ -132,8 +137,8 @@ UpgradeInfosLoader::UpgradeInfosLoader(IconLookup iconLookup, StructureCostLooku
 
 bool UpgradeInfosLoader::load(const std::string& filename, cUpgradeInfos& upgradeInfos) const
 {
-    for (std::size_t i = 0; i < MAX_UPGRADETYPES; i++) {
-        s_UpgradeInfo& info = upgradeInfos[i];
+    for (int i = 0; i < std::to_underlying(upgradeTypeID::COUNT); i++) {
+        s_UpgradeInfo& info = upgradeInfos[toUpgradeTypeID(i)];
         info.enabled = false;
         info.techLevel = -1;
         info.house = 0;
@@ -159,14 +164,14 @@ bool UpgradeInfosLoader::load(const std::string& filename, cUpgradeInfos& upgrad
     }
 
     for (const auto& sectionName : file.getSectionNames()) {
-        const int id = upgradeIdFromName(sectionName);
-        if (id < 0) {
+        const upgradeTypeID id = upgradeIdFromName(sectionName);
+        if (id == upgradeTypeID::INVALID) {
             Logger::error(COMP_GAMERULES, "UpgradeInfosLoader::load", "[{}] Unknown upgrade section [{}], skipping it (expected e.g. [HEAVYFCTRY_MVC])", filename, sectionName);
             continue;
         }
 
         const cSection section = file.getSection(sectionName);
-        s_UpgradeInfo& info = upgradeInfos[static_cast<std::size_t>(id)];
+        s_UpgradeInfo& info = upgradeInfos[id];
         info.enabled = section.getBoolean("Enabled", true);
         info.description = section.getStringValue("Description", info.description);
         if (section.hasValue("Icon")) info.icon = m_iconLookup(section.getStringValue("Icon"));

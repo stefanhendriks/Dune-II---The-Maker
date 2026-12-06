@@ -19,6 +19,7 @@
 #include "cSideBar.h"
 #include "definitions.h"
 #include "gameobjects/structures/StructureID.hpp"
+#include "gameobjects/UpgradeTypeID.hpp"
 
 #include "sidebar/cBuildingListItem.h"
 
@@ -60,7 +61,7 @@ public:
 
     bool removeItemFromListByBuildId(int type);
 
-    void addUpgradeToList(int structureTypeToUpgrade);
+    void addUpgradeToList(upgradeTypeID upgradeType);
 
     void addStructureToList(structureID structureType, int subList);
 

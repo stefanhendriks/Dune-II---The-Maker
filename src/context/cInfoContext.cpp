@@ -143,8 +143,8 @@ s_SpecialInfo& cInfoContext::getSpecialInfo(int i) const {
     return (*m_specialInfos)[i];
 }
 
-s_UpgradeInfo& cInfoContext::getUpgradeInfo(int i) const {
-    return (*m_upgradeInfos)[i];
+s_UpgradeInfo& cInfoContext::getUpgradeInfo(upgradeTypeID id) const {
+    return (*m_upgradeInfos)[id];
 }
 
 s_UnitInfo& cInfoContext::getUnitInfo(int i) const {

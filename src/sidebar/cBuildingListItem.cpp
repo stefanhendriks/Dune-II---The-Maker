@@ -175,7 +175,7 @@ int cBuildingListItem::getTotalBuildTime() const
         return m_info->getStructureInfo(toStructureID(m_buildId)).buildTime;
     }
     if (m_type == UPGRADE) {
-        return m_info->getUpgradeInfo(m_buildId).buildTime;
+        return m_info->getUpgradeInfo(toUpgradeTypeID(m_buildId)).buildTime;
     }
     if (m_type == SPECIAL) {
         return m_info->getSpecialInfo(m_buildId).buildTime;
@@ -221,7 +221,7 @@ s_UpgradeInfo &cBuildingListItem::getUpgradeInfo()
         Logger::error(COMP_STRUCTURES, "cBuildingListItem::getUpgradeInfo", "type is not UPGRADE - falling back to buildId 1 as safety");
         buildId = 1;
     }
-    return m_info->getUpgradeInfo(buildId);
+    return m_info->getUpgradeInfo(toUpgradeTypeID(buildId));
 }
 
 s_SpecialInfo &cBuildingListItem::getSpecialInfo()
@@ -352,7 +352,7 @@ int cBuildingListItem::getTotalBuildTimeInTicks(eBuildType type, int buildId, cI
             buildTime = info->getSpecialInfo(buildId).buildTime;
             break;
         case UPGRADE:
-            buildTime = info->getUpgradeInfo(buildId).buildTime;
+            buildTime = info->getUpgradeInfo(toUpgradeTypeID(buildId)).buildTime;
             break;
         case BULLET:
         default:
