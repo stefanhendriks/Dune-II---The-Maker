@@ -10,6 +10,7 @@
 #include "definitions.h"
 #include "gameobjects/structures/StructureID.hpp"
 #include "gameobjects/structures/cStructureInfo.h"
+#include "gameobjects/units/UnitTypeID.hpp"
 
 namespace {
 
@@ -67,7 +68,7 @@ TEST_CASE("StructureInfosLoader reads values, assets and flags of a structure se
     CHECK(info.queuable);
     CHECK(info.hp == 900);
     CHECK(info.sight == 12);
-    CHECK(info.uponDestructionSpawnUnitType == SOLDIER);
+    CHECK(info.uponDestructionSpawnUnitType == unitTypeID::SOLDIER);
     REQUIRE(info.flags.size() == 2);
     CHECK(info.flags[0].big);
     CHECK(info.flags[0].relX == 17);
@@ -99,7 +100,7 @@ TEST_CASE("StructureInfosLoader gives structures without a section the defaults"
     CHECK(info.bmp_width == 64);
     CHECK(info.hasConcrete);
     CHECK(info.list == -1);
-    CHECK(info.uponDestructionSpawnUnitType == -1);
+    CHECK(info.uponDestructionSpawnUnitType == unitTypeID::INVALID);
 }
 
 TEST_CASE("StructureInfosLoader keeps defaults and reports failure when the file is missing")

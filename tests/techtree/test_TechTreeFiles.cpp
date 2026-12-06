@@ -34,6 +34,7 @@
 #include "utils/techtree/TechTreeLoader.hpp"
 #include "utils/cIniFile.h"
 #include "utils/cIniUtils.h"
+#include "gameobjects/units/UnitTypeID.hpp"
 
 namespace {
 
@@ -360,17 +361,17 @@ TEST_CASE("the tech tree tells which building makes a unit and what else is need
 {
     const TechTree tree = loadHouse("Atreides");
 
-    const TechNode *sonic = tree.findUnit(SONICTANK);
+    const TechNode *sonic = tree.findUnit(unitTypeID::SONICTANK);
     REQUIRE(sonic != nullptr);
     CHECK(sonic->building == structureID::HEAVYFACTORY);
     CHECK(sonic->needs == std::vector<structureID>{structureID::IX});
 
-    const TechNode *trike = tree.findUnit(TRIKE);
+    const TechNode *trike = tree.findUnit(unitTypeID::TRIKE);
     REQUIRE(trike != nullptr);
     CHECK(trike->building == structureID::LIGHTFACTORY);
     CHECK(trike->needs.empty());
 
-    CHECK(tree.findUnit(DEVASTATOR) == nullptr);
+    CHECK(tree.findUnit(unitTypeID::DEVASTATOR) == nullptr);
 }
 
 TEST_CASE("a unit that only comes with an upgrade still has a building, from the campaign tree")
@@ -379,15 +380,15 @@ TEST_CASE("a unit that only comes with an upgrade still has a building, from the
     infos.setTechTree(houseID::ATREIDES, TechTreeKind::PLAYER, std::make_unique<TechTree>(loadHouse("Atreides")));
     infos.setTechTree(houseID::ATREIDES, TechTreeKind::CAMPAIGN, std::make_unique<TechTree>(loadHouse("AtreidesCampaign")));
 
-    const TechNode *mcv = infos.findUnitNode(houseID::ATREIDES, MCV);
+    const TechNode *mcv = infos.findUnitNode(houseID::ATREIDES, unitTypeID::MCV);
     REQUIRE(mcv != nullptr);
     CHECK(mcv->building == structureID::HEAVYFACTORY);
 
-    const TechNode *sonic = infos.findUnitNode(houseID::ATREIDES, SONICTANK);
+    const TechNode *sonic = infos.findUnitNode(houseID::ATREIDES, unitTypeID::SONICTANK);
     REQUIRE(sonic != nullptr);
     CHECK(sonic->needs == std::vector<structureID>{structureID::IX});
 
-    CHECK(infos.findUnitNode(houseID::ATREIDES, DEVASTATOR) == nullptr);
+    CHECK(infos.findUnitNode(houseID::ATREIDES, unitTypeID::DEVASTATOR) == nullptr);
 }
 
 namespace {

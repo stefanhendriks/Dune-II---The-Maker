@@ -25,6 +25,7 @@
 #include "gameobjects/structures/StructureID.hpp"
 #include "gameobjects/cSpecialInfos.h"
 #include "include/enums/HouseFlags.h"
+#include "gameobjects/units/UnitTypeID.hpp"
 
 namespace {
 
@@ -96,7 +97,7 @@ TEST_CASE("The shipped specials.ini holds the old values")
     CHECK(saboteur.house == eHouseBitFlag::Ordos);
     CHECK(saboteur.autoBuild);
     CHECK(saboteur.providesType == eBuildType::UNIT);
-    CHECK(saboteur.providesTypeId == SABOTEUR);
+    CHECK(saboteur.providesTypeId == std::to_underlying(unitTypeID::SABOTEUR));
     CHECK(saboteur.deployFrom == eDeployFromType::AT_STRUCTURE);
     CHECK(saboteur.deployAtStructure == structureID::PALACE);
     CHECK(saboteur.units == 1);
@@ -105,7 +106,7 @@ TEST_CASE("The shipped specials.ini holds the old values")
 
     const s_SpecialInfo& fremen = infos[SPECIAL_FREMEN];
     CHECK(fremen.house == eHouseBitFlag::Atreides);
-    CHECK(fremen.providesTypeId == FREMENTROOPERS);
+    CHECK(fremen.providesTypeId == std::to_underlying(unitTypeID::FREMENTROOPERS));
     CHECK(fremen.deployFrom == eDeployFromType::AT_RANDOM_CELL);
     CHECK(fremen.deployAtStructure == structureID::PALACE);
     CHECK(fremen.units == 6);

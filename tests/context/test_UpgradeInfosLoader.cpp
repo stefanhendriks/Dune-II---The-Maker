@@ -26,6 +26,7 @@
 #include "gameobjects/cUpgradeInfo.h"
 #include "include/enums/HouseFlags.h"
 #include "sidebar/cSideBar.h"
+#include "gameobjects/units/UnitTypeID.hpp"
 
 namespace {
 
@@ -43,7 +44,7 @@ UpgradeInfosLoader makeLoader(bool cheatMode = false)
     return UpgradeInfosLoader(
         [](std::string_view) { return TextureID::invalid; },
         [](structureID type) { return type == structureID::HEAVYFACTORY ? 600 : 400; },
-        [](int type) { return type == SONICTANK ? 300 : 200; },
+        [](unitTypeID type) { return type == unitTypeID::SONICTANK ? 300 : 200; },
         cheatMode);
 }
 
@@ -65,7 +66,7 @@ TEST_CASE("UpgradeInfosLoader reads the values of an upgrade section")
     CHECK(info.description == "Rockets");
     CHECK(info.cost == 123);
     CHECK(info.providesType == eBuildType::UNIT);
-    CHECK(info.providesTypeId == LAUNCHER);
+    CHECK(info.providesTypeId == std::to_underlying(unitTypeID::LAUNCHER));
     CHECK(info.providesTypeList == eListType::LIST_UNITS);
     CHECK(info.providesTypeSubList == SUBLIST_HEAVYFCTRY);
     CHECK(info.buildTime == 77);
@@ -139,14 +140,14 @@ TEST_CASE("The shipped upgrades.ini holds the old values")
 
     const s_UpgradeInfo& quad = infos[upgradeTypeID::LIGHTFCTRY_QUAD];
     CHECK(quad.cost == 200); // half of the structure cost given by the test lookup (400)
-    CHECK(quad.providesTypeId == QUAD);
+    CHECK(quad.providesTypeId == std::to_underlying(unitTypeID::QUAD));
     CHECK(quad.providesTypeSubList == SUBLIST_LIGHTFCTRY);
 
     CHECK(infos[upgradeTypeID::HEAVYFCTRY_MVC].cost == 300);
-    CHECK(infos[upgradeTypeID::HEAVYFCTRY_MVC].providesTypeId == MCV);
+    CHECK(infos[upgradeTypeID::HEAVYFCTRY_MVC].providesTypeId == std::to_underlying(unitTypeID::MCV));
 
     const s_UpgradeInfo& orni = infos[upgradeTypeID::HITECH_ORNI];
-    CHECK(orni.providesTypeId == ORNITHOPTER);
+    CHECK(orni.providesTypeId == std::to_underlying(unitTypeID::ORNITHOPTER));
     CHECK(orni.providesTypeSubList == SUBLIST_HIGHTECH);
 
     const s_UpgradeInfo& troopers = infos[upgradeTypeID::WOR_TROOPERS];
@@ -157,9 +158,9 @@ TEST_CASE("The shipped upgrades.ini holds the old values")
 
     const s_UpgradeInfo& sonic = infos[upgradeTypeID::HEAVYFCTRY_SONICTANK];
     CHECK(sonic.cost == 150);
-    CHECK(sonic.providesTypeId == SONICTANK);
-    CHECK(infos[upgradeTypeID::HEAVYFCTRY_DEVIATOR].providesTypeId == DEVIATOR);
-    CHECK(infos[upgradeTypeID::HEAVYFCTRY_DEVASTATOR].providesTypeId == DEVASTATOR);
+    CHECK(sonic.providesTypeId == std::to_underlying(unitTypeID::SONICTANK));
+    CHECK(infos[upgradeTypeID::HEAVYFCTRY_DEVIATOR].providesTypeId == std::to_underlying(unitTypeID::DEVIATOR));
+    CHECK(infos[upgradeTypeID::HEAVYFCTRY_DEVASTATOR].providesTypeId == std::to_underlying(unitTypeID::DEVASTATOR));
 
     cUpgradeInfos cheatInfos;
     REQUIRE(makeLoader(true).load(std::string(D2TM_SOURCE_DIR) + "/resources/upgrades.ini.org", cheatInfos));
