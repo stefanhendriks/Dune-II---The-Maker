@@ -22,7 +22,7 @@
 
 // Reads AI rules from an INI file, every section is one rule:
 //   [name]
-//   WHEN <condition> [AND <condition> ...]      a condition can be "<value> < <value>" or "<value> IS <value>"
+//   WHEN [NOT] <condition> [AND ...]            a condition can be "<value> < <value>" or "<value> IS <value>"
 //   DO <action>                                 or DO SET <variable> <value>
 //   PRIORITY <number>
 //   COOLDOWN <brain ticks> [TO <brain ticks>]

@@ -27,7 +27,7 @@ namespace brains {
 
 enum class RuleCondition {
     IDLE,
-    NOT_WAITING,
+    WAITING,
     NO_FREE_CELL, // no cell found to move to
     READY_TO_HUNT,
     UNIT_WITHIN // takes a distance in cells, see AIRule::unitRange
@@ -43,6 +43,11 @@ enum class RuleAction {
 
 // the variable that starts with the amount of worms of the scenario or skirmish setup
 inline constexpr std::string_view DESIRED_WORMS = "desired_worms";
+
+struct Condition {
+    RuleCondition condition{};
+    bool negated = false; // written as NOT
+};
 
 struct WormCount {};
 
@@ -61,6 +66,7 @@ struct Comparison {
     Operand left;
     CompareOp op{};
     Operand right;
+    bool negated = false;
 };
 
 struct Assignment {
@@ -75,7 +81,7 @@ enum class Cells : int {};
 
 struct AIRule {
     std::string name;
-    std::vector<RuleCondition> when; // all of them must hold
+    std::vector<Condition> when; // all of them must hold
     RuleAction action{};
     RulePriority priority{};
     BrainTicks cooldown{};

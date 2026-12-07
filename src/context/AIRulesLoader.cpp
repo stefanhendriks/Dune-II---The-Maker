@@ -47,7 +47,7 @@ std::vector<std::string> splitWords(const std::string& value)
 std::optional<RuleCondition> toCondition(const std::string& word)
 {
     if (word == "IDLE") return RuleCondition::IDLE;
-    if (word == "NOT_WAITING") return RuleCondition::NOT_WAITING;
+    if (word == "WAITING") return RuleCondition::WAITING;
     if (word == "NO_FREE_CELL") return RuleCondition::NO_FREE_CELL;
     if (word == "READY_TO_HUNT") return RuleCondition::READY_TO_HUNT;
     if (word == "UNIT_WITHIN") return RuleCondition::UNIT_WITHIN;
@@ -211,7 +211,10 @@ private:
 
     void checkTarget(const AIRule& rule)
     {
-        if (rule.action == RuleAction::ATTACK_UNIT && !rule.unitRange) {
+        const bool hasTarget = std::ranges::any_of(rule.when, [](const brains::Condition& condition) {
+            return condition.condition == RuleCondition::UNIT_WITHIN && !condition.negated;
+        });
+        if (rule.action == RuleAction::ATTACK_UNIT && !hasTarget) {
             fail("ATTACK_UNIT needs UNIT_WITHIN <cells> in WHEN");
         }
     }
@@ -233,15 +236,21 @@ private:
         const std::vector<std::string> words = splitWords(readValue("WHEN"));
         bool expectsAnd = false;
         for (std::size_t i = 0; i < words.size(); i++) {
+            // NOT negates the one condition after it
+            const bool negated = !expectsAnd && words[i] == "NOT";
+            if (negated && (++i == words.size() || words[i] == "NOT" || words[i] == "AND")) {
+                fail("NOT needs a condition after it");
+                return;
+            }
             if (expectsAnd) {
                 if (words[i] != "AND") {
                     fail(std::format("expected AND in WHEN, found '{}'", words[i]));
                 }
             } else if (i + 1 < words.size() && toCompareOp(words[i + 1])) {
-                readComparison(rule, words, i);
+                readComparison(rule, words, i, negated);
                 i += 2;
             } else if (const std::optional<RuleCondition> condition = toCondition(words[i])) {
-                rule.when.push_back(*condition);
+                rule.when.push_back({*condition, negated});
                 if (condition == RuleCondition::UNIT_WITHIN) {
                     readUnitRange(rule, ++i < words.size() ? words[i] : "");
                 }
@@ -256,7 +265,7 @@ private:
     }
 
     // <left> <operator> <right>, starting at words[at]
-    void readComparison(AIRule& rule, const std::vector<std::string>& words, std::size_t at)
+    void readComparison(AIRule& rule, const std::vector<std::string>& words, std::size_t at, bool negated)
     {
         if (at + 2 >= words.size()) {
             fail(std::format("nothing to compare '{}' with", words[at]));
@@ -265,7 +274,7 @@ private:
         const std::optional<Operand> left = readOperand(words[at]);
         const std::optional<Operand> right = readOperand(words[at + 2]);
         if (left && right) {
-            rule.comparisons.push_back(Comparison{*left, *toCompareOp(words[at + 1]), *right});
+            rule.comparisons.push_back(Comparison{*left, *toCompareOp(words[at + 1]), *right, negated});
         }
     }
 
