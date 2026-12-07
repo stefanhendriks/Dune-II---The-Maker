@@ -16,7 +16,9 @@
 #pragma once
 
 #include "cPlayerBrain.h"
-#include "gameobjects/units/cUnit.h"
+#include "AICommander.hpp"
+
+#include <memory>
 
 namespace brains {
 
@@ -25,6 +27,8 @@ class cPlayerBrainSandworm : public cPlayerBrain {
 public:
     explicit cPlayerBrainSandworm(cPlayer *player);
     ~cPlayerBrainSandworm();
+
+    void serviceInit(sGameServices* services) override;
 
     void think() override;
 
@@ -36,8 +40,8 @@ public:
 
 private:
     int TIMER_think;
-
-    void findRandomValidLocationToMoveToAndGoThere(cUnit *pSandWorm) const;
+    std::unique_ptr<AIBlackboard> m_blackboard;
+    std::unique_ptr<AICommander> m_commander;
 };
 
 }
