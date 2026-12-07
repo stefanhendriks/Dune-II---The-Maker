@@ -10,6 +10,7 @@ set(TEST_FILES
     ${CMAKE_CURRENT_SOURCE_DIR}/context/test_ParticleInfosLoader.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/context/test_TerrainInfoLoader.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/context/test_AiParametersLoader.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/context/test_AIRulesLoader.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/context/test_UnitInfosLoader.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/controls/test_GamepadMath.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/controls/test_PadBindings.cpp
@@ -77,6 +78,7 @@ set(TEST_SOURCES
     ${CMAKE_SOURCE_DIR}/src/context/ParticleInfosLoader.cpp
     ${CMAKE_SOURCE_DIR}/src/context/TerrainInfoLoader.cpp
     ${CMAKE_SOURCE_DIR}/src/context/AiParametersLoader.cpp
+    ${CMAKE_SOURCE_DIR}/src/context/AIRulesLoader.cpp
     ${CMAKE_SOURCE_DIR}/src/context/UnitInfosLoader.cpp
     ${CMAKE_SOURCE_DIR}/src/controls/cKeyBindings.cpp
     ${CMAKE_SOURCE_DIR}/src/controls/PadBindings.cpp

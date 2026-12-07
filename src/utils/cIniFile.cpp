@@ -77,6 +77,14 @@ bool cSection::hasValue(const std::string &key) const
     return false;
 }
 
+std::vector<std::string> cSection::getKeys() const
+{
+    std::vector<std::string> keys;
+    for (const auto &[key, value] : m_sectionConf) {
+        keys.push_back(key);
+    }
+    return keys;
+}
 
 /**
  * Returns value as string from section given a 'key'. Ie, suppose this is a section [SETTINGS] and there
