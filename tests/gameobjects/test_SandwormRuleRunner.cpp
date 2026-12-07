@@ -2,6 +2,8 @@
 #include "context/AIRulesLoader.hpp"
 #include "gameobjects/players/brains/SandwormRuleRunner.hpp"
 
+#include <filesystem>
+#include <fstream>
 #include <set>
 #include <utility>
 
@@ -38,11 +40,12 @@ struct FakeBlackboard : brains::AIBlackboard {
         preyRange = cells;
         return prey;
     }
-    bool hasFewerSandwormsThanDesired() const override
+    int sandwormCount() const override
     {
         const std::size_t newWorms = created ? created->size() : 0;
-        return static_cast<int>(worms.size() + newWorms) < desired;
+        return static_cast<int>(worms.size() + newWorms);
     }
+    int desiredSandworms() const override { return desired; }
     std::optional<CellId> randomSandwormSpawnCell() const override { return spawnCell; }
     int randomNumberBelow(int) const override { return randomResult; }
 };
@@ -69,10 +72,12 @@ std::vector<brains::AIRule> shippedRules()
     return rules;
 }
 
-void tick(brains::SandwormRuleRunner &runner, const FakeBlackboard &blackboard, FakeCommander &commander, int times, bool controlsWorms = true)
+void tick(brains::SandwormRuleRunner &runner, const FakeBlackboard &blackboard, FakeCommander &commander, int times, bool controlsWorms = true,
+          brains::ScriptMemory *memory = nullptr)
 {
+    brains::ScriptMemory ownMemory;
     for (int i = 0; i < times; i++) {
-        runner.think(blackboard, commander, controlsWorms);
+        runner.think(blackboard, memory ? *memory : ownMemory, commander, controlsWorms);
     }
 }
 
@@ -207,4 +212,58 @@ TEST_CASE("Shipped sandworm rules - without prey the hunt is over and the worm w
     REQUIRE(commander.attacked.empty());
     REQUIRE(commander.huntsEnded == 5);
     REQUIRE(commander.moved.size() == 1);
+}
+
+namespace {
+
+std::vector<brains::AIRule> rulesFrom(const std::string &contents)
+{
+    const auto path = std::filesystem::temp_directory_path() / "d2tm_test_runner_rules.ini";
+    std::ofstream(path) << contents;
+    std::vector<brains::AIRule> rules;
+    std::vector<std::string> errors;
+    const bool loaded = AIRulesLoader().load(path.string(), rules, errors);
+    std::filesystem::remove(path);
+    INFO((errors.empty() ? std::string() : errors.front()));
+    REQUIRE(loaded);
+    return rules;
+}
+
+}
+
+TEST_CASE("Sandworm rules - a rule sets a variable that another rule reads", "[ai][sandworm]")
+{
+    FakeBlackboard blackboard;
+    blackboard.worms = {UnitId{1}};
+    FakeCommander commander;
+    brains::ScriptMemory memory;
+    brains::SandwormRuleRunner runner(rulesFrom(
+        "[Panic]\nWHEN WORM_COUNT < 2\nDO SET panic_mode TRUE\nPRIORITY 2\nCOOLDOWN 3\n"
+        "[Flee]\nWHEN IDLE AND panic_mode IS TRUE\nDO DIE\nPRIORITY 1\nCOOLDOWN 1\n"));
+
+    tick(runner, blackboard, commander, 2, true, &memory);
+    REQUIRE(commander.died.empty());
+    REQUIRE_FALSE(memory.getVar("panic_mode").has_value());
+
+    tick(runner, blackboard, commander, 1, true, &memory);
+    REQUIRE(memory.getVar("panic_mode") == brains::ScriptValue{1});
+    REQUIRE(commander.died.size() == 1);
+}
+
+TEST_CASE("Sandworm rules - a rule can change how many worms are desired", "[ai][sandworm]")
+{
+    FakeBlackboard blackboard;
+    blackboard.desired = 1;
+    blackboard.spawnCell = CellId{7};
+    FakeCommander commander;
+    blackboard.created = &commander.created;
+    std::vector<brains::AIRule> rules = shippedRules();
+    const std::vector<brains::AIRule> more = rulesFrom(
+        "[More]\nWHEN desired_worms IS 1\nDO SET desired_worms 3\nPRIORITY 2\nCOOLDOWN 0\n");
+    rules.insert(rules.end(), more.begin(), more.end());
+    brains::SandwormRuleRunner runner(rules);
+
+    tick(runner, blackboard, commander, 1200);
+
+    REQUIRE(commander.created.size() == 3);
 }

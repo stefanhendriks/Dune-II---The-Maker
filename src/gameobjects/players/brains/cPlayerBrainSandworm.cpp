@@ -46,7 +46,7 @@ void cPlayerBrainSandworm::serviceInit(sGameServices* services)
 
 void cPlayerBrainSandworm::think()
 {
-    m_ruleRunner.think(*m_blackboard, *m_commander, !m_settings->isDisableWormAi());
+    m_ruleRunner.think(*m_blackboard, m_scriptMemory, *m_commander, !m_settings->isDisableWormAi());
 }
 
 void cPlayerBrainSandworm::onNotifyGameEvent(const s_GameEvent &)

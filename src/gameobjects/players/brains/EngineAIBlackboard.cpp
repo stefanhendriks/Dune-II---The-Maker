@@ -90,9 +90,14 @@ std::optional<UnitId> EngineAIBlackboard::nearestPreyWithin(UnitId worm, int cel
     return nearest;
 }
 
-bool EngineAIBlackboard::hasFewerSandwormsThanDesired() const
+int EngineAIBlackboard::sandwormCount() const
 {
-    return m_player->getAmountOfUnitsForType(unitTypeID::SANDWORM) < m_objects->getMap()->getDesiredAmountOfWorms();
+    return m_player->getAmountOfUnitsForType(unitTypeID::SANDWORM);
+}
+
+int EngineAIBlackboard::desiredSandworms() const
+{
+    return m_objects->getMap()->getDesiredAmountOfWorms();
 }
 
 std::optional<CellId> EngineAIBlackboard::randomSandwormSpawnCell() const

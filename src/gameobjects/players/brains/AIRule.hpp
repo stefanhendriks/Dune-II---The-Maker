@@ -15,8 +15,12 @@
 
 #pragma once
 
+#include "ScriptMemory.hpp"
+
 #include <optional>
 #include <string>
+#include <string_view>
+#include <variant>
 #include <vector>
 
 namespace brains {
@@ -26,15 +30,42 @@ enum class RuleCondition {
     NOT_WAITING,
     NO_FREE_CELL, // no cell found to move to
     READY_TO_HUNT,
-    UNIT_WITHIN, // takes a distance in cells, see AIRule::unitRange
-    FEWER_WORMS_THAN_DESIRED // about the game, not about one worm
+    UNIT_WITHIN // takes a distance in cells, see AIRule::unitRange
 };
 
 enum class RuleAction {
     MOVE_TO_RANDOM_CELL,
     DIE,
     ATTACK_UNIT, // the nearest unit within AIRule::unitRange
-    CREATE_WORM // about the game, not about one worm
+    CREATE_WORM,
+    SET // see AIRule::assignment
+};
+
+// the variable that starts with the amount of worms of the scenario or skirmish setup
+inline constexpr std::string_view DESIRED_WORMS = "desired_worms";
+
+struct WormCount {};
+
+struct VariableName {
+    std::string name;
+};
+
+using Operand = std::variant<WormCount, ScriptValue, VariableName>;
+
+enum class CompareOp {
+    LESS,
+    EQUAL
+};
+
+struct Comparison {
+    Operand left;
+    CompareOp op{};
+    Operand right;
+};
+
+struct Assignment {
+    std::string variable;
+    ScriptValue value{};
 };
 
 enum class RulePriority : int {};
@@ -50,9 +81,12 @@ struct AIRule {
     BrainTicks cooldown{};
     BrainTicks maxCooldown{}; // above cooldown: every wait is a random one in between
     std::optional<Cells> unitRange{};
+    std::vector<Comparison> comparisons{}; // must hold too
+    std::optional<Assignment> assignment{};
 
-    bool createsWorm() const {
-        return action == RuleAction::CREATE_WORM;
+    // a game rule runs once, not for every worm
+    bool isGameRule() const {
+        return action == RuleAction::CREATE_WORM || (action == RuleAction::SET && when.empty());
     }
 };
 
