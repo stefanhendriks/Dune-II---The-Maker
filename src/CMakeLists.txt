@@ -14,6 +14,7 @@ set(D2TM_SOURCES
     context/ParticleInfosLoader.cpp
     context/TerrainInfoLoader.cpp
     context/AiParametersLoader.cpp
+    context/AIRulesLoader.cpp
     context/cInfoContextCreator.cpp
     context/ContextCreator.cpp
     context/GameContext.cpp

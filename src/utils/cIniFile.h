@@ -38,6 +38,8 @@ public:
 
     [[nodiscard]] bool hasValue(const std::string &key) const;
 
+    [[nodiscard]] std::vector<std::string> getKeys() const;
+
     bool addData(const std::string &data);
 
     [[nodiscard]] std::string getStringValue(const std::string &key) const;
