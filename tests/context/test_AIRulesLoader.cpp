@@ -78,6 +78,7 @@ TEST_CASE("AIRulesLoader names the rule and the word it does not understand", "[
     CHECK(errorOf("IDLE", "DIE", numbers + "CHANCE=5\n") == "rule [r]: unknown key 'CHANCE'");
     CHECK(errorOf("IDLE", "DIE", numbers + "WHEN IDLE\n") == "rule [r]: line 'WHEN IDLE' is not KEY=value");
     CHECK(errorOf("IDLE", "DIE", "PRIORITY=high\nCOOLDOWN=1\n") == "rule [r]: PRIORITY 'high' is not a whole number");
+    CHECK(errorOf("IDLE", "ATTACK_UNIT", numbers) == "rule [r]: ATTACK_UNIT needs UNIT_WITHIN <cells> in WHEN");
     CHECK(errorOf("IDLE", "DIE", "PRIORITY=1\nCOOLDOWN=1 TO 5\n") == "rule [r]: only a CREATE_WORM rule can have a random COOLDOWN");
     CHECK(errorOf("IDLE", "CREATE_WORM", numbers) == "rule [r]: CREATE_WORM only goes with WHEN=FEWER_WORMS_THAN_DESIRED and without ELSE");
     CHECK(errorOf("FEWER_WORMS_THAN_DESIRED", "DIE", numbers) == "rule [r]: FEWER_WORMS_THAN_DESIRED and CREATE_WORM only go together");

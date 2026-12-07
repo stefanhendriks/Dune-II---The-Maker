@@ -16,6 +16,9 @@ struct FakeBlackboard : brains::AIBlackboard {
     std::set<UnitId> waiting;
     std::optional<CellId> cell;
     mutable int cellRequests = 0;
+    bool readyToHunt = false;
+    std::optional<UnitId> prey;
+    mutable int preyRange = 0;
     int desired = 0;
     std::optional<CellId> spawnCell;
     const std::vector<CellId> *created = nullptr; // of the commander, to count new worms
@@ -28,6 +31,12 @@ struct FakeBlackboard : brains::AIBlackboard {
     {
         cellRequests++;
         return cell;
+    }
+    bool isReadyToHunt(UnitId) const override { return readyToHunt; }
+    std::optional<UnitId> nearestPreyWithin(UnitId, int cells) const override
+    {
+        preyRange = cells;
+        return prey;
     }
     bool hasFewerSandwormsThanDesired() const override
     {
@@ -42,9 +51,13 @@ struct FakeCommander : brains::AICommander {
     std::vector<std::pair<UnitId, CellId>> moved;
     std::vector<UnitId> died;
     std::vector<CellId> created;
+    std::vector<UnitId> attacked;
+    int huntsEnded = 0;
 
     void moveTo(UnitId unit, CellId cell) override { moved.emplace_back(unit, cell); }
     void die(UnitId unit) override { died.push_back(unit); }
+    void attack(UnitId, UnitId target) override { attacked.push_back(target); }
+    void endHunt(UnitId) override { huntsEnded++; }
     void createSandworm(CellId cell) override { created.push_back(cell); }
 };
 
@@ -160,4 +173,38 @@ TEST_CASE("Sandworm rules - without control of the worms they are still created"
 
     REQUIRE(commander.moved.empty());
     REQUIRE(commander.created == std::vector<CellId>{CellId{7}});
+}
+
+TEST_CASE("Shipped sandworm rules - a worm ready to hunt attacks a unit within 16 cells instead of wandering", "[ai][sandworm]")
+{
+    FakeBlackboard blackboard;
+    blackboard.worms = {UnitId{1}};
+    blackboard.cell = CellId{42};
+    blackboard.readyToHunt = true;
+    blackboard.prey = UnitId{9};
+    FakeCommander commander;
+    brains::SandwormRuleRunner runner(shippedRules());
+
+    tick(runner, blackboard, commander, 1);
+
+    REQUIRE(commander.attacked == std::vector<UnitId>{UnitId{9}});
+    REQUIRE(blackboard.preyRange == 16);
+    REQUIRE(commander.huntsEnded == 1);
+    REQUIRE(commander.moved.empty());
+}
+
+TEST_CASE("Shipped sandworm rules - without prey the hunt is over and the worm wanders", "[ai][sandworm]")
+{
+    FakeBlackboard blackboard;
+    blackboard.worms = {UnitId{1}};
+    blackboard.cell = CellId{42};
+    blackboard.readyToHunt = true;
+    FakeCommander commander;
+    brains::SandwormRuleRunner runner(shippedRules());
+
+    tick(runner, blackboard, commander, 5);
+
+    REQUIRE(commander.attacked.empty());
+    REQUIRE(commander.huntsEnded == 5);
+    REQUIRE(commander.moved.size() == 1);
 }

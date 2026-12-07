@@ -30,6 +30,10 @@ public:
 
     void die(UnitId unit) override;
 
+    void attack(UnitId unit, UnitId target) override;
+
+    void endHunt(UnitId worm) override;
+
     void createSandworm(CellId cell) override;
 
 private:

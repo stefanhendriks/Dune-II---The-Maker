@@ -43,6 +43,16 @@ void EngineAICommander::die(UnitId unit)
     m_objects->getUnit(std::to_underlying(unit))->die(false, false);
 }
 
+void EngineAICommander::attack(UnitId unit, UnitId target)
+{
+    m_objects->getUnit(std::to_underlying(unit))->attackUnit(std::to_underlying(target));
+}
+
+void EngineAICommander::endHunt(UnitId worm)
+{
+    m_objects->getUnit(std::to_underlying(worm))->endHunt();
+}
+
 void EngineAICommander::createSandworm(CellId cell)
 {
     Logger::info(COMP_MAP, "EngineAICommander::createSandworm", "Spawning sandworm at cell [{}]", std::to_underlying(cell));
