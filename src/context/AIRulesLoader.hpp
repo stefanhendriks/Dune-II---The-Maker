@@ -22,10 +22,10 @@
 
 // Reads AI rules from an INI file, every section is one rule:
 //   [name]
-//   WHEN=<condition> [AND <condition> ...]
-//   DO=<action> [ELSE <action>]
-//   PRIORITY=<number>
-//   COOLDOWN=<brain ticks> [TO <brain ticks>]
+//   WHEN <condition> [AND <condition> ...]
+//   DO <action>
+//   PRIORITY <number>
+//   COOLDOWN <brain ticks> [TO <brain ticks>]
 class AIRulesLoader {
 public:
     // Returns false, and says why in errors, when the file or any of its rules can not be read

@@ -21,6 +21,7 @@
 #include <charconv>
 #include <filesystem>
 #include <format>
+#include <map>
 #include <sstream>
 
 using brains::AIRule;
@@ -43,6 +44,7 @@ std::optional<RuleCondition> toCondition(const std::string& word)
 {
     if (word == "IDLE") return RuleCondition::IDLE;
     if (word == "NOT_WAITING") return RuleCondition::NOT_WAITING;
+    if (word == "NO_FREE_CELL") return RuleCondition::NO_FREE_CELL;
     if (word == "READY_TO_HUNT") return RuleCondition::READY_TO_HUNT;
     if (word == "UNIT_WITHIN") return RuleCondition::UNIT_WITHIN;
     if (word == "FEWER_WORMS_THAN_DESIRED") return RuleCondition::FEWER_WORMS_THAN_DESIRED;
@@ -78,14 +80,7 @@ public:
 
     AIRule read()
     {
-        for (const std::string& line : m_section.getData()) {
-            fail(std::format("line '{}' is not KEY=value", line));
-        }
-        for (const std::string& key : m_section.getKeys()) {
-            if (key != "WHEN" && key != "DO" && key != "PRIORITY" && key != "COOLDOWN") {
-                fail(std::format("unknown key '{}'", key));
-            }
-        }
+        readLines();
 
         AIRule rule;
         rule.name = m_name;
@@ -102,6 +97,30 @@ private:
     const cSection& m_section;
     const std::string& m_name;
     std::vector<std::string>& m_errors;
+    std::map<std::string, std::string> m_values; // by KEY
+
+    // every line is "KEY value"
+    void readLines()
+    {
+        // the INI reader takes KEY=value lines apart, so they are not in getData()
+        for (const std::string& key : m_section.getKeys()) {
+            fail(std::format("line '{}={}' uses '=', write '{} {}'", key, m_section.getStringValue(key),
+                             key, m_section.getStringValue(key)));
+        }
+        for (const std::string& line : m_section.getData()) {
+            const std::size_t keyEnd = line.find_first_of(" \t");
+            const std::string key = line.substr(0, keyEnd);
+            if (line.contains('=')) {
+                fail(std::format("line '{}' uses '=', write KEY value", line));
+            } else if (key != "WHEN" && key != "DO" && key != "PRIORITY" && key != "COOLDOWN") {
+                fail(std::format("unknown line '{}'", line));
+            } else if (keyEnd == std::string::npos) {
+                fail(std::format("{} has no value", key));
+            } else if (!m_values.emplace(key, line.substr(line.find_first_not_of(" \t", keyEnd))).second) {
+                fail(std::format("{} is given twice", key));
+            }
+        }
+    }
 
     void fail(const std::string& reason)
     {
@@ -110,11 +129,12 @@ private:
 
     std::string readValue(const std::string& key)
     {
-        if (!m_section.hasValue(key)) {
+        const auto found = m_values.find(key);
+        if (found == m_values.end()) {
             fail(std::format("{} is missing", key));
             return "";
         }
-        return m_section.getStringValue(key);
+        return found->second;
     }
 
     int readNumber(const std::string& key)
@@ -129,7 +149,7 @@ private:
         return number.value_or(0);
     }
 
-    // COOLDOWN=<ticks> or COOLDOWN=<least ticks> TO <most ticks>
+    // COOLDOWN <ticks> or COOLDOWN <least ticks> TO <most ticks>
     void readCooldown(AIRule& rule)
     {
         const std::string value = readValue("COOLDOWN");
@@ -158,12 +178,12 @@ private:
             return condition == RuleCondition::FEWER_WORMS_THAN_DESIRED;
         };
         if (rule.createsWorm()) {
-            if (!std::ranges::all_of(rule.when, isAboutGame) || rule.otherwise) {
-                fail("CREATE_WORM only goes with WHEN=FEWER_WORMS_THAN_DESIRED and without ELSE");
+            if (!std::ranges::all_of(rule.when, isAboutGame)) {
+                fail("CREATE_WORM only goes with WHEN FEWER_WORMS_THAN_DESIRED");
             }
             return;
         }
-        if (std::ranges::any_of(rule.when, isAboutGame) || rule.otherwise == RuleAction::CREATE_WORM) {
+        if (std::ranges::any_of(rule.when, isAboutGame)) {
             fail("FEWER_WORMS_THAN_DESIRED and CREATE_WORM only go together");
         }
         if (rule.maxCooldown != rule.cooldown) {
@@ -173,8 +193,7 @@ private:
 
     void checkTarget(const AIRule& rule)
     {
-        const bool attacks = rule.action == RuleAction::ATTACK_UNIT || rule.otherwise == RuleAction::ATTACK_UNIT;
-        if (attacks && !rule.unitRange) {
+        if (rule.action == RuleAction::ATTACK_UNIT && !rule.unitRange) {
             fail("ATTACK_UNIT needs UNIT_WITHIN <cells> in WHEN");
         }
     }
@@ -217,26 +236,14 @@ private:
 
     void readDo(AIRule& rule)
     {
-        const std::vector<std::string> words = splitWords(readValue("DO"));
-        if (words.empty()) return;
+        const std::string word = readValue("DO");
+        if (word.empty()) return;
 
-        if (words.size() != 1 && (words.size() != 3 || words[1] != "ELSE")) {
-            fail("DO must be <action> or <action> ELSE <action>");
-            return;
-        }
-        rule.action = readAction(words[0]);
-        if (words.size() == 3) {
-            rule.otherwise = readAction(words[2]);
-        }
-    }
-
-    RuleAction readAction(const std::string& word)
-    {
         const std::optional<RuleAction> action = toAction(word);
         if (!action) {
             fail(std::format("unknown action '{}'", word));
         }
-        return action.value_or(RuleAction{});
+        rule.action = action.value_or(RuleAction{});
     }
 };
 

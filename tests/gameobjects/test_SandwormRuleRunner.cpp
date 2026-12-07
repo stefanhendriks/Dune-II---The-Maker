@@ -125,8 +125,8 @@ TEST_CASE("Sandworm rules - a worm gets only the matching rule with the highest 
     blackboard.cell = CellId{42};
     FakeCommander commander;
     brains::SandwormRuleRunner runner({
-        AIRule{.name = "low", .when = {}, .action = RuleAction::DIE, .otherwise = {}, .priority = brains::RulePriority{1}, .cooldown = brains::BrainTicks{1}},
-        AIRule{.name = "high", .when = {RuleCondition::IDLE}, .action = RuleAction::MOVE_TO_RANDOM_CELL, .otherwise = {}, .priority = brains::RulePriority{2}, .cooldown = brains::BrainTicks{1}},
+        AIRule{.name = "low", .when = {}, .action = RuleAction::DIE, .priority = brains::RulePriority{1}, .cooldown = brains::BrainTicks{1}},
+        AIRule{.name = "high", .when = {RuleCondition::IDLE}, .action = RuleAction::MOVE_TO_RANDOM_CELL, .priority = brains::RulePriority{2}, .cooldown = brains::BrainTicks{1}},
     });
 
     tick(runner, blackboard, commander, 1);
