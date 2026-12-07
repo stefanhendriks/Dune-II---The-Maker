@@ -37,7 +37,7 @@ TEST_CASE("AIRulesLoader reads every rule of the file in file order", "[ai][rule
 {
     const LoadResult result = loadRules(
         "; comment\n"
-        "[wander]\nWHEN NOT_WAITING AND IDLE\nDO MOVE_TO_RANDOM_CELL\nPRIORITY 10\nCOOLDOWN 5\n"
+        "[wander]\nWHEN NOT WAITING AND IDLE\nDO MOVE_TO_RANDOM_CELL\nPRIORITY 10\nCOOLDOWN 5\n"
         "[give up]\n  WHEN\tIDLE\nDO   DIE\nPRIORITY -1\nCOOLDOWN 0\n");
 
     REQUIRE(result.success);
@@ -46,7 +46,11 @@ TEST_CASE("AIRulesLoader reads every rule of the file in file order", "[ai][rule
 
     const AIRule& wander = result.rules[0];
     CHECK(wander.name == "wander");
-    CHECK(wander.when == std::vector<RuleCondition>{RuleCondition::NOT_WAITING, RuleCondition::IDLE});
+    REQUIRE(wander.when.size() == 2);
+    CHECK(wander.when[0].condition == RuleCondition::WAITING);
+    CHECK(wander.when[0].negated);
+    CHECK(wander.when[1].condition == RuleCondition::IDLE);
+    CHECK_FALSE(wander.when[1].negated);
     CHECK(wander.action == RuleAction::MOVE_TO_RANDOM_CELL);
     CHECK(wander.priority == brains::RulePriority{10});
     CHECK(wander.cooldown == brains::BrainTicks{5});
@@ -70,7 +74,11 @@ TEST_CASE("AIRulesLoader names the rule and the word it does not understand", "[
     CHECK(errorOf("HUNGRY", "DIE", numbers) == "rule [r]: unknown condition 'HUNGRY'");
     CHECK(errorOf("IDLE", "SLEEP", numbers) == "rule [r]: unknown action 'SLEEP'");
     CHECK(errorOf("IDLE", "DIE ELSE DIE", numbers) == "rule [r]: unknown action 'DIE ELSE DIE'");
-    CHECK(errorOf("IDLE OR NOT_WAITING", "DIE", numbers) == "rule [r]: expected AND in WHEN, found 'OR'");
+    CHECK(errorOf("IDLE OR WAITING", "DIE", numbers) == "rule [r]: expected AND in WHEN, found 'OR'");
+    CHECK(errorOf("IDLE AND NOT", "DIE", numbers) == "rule [r]: NOT needs a condition after it");
+    CHECK(errorOf("NOT NOT IDLE", "DIE", numbers) == "rule [r]: NOT needs a condition after it");
+    CHECK(errorOf("NOT_WAITING", "DIE", numbers) == "rule [r]: unknown condition 'NOT_WAITING'");
+    CHECK(errorOf("NOT UNIT_WITHIN 3", "ATTACK_UNIT", numbers) == "rule [r]: ATTACK_UNIT needs UNIT_WITHIN <cells> in WHEN");
     CHECK(errorOf("IDLE AND", "DIE", numbers) == "rule [r]: WHEN ends with AND");
     CHECK(errorOf("IDLE", "DIE", numbers + "CHANCE 5\n") == "rule [r]: unknown line 'CHANCE 5'");
     CHECK(errorOf("IDLE", "DIE", numbers + "CHANCE=5\n") == "rule [r]: line 'CHANCE=5' uses '=', write 'CHANCE 5'");

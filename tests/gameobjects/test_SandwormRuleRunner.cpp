@@ -131,7 +131,7 @@ TEST_CASE("Sandworm rules - a worm gets only the matching rule with the highest 
     FakeCommander commander;
     brains::SandwormRuleRunner runner({
         AIRule{.name = "low", .when = {}, .action = RuleAction::DIE, .priority = brains::RulePriority{1}, .cooldown = brains::BrainTicks{1}},
-        AIRule{.name = "high", .when = {RuleCondition::IDLE}, .action = RuleAction::MOVE_TO_RANDOM_CELL, .priority = brains::RulePriority{2}, .cooldown = brains::BrainTicks{1}},
+        AIRule{.name = "high", .when = {{RuleCondition::IDLE}}, .action = RuleAction::MOVE_TO_RANDOM_CELL, .priority = brains::RulePriority{2}, .cooldown = brains::BrainTicks{1}},
     });
 
     tick(runner, blackboard, commander, 1);
@@ -266,4 +266,20 @@ TEST_CASE("Sandworm rules - a rule can change how many worms are desired", "[ai]
     tick(runner, blackboard, commander, 1200);
 
     REQUIRE(commander.created.size() == 3);
+}
+
+TEST_CASE("Sandworm rules - NOT turns around the one condition after it", "[ai][sandworm]")
+{
+    FakeBlackboard blackboard;
+    blackboard.worms = {UnitId{1}, UnitId{2}, UnitId{3}};
+    blackboard.busy = {UnitId{2}};
+    blackboard.waiting = {UnitId{3}};
+    FakeCommander commander;
+    brains::SandwormRuleRunner runner(rulesFrom(
+        "[r]\nWHEN NOT WAITING AND IDLE AND NOT panic_mode IS TRUE\nDO DIE\nPRIORITY 1\nCOOLDOWN 1\n"
+        "[s]\nWHEN WORM_COUNT < 0\nDO SET panic_mode TRUE\nPRIORITY 1\nCOOLDOWN 1\n"));
+
+    tick(runner, blackboard, commander, 1);
+
+    REQUIRE(commander.died == std::vector<UnitId>{UnitId{1}});
 }

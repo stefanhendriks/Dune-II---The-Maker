@@ -60,8 +60,8 @@ bool comparisonsHold(const AIRule &rule, const AIBlackboard &blackboard, const S
     return std::ranges::all_of(rule.comparisons, [&](const Comparison &comparison) {
         const std::optional<ScriptValue> left = valueOf(comparison.left, blackboard, memory);
         const std::optional<ScriptValue> right = valueOf(comparison.right, blackboard, memory);
-        if (!left || !right) return false;
-        return comparison.op == CompareOp::LESS ? *left < *right : *left == *right;
+        const bool result = left && right && (comparison.op == CompareOp::LESS ? *left < *right : *left == *right);
+        return result != comparison.negated;
     });
 }
 
@@ -77,8 +77,8 @@ bool holds(RuleCondition condition, const AIRule &rule, UnitId worm, const AIBla
     switch (condition) {
         case RuleCondition::IDLE:
             return blackboard.isIdle(worm);
-        case RuleCondition::NOT_WAITING:
-            return !blackboard.isWaiting(worm);
+        case RuleCondition::WAITING:
+            return blackboard.isWaiting(worm);
         case RuleCondition::NO_FREE_CELL:
             return !cell.get();
         case RuleCondition::READY_TO_HUNT:
@@ -189,14 +189,16 @@ void SandwormRuleRunner::thinkWorms(const AIBlackboard &blackboard, ScriptMemory
 
     // once a hunting rule has been checked, the worm waits for its next scan
     const bool hunts = std::ranges::any_of(dueRules, [](const AIRule *rule) {
-        return std::ranges::contains(rule->when, RuleCondition::READY_TO_HUNT);
+        return std::ranges::any_of(rule->when, [](const Condition &condition) {
+            return condition.condition == RuleCondition::READY_TO_HUNT && !condition.negated;
+        });
     });
 
     for (UnitId worm : blackboard.mySandworms()) {
         WormCell cell(blackboard);
         for (const AIRule *rule : dueRules) {
-            const bool matches = comparisonsHold(*rule, blackboard, memory) && std::ranges::all_of(rule->when, [&](RuleCondition condition) {
-                return holds(condition, *rule, worm, blackboard, cell);
+            const bool matches = comparisonsHold(*rule, blackboard, memory) && std::ranges::all_of(rule->when, [&](const Condition &condition) {
+                return holds(condition.condition, *rule, worm, blackboard, cell) != condition.negated;
             });
             if (!matches) continue;
 
