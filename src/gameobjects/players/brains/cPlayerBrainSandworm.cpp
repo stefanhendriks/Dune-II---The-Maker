@@ -14,12 +14,11 @@
  */
 
 #include "cPlayerBrainSandworm.h"
-#include "context/cGameObjectContext.h"
-#include "gameobjects/map/cMap.h"
-#include "gameobjects/players/cPlayer.h"
+#include "EngineAIBlackboard.hpp"
+#include "EngineAICommander.hpp"
+#include "SandwormThink.hpp"
 #include "include/cAssert.h"
 #include "gameobjects/players/brains/cPlayerBrainData.h"
-#include "gameobjects/units/UnitTypeID.hpp"
 
 namespace brains {
 cPlayerBrainSandworm::cPlayerBrainSandworm(cPlayer *player) : cPlayerBrain(player)
@@ -33,6 +32,13 @@ cPlayerBrainSandworm::~cPlayerBrainSandworm()
 
 }
 
+void cPlayerBrainSandworm::serviceInit(sGameServices* services)
+{
+    cPlayerBrain::serviceInit(services);
+    m_blackboard = std::make_unique<EngineAIBlackboard>(player, m_objects);
+    m_commander = std::make_unique<EngineAICommander>(m_objects);
+}
+
 void cPlayerBrainSandworm::think()
 {
     TIMER_think++;
@@ -41,29 +47,7 @@ void cPlayerBrainSandworm::think()
     }
 
     TIMER_think = 0;
-    // loop through all its worms and move them around
-    const std::vector<int> &wormIds = player->getAllMyUnitsForType(unitTypeID::SANDWORM);
-    for (auto &i : wormIds) {
-        cUnit *pSandWorm = m_objects->getUnit(i);
-
-        // when on guard
-        bool allowedToMove = !pSandWorm->isWaiting();
-        if (pSandWorm->isIdle() && allowedToMove) {
-            findRandomValidLocationToMoveToAndGoThere(pSandWorm);
-        }
-    }
-
-}
-
-void cPlayerBrainSandworm::findRandomValidLocationToMoveToAndGoThere(cUnit *pSandWorm) const
-{
-    int placeToMoveTo = m_objects->getMap()->findRandomCellToMoveToForSandworm();
-
-    if (placeToMoveTo > -1) {
-        pSandWorm->move_to(placeToMoveTo);
-    } else {
-        pSandWorm->die(false, false);
-    }
+    moveIdleSandworms(*m_blackboard, *m_commander);
 }
 
 void cPlayerBrainSandworm::onNotifyGameEvent(const s_GameEvent &)
