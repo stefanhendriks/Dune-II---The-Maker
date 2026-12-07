@@ -97,6 +97,28 @@ SubList=TROOPERS
 BuildTime=150
 BuildTimeCheatMode=5
 
+[WOR_SARDAUKAR]
+Description=Build Sardaukar at WOR
+Icon=ICON_UNIT_SARDAUKAR
+CostOfStructure=WOR
+ProvidesType=UNIT
+Provides=SARDAUKAR
+List=FOOT_UNITS
+SubList=TROOPERS
+BuildTime=150
+BuildTimeCheatMode=5
+
+[WOR_SARDAUKARS]
+Description=Build Sardaukar Squad at WOR
+Icon=ICON_UNIT_SARDAUKARS
+CostOfStructure=WOR
+ProvidesType=UNIT
+Provides=SARDAUKARS
+List=FOOT_UNITS
+SubList=TROOPERS
+BuildTime=150
+BuildTimeCheatMode=5
+
 [BARRACKS_INFANTRY]
 Description=Build Infantry at Barracks
 Icon=ICON_UNIT_INFANTRY
