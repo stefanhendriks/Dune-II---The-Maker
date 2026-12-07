@@ -61,6 +61,7 @@ mkdir -p bin/techtree
 cp resources/techtree/*.ini bin/techtree
 cp resources/bin/settings.ini bin
 cp resources/bin/AI.ini bin
+cp resources/bin/SandwormRules.ini bin
 echo "13. Copy txt files"
 cp resources/doc/versionhistory.txt bin
 cp resources/doc/controls.txt bin

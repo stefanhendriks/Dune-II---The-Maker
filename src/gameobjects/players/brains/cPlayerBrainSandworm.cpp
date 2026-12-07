@@ -16,7 +16,8 @@
 #include "cPlayerBrainSandworm.h"
 #include "EngineAIBlackboard.hpp"
 #include "EngineAICommander.hpp"
-#include "SandwormThink.hpp"
+#include "context/cInfoContext.h"
+#include "gameobjects/players/cPlayer.h"
 #include "include/cAssert.h"
 #include "gameobjects/players/brains/cPlayerBrainData.h"
 
@@ -24,7 +25,10 @@ namespace brains {
 cPlayerBrainSandworm::cPlayerBrainSandworm(cPlayer *player) : cPlayerBrain(player)
 {
     d2tm_assert(player != nullptr);
-    TIMER_think = 0;
+    // brains created in cGame::init() come before the player has its infos; they are replaced before a game starts
+    if (player->getInfos() != nullptr) {
+        m_ruleRunner = SandwormRuleRunner(player->getInfos()->getSandwormRules());
+    }
 }
 
 cPlayerBrainSandworm::~cPlayerBrainSandworm()
@@ -41,13 +45,7 @@ void cPlayerBrainSandworm::serviceInit(sGameServices* services)
 
 void cPlayerBrainSandworm::think()
 {
-    TIMER_think++;
-    if (TIMER_think < m_aiParameters.sandworm.thinkInterval) {
-        return;
-    }
-
-    TIMER_think = 0;
-    moveIdleSandworms(*m_blackboard, *m_commander);
+    m_ruleRunner.think(*m_blackboard, *m_commander);
 }
 
 void cPlayerBrainSandworm::onNotifyGameEvent(const s_GameEvent &)

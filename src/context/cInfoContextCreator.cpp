@@ -16,6 +16,7 @@
 #include "context/cInfoContextCreator.h"
 #include "gameobjects/structures/StructureID.hpp"
 #include "context/AiParametersLoader.hpp"
+#include "context/AIRulesLoader.hpp"
 #include "context/BulletInfosLoader.hpp"
 #include "context/ParticleInfosLoader.hpp"
 #include "context/StructureInfosLoader.hpp"
@@ -137,6 +138,8 @@ void cInfoContextCreator::installInfos(cInfoContext& infoContext) {
     infoContext.setTerrainInfo(createTerrainInfos());
     Logger::info(COMP_SETUP, "Setup", "AI PARAMETERS");
     infoContext.setAiParameters(createAiParameters());
+    Logger::info(COMP_SETUP, "Setup", "SANDWORM RULES");
+    installSandwormRules(infoContext);
     Logger::info(COMP_SETUP, "Setup", "TECH TREES");
     installTechTrees(infoContext);
 }
@@ -146,6 +149,19 @@ brains::s_AiParameters cInfoContextCreator::createAiParameters()
     brains::s_AiParameters aiParameters;
     AiParametersLoader().load("AI.ini", aiParameters);
     return aiParameters;
+}
+
+// SandwormRules.ini is read from the current directory, next to AI.ini
+void cInfoContextCreator::installSandwormRules(cInfoContext& infoContext) {
+    std::vector<brains::AIRule> rules;
+    std::vector<std::string> errors;
+    if (!AIRulesLoader().load("SandwormRules.ini", rules, errors)) {
+        for (const std::string& error : errors) {
+            Logger::error(COMP_GAMERULES, "cInfoContextCreator::installSandwormRules", "SandwormRules.ini: {}", error);
+        }
+        throw std::runtime_error(std::format("SandwormRules.ini could not be loaded: {}", errors.front()));
+    }
+    infoContext.setSandwormRules(std::move(rules));
 }
 
 /********************************

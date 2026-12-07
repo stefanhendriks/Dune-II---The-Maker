@@ -1,0 +1,110 @@
+#include <catch2/catch_test_macros.hpp>
+#include "context/AIRulesLoader.hpp"
+#include "gameobjects/players/brains/SandwormRuleRunner.hpp"
+
+#include <set>
+#include <utility>
+
+using brains::CellId;
+using brains::UnitId;
+
+namespace {
+
+struct FakeBlackboard : brains::AIBlackboard {
+    std::vector<UnitId> worms;
+    std::set<UnitId> busy;
+    std::set<UnitId> waiting;
+    std::optional<CellId> cell;
+    mutable int cellRequests = 0;
+
+    std::vector<UnitId> mySandworms() const override { return worms; }
+    bool isIdle(UnitId unit) const override { return !busy.contains(unit); }
+    bool isWaiting(UnitId unit) const override { return waiting.contains(unit); }
+    std::optional<CellId> randomSandwormCell() const override
+    {
+        cellRequests++;
+        return cell;
+    }
+};
+
+struct FakeCommander : brains::AICommander {
+    std::vector<std::pair<UnitId, CellId>> moved;
+    std::vector<UnitId> died;
+
+    void moveTo(UnitId unit, CellId cell) override { moved.emplace_back(unit, cell); }
+    void die(UnitId unit) override { died.push_back(unit); }
+};
+
+std::vector<brains::AIRule> shippedRules()
+{
+    std::vector<brains::AIRule> rules;
+    std::vector<std::string> errors;
+    REQUIRE(AIRulesLoader().load(std::string(D2TM_SOURCE_DIR) + "/resources/bin/SandwormRules.ini", rules, errors));
+    return rules;
+}
+
+void tick(brains::SandwormRuleRunner &runner, const FakeBlackboard &blackboard, FakeCommander &commander, int times)
+{
+    for (int i = 0; i < times; i++) {
+        runner.think(blackboard, commander);
+    }
+}
+
+}
+
+TEST_CASE("Shipped sandworm rules - every 5 ticks, idle worms that are not waiting get a cell", "[ai][sandworm]")
+{
+    FakeBlackboard blackboard;
+    blackboard.worms = {UnitId{1}, UnitId{2}, UnitId{3}};
+    blackboard.busy = {UnitId{1}};
+    blackboard.waiting = {UnitId{2}};
+    blackboard.cell = CellId{42};
+    FakeCommander commander;
+    brains::SandwormRuleRunner runner(shippedRules());
+
+    tick(runner, blackboard, commander, 4);
+    REQUIRE(commander.moved.empty());
+
+    tick(runner, blackboard, commander, 1);
+    REQUIRE(blackboard.cellRequests == 1);
+    REQUIRE(commander.moved == std::vector<std::pair<UnitId, CellId>>{{UnitId{3}, CellId{42}}});
+    REQUIRE(commander.died.empty());
+
+    tick(runner, blackboard, commander, 5);
+    REQUIRE(commander.moved.size() == 2);
+}
+
+TEST_CASE("Shipped sandworm rules - a worm dies when no cell is found", "[ai][sandworm]")
+{
+    FakeBlackboard blackboard;
+    blackboard.worms = {UnitId{1}};
+    FakeCommander commander;
+    brains::SandwormRuleRunner runner(shippedRules());
+
+    tick(runner, blackboard, commander, 5);
+
+    REQUIRE(blackboard.cellRequests == 1);
+    REQUIRE(commander.moved.empty());
+    REQUIRE(commander.died == std::vector<UnitId>{UnitId{1}});
+}
+
+TEST_CASE("Sandworm rules - a worm gets only the matching rule with the highest priority", "[ai][sandworm]")
+{
+    using brains::AIRule;
+    using brains::RuleAction;
+    using brains::RuleCondition;
+    FakeBlackboard blackboard;
+    blackboard.worms = {UnitId{1}, UnitId{2}};
+    blackboard.busy = {UnitId{2}};
+    blackboard.cell = CellId{42};
+    FakeCommander commander;
+    brains::SandwormRuleRunner runner({
+        AIRule{.name = "low", .when = {}, .action = RuleAction::DIE, .otherwise = {}, .priority = brains::RulePriority{1}, .cooldown = brains::BrainTicks{1}},
+        AIRule{.name = "high", .when = {RuleCondition::IDLE}, .action = RuleAction::MOVE_TO_RANDOM_CELL, .otherwise = {}, .priority = brains::RulePriority{2}, .cooldown = brains::BrainTicks{1}},
+    });
+
+    tick(runner, blackboard, commander, 1);
+
+    REQUIRE(commander.moved == std::vector<std::pair<UnitId, CellId>>{{UnitId{1}, CellId{42}}});
+    REQUIRE(commander.died == std::vector<UnitId>{UnitId{2}});
+}

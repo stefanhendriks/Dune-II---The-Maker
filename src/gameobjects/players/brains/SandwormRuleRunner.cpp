@@ -1,0 +1,93 @@
+/**
+ * @file SandwormRuleRunner.cpp
+ *
+ * Dune 2 - The Maker
+ *
+ * @author Stefan Hendriks & the D2TM Team
+ * @www http://www.dune2themaker.com
+ * @copyright Copyright (c) 2002 - 2026 Stefan Hendriks and contributors
+ * @license This software is released under the MIT License. See LICENSE.md.
+ *
+ * Note: Dune 2 is a trademark of Westwood Studios/Electronic Arts.
+ *
+ * This is a non-commercial educational project.
+ */
+
+#include "SandwormRuleRunner.hpp"
+
+#include <algorithm>
+#include <utility>
+
+namespace brains {
+
+namespace {
+
+bool holds(RuleCondition condition, UnitId worm, const AIBlackboard &blackboard)
+{
+    switch (condition) {
+        case RuleCondition::IDLE:
+            return blackboard.isIdle(worm);
+        case RuleCondition::NOT_WAITING:
+            return !blackboard.isWaiting(worm);
+    }
+    std::unreachable();
+}
+
+// returns false when the action can not be done
+bool perform(RuleAction action, UnitId worm, const AIBlackboard &blackboard, AICommander &commander)
+{
+    switch (action) {
+        case RuleAction::MOVE_TO_RANDOM_CELL: {
+            const std::optional<CellId> cell = blackboard.randomSandwormCell();
+            if (!cell) return false;
+            commander.moveTo(worm, *cell);
+            return true;
+        }
+        case RuleAction::DIE:
+            commander.die(worm);
+            return true;
+    }
+    std::unreachable();
+}
+
+} // namespace
+
+SandwormRuleRunner::SandwormRuleRunner(const std::vector<AIRule> &rules)
+{
+    for (const AIRule &rule : rules) {
+        m_rules.push_back({rule});
+    }
+    // stable: rules with the same priority keep the order of the file
+    std::ranges::stable_sort(m_rules, std::ranges::greater{}, [](const ScheduledRule &scheduled) {
+        return scheduled.rule.priority;
+    });
+}
+
+void SandwormRuleRunner::think(const AIBlackboard &blackboard, AICommander &commander)
+{
+    std::vector<const AIRule *> dueRules;
+    for (ScheduledRule &scheduled : m_rules) {
+        scheduled.ticksWaited++;
+        if (scheduled.ticksWaited < std::to_underlying(scheduled.rule.cooldown)) continue;
+
+        scheduled.ticksWaited = 0;
+        dueRules.push_back(&scheduled.rule);
+    }
+    if (dueRules.empty()) return;
+
+    for (UnitId worm : blackboard.mySandworms()) {
+        for (const AIRule *rule : dueRules) {
+            const bool matches = std::ranges::all_of(rule->when, [&](RuleCondition condition) {
+                return holds(condition, worm, blackboard);
+            });
+            if (!matches) continue;
+
+            if (!perform(rule->action, worm, blackboard, commander) && rule->otherwise) {
+                perform(*rule->otherwise, worm, blackboard, commander);
+            }
+            break;
+        }
+    }
+}
+
+}

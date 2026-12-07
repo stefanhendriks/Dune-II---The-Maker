@@ -29,7 +29,7 @@ TEST_CASE("AiParametersLoader reads values of every kind from their sections")
         "[SKIRMISH]\nInitialRestRandom=99\nGroundAttackRichChanceMultiplier=2.5\n"
         "[CAMPAIGN]\nInitialRestTime=100\n"
         "[MISSIONS]\nBuildOrderWaitBuildTimeFactor=1.5\n"
-        "[SANDWORM]\nThinkInterval=8\n"
+        ""
         "[FREMEN_SUPERWEAPON]\nSkipPlayerAbove=60\n");
     brains::s_AiParameters parameters;
 
@@ -44,7 +44,6 @@ TEST_CASE("AiParametersLoader reads values of every kind from their sections")
     CHECK(parameters.skirmish.groundAttackRichChanceMultiplier == 2.5);
     CHECK(parameters.campaign.initialRestTime == 100);
     CHECK(parameters.missions.buildOrderWaitBuildTimeFactor == 1.5f);
-    CHECK(parameters.sandworm.thinkInterval == 8);
     CHECK(parameters.fremenSuperWeapon.skipPlayerAbove == 60);
 }
 
@@ -187,7 +186,6 @@ TEST_CASE("The shipped AI.ini holds the default values")
     parameters.skirmish.starportOrderChance = -1;
     parameters.campaign.initialRestTime = -1;
     parameters.missions.buildOrderWaitBuildTimeFactor = -1.0f;
-    parameters.sandworm.thinkInterval = -1;
     parameters.fremenSuperWeapon.keepStructureTargetAbove = -1;
 
     REQUIRE(AiParametersLoader().load(std::string(D2TM_SOURCE_DIR) + "/resources/bin/AI.ini", parameters));

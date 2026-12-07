@@ -55,6 +55,7 @@ public:
     brains::s_AiParameters createAiParameters();
 
     void installInfos(cInfoContext& infoContext);
+    void installSandwormRules(cInfoContext& infoContext);
     // Reads techtree/<House>.ini of the rules directory for every house that has one
     void installTechTrees(cInfoContext& infoContext);
     void installTechTree(cInfoContext& infoContext, houseID house, TechTreeKind kind, const std::string& file);

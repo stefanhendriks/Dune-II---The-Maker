@@ -169,11 +169,6 @@ bool AiParametersLoader::load(const std::string& filename, brains::s_AiParameter
         p.exploreArrivedDistanceMoving = section.getInt("ExploreArrivedDistanceMoving", p.exploreArrivedDistanceMoving);
     }
     {
-        const cSection section = sectionOrEmpty(file, loaded, "SANDWORM");
-        auto &p = parameters.sandworm;
-        p.thinkInterval = section.getInt("ThinkInterval", p.thinkInterval);
-    }
-    {
         const cSection section = sectionOrEmpty(file, loaded, "FREMEN_SUPERWEAPON");
         auto &p = parameters.fremenSuperWeapon;
         p.skipPlayerAbove = section.getInt("SkipPlayerAbove", p.skipPlayerAbove);

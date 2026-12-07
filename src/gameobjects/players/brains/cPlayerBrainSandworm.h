@@ -17,6 +17,7 @@
 
 #include "cPlayerBrain.h"
 #include "AICommander.hpp"
+#include "SandwormRuleRunner.hpp"
 
 #include <memory>
 
@@ -39,7 +40,7 @@ public:
     void addBuildOrder(s_buildOrder order) override;
 
 private:
-    int TIMER_think;
+    SandwormRuleRunner m_ruleRunner;
     std::unique_ptr<AIBlackboard> m_blackboard;
     std::unique_ptr<AICommander> m_commander;
 };

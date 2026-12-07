@@ -268,15 +268,6 @@ struct s_AiMissionParameters {
 };
 
 /**
- * Values of the sandworm brain (cPlayerBrainSandworm).
- */
-struct s_AiSandwormParameters {
-    // the sandworms are moved every this many brain ticks
-    int thinkInterval = 5;
-    bool operator==(const s_AiSandwormParameters &) const = default;
-};
-
-/**
  * Values of the brain that controls the Fremen called in with the superweapon (cPlayerBrainFremenSuperWeapon).
  * A roll (RNG::rnd(100)) above a threshold triggers the action.
  */
@@ -298,7 +289,6 @@ struct s_AiParameters {
     s_AiSkirmishParameters skirmish;
     s_AiCampaignParameters campaign;
     s_AiMissionParameters missions;
-    s_AiSandwormParameters sandworm;
     s_AiFremenSuperWeaponParameters fremenSuperWeapon;
     bool operator==(const s_AiParameters &) const = default;
 };
