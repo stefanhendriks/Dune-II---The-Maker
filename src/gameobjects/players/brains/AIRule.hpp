@@ -24,6 +24,7 @@ namespace brains {
 enum class RuleCondition {
     IDLE,
     NOT_WAITING,
+    NO_FREE_CELL, // no cell found to move to
     READY_TO_HUNT,
     UNIT_WITHIN, // takes a distance in cells, see AIRule::unitRange
     FEWER_WORMS_THAN_DESIRED // about the game, not about one worm
@@ -45,7 +46,6 @@ struct AIRule {
     std::string name;
     std::vector<RuleCondition> when; // all of them must hold
     RuleAction action{};
-    std::optional<RuleAction> otherwise; // runs when the action can not be done
     RulePriority priority{};
     BrainTicks cooldown{};
     BrainTicks maxCooldown{}; // above cooldown: every wait is a random one in between

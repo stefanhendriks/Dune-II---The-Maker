@@ -27,13 +27,35 @@ int unitRange(const AIRule &rule)
     return std::to_underlying(rule.unitRange.value_or(Cells{}));
 }
 
-bool holds(RuleCondition condition, const AIRule &rule, UnitId worm, const AIBlackboard &blackboard)
+// the cell to wander to is searched once per worm per tick, so NO_FREE_CELL and MOVE_TO_RANDOM_CELL agree
+class WormCell {
+public:
+    explicit WormCell(const AIBlackboard &blackboard) : m_blackboard(blackboard) {}
+
+    std::optional<CellId> get()
+    {
+        if (!m_searched) {
+            m_cell = m_blackboard.randomSandwormCell();
+            m_searched = true;
+        }
+        return m_cell;
+    }
+
+private:
+    const AIBlackboard &m_blackboard;
+    std::optional<CellId> m_cell;
+    bool m_searched = false;
+};
+
+bool holds(RuleCondition condition, const AIRule &rule, UnitId worm, const AIBlackboard &blackboard, WormCell &cell)
 {
     switch (condition) {
         case RuleCondition::IDLE:
             return blackboard.isIdle(worm);
         case RuleCondition::NOT_WAITING:
             return !blackboard.isWaiting(worm);
+        case RuleCondition::NO_FREE_CELL:
+            return !cell.get();
         case RuleCondition::READY_TO_HUNT:
             return blackboard.isReadyToHunt(worm);
         case RuleCondition::UNIT_WITHIN:
@@ -44,25 +66,22 @@ bool holds(RuleCondition condition, const AIRule &rule, UnitId worm, const AIBla
     std::unreachable();
 }
 
-// returns false when the action can not be done
-bool perform(RuleAction action, const AIRule &rule, UnitId worm, const AIBlackboard &blackboard, AICommander &commander)
+void perform(const AIRule &rule, UnitId worm, const AIBlackboard &blackboard, AICommander &commander, WormCell &cell)
 {
-    switch (action) {
-        case RuleAction::MOVE_TO_RANDOM_CELL: {
-            const std::optional<CellId> cell = blackboard.randomSandwormCell();
-            if (!cell) return false;
-            commander.moveTo(worm, *cell);
-            return true;
-        }
+    switch (rule.action) {
+        case RuleAction::MOVE_TO_RANDOM_CELL:
+            if (const std::optional<CellId> target = cell.get()) {
+                commander.moveTo(worm, *target);
+            }
+            return;
         case RuleAction::DIE:
             commander.die(worm);
-            return true;
-        case RuleAction::ATTACK_UNIT: {
-            const std::optional<UnitId> prey = blackboard.nearestPreyWithin(worm, unitRange(rule));
-            if (!prey) return false;
-            commander.attack(worm, *prey);
-            return true;
-        }
+            return;
+        case RuleAction::ATTACK_UNIT:
+            if (const std::optional<UnitId> prey = blackboard.nearestPreyWithin(worm, unitRange(rule))) {
+                commander.attack(worm, *prey);
+            }
+            return;
         case RuleAction::CREATE_WORM:
             break; // not an action of a worm, see thinkCreation
     }
@@ -138,15 +157,14 @@ void SandwormRuleRunner::thinkWorms(const AIBlackboard &blackboard, AICommander 
     });
 
     for (UnitId worm : blackboard.mySandworms()) {
+        WormCell cell(blackboard);
         for (const AIRule *rule : dueRules) {
             const bool matches = std::ranges::all_of(rule->when, [&](RuleCondition condition) {
-                return holds(condition, *rule, worm, blackboard);
+                return holds(condition, *rule, worm, blackboard, cell);
             });
             if (!matches) continue;
 
-            if (!perform(rule->action, *rule, worm, blackboard, commander) && rule->otherwise) {
-                perform(*rule->otherwise, *rule, worm, blackboard, commander);
-            }
+            perform(*rule, worm, blackboard, commander, cell);
             break;
         }
         if (hunts) {
