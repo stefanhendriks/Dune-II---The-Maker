@@ -109,7 +109,7 @@ BuildTime=150
 BuildTimeCheatMode=5
 
 [WOR_SARDAUKARS]
-Description=Build Sardaukars at WOR
+Description=Build Sardaukar Squad at WOR
 Icon=ICON_UNIT_SARDAUKARS
 CostOfStructure=WOR
 ProvidesType=UNIT
