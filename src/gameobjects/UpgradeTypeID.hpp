@@ -43,7 +43,7 @@ enum class upgradeTypeID : std::uint8_t {
     HEAVYFCTRY_DEVASTATOR = 12, // upgrade for Sardaukar to get Devastator
     // Barracks: Sardaukar only
     WOR_SARDAUKARS = 13, // upgrade WOR to get Sardaukars
-    WOR_SARDAUKAR = 14, // upgrade WOR to get Sardaukar (single form of the name)
+    WOR_SARDAUKAR = 14, // second, separate upgrade slot next to WOR_SARDAUKARS (not an alias), enabled independently
 
     COUNT = 50, // not an upgrade: the size of an EnumArray<T, upgradeTypeID> (maximum of upgrades), and the first value that is out of range
 
