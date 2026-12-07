@@ -401,6 +401,8 @@ int legacyUpgradeLevel(houseID house, upgradeTypeID type)
         case upgradeTypeID::CONSTYARD_RTURRET: return 1;
         case upgradeTypeID::HEAVYFCTRY_LAUNCHER: return 1;
         case upgradeTypeID::HEAVYFCTRY_SIEGETANK: return house == houseID::ORDOS ? 1 : 2;
+        case upgradeTypeID::WOR_SARDAUKAR: return 1; // after WOR_TROOPERS
+        case upgradeTypeID::WOR_SARDAUKARS: return 2;
         default: return 0;
     }
 }
