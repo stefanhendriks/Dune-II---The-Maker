@@ -67,7 +67,7 @@ const std::unordered_map<std::string, eScenarioIniSection> cIniUtils::sectionTyp
 const std::unordered_map<std::string, std::string> cIniUtils::sceneFileMap = {
     {"HARVEST.WSA", "harvest"},
     {"IX.WSA", "ix"},
-    {"SARDUKAR.WSA", "sardukar"},
+    {"SARDUKAR.WSA", "sardaukar"},
     {"PALACE.WSA", "palace"},
     {"REPAIR.WSA", "repair"},
     {"HVYFTRY.WSA", "hvyftry"},
