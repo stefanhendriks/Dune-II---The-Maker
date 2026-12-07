@@ -849,14 +849,9 @@ void cSetupSkirmishState::prepareSkirmishGameToPlayAndTransitionToCombatState(in
             pPlayer->init(p, std::move(brain));
         }
         else if (p == AI_CPU6) {
-            if (!m_settings->isDisableWormAi()) {
-                auto brain = std::make_unique<brains::cPlayerBrainSandworm>(pPlayer);
-                brain->serviceInit(m_services);
-                pPlayer->init(p, std::move(brain));
-            }
-            else {
-                pPlayer->init(p, nullptr);
-            }
+            auto brain = std::make_unique<brains::cPlayerBrainSandworm>(pPlayer);
+            brain->serviceInit(m_services);
+            pPlayer->init(p, std::move(brain));
         }
         else {
             if (maxThinkingAIs > 0) {

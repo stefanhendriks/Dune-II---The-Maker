@@ -17,20 +17,24 @@
 
 #include "AICommander.hpp"
 
+class cEventEmitter;
 class cGameObjectContext;
 
 namespace brains {
 
 class EngineAICommander : public AICommander {
 public:
-    explicit EngineAICommander(cGameObjectContext *objects);
+    EngineAICommander(cGameObjectContext *objects, cEventEmitter *eventEmitter);
 
     void moveTo(UnitId unit, CellId cell) override;
 
     void die(UnitId unit) override;
 
+    void createSandworm(CellId cell) override;
+
 private:
     cGameObjectContext *m_objects;
+    cEventEmitter *m_eventEmitter;
 };
 
 }

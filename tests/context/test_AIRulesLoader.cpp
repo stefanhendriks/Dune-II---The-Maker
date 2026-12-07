@@ -78,6 +78,10 @@ TEST_CASE("AIRulesLoader names the rule and the word it does not understand", "[
     CHECK(errorOf("IDLE", "DIE", numbers + "CHANCE=5\n") == "rule [r]: unknown key 'CHANCE'");
     CHECK(errorOf("IDLE", "DIE", numbers + "WHEN IDLE\n") == "rule [r]: line 'WHEN IDLE' is not KEY=value");
     CHECK(errorOf("IDLE", "DIE", "PRIORITY=high\nCOOLDOWN=1\n") == "rule [r]: PRIORITY 'high' is not a whole number");
+    CHECK(errorOf("IDLE", "DIE", "PRIORITY=1\nCOOLDOWN=1 TO 5\n") == "rule [r]: only a CREATE_WORM rule can have a random COOLDOWN");
+    CHECK(errorOf("IDLE", "CREATE_WORM", numbers) == "rule [r]: CREATE_WORM only goes with WHEN=FEWER_WORMS_THAN_DESIRED and without ELSE");
+    CHECK(errorOf("FEWER_WORMS_THAN_DESIRED", "DIE", numbers) == "rule [r]: FEWER_WORMS_THAN_DESIRED and CREATE_WORM only go together");
+    CHECK(errorOf("FEWER_WORMS_THAN_DESIRED", "CREATE_WORM", "PRIORITY=1\nCOOLDOWN=5 TO 1\n") == "rule [r]: COOLDOWN goes from the least to the most ticks");
     CHECK(errorOf("IDLE", "DIE", "PRIORITY=1\nCOOLDOWN=-1\n") == "rule [r]: COOLDOWN can not be negative");
     CHECK(errorOf("IDLE", "DIE", "PRIORITY=1\n") == "rule [r]: COOLDOWN is missing");
 }

@@ -60,7 +60,6 @@ cMap::cMap()
     m_iScrollSpeed = 1;
     m_reinforcements = nullptr;
     m_iDesiredAmountOfWorms = 0;
-    m_iTIMER_respawnSandworms = -1;
     m_pathFinder = std::make_unique<cPathFinder>();
     m_mapGeometry = std::make_unique<MapGeometry>(64,64);
     init(64, 64);
@@ -135,7 +134,6 @@ void cMap::init(int width, int height)
     m_mBloomTimers.clear();
 
     m_iDesiredAmountOfWorms = 0;
-    m_iTIMER_respawnSandworms = -1;
 
     m_mapGeometry->resize(width, height);
     m_cell = std::vector<tCell>(m_mapGeometry->getMaxCells(), tCell());
@@ -372,7 +370,6 @@ void cMap::thinkFast()
 {
     thinkAutoDetonateSpiceBlooms();
     thinkAboutSpawningNewSpiceBlooms();
-    thinkAboutRespawningWorms();
 }
 
 void cMap::thinkNormal()
@@ -541,46 +538,6 @@ bool cMap::isHiddenByFogOfWar(cAbstractStructure *pStructure)
         }
     }
     return true;
-}
-
-void cMap::thinkAboutRespawningWorms()
-{
-    if (m_iTIMER_respawnSandworms < 0) return;
-
-    if (m_iTIMER_respawnSandworms > 1) {
-        m_iTIMER_respawnSandworms--;
-        return;
-    }
-
-    // timer hit exactly '1'
-    m_iTIMER_respawnSandworms--;
-
-    int currentAmountOfWorms = m_objects->getPlayer(AI_WORM)->getAmountOfUnitsForType(unitTypeID::SANDWORM);
-    if (currentAmountOfWorms < m_iDesiredAmountOfWorms) {
-        // spawn one worm, set timer again
-        int failures = 0;
-        while (failures < 10) {
-            int cell = m_mapGeometry->getRandomCellWithinMapWithSafeDistanceFromBorder(2);
-            if (!isCellPassableForWorm(cell)) {
-                failures++;
-                continue;
-            }
-            Logger::info(COMP_MAP, "cMap::thinkAboutRespawningWorms","Spawning sandworm at cell [{}]", cell);
-             const s_GameEvent event {
-                .eventType = eGameEventType::GAME_EVENT_CREATE_UNIT,
-                .data = DeployUnitEvent {
-                    .iCell = cell,
-                    .unitType = unitTypeID::SANDWORM,
-                    .iPlayer = AI_WORM,
-                    .bOnStart = true
-                }
-            };
-            m_eventEmitter->emit(event);
-            break;
-        }
-    }
-
-    // we have the desired amount of worms already so don't do anything
 }
 
 void cMap::thinkAboutSpawningNewSpiceBlooms()
@@ -1578,61 +1535,8 @@ void cMap::onNotifyGameEvent(const s_GameEvent &event)
                 }
             }
             break;
-        case eGameEventType::GAME_EVENT_DESTROYED:
-            onEntityDestroyed(event);
-            break;
-        case eGameEventType::GAME_EVENT_CREATED:
-            onEntityCreated(event);
-            break;
         default:
             break;
-    }
-}
-
-void cMap::onEntityCreated(const s_GameEvent &event)
-{
-    if (const auto *commonEvent = std::get_if<CommonEvent>(&event.data)) {
-        if (commonEvent->entityType != eBuildType::UNIT) return;
-
-        // only care about units
-        if (toUnitTypeID(commonEvent->entitySpecificType) == unitTypeID::SANDWORM) {
-            evaluateIfWeShouldSetTimerToRespawnWorm();
-        }
-    } else {
-        Logger::warn(COMP_MAP, "cMap::onEntityCreated", "GAME_EVENT_CREATED did not carry a CommonEvent");
-    }
-}
-
-void cMap::evaluateIfWeShouldSetTimerToRespawnWorm()
-{
-    int currentAmountOfWorms = m_objects->getPlayer(AI_WORM)->getAmountOfUnitsForType(unitTypeID::SANDWORM);
-
-    // as long as we don't have the desired amount, set respawn timer
-    if (currentAmountOfWorms < m_iDesiredAmountOfWorms) {
-        setSandwormRespawnTimer();
-    }
-    else {
-        // we spawned a worm and got to the total amount, so set timer to -1
-        // until a worm has been destroyed (either by enemy units or by withdrawal of worm)
-        m_iTIMER_respawnSandworms = -1;
-        Logger::debug(COMP_UNITS, "cMap::evaluateIfWeShouldSetTimerToRespawnWorm", "set m_iTIMER_respawnSandworms to -1, because current amount sandworms ({}) == desired amount ({})", currentAmountOfWorms, m_iDesiredAmountOfWorms);
-    }
-}
-
-void cMap::setSandwormRespawnTimer()
-{
-    //only set timer when it has been < 0 (not set already)
-    if (m_iTIMER_respawnSandworms < 0) {
-        // 1000/5 = taking care of thinkFast 5ms loop. The second part
-        // is the actual amount of seconds we want to delay
-
-        // give at least a minute (max 3) without that sandworm
-        m_iTIMER_respawnSandworms = (1000 / 5) * (60 + RNG::rnd(180));
-
-        Logger::debug(COMP_UNITS, "cMap::setSandwormRespawnTimer", "set timer to {}", this->m_iTIMER_respawnSandworms);
-    }
-    else {
-        Logger::debug(COMP_UNITS, "cMap::setSandwormRespawnTimer", "not change value because timer was already set (value = {})", this->m_iTIMER_respawnSandworms);
     }
 }
 
@@ -1640,22 +1544,6 @@ void cMap::setDesiredAmountOfWorms(int value)
 {
     Logger::debug(COMP_UNITS, "cMap::setDesiredAmountOfWorms", "changed value from {} to {}", this->m_iDesiredAmountOfWorms, value);
     m_iDesiredAmountOfWorms = value;
-    evaluateIfWeShouldSetTimerToRespawnWorm();
-}
-
-void cMap::onEntityDestroyed(const s_GameEvent &event)
-{
-    if (const auto *commonEvent = std::get_if<CommonEvent>(&event.data)) {
-        if (commonEvent->entityType != eBuildType::UNIT) return;
-
-        // only care about units
-        if (toUnitTypeID(commonEvent->entitySpecificType) == unitTypeID::SANDWORM) {
-            // a sandworm got destroyed, set timer to re-spawn it
-            setSandwormRespawnTimer();
-        }
-    } else {
-        Logger::warn(COMP_MAP, "cMap::onEntityDestroyed", "GAME_EVENT_DESTROYED did not carry a CommonEvent");
-    }
 }
 
 bool cMap::isVisible(int iCell, int iPlayer)

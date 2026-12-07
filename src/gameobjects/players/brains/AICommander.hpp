@@ -28,6 +28,8 @@ public:
 
     // removes the unit without explosion or squish
     virtual void die(UnitId unit) = 0;
+
+    virtual void createSandworm(CellId cell) = 0;
 };
 
 }

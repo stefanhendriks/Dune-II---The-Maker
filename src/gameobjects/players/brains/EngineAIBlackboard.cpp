@@ -20,6 +20,8 @@
 #include "gameobjects/players/cPlayer.h"
 #include "gameobjects/units/cUnit.h"
 #include "gameobjects/units/UnitTypeID.hpp"
+#include "gameobjects/map/MapGeometry.hpp"
+#include "utils/RNG.hpp"
 
 #include <utility>
 
@@ -55,6 +57,26 @@ std::optional<CellId> EngineAIBlackboard::randomSandwormCell() const
     const int cell = m_objects->getMap()->findRandomCellToMoveToForSandworm();
     if (cell < 0) return std::nullopt;
     return CellId{cell};
+}
+
+bool EngineAIBlackboard::hasFewerSandwormsThanDesired() const
+{
+    return m_player->getAmountOfUnitsForType(unitTypeID::SANDWORM) < m_objects->getMap()->getDesiredAmountOfWorms();
+}
+
+std::optional<CellId> EngineAIBlackboard::randomSandwormSpawnCell() const
+{
+    constexpr int MAX_TRIES = 10;
+    for (int tries = 0; tries < MAX_TRIES; tries++) {
+        const int cell = m_objects->getMapGeometry()->getRandomCellWithinMapWithSafeDistanceFromBorder(2);
+        if (m_objects->getMap()->isCellPassableForWorm(cell)) return CellId{cell};
+    }
+    return std::nullopt;
+}
+
+int EngineAIBlackboard::randomNumberBelow(int number) const
+{
+    return RNG::rnd(number);
 }
 
 }

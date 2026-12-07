@@ -36,6 +36,15 @@ public:
 
     // empty when no cell was found. Draws from the game RNG.
     virtual std::optional<CellId> randomSandwormCell() const = 0;
+
+    // less sandworms than the scenario or skirmish setup asks for
+    virtual bool hasFewerSandwormsThanDesired() const = 0;
+
+    // empty when no cell was found. Draws from the game RNG.
+    virtual std::optional<CellId> randomSandwormSpawnCell() const = 0;
+
+    // from 0 up to, not including, the given number. Draws from the game RNG.
+    virtual int randomNumberBelow(int number) const = 0;
 };
 
 }

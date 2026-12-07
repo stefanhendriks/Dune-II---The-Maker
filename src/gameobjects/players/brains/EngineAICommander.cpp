@@ -17,12 +17,19 @@
 
 #include "context/cGameObjectContext.h"
 #include "gameobjects/units/cUnit.h"
+#include "gameobjects/units/UnitTypeID.hpp"
+#include "include/definitions.h"
+#include "game/cEventEmitter.h"
+#include "include/sGameEvent.h"
+#include "utils/Log.h"
 
 #include <utility>
 
 namespace brains {
 
-EngineAICommander::EngineAICommander(cGameObjectContext *objects) : m_objects(objects)
+EngineAICommander::EngineAICommander(cGameObjectContext *objects, cEventEmitter *eventEmitter) :
+    m_objects(objects),
+    m_eventEmitter(eventEmitter)
 {
 }
 
@@ -34,6 +41,21 @@ void EngineAICommander::moveTo(UnitId unit, CellId cell)
 void EngineAICommander::die(UnitId unit)
 {
     m_objects->getUnit(std::to_underlying(unit))->die(false, false);
+}
+
+void EngineAICommander::createSandworm(CellId cell)
+{
+    Logger::info(COMP_MAP, "EngineAICommander::createSandworm", "Spawning sandworm at cell [{}]", std::to_underlying(cell));
+    const s_GameEvent event {
+        .eventType = eGameEventType::GAME_EVENT_CREATE_UNIT,
+        .data = DeployUnitEvent {
+            .iCell = std::to_underlying(cell),
+            .unitType = unitTypeID::SANDWORM,
+            .iPlayer = AI_WORM,
+            .bOnStart = true
+        }
+    };
+    m_eventEmitter->emit(event);
 }
 
 }

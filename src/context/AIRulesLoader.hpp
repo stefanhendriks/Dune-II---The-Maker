@@ -25,7 +25,7 @@
 //   WHEN=<condition> [AND <condition> ...]
 //   DO=<action> [ELSE <action>]
 //   PRIORITY=<number>
-//   COOLDOWN=<brain ticks>
+//   COOLDOWN=<brain ticks> [TO <brain ticks>]
 class AIRulesLoader {
 public:
     // Returns false, and says why in errors, when the file or any of its rules can not be read

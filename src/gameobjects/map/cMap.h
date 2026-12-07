@@ -464,6 +464,9 @@ public:
     }
 
     void setDesiredAmountOfWorms(int value);
+    [[nodiscard]] int getDesiredAmountOfWorms() const {
+        return m_iDesiredAmountOfWorms;
+    }
 
     void setReinforcements(cReinforcements* reinforcements);
 
@@ -512,7 +515,6 @@ private:
     s_TerrainInfo* m_terrainInfo = nullptr;
     // Sandworms related
     int m_iDesiredAmountOfWorms;
-    int m_iTIMER_respawnSandworms;
 
     // Scrolling around map, timer based
     int m_TIMER_scroll;
@@ -523,12 +525,7 @@ private:
     // thinking related
     void thinkAutoDetonateSpiceBlooms();
     void thinkAboutSpawningNewSpiceBlooms();
-    void thinkAboutRespawningWorms();
 
     // event related
-    void onEntityDestroyed(const s_GameEvent &event);
-    void onEntityCreated(const s_GameEvent &event);
 
-    void setSandwormRespawnTimer();
-    void evaluateIfWeShouldSetTimerToRespawnWorm();
 };
