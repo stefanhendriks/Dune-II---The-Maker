@@ -17,6 +17,7 @@
 
 #include "utils/cIniFile.h"
 
+#include <algorithm>
 #include <charconv>
 #include <filesystem>
 #include <format>
@@ -42,6 +43,7 @@ std::optional<RuleCondition> toCondition(const std::string& word)
 {
     if (word == "IDLE") return RuleCondition::IDLE;
     if (word == "NOT_WAITING") return RuleCondition::NOT_WAITING;
+    if (word == "FEWER_WORMS_THAN_DESIRED") return RuleCondition::FEWER_WORMS_THAN_DESIRED;
     return std::nullopt;
 }
 
@@ -49,6 +51,7 @@ std::optional<RuleAction> toAction(const std::string& word)
 {
     if (word == "MOVE_TO_RANDOM_CELL") return RuleAction::MOVE_TO_RANDOM_CELL;
     if (word == "DIE") return RuleAction::DIE;
+    if (word == "CREATE_WORM") return RuleAction::CREATE_WORM;
     return std::nullopt;
 }
 
@@ -86,11 +89,8 @@ public:
         readWhen(rule);
         readDo(rule);
         rule.priority = brains::RulePriority{readNumber("PRIORITY")};
-        const int cooldown = readNumber("COOLDOWN");
-        if (cooldown < 0) {
-            fail("COOLDOWN can not be negative");
-        }
-        rule.cooldown = brains::BrainTicks{cooldown};
+        readCooldown(rule);
+        checkSubject(rule);
         return rule;
     }
 
@@ -123,6 +123,48 @@ private:
             fail(std::format("{} '{}' is not a whole number", key, value));
         }
         return number.value_or(0);
+    }
+
+    // COOLDOWN=<ticks> or COOLDOWN=<least ticks> TO <most ticks>
+    void readCooldown(AIRule& rule)
+    {
+        const std::string value = readValue("COOLDOWN");
+        if (value.empty()) return;
+
+        const std::vector<std::string> words = splitWords(value);
+        const bool isRange = words.size() == 3 && words[1] == "TO";
+        const std::optional<int> least = toNumber(isRange ? words[0] : value);
+        const std::optional<int> most = isRange ? toNumber(words[2]) : least;
+        if (!least || !most) {
+            fail(std::format("COOLDOWN '{}' is not <number> or <number> TO <number>", value));
+        } else if (*least < 0) {
+            fail("COOLDOWN can not be negative");
+        } else if (*most < *least) {
+            fail("COOLDOWN goes from the least to the most ticks");
+        } else {
+            rule.cooldown = brains::BrainTicks{*least};
+            rule.maxCooldown = brains::BrainTicks{*most};
+        }
+    }
+
+    // a rule is either about one worm, or creates one
+    void checkSubject(const AIRule& rule)
+    {
+        const auto isAboutGame = [](RuleCondition condition) {
+            return condition == RuleCondition::FEWER_WORMS_THAN_DESIRED;
+        };
+        if (rule.createsWorm()) {
+            if (!std::ranges::all_of(rule.when, isAboutGame) || rule.otherwise) {
+                fail("CREATE_WORM only goes with WHEN=FEWER_WORMS_THAN_DESIRED and without ELSE");
+            }
+            return;
+        }
+        if (std::ranges::any_of(rule.when, isAboutGame) || rule.otherwise == RuleAction::CREATE_WORM) {
+            fail("FEWER_WORMS_THAN_DESIRED and CREATE_WORM only go together");
+        }
+        if (rule.maxCooldown != rule.cooldown) {
+            fail("only a CREATE_WORM rule can have a random COOLDOWN");
+        }
     }
 
     void readWhen(AIRule& rule)

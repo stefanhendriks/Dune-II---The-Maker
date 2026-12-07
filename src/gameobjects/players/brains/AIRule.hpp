@@ -23,12 +23,14 @@ namespace brains {
 
 enum class RuleCondition {
     IDLE,
-    NOT_WAITING
+    NOT_WAITING,
+    FEWER_WORMS_THAN_DESIRED // about the game, not about one worm
 };
 
 enum class RuleAction {
     MOVE_TO_RANDOM_CELL,
-    DIE
+    DIE,
+    CREATE_WORM // about the game, not about one worm
 };
 
 enum class RulePriority : int {};
@@ -41,6 +43,11 @@ struct AIRule {
     std::optional<RuleAction> otherwise; // runs when the action can not be done
     RulePriority priority{};
     BrainTicks cooldown{};
+    BrainTicks maxCooldown{}; // above cooldown: every wait is a random one in between
+
+    bool createsWorm() const {
+        return action == RuleAction::CREATE_WORM;
+    }
 };
 
 }

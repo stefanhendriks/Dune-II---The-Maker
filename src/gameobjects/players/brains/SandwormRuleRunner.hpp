@@ -20,24 +20,31 @@
 
 namespace brains {
 
-// Runs the sandworm rules. A rule is checked once every COOLDOWN brain ticks, for all worms at once.
-// A worm gets at most one rule per tick: the one with the highest PRIORITY of which all conditions hold.
+// Runs the sandworm rules.
+// A rule about a worm is checked once every COOLDOWN brain ticks, for all worms at once. A worm gets at most
+// one rule per tick: the one with the highest PRIORITY of which all conditions hold.
+// For a rule that creates a worm, COOLDOWN only counts while its condition holds.
 class SandwormRuleRunner {
 public:
     SandwormRuleRunner() = default;
 
     explicit SandwormRuleRunner(const std::vector<AIRule> &rules);
 
-    // call once every brain tick
-    void think(const AIBlackboard &blackboard, AICommander &commander);
+    // call once every brain tick. Without controlsWorms only the rules that create worms run.
+    void think(const AIBlackboard &blackboard, AICommander &commander, bool controlsWorms);
 
 private:
     struct ScheduledRule {
         AIRule rule;
         int ticksWaited = 0;
+        std::optional<int> ticksLeft{}; // of a rule that creates a worm
     };
 
     std::vector<ScheduledRule> m_rules; // highest priority first
+
+    static void thinkCreation(ScheduledRule &scheduled, const AIBlackboard &blackboard, AICommander &commander);
+
+    void thinkWorms(const AIBlackboard &blackboard, AICommander &commander);
 };
 
 }

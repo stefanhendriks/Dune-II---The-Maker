@@ -17,6 +17,7 @@
 #include "EngineAIBlackboard.hpp"
 #include "EngineAICommander.hpp"
 #include "context/cInfoContext.h"
+#include "game/cGameSettings.h"
 #include "gameobjects/players/cPlayer.h"
 #include "include/cAssert.h"
 #include "gameobjects/players/brains/cPlayerBrainData.h"
@@ -40,12 +41,12 @@ void cPlayerBrainSandworm::serviceInit(sGameServices* services)
 {
     cPlayerBrain::serviceInit(services);
     m_blackboard = std::make_unique<EngineAIBlackboard>(player, m_objects);
-    m_commander = std::make_unique<EngineAICommander>(m_objects);
+    m_commander = std::make_unique<EngineAICommander>(m_objects, m_eventEmitter);
 }
 
 void cPlayerBrainSandworm::think()
 {
-    m_ruleRunner.think(*m_blackboard, *m_commander);
+    m_ruleRunner.think(*m_blackboard, *m_commander, !m_settings->isDisableWormAi());
 }
 
 void cPlayerBrainSandworm::onNotifyGameEvent(const s_GameEvent &)

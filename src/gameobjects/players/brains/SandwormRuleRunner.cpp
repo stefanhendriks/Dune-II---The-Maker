@@ -29,6 +29,8 @@ bool holds(RuleCondition condition, UnitId worm, const AIBlackboard &blackboard)
             return blackboard.isIdle(worm);
         case RuleCondition::NOT_WAITING:
             return !blackboard.isWaiting(worm);
+        case RuleCondition::FEWER_WORMS_THAN_DESIRED:
+            return blackboard.hasFewerSandwormsThanDesired();
     }
     std::unreachable();
 }
@@ -46,6 +48,8 @@ bool perform(RuleAction action, UnitId worm, const AIBlackboard &blackboard, AIC
         case RuleAction::DIE:
             commander.die(worm);
             return true;
+        case RuleAction::CREATE_WORM:
+            break; // not an action of a worm, see thinkCreation
     }
     std::unreachable();
 }
@@ -63,10 +67,48 @@ SandwormRuleRunner::SandwormRuleRunner(const std::vector<AIRule> &rules)
     });
 }
 
-void SandwormRuleRunner::think(const AIBlackboard &blackboard, AICommander &commander)
+void SandwormRuleRunner::think(const AIBlackboard &blackboard, AICommander &commander, bool controlsWorms)
+{
+    for (ScheduledRule &scheduled : m_rules) {
+        if (scheduled.rule.createsWorm()) {
+            thinkCreation(scheduled, blackboard, commander);
+        }
+    }
+    if (controlsWorms) {
+        thinkWorms(blackboard, commander);
+    }
+}
+
+void SandwormRuleRunner::thinkCreation(ScheduledRule &scheduled, const AIBlackboard &blackboard, AICommander &commander)
+{
+    if (!blackboard.hasFewerSandwormsThanDesired()) {
+        scheduled.ticksLeft.reset();
+        return;
+    }
+
+    if (!scheduled.ticksLeft) {
+        const int least = std::to_underlying(scheduled.rule.cooldown);
+        const int most = std::to_underlying(scheduled.rule.maxCooldown);
+        scheduled.ticksLeft = most > least ? least + blackboard.randomNumberBelow(most - least + 1) : least;
+    }
+    if (--*scheduled.ticksLeft > 0) return;
+
+    scheduled.ticksLeft.reset();
+    // as the game always did: when the wait is over, up to two missing worms come back
+    constexpr int MAX_WORMS_PER_WAIT = 2;
+    for (int i = 0; i < MAX_WORMS_PER_WAIT && blackboard.hasFewerSandwormsThanDesired(); i++) {
+        if (const std::optional<CellId> cell = blackboard.randomSandwormSpawnCell()) {
+            commander.createSandworm(*cell);
+        }
+    }
+}
+
+void SandwormRuleRunner::thinkWorms(const AIBlackboard &blackboard, AICommander &commander)
 {
     std::vector<const AIRule *> dueRules;
     for (ScheduledRule &scheduled : m_rules) {
+        if (scheduled.rule.createsWorm()) continue;
+
         scheduled.ticksWaited++;
         if (scheduled.ticksWaited < std::to_underlying(scheduled.rule.cooldown)) continue;
 

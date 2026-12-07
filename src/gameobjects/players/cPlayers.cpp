@@ -189,9 +189,7 @@ void cPlayers::initPlayers(bool rememberHouse, cGameSettings* gameSettings, s_Da
             brain = std::make_unique<brains::cPlayerBrainFremenSuperWeapon>(pPlayer);
         }
         else if (i == AI_CPU6) {
-            if (!gameSettings->isDisableWormAi()) {
-                brain = std::make_unique<brains::cPlayerBrainSandworm>(pPlayer);
-            }
+            brain = std::make_unique<brains::cPlayerBrainSandworm>(pPlayer);
         }
 
         if (brain) {

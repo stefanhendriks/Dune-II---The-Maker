@@ -34,6 +34,12 @@ public:
 
     std::optional<CellId> randomSandwormCell() const override;
 
+    bool hasFewerSandwormsThanDesired() const override;
+
+    std::optional<CellId> randomSandwormSpawnCell() const override;
+
+    int randomNumberBelow(int number) const override;
+
 private:
     cPlayer *m_player;
     cGameObjectContext *m_objects;

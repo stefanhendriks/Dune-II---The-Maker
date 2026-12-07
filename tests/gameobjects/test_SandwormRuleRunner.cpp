@@ -16,6 +16,10 @@ struct FakeBlackboard : brains::AIBlackboard {
     std::set<UnitId> waiting;
     std::optional<CellId> cell;
     mutable int cellRequests = 0;
+    int desired = 0;
+    std::optional<CellId> spawnCell;
+    const std::vector<CellId> *created = nullptr; // of the commander, to count new worms
+    int randomResult = 0;
 
     std::vector<UnitId> mySandworms() const override { return worms; }
     bool isIdle(UnitId unit) const override { return !busy.contains(unit); }
@@ -25,14 +29,23 @@ struct FakeBlackboard : brains::AIBlackboard {
         cellRequests++;
         return cell;
     }
+    bool hasFewerSandwormsThanDesired() const override
+    {
+        const std::size_t newWorms = created ? created->size() : 0;
+        return static_cast<int>(worms.size() + newWorms) < desired;
+    }
+    std::optional<CellId> randomSandwormSpawnCell() const override { return spawnCell; }
+    int randomNumberBelow(int) const override { return randomResult; }
 };
 
 struct FakeCommander : brains::AICommander {
     std::vector<std::pair<UnitId, CellId>> moved;
     std::vector<UnitId> died;
+    std::vector<CellId> created;
 
     void moveTo(UnitId unit, CellId cell) override { moved.emplace_back(unit, cell); }
     void die(UnitId unit) override { died.push_back(unit); }
+    void createSandworm(CellId cell) override { created.push_back(cell); }
 };
 
 std::vector<brains::AIRule> shippedRules()
@@ -43,10 +56,10 @@ std::vector<brains::AIRule> shippedRules()
     return rules;
 }
 
-void tick(brains::SandwormRuleRunner &runner, const FakeBlackboard &blackboard, FakeCommander &commander, int times)
+void tick(brains::SandwormRuleRunner &runner, const FakeBlackboard &blackboard, FakeCommander &commander, int times, bool controlsWorms = true)
 {
     for (int i = 0; i < times; i++) {
-        runner.think(blackboard, commander);
+        runner.think(blackboard, commander, controlsWorms);
     }
 }
 
@@ -107,4 +120,44 @@ TEST_CASE("Sandworm rules - a worm gets only the matching rule with the highest 
 
     REQUIRE(commander.moved == std::vector<std::pair<UnitId, CellId>>{{UnitId{1}, CellId{42}}});
     REQUIRE(commander.died == std::vector<UnitId>{UnitId{2}});
+}
+
+TEST_CASE("Shipped sandworm rules - missing worms come back after a random wait of 60 to 240 seconds", "[ai][sandworm]")
+{
+    FakeBlackboard blackboard;
+    blackboard.desired = 3;
+    blackboard.spawnCell = CellId{7};
+    blackboard.randomResult = 100;
+    FakeCommander commander;
+    blackboard.created = &commander.created;
+    brains::SandwormRuleRunner runner(shippedRules());
+
+    tick(runner, blackboard, commander, 699);
+    REQUIRE(commander.created.empty());
+
+    tick(runner, blackboard, commander, 1);
+    REQUIRE(commander.created.size() == 2); // at most two per wait
+
+    tick(runner, blackboard, commander, 700);
+    REQUIRE(commander.created.size() == 3);
+
+    tick(runner, blackboard, commander, 5000);
+    REQUIRE(commander.created.size() == 3);
+}
+
+TEST_CASE("Sandworm rules - without control of the worms they are still created", "[ai][sandworm]")
+{
+    FakeBlackboard blackboard;
+    blackboard.worms = {UnitId{1}};
+    blackboard.cell = CellId{42};
+    blackboard.desired = 2;
+    blackboard.spawnCell = CellId{7};
+    FakeCommander commander;
+    blackboard.created = &commander.created;
+    brains::SandwormRuleRunner runner(shippedRules());
+
+    tick(runner, blackboard, commander, 600, false);
+
+    REQUIRE(commander.moved.empty());
+    REQUIRE(commander.created == std::vector<CellId>{CellId{7}});
 }
