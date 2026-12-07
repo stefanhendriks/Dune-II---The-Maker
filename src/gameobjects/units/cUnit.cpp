@@ -53,6 +53,7 @@
 #include "game/cGameSettings.h"
 #include "gameobjects/players/cPlayerDifficultySettings.h"
 #include <algorithm>
+#include <optional>
 #include "gameobjects/units/UnitTypeID.hpp"
 
 namespace {
@@ -329,13 +330,32 @@ unsigned deathEffectsOf(unitTypeID unitType)
         case unitTypeID::TROOPER:
         case unitTypeID::SOLDIER:
         case unitTypeID::FREMENTROOPER:
+        case unitTypeID::SARDAUKAR:
             return SINGLE_BODY;
         case unitTypeID::TROOPERS:
         case unitTypeID::INFANTRY:
         case unitTypeID::FREMENTROOPERS:
+        case unitTypeID::SARDAUKARS:
             return GROUP_BODY;
         default:
             return NO_EFFECT;
+    }
+}
+
+// What a hurt squad turns into, nothing for a unit that is not a squad
+std::optional<unitTypeID> singleOfSquad(unitTypeID unitType)
+{
+    switch (unitType) {
+        case unitTypeID::INFANTRY:
+            return unitTypeID::SOLDIER;
+        case unitTypeID::TROOPERS:
+            return unitTypeID::TROOPER;
+        case unitTypeID::FREMENTROOPERS:
+            return unitTypeID::FREMENTROOPER;
+        case unitTypeID::SARDAUKARS:
+            return unitTypeID::SARDAUKAR;
+        default:
+            return std::nullopt;
     }
 }
 
@@ -2365,28 +2385,18 @@ void cUnit::aiDefendWhileAttacking(cUnit &unitWhoShotMe)
     }
 }
 
-// infantry turns into soldier and troopers into trooper when on 50% damage (it is a third of the hit points
+// a squad turns into its single unit when on 50% damage (it is a third of the hit points
 // actually). The other one of the group is left as a dead body.
 void cUnit::turnIntoSmallerInfantryWhenHurt()
 {
-    if (!isInfantryUnit()) return;
-    if (iType != unitTypeID::INFANTRY && iType != unitTypeID::TROOPERS && iType != unitTypeID::FREMENTROOPERS) return;
+    const std::optional<unitTypeID> single = singleOfSquad(iType);
+    if (!single) return;
     if (iHitPoints > (m_infos->getUnitInfo(iType).hp / 3)) return;
 
     // leave 2 dead bodies (of 3 ;))
 
     // turn into single one
-    if (iType == unitTypeID::INFANTRY) {
-        iType = unitTypeID::SOLDIER;
-    }
-
-    if (iType == unitTypeID::TROOPERS) {
-        iType = unitTypeID::TROOPER;
-    }
-
-    if (iType == unitTypeID::FREMENTROOPERS) {
-        iType = unitTypeID::FREMENTROOPER;
-    }
+    iType = *single;
 
     iHitPoints = m_infos->getUnitInfo(iType).hp;
 
