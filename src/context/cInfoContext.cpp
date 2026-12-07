@@ -113,6 +113,14 @@ const brains::s_AiParameters& cInfoContext::getAiParameters() const {
     return m_aiParameters;
 }
 
+void cInfoContext::setSandwormRules(std::vector<brains::AIRule> rules) {
+    m_sandwormRules = std::move(rules);
+}
+
+const std::vector<brains::AIRule>& cInfoContext::getSandwormRules() const {
+    return m_sandwormRules;
+}
+
 void cInfoContext::initializeDefaultInfos()
 {
     setBulletInfos(std::make_unique<cBulletInfos>());
