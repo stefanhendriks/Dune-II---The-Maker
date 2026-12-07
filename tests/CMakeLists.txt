@@ -26,6 +26,7 @@ set(TEST_FILES
     ${CMAKE_CURRENT_SOURCE_DIR}/gameobjects/test_cPlayerNotification.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/gameobjects/test_CarryState.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/gameobjects/test_SandwormRuleRunner.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/gameobjects/test_ScriptMemory.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/gameobjects/test_UnitOrderQueue.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/gameobjects/test_FlyCapability.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/gameobjects/test_HarvestCapability.cpp
@@ -88,6 +89,7 @@ set(TEST_SOURCES
     ${CMAKE_SOURCE_DIR}/src/gameobjects/players/cPlayerDifficultySettings.cpp
     ${CMAKE_SOURCE_DIR}/src/gameobjects/players/cPlayerNotification.cpp
     ${CMAKE_SOURCE_DIR}/src/gameobjects/players/brains/SandwormRuleRunner.cpp
+    ${CMAKE_SOURCE_DIR}/src/gameobjects/players/brains/ScriptMemory.cpp
     ${CMAKE_SOURCE_DIR}/src/utils/techtree/TechTree.cpp
     ${CMAKE_SOURCE_DIR}/src/utils/techtree/TechTreeLoader.cpp
     ${CMAKE_SOURCE_DIR}/src/utils/cHandleArgument.cpp
