@@ -47,6 +47,31 @@ private:
     bool m_searched = false;
 };
 
+std::optional<ScriptValue> valueOf(const Operand &operand, const AIBlackboard &blackboard, const ScriptMemory &memory)
+{
+    if (const auto *variable = std::get_if<VariableName>(&operand)) return memory.getVar(variable->name);
+    if (const auto *value = std::get_if<ScriptValue>(&operand)) return *value;
+    return ScriptValue{blackboard.sandwormCount()};
+}
+
+// a comparison with a variable that was never set does not hold
+bool comparisonsHold(const AIRule &rule, const AIBlackboard &blackboard, const ScriptMemory &memory)
+{
+    return std::ranges::all_of(rule.comparisons, [&](const Comparison &comparison) {
+        const std::optional<ScriptValue> left = valueOf(comparison.left, blackboard, memory);
+        const std::optional<ScriptValue> right = valueOf(comparison.right, blackboard, memory);
+        if (!left || !right) return false;
+        return comparison.op == CompareOp::LESS ? *left < *right : *left == *right;
+    });
+}
+
+void set(const AIRule &rule, ScriptMemory &memory)
+{
+    if (rule.assignment) {
+        memory.setVar(rule.assignment->variable, rule.assignment->value);
+    }
+}
+
 bool holds(RuleCondition condition, const AIRule &rule, UnitId worm, const AIBlackboard &blackboard, WormCell &cell)
 {
     switch (condition) {
@@ -60,13 +85,12 @@ bool holds(RuleCondition condition, const AIRule &rule, UnitId worm, const AIBla
             return blackboard.isReadyToHunt(worm);
         case RuleCondition::UNIT_WITHIN:
             return blackboard.nearestPreyWithin(worm, unitRange(rule)).has_value();
-        case RuleCondition::FEWER_WORMS_THAN_DESIRED:
-            return blackboard.hasFewerSandwormsThanDesired();
     }
     std::unreachable();
 }
 
-void perform(const AIRule &rule, UnitId worm, const AIBlackboard &blackboard, AICommander &commander, WormCell &cell)
+void perform(const AIRule &rule, UnitId worm, const AIBlackboard &blackboard, ScriptMemory &memory,
+             AICommander &commander, WormCell &cell)
 {
     switch (rule.action) {
         case RuleAction::MOVE_TO_RANDOM_CELL:
@@ -82,8 +106,11 @@ void perform(const AIRule &rule, UnitId worm, const AIBlackboard &blackboard, AI
                 commander.attack(worm, *prey);
             }
             return;
+        case RuleAction::SET:
+            set(rule, memory);
+            return;
         case RuleAction::CREATE_WORM:
-            break; // not an action of a worm, see thinkCreation
+            break; // not an action of a worm, see thinkGameRule
     }
     std::unreachable();
 }
@@ -101,21 +128,26 @@ SandwormRuleRunner::SandwormRuleRunner(const std::vector<AIRule> &rules)
     });
 }
 
-void SandwormRuleRunner::think(const AIBlackboard &blackboard, AICommander &commander, bool controlsWorms)
+void SandwormRuleRunner::think(const AIBlackboard &blackboard, ScriptMemory &memory, AICommander &commander,
+                               bool controlsWorms)
 {
+    if (!memory.getVar(DESIRED_WORMS)) {
+        memory.setVar(DESIRED_WORMS, ScriptValue{blackboard.desiredSandworms()});
+    }
     for (ScheduledRule &scheduled : m_rules) {
-        if (scheduled.rule.createsWorm()) {
-            thinkCreation(scheduled, blackboard, commander);
+        if (scheduled.rule.isGameRule()) {
+            thinkGameRule(scheduled, blackboard, memory, commander);
         }
     }
     if (controlsWorms) {
-        thinkWorms(blackboard, commander);
+        thinkWorms(blackboard, memory, commander);
     }
 }
 
-void SandwormRuleRunner::thinkCreation(ScheduledRule &scheduled, const AIBlackboard &blackboard, AICommander &commander)
+void SandwormRuleRunner::thinkGameRule(ScheduledRule &scheduled, const AIBlackboard &blackboard, ScriptMemory &memory,
+                                       AICommander &commander)
 {
-    if (!blackboard.hasFewerSandwormsThanDesired()) {
+    if (!comparisonsHold(scheduled.rule, blackboard, memory)) {
         scheduled.ticksLeft.reset();
         return;
     }
@@ -128,20 +160,24 @@ void SandwormRuleRunner::thinkCreation(ScheduledRule &scheduled, const AIBlackbo
     if (--*scheduled.ticksLeft > 0) return;
 
     scheduled.ticksLeft.reset();
+    if (scheduled.rule.action == RuleAction::SET) {
+        set(scheduled.rule, memory);
+        return;
+    }
     // as the game always did: when the wait is over, up to two missing worms come back
     constexpr int MAX_WORMS_PER_WAIT = 2;
-    for (int i = 0; i < MAX_WORMS_PER_WAIT && blackboard.hasFewerSandwormsThanDesired(); i++) {
+    for (int i = 0; i < MAX_WORMS_PER_WAIT && comparisonsHold(scheduled.rule, blackboard, memory); i++) {
         if (const std::optional<CellId> cell = blackboard.randomSandwormSpawnCell()) {
             commander.createSandworm(*cell);
         }
     }
 }
 
-void SandwormRuleRunner::thinkWorms(const AIBlackboard &blackboard, AICommander &commander)
+void SandwormRuleRunner::thinkWorms(const AIBlackboard &blackboard, ScriptMemory &memory, AICommander &commander)
 {
     std::vector<const AIRule *> dueRules;
     for (ScheduledRule &scheduled : m_rules) {
-        if (scheduled.rule.createsWorm()) continue;
+        if (scheduled.rule.isGameRule()) continue;
 
         scheduled.ticksWaited++;
         if (scheduled.ticksWaited < std::to_underlying(scheduled.rule.cooldown)) continue;
@@ -159,12 +195,12 @@ void SandwormRuleRunner::thinkWorms(const AIBlackboard &blackboard, AICommander 
     for (UnitId worm : blackboard.mySandworms()) {
         WormCell cell(blackboard);
         for (const AIRule *rule : dueRules) {
-            const bool matches = std::ranges::all_of(rule->when, [&](RuleCondition condition) {
+            const bool matches = comparisonsHold(*rule, blackboard, memory) && std::ranges::all_of(rule->when, [&](RuleCondition condition) {
                 return holds(condition, *rule, worm, blackboard, cell);
             });
             if (!matches) continue;
 
-            perform(*rule, worm, blackboard, commander, cell);
+            perform(*rule, worm, blackboard, memory, commander, cell);
             break;
         }
         if (hunts) {

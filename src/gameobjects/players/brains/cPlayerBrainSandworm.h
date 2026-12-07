@@ -41,6 +41,7 @@ public:
 
 private:
     SandwormRuleRunner m_ruleRunner;
+    ScriptMemory m_scriptMemory; // one for all worms
     std::unique_ptr<AIBlackboard> m_blackboard;
     std::unique_ptr<AICommander> m_commander;
 };

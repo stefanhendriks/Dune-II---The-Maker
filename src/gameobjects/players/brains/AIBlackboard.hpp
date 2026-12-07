@@ -43,8 +43,10 @@ public:
     // nearest unit the worm can eat, at most this many cells away
     virtual std::optional<UnitId> nearestPreyWithin(UnitId worm, int cells) const = 0;
 
-    // less sandworms than the scenario or skirmish setup asks for
-    virtual bool hasFewerSandwormsThanDesired() const = 0;
+    virtual int sandwormCount() const = 0;
+
+    // as the scenario or skirmish setup asks for
+    virtual int desiredSandworms() const = 0;
 
     // empty when no cell was found. Draws from the game RNG.
     virtual std::optional<CellId> randomSandwormSpawnCell() const = 0;

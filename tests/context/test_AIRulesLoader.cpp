@@ -78,10 +78,14 @@ TEST_CASE("AIRulesLoader names the rule and the word it does not understand", "[
     CHECK(errorOf("IDLE", "DIE", numbers + "DO DIE\n") == "rule [r]: DO is given twice");
     CHECK(errorOf("IDLE", "DIE", "PRIORITY high\nCOOLDOWN 1\n") == "rule [r]: PRIORITY 'high' is not a whole number");
     CHECK(errorOf("IDLE", "ATTACK_UNIT", numbers) == "rule [r]: ATTACK_UNIT needs UNIT_WITHIN <cells> in WHEN");
-    CHECK(errorOf("IDLE", "DIE", "PRIORITY 1\nCOOLDOWN 1 TO 5\n") == "rule [r]: only a CREATE_WORM rule can have a random COOLDOWN");
-    CHECK(errorOf("IDLE", "CREATE_WORM", numbers) == "rule [r]: CREATE_WORM only goes with WHEN FEWER_WORMS_THAN_DESIRED");
-    CHECK(errorOf("FEWER_WORMS_THAN_DESIRED", "DIE", numbers) == "rule [r]: FEWER_WORMS_THAN_DESIRED and CREATE_WORM only go together");
-    CHECK(errorOf("FEWER_WORMS_THAN_DESIRED", "CREATE_WORM", "PRIORITY 1\nCOOLDOWN 5 TO 1\n") == "rule [r]: COOLDOWN goes from the least to the most ticks");
+    CHECK(errorOf("IDLE", "DIE", "PRIORITY 1\nCOOLDOWN 1 TO 5\n") == "rule [r]: only a rule that is not about a worm can have a random COOLDOWN");
+    CHECK(errorOf("IDLE", "CREATE_WORM", numbers) == "rule [r]: CREATE_WORM only goes with comparisons, not with conditions about a worm");
+    CHECK(errorOf("WORM_COUNT <", "DIE", numbers) == "rule [r]: nothing to compare 'WORM_COUNT' with");
+    CHECK(errorOf("WORM_COUNT < MANY", "DIE", numbers) == "rule [r]: unknown value 'MANY'");
+    CHECK(errorOf("panic_mod IS TRUE", "DIE", numbers) == "rule [r]: variable 'panic_mod' is never SET");
+    CHECK(errorOf("IDLE", "SET panic_mode", numbers) == "rule [r]: SET needs a variable in lower case and TRUE, FALSE or a number");
+    CHECK(errorOf("IDLE", "SET PANIC TRUE", numbers) == "rule [r]: SET needs a variable in lower case and TRUE, FALSE or a number");
+    CHECK(errorOf("WORM_COUNT < desired_worms", "CREATE_WORM", "PRIORITY 1\nCOOLDOWN 5 TO 1\n") == "rule [r]: COOLDOWN goes from the least to the most ticks");
     CHECK(errorOf("IDLE", "DIE", "PRIORITY 1\nCOOLDOWN -1\n") == "rule [r]: COOLDOWN can not be negative");
     CHECK(errorOf("IDLE", "DIE", "PRIORITY 1\n") == "rule [r]: COOLDOWN is missing");
 }

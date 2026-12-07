@@ -25,6 +25,10 @@
 #include <sstream>
 
 using brains::AIRule;
+using brains::CompareOp;
+using brains::Comparison;
+using brains::Operand;
+using brains::ScriptValue;
 using brains::RuleAction;
 using brains::RuleCondition;
 
@@ -47,7 +51,6 @@ std::optional<RuleCondition> toCondition(const std::string& word)
     if (word == "NO_FREE_CELL") return RuleCondition::NO_FREE_CELL;
     if (word == "READY_TO_HUNT") return RuleCondition::READY_TO_HUNT;
     if (word == "UNIT_WITHIN") return RuleCondition::UNIT_WITHIN;
-    if (word == "FEWER_WORMS_THAN_DESIRED") return RuleCondition::FEWER_WORMS_THAN_DESIRED;
     return std::nullopt;
 }
 
@@ -60,6 +63,22 @@ std::optional<RuleAction> toAction(const std::string& word)
     return std::nullopt;
 }
 
+std::optional<CompareOp> toCompareOp(const std::string& word)
+{
+    if (word == "<") return CompareOp::LESS;
+    if (word == "IS") return CompareOp::EQUAL;
+    return std::nullopt;
+}
+
+// variables are written in lower case, the words of the rules in capitals
+bool isVariableName(const std::string& word)
+{
+    const auto isLower = [](char c) { return c >= 'a' && c <= 'z'; };
+    return !word.empty() && isLower(word.front()) && std::ranges::all_of(word, [&](char c) {
+        return isLower(c) || (c >= '0' && c <= '9') || c == '_';
+    });
+}
+
 std::optional<int> toNumber(const std::string& value)
 {
     int number = 0;
@@ -67,6 +86,14 @@ std::optional<int> toNumber(const std::string& value)
     const auto [parsedUntil, error] = std::from_chars(value.data(), end, number);
     if (error != std::errc() || parsedUntil != end) return std::nullopt;
     return number;
+}
+
+std::optional<ScriptValue> toValue(const std::string& word)
+{
+    if (word == "TRUE") return ScriptValue{1};
+    if (word == "FALSE") return ScriptValue{0};
+    if (const std::optional<int> number = toNumber(word)) return ScriptValue{*number};
+    return std::nullopt;
 }
 
 class RuleReader {
@@ -171,23 +198,14 @@ private:
         }
     }
 
-    // a rule is either about one worm, or creates one
+    // conditions about one worm only go with rules that run for every worm
     void checkSubject(const AIRule& rule)
     {
-        const auto isAboutGame = [](RuleCondition condition) {
-            return condition == RuleCondition::FEWER_WORMS_THAN_DESIRED;
-        };
-        if (rule.createsWorm()) {
-            if (!std::ranges::all_of(rule.when, isAboutGame)) {
-                fail("CREATE_WORM only goes with WHEN FEWER_WORMS_THAN_DESIRED");
-            }
-            return;
+        if (rule.action == RuleAction::CREATE_WORM && !rule.when.empty()) {
+            fail("CREATE_WORM only goes with comparisons, not with conditions about a worm");
         }
-        if (std::ranges::any_of(rule.when, isAboutGame)) {
-            fail("FEWER_WORMS_THAN_DESIRED and CREATE_WORM only go together");
-        }
-        if (rule.maxCooldown != rule.cooldown) {
-            fail("only a CREATE_WORM rule can have a random COOLDOWN");
+        if (!rule.isGameRule() && rule.maxCooldown != rule.cooldown) {
+            fail("only a rule that is not about a worm can have a random COOLDOWN");
         }
     }
 
@@ -219,6 +237,9 @@ private:
                 if (words[i] != "AND") {
                     fail(std::format("expected AND in WHEN, found '{}'", words[i]));
                 }
+            } else if (i + 1 < words.size() && toCompareOp(words[i + 1])) {
+                readComparison(rule, words, i);
+                i += 2;
             } else if (const std::optional<RuleCondition> condition = toCondition(words[i])) {
                 rule.when.push_back(*condition);
                 if (condition == RuleCondition::UNIT_WITHIN) {
@@ -234,18 +255,76 @@ private:
         }
     }
 
+    // <left> <operator> <right>, starting at words[at]
+    void readComparison(AIRule& rule, const std::vector<std::string>& words, std::size_t at)
+    {
+        if (at + 2 >= words.size()) {
+            fail(std::format("nothing to compare '{}' with", words[at]));
+            return;
+        }
+        const std::optional<Operand> left = readOperand(words[at]);
+        const std::optional<Operand> right = readOperand(words[at + 2]);
+        if (left && right) {
+            rule.comparisons.push_back(Comparison{*left, *toCompareOp(words[at + 1]), *right});
+        }
+    }
+
+    std::optional<Operand> readOperand(const std::string& word)
+    {
+        if (word == "WORM_COUNT") return brains::WormCount{};
+        if (const std::optional<ScriptValue> value = toValue(word)) return *value;
+        if (isVariableName(word)) return brains::VariableName{word};
+        fail(std::format("unknown value '{}'", word));
+        return std::nullopt;
+    }
+
     void readDo(AIRule& rule)
     {
-        const std::string word = readValue("DO");
-        if (word.empty()) return;
+        const std::string value = readValue("DO");
+        if (value.empty()) return;
 
-        const std::optional<RuleAction> action = toAction(word);
-        if (!action) {
-            fail(std::format("unknown action '{}'", word));
+        const std::vector<std::string> words = splitWords(value);
+        if (words.front() == "SET") {
+            readSet(rule, words);
+        } else if (const std::optional<RuleAction> action = toAction(value)) {
+            rule.action = *action;
+        } else {
+            fail(std::format("unknown action '{}'", value));
         }
-        rule.action = action.value_or(RuleAction{});
+    }
+
+    // SET <variable> <value>
+    void readSet(AIRule& rule, const std::vector<std::string>& words)
+    {
+        rule.action = RuleAction::SET;
+        const std::optional<ScriptValue> value = words.size() == 3 ? toValue(words[2]) : std::nullopt;
+        if (!value || !isVariableName(words[1])) {
+            fail("SET needs a variable in lower case and TRUE, FALSE or a number");
+            return;
+        }
+        rule.assignment = brains::Assignment{words[1], *value};
     }
 };
+
+// a variable that is read but never set is most likely a typo
+void checkVariables(const std::vector<AIRule>& rules, std::vector<std::string>& errors)
+{
+    const auto isSet = [&](const std::string& name) {
+        return name == brains::DESIRED_WORMS || std::ranges::any_of(rules, [&](const AIRule& rule) {
+            return rule.assignment && rule.assignment->variable == name;
+        });
+    };
+    for (const AIRule& rule : rules) {
+        for (const Comparison& comparison : rule.comparisons) {
+            for (const Operand& operand : {comparison.left, comparison.right}) {
+                const auto* variable = std::get_if<brains::VariableName>(&operand);
+                if (variable && !isSet(variable->name)) {
+                    errors.push_back(std::format("rule [{}]: variable '{}' is never SET", rule.name, variable->name));
+                }
+            }
+        }
+    }
+}
 
 } // namespace
 
@@ -264,5 +343,6 @@ bool AIRulesLoader::load(const std::string& filename, std::vector<AIRule>& rules
     if (rules.empty()) {
         errors.push_back("the file has no rules");
     }
+    checkVariables(rules, errors);
     return errors.empty();
 }

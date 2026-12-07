@@ -38,7 +38,9 @@ public:
 
     std::optional<UnitId> nearestPreyWithin(UnitId worm, int cells) const override;
 
-    bool hasFewerSandwormsThanDesired() const override;
+    int sandwormCount() const override;
+
+    int desiredSandworms() const override;
 
     std::optional<CellId> randomSandwormSpawnCell() const override;
 
