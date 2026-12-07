@@ -22,13 +22,22 @@ namespace brains {
 
 namespace {
 
-bool holds(RuleCondition condition, UnitId worm, const AIBlackboard &blackboard)
+int unitRange(const AIRule &rule)
+{
+    return std::to_underlying(rule.unitRange.value_or(Cells{}));
+}
+
+bool holds(RuleCondition condition, const AIRule &rule, UnitId worm, const AIBlackboard &blackboard)
 {
     switch (condition) {
         case RuleCondition::IDLE:
             return blackboard.isIdle(worm);
         case RuleCondition::NOT_WAITING:
             return !blackboard.isWaiting(worm);
+        case RuleCondition::READY_TO_HUNT:
+            return blackboard.isReadyToHunt(worm);
+        case RuleCondition::UNIT_WITHIN:
+            return blackboard.nearestPreyWithin(worm, unitRange(rule)).has_value();
         case RuleCondition::FEWER_WORMS_THAN_DESIRED:
             return blackboard.hasFewerSandwormsThanDesired();
     }
@@ -36,7 +45,7 @@ bool holds(RuleCondition condition, UnitId worm, const AIBlackboard &blackboard)
 }
 
 // returns false when the action can not be done
-bool perform(RuleAction action, UnitId worm, const AIBlackboard &blackboard, AICommander &commander)
+bool perform(RuleAction action, const AIRule &rule, UnitId worm, const AIBlackboard &blackboard, AICommander &commander)
 {
     switch (action) {
         case RuleAction::MOVE_TO_RANDOM_CELL: {
@@ -48,6 +57,12 @@ bool perform(RuleAction action, UnitId worm, const AIBlackboard &blackboard, AIC
         case RuleAction::DIE:
             commander.die(worm);
             return true;
+        case RuleAction::ATTACK_UNIT: {
+            const std::optional<UnitId> prey = blackboard.nearestPreyWithin(worm, unitRange(rule));
+            if (!prey) return false;
+            commander.attack(worm, *prey);
+            return true;
+        }
         case RuleAction::CREATE_WORM:
             break; // not an action of a worm, see thinkCreation
     }
@@ -117,17 +132,25 @@ void SandwormRuleRunner::thinkWorms(const AIBlackboard &blackboard, AICommander 
     }
     if (dueRules.empty()) return;
 
+    // once a hunting rule has been checked, the worm waits for its next scan
+    const bool hunts = std::ranges::any_of(dueRules, [](const AIRule *rule) {
+        return std::ranges::contains(rule->when, RuleCondition::READY_TO_HUNT);
+    });
+
     for (UnitId worm : blackboard.mySandworms()) {
         for (const AIRule *rule : dueRules) {
             const bool matches = std::ranges::all_of(rule->when, [&](RuleCondition condition) {
-                return holds(condition, worm, blackboard);
+                return holds(condition, *rule, worm, blackboard);
             });
             if (!matches) continue;
 
-            if (!perform(rule->action, worm, blackboard, commander) && rule->otherwise) {
-                perform(*rule->otherwise, worm, blackboard, commander);
+            if (!perform(rule->action, *rule, worm, blackboard, commander) && rule->otherwise) {
+                perform(*rule->otherwise, *rule, worm, blackboard, commander);
             }
             break;
+        }
+        if (hunts) {
+            commander.endHunt(worm);
         }
     }
 }

@@ -29,6 +29,11 @@ public:
     // removes the unit without explosion or squish
     virtual void die(UnitId unit) = 0;
 
+    virtual void attack(UnitId unit, UnitId target) = 0;
+
+    // the worm has looked for food; it is ready again after its next wait
+    virtual void endHunt(UnitId worm) = 0;
+
     virtual void createSandworm(CellId cell) = 0;
 };
 

@@ -143,6 +143,7 @@ void cUnit::init(int i)
     turnTimer.zero();       // turning around
     frameTimer.zero();
     guardTimer.zero();
+    m_readyToHunt = false;
     boredTimer.zero();    // how long are we bored?
     attackTimer.zero();
     wormTrailTimer.zero();
@@ -1220,7 +1221,7 @@ void cUnit::thinkFast_guard()
     updateCellXAndY();
 
     if (isSandworm() && !m_settings->isDisableWormAi()) {
-        thinkFast_guard_sandworm();
+        m_readyToHunt = true;
         return;
     }
 
@@ -3806,47 +3807,6 @@ void cUnit::thinkFast()
     m_orders.countDownWait();
 }
 
-void cUnit::thinkFast_guard_sandworm()
-{
-    int iDistance = 9999;
-    int unitIdToAttack = -1;
-
-    for (int i = 0; i < m_objects->getUnitsSize(); i++) {
-        cUnit *potentialDinner = m_objects->getUnit(i);
-        if (i == iID) continue;
-        if (!potentialDinner->isValid()) continue;
-        if (potentialDinner->getPlayer()->isSameTeamAs(getPlayer())) continue;
-        if (potentialDinner->isAirbornUnit()) continue;
-        if (potentialDinner->isSandworm()) continue; // don't eat other worms
-        if (!m_map->isCellPassableForWorm(potentialDinner->position.iCell)) continue;
-
-        double distance = m_objects->getMapGeometry()->distance(position.iCell, potentialDinner->position.iCell);
-
-        if (distance <= getSight() && distance < iDistance) {
-            iDistance = distance;
-            unitIdToAttack = i;
-        }
-    }
-
-    if (unitIdToAttack > -1) {
-        cUnit *unitToAttack = m_objects->getUnit(unitIdToAttack);
-
-        if (unitToAttack->isValid()) {
-//            s_GameEvent event {
-//                    .eventType = eGameEventType::GAME_EVENT_DISCOVERED,
-//                    .entityType = eBuildType::UNIT,
-//                    .entityID = unitToAttack->iID,
-//                    .player = getPlayer(),
-//                    .entitySpecificType = unitToAttack->getType(),
-//                    .atCell = unitToAttack->iCell
-//            };
-//            m_interface->onNotifyGameEvent(event);
-        }
-
-        attackUnit(unitIdToAttack);
-    }
-}
-
 /**
  * Checks for units within given range (in cells).
  * @return
@@ -3855,7 +3815,7 @@ int cUnit::findNearbyGroundUnitToAttack(int range)
 {
     // TODO: it would be nice if we could have a 'predicate' lambda here, so we can use that in the for loop
     // and have 1 function to do some of the logic. For now it is very explicit and duplicated.
-    // See also findNearbyAirUnitToAttack, or the thinkFast_guard_sandworm logic.
+    // See also findNearbyAirUnitToAttack, or EngineAIBlackboard::nearestPreyWithin (sandworms).
 
     // TODO: another improvement would be to return list of ids in range, so we can order them
     // later by priority?

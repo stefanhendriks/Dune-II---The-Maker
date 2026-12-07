@@ -24,17 +24,22 @@ namespace brains {
 enum class RuleCondition {
     IDLE,
     NOT_WAITING,
+    READY_TO_HUNT,
+    UNIT_WITHIN, // takes a distance in cells, see AIRule::unitRange
     FEWER_WORMS_THAN_DESIRED // about the game, not about one worm
 };
 
 enum class RuleAction {
     MOVE_TO_RANDOM_CELL,
     DIE,
+    ATTACK_UNIT, // the nearest unit within AIRule::unitRange
     CREATE_WORM // about the game, not about one worm
 };
 
 enum class RulePriority : int {};
 enum class BrainTicks : int {};
+
+enum class Cells : int {};
 
 struct AIRule {
     std::string name;
@@ -44,6 +49,7 @@ struct AIRule {
     RulePriority priority{};
     BrainTicks cooldown{};
     BrainTicks maxCooldown{}; // above cooldown: every wait is a random one in between
+    std::optional<Cells> unitRange{};
 
     bool createsWorm() const {
         return action == RuleAction::CREATE_WORM;

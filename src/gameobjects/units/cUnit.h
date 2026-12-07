@@ -308,6 +308,7 @@ public:
     cTimer thinkwaitTimer;
     cTimer frameTimer;
     cTimer guardTimer;        // guard scanning timer
+    bool m_readyToHunt = false;
     cTimer boredTimer;        // how long are we bored?
     cTimer attackTimer;       // when to shoot?
     cTimer wormTrailTimer;    // when to spawn a trail when moving
@@ -400,6 +401,14 @@ public:
     void thinkFast_position();
 
     bool isMovingBetweenCells();
+
+    // set when the guard scan of a sandworm is due: its brain decides what to eat
+    bool isReadyToHunt() const {
+        return m_readyToHunt;
+    }
+    void endHunt() {
+        m_readyToHunt = false;
+    }
 
     bool isIdle() const {
         return !m_driving && !m_orders.currentAs<n_Attack>();
@@ -716,7 +725,6 @@ private:
 
     bool isAbleToGuard();
 
-    void thinkFast_guard_sandworm();
 
     int findNearbyStructureToAttack(int range);
 

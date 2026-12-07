@@ -43,6 +43,8 @@ std::optional<RuleCondition> toCondition(const std::string& word)
 {
     if (word == "IDLE") return RuleCondition::IDLE;
     if (word == "NOT_WAITING") return RuleCondition::NOT_WAITING;
+    if (word == "READY_TO_HUNT") return RuleCondition::READY_TO_HUNT;
+    if (word == "UNIT_WITHIN") return RuleCondition::UNIT_WITHIN;
     if (word == "FEWER_WORMS_THAN_DESIRED") return RuleCondition::FEWER_WORMS_THAN_DESIRED;
     return std::nullopt;
 }
@@ -51,6 +53,7 @@ std::optional<RuleAction> toAction(const std::string& word)
 {
     if (word == "MOVE_TO_RANDOM_CELL") return RuleAction::MOVE_TO_RANDOM_CELL;
     if (word == "DIE") return RuleAction::DIE;
+    if (word == "ATTACK_UNIT") return RuleAction::ATTACK_UNIT;
     if (word == "CREATE_WORM") return RuleAction::CREATE_WORM;
     return std::nullopt;
 }
@@ -91,6 +94,7 @@ public:
         rule.priority = brains::RulePriority{readNumber("PRIORITY")};
         readCooldown(rule);
         checkSubject(rule);
+        checkTarget(rule);
         return rule;
     }
 
@@ -167,22 +171,46 @@ private:
         }
     }
 
+    void checkTarget(const AIRule& rule)
+    {
+        const bool attacks = rule.action == RuleAction::ATTACK_UNIT || rule.otherwise == RuleAction::ATTACK_UNIT;
+        if (attacks && !rule.unitRange) {
+            fail("ATTACK_UNIT needs UNIT_WITHIN <cells> in WHEN");
+        }
+    }
+
+    void readUnitRange(AIRule& rule, const std::string& word)
+    {
+        const std::optional<int> cells = toNumber(word);
+        if (!cells || *cells < 0) {
+            fail("UNIT_WITHIN needs a number of cells");
+        } else if (rule.unitRange) {
+            fail("UNIT_WITHIN can only be used once");
+        } else {
+            rule.unitRange = brains::Cells{*cells};
+        }
+    }
+
     void readWhen(AIRule& rule)
     {
         const std::vector<std::string> words = splitWords(readValue("WHEN"));
+        bool expectsAnd = false;
         for (std::size_t i = 0; i < words.size(); i++) {
-            // conditions are on the even positions, AND is between them
-            if (i % 2 == 1) {
+            if (expectsAnd) {
                 if (words[i] != "AND") {
                     fail(std::format("expected AND in WHEN, found '{}'", words[i]));
                 }
             } else if (const std::optional<RuleCondition> condition = toCondition(words[i])) {
                 rule.when.push_back(*condition);
+                if (condition == RuleCondition::UNIT_WITHIN) {
+                    readUnitRange(rule, ++i < words.size() ? words[i] : "");
+                }
             } else {
                 fail(std::format("unknown condition '{}'", words[i]));
             }
+            expectsAnd = !expectsAnd;
         }
-        if (!words.empty() && words.size() % 2 == 0) {
+        if (!words.empty() && !expectsAnd) {
             fail("WHEN ends with AND");
         }
     }

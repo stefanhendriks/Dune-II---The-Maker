@@ -59,6 +59,37 @@ std::optional<CellId> EngineAIBlackboard::randomSandwormCell() const
     return CellId{cell};
 }
 
+bool EngineAIBlackboard::isReadyToHunt(UnitId worm) const
+{
+    cUnit *unit = m_objects->getUnit(std::to_underlying(worm));
+    return unit->isReadyToHunt() && unit->isIdle() && !unit->isWaiting() && !unit->isHidden();
+}
+
+std::optional<UnitId> EngineAIBlackboard::nearestPreyWithin(UnitId worm, int cells) const
+{
+    const int wormId = std::to_underlying(worm);
+    cUnit *unit = m_objects->getUnit(wormId);
+
+    std::optional<UnitId> nearest;
+    int nearestDistance = 9999;
+    for (int i = 0; i < m_objects->getUnitsSize(); i++) {
+        cUnit *prey = m_objects->getUnit(i);
+        if (i == wormId) continue;
+        if (!prey->isValid()) continue;
+        if (prey->getPlayer()->isSameTeamAs(unit->getPlayer())) continue;
+        if (prey->isAirbornUnit()) continue;
+        if (prey->isSandworm()) continue; // don't eat other worms
+        if (!m_objects->getMap()->isCellPassableForWorm(prey->getCell())) continue;
+
+        const double distance = m_objects->getMapGeometry()->distance(unit->getCell(), prey->getCell());
+        if (distance <= cells && distance < nearestDistance) {
+            nearestDistance = static_cast<int>(distance);
+            nearest = UnitId{i};
+        }
+    }
+    return nearest;
+}
+
 bool EngineAIBlackboard::hasFewerSandwormsThanDesired() const
 {
     return m_player->getAmountOfUnitsForType(unitTypeID::SANDWORM) < m_objects->getMap()->getDesiredAmountOfWorms();
