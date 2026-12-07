@@ -118,6 +118,30 @@ TEST_CASE("UpgradeInfosLoader keeps defaults for missing sections, keys and file
     CHECK_FALSE(missing[upgradeTypeID::HITECH_ORNI].enabled);
 }
 
+TEST_CASE("UpgradeInfosLoader knows the WOR_SARDAUKARS upgrade")
+{
+    const auto path = writeTempFile("[WOR_SARDAUKARS]\nBuildTime=77\n");
+    cUpgradeInfos infos;
+
+    REQUIRE(makeLoader().load(path.string(), infos));
+    std::filesystem::remove(path);
+
+    CHECK(infos[upgradeTypeID::WOR_SARDAUKARS].enabled);
+    CHECK(infos[upgradeTypeID::WOR_SARDAUKARS].buildTime == 77);
+}
+
+TEST_CASE("UpgradeInfosLoader knows the WOR_SARDAUKAR upgrade")
+{
+    const auto path = writeTempFile("[WOR_SARDAUKAR]\nBuildTime=78\n");
+    cUpgradeInfos infos;
+
+    REQUIRE(makeLoader().load(path.string(), infos));
+    std::filesystem::remove(path);
+
+    CHECK(infos[upgradeTypeID::WOR_SARDAUKAR].enabled);
+    CHECK(infos[upgradeTypeID::WOR_SARDAUKAR].buildTime == 78);
+}
+
 TEST_CASE("The shipped upgrades.ini holds the old values")
 {
     cUpgradeInfos infos;
