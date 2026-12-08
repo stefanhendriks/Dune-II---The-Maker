@@ -2,6 +2,7 @@ import sys
 import os
 from datetime import datetime
 from collections import deque
+from functools import lru_cache
 import tkinter as tk
 from tkinter import messagebox, filedialog, simpledialog
 from PIL import Image
@@ -139,17 +140,24 @@ class SpriteEditor:
         if index is not None and self.GAME_PALETTE[index] == rgb:
             return index
 
+        match, is_exact = self._match_color(rgb)
+        if not is_exact:
+            approximated[rgb] = match
+        return match
+
+    @lru_cache(maxsize=None)
+    def _match_color(self, rgb):
+        """Return (game palette index, is exact) for a colour, searched once per colour."""
         usable = [i for i in range(256) if i not in (0, self.TRANSPARENT_INDEX)]
         exact = [i for i in usable if self.GAME_PALETTE[i] == rgb]
         if exact:
-            return min(exact, key=lambda i: (i not in self.TEAM_COLOR_RANGE, self._is_index_protected(i)))
+            return min(exact, key=lambda i: (i not in self.TEAM_COLOR_RANGE, self._is_index_protected(i))), True
 
         nearest = min(
             (i for i in usable if not self._is_index_protected(i)),
             key=lambda i: sum((a - b) ** 2 for a, b in zip(self.GAME_PALETTE[i], rgb))
         )
-        approximated[rgb] = nearest
-        return nearest
+        return nearest, False
 
     def _report_approximated(self, approximated):
         """Tell the user which colours are not in the game palette."""
