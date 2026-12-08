@@ -13,5 +13,6 @@
 ### Development
 - [Ideas](Ideas)
 - [Design](Design)
+  - [AI rules for modders](Design-AI-rules-for-modders)
 - [Architecture](Architecture)
 - [How to create a release](How-to-create-a-release)
