@@ -19,6 +19,7 @@
 #include "definitions.h"
 #include "gameobjects/units/cUnitInfos.h"
 
+#include <algorithm>
 #include <cmath>
 
 cPlayerDifficultySettings::cPlayerDifficultySettings() :
@@ -69,7 +70,10 @@ float cPlayerDifficultySettings::getDumpSpeed(int iSpeed)
 
 float cPlayerDifficultySettings::getInflictDamage(int iDamageInflicted)
 {
-    return std::floor(iDamageInflicted * m_inflictDamageFactor);
+    float damage = std::floor(iDamageInflicted * m_inflictDamageFactor);
+    // a weapon that does damage keeps doing damage, whatever the house factor
+    if (iDamageInflicted > 0) return std::max(damage, 1.0f);
+    return damage;
 }
 
 std::unique_ptr<cPlayerDifficultySettings> cPlayerDifficultySettings::createFromHouse(houseID house)

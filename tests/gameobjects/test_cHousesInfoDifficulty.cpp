@@ -75,3 +75,14 @@ TEST_CASE("The shipped houses.ini.org holds the old house difficulty factors")
         CHECK(shipped.getDifficulty(house).getInflictDamageFactor() == defaults.getDifficulty(house).getInflictDamageFactor());
     }
 }
+
+TEST_CASE("The house damage factor never turns a weapon's damage into 0")
+{
+    cPlayerDifficultySettings weak(1.0f, 1.0f, 1.0f, 1.0f, 0.8f);
+    CHECK(weak.getInflictDamage(1) == 1.0f);
+    CHECK(weak.getInflictDamage(12) == 9.0f);
+    CHECK(weak.getInflictDamage(0) == 0.0f);
+
+    cPlayerDifficultySettings harmless(1.0f, 1.0f, 1.0f, 1.0f, 0.0f);
+    CHECK(harmless.getInflictDamage(50) == 1.0f);
+}
