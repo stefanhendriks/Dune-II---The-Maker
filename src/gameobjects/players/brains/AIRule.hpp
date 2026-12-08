@@ -16,6 +16,8 @@
 #pragma once
 
 #include "ScriptMemory.hpp"
+#include "gameobjects/structures/StructureID.hpp"
+#include "gameobjects/units/UnitTypeID.hpp"
 
 #include <algorithm>
 #include <map>
@@ -58,13 +60,27 @@ enum class PlayerSensor {
     POWER_BALANCE,
     SPICE_WITHIN_RADIUS,
     IDLE_HARVESTER_COUNT,
-    SPICE_CAPACITY_RATIO
+    SPICE_CAPACITY_RATIO,
+    COUNT_BUILDING,
+    COUNT_UNIT,
+    IS_BUILDING_STRUCTURE,
+    IS_TRAINING_UNIT,
+    CONSTRUCTION_YARD_IDLE,
+    FACTORY_IDLE,
+    CAN_AFFORD_ENTITY
 };
+
+// whether the function answers TRUE or FALSE, so it can be a condition on its own
+inline bool isYesNo(PlayerSensor sensor) {
+    return sensor == PlayerSensor::IS_BUILDING_STRUCTURE || sensor == PlayerSensor::IS_TRAINING_UNIT ||
+           sensor == PlayerSensor::CONSTRUCTION_YARD_IDLE || sensor == PlayerSensor::FACTORY_IDLE ||
+           sensor == PlayerSensor::CAN_AFFORD_ENTITY;
+}
 
 // a function about the player of the brain: a number
 struct PlayerValue {
     PlayerSensor sensor{};
-    Cells radius{}; // only of SPICE_WITHIN_RADIUS
+    std::variant<std::monostate, Cells, structureID, unitTypeID> argument{};
 };
 
 // a RuleCondition is a function about a worm: TRUE or FALSE

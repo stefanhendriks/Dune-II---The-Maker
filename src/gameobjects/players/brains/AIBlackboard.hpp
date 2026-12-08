@@ -15,6 +15,9 @@
 
 #pragma once
 
+#include "gameobjects/structures/StructureID.hpp"
+#include "gameobjects/units/UnitTypeID.hpp"
+
 #include <optional>
 #include <vector>
 
@@ -66,6 +69,25 @@ public:
 
     // how full the spice storage of the player is, 0 to 100
     virtual int spiceCapacityRatio() const { return 0; }
+
+    // structures of this type that the player has on the map
+    virtual int structureCount(structureID /*type*/) const { return 0; }
+
+    virtual int unitCount(unitTypeID /*type*/) const { return 0; }
+
+    // the construction yard is building it, or it waits to be placed
+    virtual bool isBuildingStructure(structureID /*type*/) const { return false; }
+
+    virtual bool isTrainingUnit(unitTypeID /*type*/) const { return false; }
+
+    virtual bool isConstructionYardIdle() const { return false; }
+
+    // BARRACKS, WOR, LIGHTFACTORY or HEAVYFACTORY
+    virtual bool isFactoryIdle(structureID /*factory*/) const { return false; }
+
+    // enough credits, and the tech tree allows it now
+    virtual bool canAfford(structureID /*type*/) const { return false; }
+    virtual bool canAfford(unitTypeID /*type*/) const { return false; }
 
     // from 0 up to, not including, the given number. Draws from the game RNG.
     virtual int randomNumberBelow(int /*number*/) const { return 0; }
