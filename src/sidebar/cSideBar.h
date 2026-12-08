@@ -120,7 +120,7 @@ public:
 
     void onNotifyMouseEvent(const s_MouseEvent &event);
 
-    void cancelBuildingListItem(cBuildingListItem *item);
+    void cancelBuildingListItem(cBuildingListItem *item, int amount = 1);
 
     void onNotify(const s_GameEvent &event);
 
@@ -130,6 +130,8 @@ private:
     void onMouseAt(const s_MouseEvent &event);
     void onMouseClickedLeft(const s_MouseEvent &event);
     void onMouseClickedRight(const s_MouseEvent &event);
+    void buildForever(cBuildingListItem *item);
+    void cancelOneOfBuildingListItem(cBuildingListItem *item);
 
     // the lists:
     cBuildingList *m_lists[LIST_MAX];

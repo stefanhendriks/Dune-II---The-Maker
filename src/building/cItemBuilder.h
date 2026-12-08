@@ -67,6 +67,14 @@ public:
     cBuildingListItem *getListItemWhichIsAwaitingPlacement(eListType listType, int sublistType);
     cBuildingListItem *getListItemWhichIsAwaitingDeployment(eListType listType, int sublistType);
 
+    // modifier keys held, for clicks on the sidebar
+    bool isShiftHeld() const {
+        return m_buildItemMultiplierEnabled;
+    }
+    bool isCtrlHeld() const {
+        return m_ctrlHeld;
+    }
+
     cPlayer *getPlayer() {
         return m_player;
     }
@@ -81,6 +89,7 @@ private:
     cBuildingListUpdater *m_buildingListUpdater;
 
     int m_timers[MAX_ITEMS];
+    bool m_ctrlHeld = false;
     bool m_buildItemMultiplierEnabled;
 
     int getFreeSlot();
