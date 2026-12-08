@@ -289,14 +289,19 @@ void AIRuleRunner::thinkWorms(const AIBlackboard &blackboard, ScriptMemory &memo
 
     for (UnitId worm : blackboard.mySandworms()) {
         WormCell cell(blackboard);
+        bool ordered = false;
         for (const AIRule *rule : dueRules) {
+            const bool isOrder = channelOf(rule->action) == ActionChannel::TACTICAL;
+            if (isOrder && ordered) continue;
+
             const bool matches = allHold(rule->when, blackboard, memory, [&](RuleCondition condition) {
                 return holds(condition, *rule, worm, blackboard, cell);
             });
             if (!matches) continue;
 
             perform(*rule, worm, blackboard, memory, commander, cell);
-            break;
+            if (rule->action == RuleAction::DIE) break; // nothing left to ask about this worm
+            ordered = ordered || isOrder;
         }
         if (hunts) {
             commander.endHunt(worm);

@@ -5,8 +5,8 @@
 ;   WHEN      conditions, joined with AND; NOT turns around the one condition after it, or a whole group
 ;             in parentheses: NOT (waiting() AND idle())
 ;   DO        one action, or SET <variable> TO <value>
-;   PRIORITY  a worm gets one rule per brain tick: the highest priority of which all conditions hold
-;             (equal priorities: the order of this file)
+;   PRIORITY  a worm gets one order per brain tick: of the highest priority of which all conditions hold
+;             (equal priorities: the order of this file). SET rules do not count, all that hold run
 ;   COOLDOWN  the rule is checked once every this many brain ticks (a tick is about 100 ms)
 ;
 ; Words in capitals belong to the language, words with () (no space before it) are functions, other lower case words are variables.

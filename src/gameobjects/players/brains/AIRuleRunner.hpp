@@ -21,8 +21,8 @@
 namespace brains {
 
 // Runs the rules of a brain.
-// A rule about a worm is checked once every COOLDOWN brain ticks, for all worms at once. A worm gets at most
-// one rule per tick: the one with the highest PRIORITY of which all conditions hold.
+// A rule about a worm is checked once every COOLDOWN brain ticks, for all worms at once, highest PRIORITY first.
+// A worm gets at most one order (ActionChannel::TACTICAL) per tick; SET rules do not count, all of them run.
 // A game rule (create_worm(), or SET without functions about a worm) runs on its own: its COOLDOWN only counts
 // while its conditions hold.
 class AIRuleRunner {

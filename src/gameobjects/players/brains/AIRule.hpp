@@ -44,6 +44,29 @@ enum class RuleAction {
     SET // see AIRule::assignment
 };
 
+// what an action occupies; rules on different channels do not block each other
+enum class ActionChannel {
+    CONSTRUCTION, // the building queue
+    PRODUCTION, // the factories
+    TACTICAL, // one order at a time for the same unit or squad
+    BLACKBOARD // script variables, no limit
+};
+
+// empty: not limited by a channel
+constexpr std::optional<ActionChannel> channelOf(RuleAction action) {
+    switch (action) {
+        case RuleAction::MOVE_TO_RANDOM_CELL:
+        case RuleAction::DIE:
+        case RuleAction::ATTACK_UNIT:
+            return ActionChannel::TACTICAL;
+        case RuleAction::SET:
+            return ActionChannel::BLACKBOARD;
+        case RuleAction::CREATE_WORM:
+            return std::nullopt;
+    }
+    return std::nullopt;
+}
+
 struct WormCount {};
 
 // the amount of worms of the scenario or skirmish setup
