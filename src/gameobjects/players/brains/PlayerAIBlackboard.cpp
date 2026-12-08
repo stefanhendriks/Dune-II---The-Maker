@@ -152,6 +152,8 @@ bool PlayerAIBlackboard::isFactoryIdle(structureID factory) const
             return isLineFree(*m_player, eListType::LIST_UNITS, SUBLIST_LIGHTFCTRY);
         case structureID::HEAVYFACTORY:
             return isLineFree(*m_player, eListType::LIST_UNITS, SUBLIST_HEAVYFCTRY);
+        case structureID::HIGHTECH:
+            return isLineFree(*m_player, eListType::LIST_UNITS, SUBLIST_HIGHTECH);
         default:
             return false;
     }
