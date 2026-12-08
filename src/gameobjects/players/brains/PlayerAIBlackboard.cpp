@@ -17,6 +17,8 @@
 
 #include "CellsNearby.hpp"
 #include "SpiceStorage.hpp"
+#include "building/cItemBuilder.h"
+#include "context/cInfoContext.h"
 #include "context/cGameObjectContext.h"
 #include "gameobjects/map/cMap.h"
 #include "gameobjects/map/TerrainTypes.hpp"
@@ -24,7 +26,13 @@
 #include "gameobjects/structures/cAbstractStructure.h"
 #include "gameobjects/units/cUnit.h"
 #include "gameobjects/units/UnitTypeID.hpp"
+#include "sidebar/cBuildingList.h"
+#include "sidebar/cBuildingListItem.h"
+#include "sidebar/cSideBar.h"
 #include "utils/RNG.hpp"
+
+#include <algorithm>
+#include <utility>
 
 namespace brains {
 
@@ -34,6 +42,28 @@ bool isSpice(cMap &map, int cell)
 {
     const int type = map.getCellType(cell);
     return type == TERRAIN_SPICE || type == TERRAIN_SPICEHILL;
+}
+
+// whether it is being built or waits in a queue
+bool isInProduction(const cPlayer &player, eBuildType buildType, int buildId)
+{
+    cItemBuilder *itemBuilder = player.getItemBuilder();
+    for (int i = 0; i < MAX_ITEMS; i++) {
+        cBuildingListItem *item = itemBuilder->getItem(i);
+        if (item && item->getBuildType() == buildType && item->getBuildId() == buildId) return true;
+    }
+    return false;
+}
+
+// a production line is a list of the sidebar plus a sublist in it
+bool isLineFree(const cPlayer &player, eListType listType, int subList)
+{
+    cItemBuilder *itemBuilder = player.getItemBuilder();
+    for (int i = 0; i < MAX_ITEMS; i++) {
+        cBuildingListItem *item = itemBuilder->getItem(i);
+        if (item && item->getList()->getType() == listType && item->getSubList() == subList) return false;
+    }
+    return player.isUpgradingList(listType, subList) == nullptr;
 }
 
 }
@@ -81,6 +111,65 @@ int PlayerAIBlackboard::idleHarvesterCount() const
 int PlayerAIBlackboard::spiceCapacityRatio() const
 {
     return storagePercentage(m_player->getCredits(), static_cast<int>(m_player->getMaxCredits()));
+}
+
+int PlayerAIBlackboard::structureCount(structureID type) const
+{
+    // -1 for slabs and walls, which are not counted
+    return std::max(0, m_player->getAmountOfStructuresForType(type));
+}
+
+int PlayerAIBlackboard::unitCount(unitTypeID type) const
+{
+    return m_player->getAmountOfUnitsForType(type);
+}
+
+bool PlayerAIBlackboard::isBuildingStructure(structureID type) const
+{
+    return isInProduction(*m_player, STRUCTURE, std::to_underlying(type));
+}
+
+bool PlayerAIBlackboard::isTrainingUnit(unitTypeID type) const
+{
+    return isInProduction(*m_player, UNIT, std::to_underlying(type));
+}
+
+bool PlayerAIBlackboard::isConstructionYardIdle() const
+{
+    return m_player->hasAtleastOneStructure(structureID::CONSTYARD) &&
+           isLineFree(*m_player, eListType::LIST_CONSTYARD, SUBLIST_CONSTYARD);
+}
+
+bool PlayerAIBlackboard::isFactoryIdle(structureID factory) const
+{
+    if (!m_player->hasAtleastOneStructure(factory)) return false;
+    switch (factory) {
+        case structureID::BARRACKS:
+            return isLineFree(*m_player, eListType::LIST_FOOT_UNITS, SUBLIST_INFANTRY);
+        case structureID::WOR:
+            return isLineFree(*m_player, eListType::LIST_FOOT_UNITS, SUBLIST_TROOPERS);
+        case structureID::LIGHTFACTORY:
+            return isLineFree(*m_player, eListType::LIST_UNITS, SUBLIST_LIGHTFCTRY);
+        case structureID::HEAVYFACTORY:
+            return isLineFree(*m_player, eListType::LIST_UNITS, SUBLIST_HEAVYFCTRY);
+        default:
+            return false;
+    }
+}
+
+// the sidebar only offers what the tech tree allows
+bool PlayerAIBlackboard::canAfford(structureID type) const
+{
+    return m_player->hasAtleastOneStructure(structureID::CONSTYARD) &&
+           m_player->hasEnoughCreditsForStructure(type) &&
+           m_player->isStructureTypeAvailableForConstruction(type);
+}
+
+bool PlayerAIBlackboard::canAfford(unitTypeID type) const
+{
+    const eListType listType = m_player->getInfos()->getUnitInfo(type).listType;
+    return m_player->hasEnoughCreditsForUnit(type) &&
+           m_player->getSideBar()->getBuildingListItem(listType, std::to_underlying(type)) != nullptr;
 }
 
 int PlayerAIBlackboard::randomNumberBelow(int number) const
