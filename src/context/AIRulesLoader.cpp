@@ -280,11 +280,30 @@ private:
         return true;
     }
 
+    // the '(' of a function follows its name directly: "idle()", not "idle ()"
+    bool checkCalls(const std::string& value)
+    {
+        for (std::size_t at = value.find('('); at != std::string::npos; at = value.find('(', at + 1)) {
+            const std::size_t last = at == 0 ? std::string::npos : value.find_last_not_of(" \t", at - 1);
+            if (last == std::string::npos || last == at - 1) continue;
+
+            const std::size_t space = value.find_last_of(" \t()", last);
+            const std::size_t first = space == std::string::npos ? 0 : space + 1;
+            const std::string name = value.substr(first, last + 1 - first);
+            if (isVariableName(name)) {
+                fail(std::format("no space allowed between '{}' and '('", name));
+                return false;
+            }
+        }
+        return true;
+    }
+
     void readWhen(AIRule& rule)
     {
-        m_words = splitWords(readValue("WHEN"));
+        const std::string value = readValue("WHEN");
+        m_words = splitWords(value);
         m_at = 0;
-        if (m_words.empty()) return;
+        if (m_words.empty() || !checkCalls(value)) return;
 
         std::optional<std::vector<Condition>> when = readAll(rule);
         if (!when) return;
@@ -328,12 +347,57 @@ private:
             if (!group) return std::nullopt;
             if (accept(")")) return Condition{std::move(*group), negated};
             fail("'(' is not closed");
-        } else if (peek(1) == "(" && peek() != "worm_count") {
-            if (const std::optional<RuleCondition> function = readFunction(rule)) return Condition{*function, negated};
-        } else if (const std::optional<Comparison> comparison = readComparison()) {
-            return Condition{*comparison, negated};
+        } else {
+            return readTest(rule, negated);
         }
         return std::nullopt;
+    }
+
+    // a function(), or <value> <operator> <value>
+    std::optional<Condition> readTest(AIRule& rule, bool negated)
+    {
+        const bool isCall = peek(1) == "(";
+        std::size_t length = 1; // words of the first value
+        if (isCall) {
+            while (!peek(length).empty() && peek(length) != ")") length++;
+            length++;
+        }
+        const std::string first = isCall ? peek() + "()" : peek();
+
+        if (!toCompareOp(peek(length))) {
+            if (!isCall || peek() == "worm_count") {
+                fail(std::format("unknown condition '{}'", first));
+            } else if (const std::optional<RuleCondition> function = readFunction(rule)) {
+                return Condition{*function, negated};
+            }
+            return std::nullopt;
+        }
+        if (peek(length + 1).empty()) {
+            fail(std::format("nothing to compare '{}' with", first));
+            return std::nullopt;
+        }
+        const std::optional<Operand> left = readOperand(rule);
+        if (!left) return std::nullopt;
+        const CompareOp op = *toCompareOp(take());
+        const std::optional<Operand> right = readOperand(rule);
+        if (!right) return std::nullopt;
+        return asCondition(Comparison{*left, op, *right}, negated);
+    }
+
+    // "idle() IS FALSE" is stored as "NOT idle()", so every check on a function sees both forms
+    static Condition asCondition(const Comparison& comparison, bool negated)
+    {
+        if (comparison.op == CompareOp::EQUAL) {
+            for (const auto& [side, other] : {std::pair{comparison.left, comparison.right},
+                                              std::pair{comparison.right, comparison.left}}) {
+                const auto* function = std::get_if<RuleCondition>(&side);
+                const auto* value = std::get_if<ScriptValue>(&other);
+                if (function && value && (*value == ScriptValue{0} || *value == ScriptValue{1})) {
+                    return Condition{*function, negated != (*value == ScriptValue{0})};
+                }
+            }
+        }
+        return Condition{comparison, negated};
     }
 
     // <name>() or unit_within(<cells>)
@@ -356,31 +420,13 @@ private:
         return function;
     }
 
-    // <value> <operator> <value>
-    std::optional<Comparison> readComparison()
+    std::optional<Operand> readOperand(AIRule& rule)
     {
-        const bool isCall = peek(1) == "(";
-        const std::string first = isCall ? peek() + "()" : peek();
-        const std::size_t operatorAt = isCall ? 3 : 1;
-        const std::optional<CompareOp> op = toCompareOp(peek(operatorAt));
-        if (!op) {
-            fail(std::format("unknown condition '{}'", first));
-            return std::nullopt;
+        if (peek(1) == "(" && peek() != "worm_count") {
+            const std::optional<RuleCondition> function = readFunction(rule);
+            if (!function) return std::nullopt;
+            return Operand{*function};
         }
-        if (peek(operatorAt + 1).empty()) {
-            fail(std::format("nothing to compare '{}' with", first));
-            return std::nullopt;
-        }
-        const std::optional<Operand> left = readOperand();
-        if (!left) return std::nullopt;
-        take(); // the operator
-        const std::optional<Operand> right = readOperand();
-        if (!right) return std::nullopt;
-        return Comparison{*left, *op, *right};
-    }
-
-    std::optional<Operand> readOperand()
-    {
         const std::string word = take();
         if (accept("(")) {
             if (word == "worm_count" && accept(")")) return brains::WormCount{};
@@ -396,7 +442,7 @@ private:
     void readDo(AIRule& rule)
     {
         const std::string value = readValue("DO");
-        if (value.empty()) return;
+        if (value.empty() || !checkCalls(value)) return;
 
         const std::vector<std::string> words = splitWords(value);
         if (words.front() == "SET") {
