@@ -1,5 +1,5 @@
 /**
- * @file cPlayerBrainEmpty.h
+ * @file cPlayerBrainRules.h
  *
  * Dune 2 - The Maker
  *
@@ -21,10 +21,10 @@
 namespace brains {
 
 // runs EmptyRules.brn
-class cPlayerBrainEmpty : public brains::cPlayerBrain {
+class cPlayerBrainRules : public brains::cPlayerBrain {
 
 public:
-    explicit cPlayerBrainEmpty(cPlayer *player);
+    explicit cPlayerBrainRules(cPlayer *player);
 
     void think() override;
 

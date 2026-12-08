@@ -1,5 +1,5 @@
 /**
- * @file cPlayerBrainEmpty.cpp
+ * @file cPlayerBrainRules.cpp
  *
  * Dune 2 - The Maker
  *
@@ -13,13 +13,13 @@
  * This is a non-commercial educational project.
  */
 
-#include "cPlayerBrainEmpty.h"
+#include "cPlayerBrainRules.h"
 #include "context/cInfoContext.h"
 #include "gameobjects/players/cPlayer.h"
 
 namespace brains {
 
-cPlayerBrainEmpty::cPlayerBrainEmpty(cPlayer *player) : cPlayerBrain(player)
+cPlayerBrainRules::cPlayerBrainRules(cPlayer *player) : cPlayerBrain(player)
 {
     // see cPlayerBrain: a player may not have its infos yet
     if (player->getInfos() != nullptr) {
@@ -27,7 +27,7 @@ cPlayerBrainEmpty::cPlayerBrainEmpty(cPlayer *player) : cPlayerBrain(player)
     }
 }
 
-void cPlayerBrainEmpty::think()
+void cPlayerBrainRules::think()
 {
     m_ruleRunner.think(m_blackboard, m_scriptMemory, m_commander, true);
 }
