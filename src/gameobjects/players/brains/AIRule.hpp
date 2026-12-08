@@ -18,6 +18,7 @@
 #include "ScriptMemory.hpp"
 
 #include <algorithm>
+#include <map>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -107,6 +108,14 @@ struct AIRule {
     bool isGameRule() const {
         return action == RuleAction::CREATE_WORM || (action == RuleAction::SET && !hasWormCondition(when));
     }
+};
+
+// a whole rule file
+struct AIRuleSet {
+    std::string name; // [Meta]
+    BrainTicks thinkInterval{1}; // [Meta]
+    std::map<std::string, ScriptValue> stateVariables{}; // [StateVariables], with their start values
+    std::vector<AIRule> rules{};
 };
 
 }
