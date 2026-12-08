@@ -109,6 +109,20 @@ TEST_CASE("UnitInfosLoader gives units without a section the defaults")
     CHECK(info.structureTypeItLeavesFrom == structureID::PALACE);
 }
 
+TEST_CASE("UnitInfosLoader never lets an airborn unit squish infantry")
+{
+    const auto path = writeTempFile(
+        "[CARRYALL]\nIsAirborn=true\n"
+        "[ORNITHOPTER]\nCanSquishInfantry=true\nIsAirborn=true\n");
+    cUnitInfos infos;
+
+    REQUIRE(makeLoader().load(path.string(), infos));
+    std::filesystem::remove(path);
+
+    CHECK_FALSE(infos[unitTypeID::CARRYALL].squish);
+    CHECK_FALSE(infos[unitTypeID::ORNITHOPTER].squish);
+}
+
 TEST_CASE("UnitInfosLoader keeps defaults and reports failure when the file is missing")
 {
     cUnitInfos infos;
