@@ -25,6 +25,11 @@ struct FakeBlackboard : brains::AIBlackboard {
     std::optional<CellId> spawnCell;
     const std::vector<CellId> *created = nullptr; // of the commander, to count new worms
     int randomResult = 0;
+    int credits = 0;
+    int power = 0;
+    int spice = 0;
+    mutable int spiceRadius = 0;
+    int idleHarvesters = 0;
 
     std::vector<UnitId> mySandworms() const override { return worms; }
     bool isIdle(UnitId unit) const override { return !busy.contains(unit); }
@@ -48,6 +53,14 @@ struct FakeBlackboard : brains::AIBlackboard {
     int desiredSandworms() const override { return desired; }
     std::optional<CellId> randomSandwormSpawnCell() const override { return spawnCell; }
     int randomNumberBelow(int) const override { return randomResult; }
+    int money() const override { return credits; }
+    int powerBalance() const override { return power; }
+    int spiceCellsNearRefineries(int cells) const override
+    {
+        spiceRadius = cells;
+        return spice;
+    }
+    int idleHarvesterCount() const override { return idleHarvesters; }
 };
 
 struct FakeCommander : brains::AICommander {
@@ -400,4 +413,45 @@ TEST_CASE("Shipped empty rules - no rules, runs without seeing or doing anything
     brains::AIRuleRunner runner(rules);
 
     runner.think(blackboard, memory, commander, true);
+}
+
+TEST_CASE("AI rules - the functions about the player can be compared and stored", "[ai][player]")
+{
+    const std::filesystem::path path = std::filesystem::temp_directory_path() / "d2tm_test_player_rules.brn";
+    std::ofstream(path) << "[Meta]\n" << "name = \"Player\"\n"
+                        << "[StateVariables]\n" << "start_money = money()\n" << "start_spice = spice_within_radius(3)\n"
+                        << "credits = 0\n" << "spice = 0\n" << "short_of_power = FALSE\n" << "stuck = 0\n"
+                        << "[Rule: Money]\n" << "WHEN 999 < money()\n" << "DO SET credits TO money()\n"
+                        << "PRIORITY 1\n" << "COOLDOWN 0\n"
+                        << "[Rule: Power]\n" << "WHEN power_balance() < -5\n" << "DO SET short_of_power TO TRUE\n"
+                        << "PRIORITY 1\n" << "COOLDOWN 0\n"
+                        << "[Rule: Spice]\n" << "WHEN spice_within_radius(12) < 20\n" << "DO SET spice TO spice_within_radius(12)\n"
+                        << "PRIORITY 1\n" << "COOLDOWN 0\n"
+                        << "[Rule: Harvesters]\n" << "WHEN 0 < idle_harvester_count()\n" << "DO SET stuck TO idle_harvester_count()\n"
+                        << "PRIORITY 1\n" << "COOLDOWN 0\n";
+    brains::AIRuleSet rules;
+    std::vector<std::string> errors;
+    const bool loaded = AIRulesLoader().load(path.string(), rules, errors);
+    std::filesystem::remove(path);
+    REQUIRE(errors == std::vector<std::string>{});
+    REQUIRE(loaded);
+
+    FakeBlackboard blackboard;
+    blackboard.credits = 1500;
+    blackboard.power = -10;
+    blackboard.spice = 7;
+    blackboard.idleHarvesters = 2;
+    FakeCommander commander;
+    brains::ScriptMemory memory;
+    brains::AIRuleRunner runner(rules);
+
+    tick(runner, blackboard, commander, 1, true, &memory);
+
+    REQUIRE(memory.getVar("start_money") == brains::ScriptValue{1500});
+    REQUIRE(memory.getVar("start_spice") == brains::ScriptValue{7});
+    REQUIRE(memory.getVar("credits") == brains::ScriptValue{1500});
+    REQUIRE(memory.getVar("short_of_power") == brains::ScriptValue{1});
+    REQUIRE(memory.getVar("spice") == brains::ScriptValue{7});
+    REQUIRE(blackboard.spiceRadius == 12);
+    REQUIRE(memory.getVar("stuck") == brains::ScriptValue{2});
 }

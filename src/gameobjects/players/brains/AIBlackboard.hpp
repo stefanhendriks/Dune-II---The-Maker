@@ -52,6 +52,18 @@ public:
     // empty when no cell was found. Draws from the game RNG.
     virtual std::optional<CellId> randomSandwormSpawnCell() const { return std::nullopt; }
 
+    // credits the player can spend
+    virtual int money() const { return 0; }
+
+    // power produced minus power used, negative when short
+    virtual int powerBalance() const { return 0; }
+
+    // spice cells at most this many cells away from a refinery of the player
+    virtual int spiceCellsNearRefineries(int /*cells*/) const { return 0; }
+
+    // harvesters that stand still and are not harvesting
+    virtual int idleHarvesterCount() const { return 0; }
+
     // from 0 up to, not including, the given number. Draws from the game RNG.
     virtual int randomNumberBelow(int /*number*/) const { return 0; }
 };

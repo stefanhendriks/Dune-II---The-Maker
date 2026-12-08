@@ -20,7 +20,7 @@ Words you can use in a rule file such as `resources/bin/SandwormRules.brn` (copi
 
 ## [StateVariables]
 
-One `<variable> = <value>` line per variable, the value being `TRUE`, `FALSE`, a whole number, `worm_count()` or `desired_worms()` (taken once, when the game starts). Functions about a worm are not possible here. Every variable a rule reads or sets is listed here. The section can be left out when there are no variables.
+One `<variable> = <value>` line per variable, the value being `TRUE`, `FALSE`, a whole number or a function that is not about a worm: `worm_count()`, `desired_worms()` or one about the player (taken once, when the game starts). Functions about a worm are not possible here. Every variable a rule reads or sets is listed here. The section can be left out when there are no variables.
 
 ## Rule keys (all required)
 
@@ -65,10 +65,22 @@ The functions about a worm above are also values (`TRUE` or `FALSE`): `idle() IS
 | `worm_count()` | Amount of sandworms alive. |
 | `desired_worms()` | Amount of worms of the scenario or the skirmish setup. Can not be changed. |
 | a function about a worm | `TRUE` or `FALSE`, such as `idle()` or `unit_within(16)`. |
+| a function about the player | A number, see below. |
 | `TRUE` | The same as 1. |
 | `FALSE` | The same as 0. |
 | a whole number | Itself. |
 | a variable | What was last set. |
+
+## Functions about the player
+
+For the brain of a player (`cPlayerBrainRules`). They are numbers, so use them in a comparison or after `SET <variable> TO`. In the sandworm rules they are all 0.
+
+| Function | Meaning |
+|---|---|
+| `money()` | Credits the player can spend. |
+| `power_balance()` | Power produced minus power used; negative when short. |
+| `spice_within_radius(<cells>)` | Amount of spice cells (spice hills included) at most this many cells from a refinery, measured from its top left cell. A cell near two refineries counts once. Distance only: it does not check that a harvester can get there, and unexplored spice counts too. |
+| `idle_harvester_count()` | Harvesters on the map that do not drive, do not attack and do not stand on spice. One waiting for a Carry-All counts too; one inside a refinery or being carried does not. |
 
 ## Actions
 

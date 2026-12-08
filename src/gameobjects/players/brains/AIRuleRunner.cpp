@@ -48,6 +48,21 @@ private:
     bool m_searched = false;
 };
 
+ScriptValue playerValue(const PlayerValue &value, const AIBlackboard &blackboard)
+{
+    switch (value.sensor) {
+        case PlayerSensor::MONEY:
+            return ScriptValue{blackboard.money()};
+        case PlayerSensor::POWER_BALANCE:
+            return ScriptValue{blackboard.powerBalance()};
+        case PlayerSensor::SPICE_WITHIN_RADIUS:
+            return ScriptValue{blackboard.spiceCellsNearRefineries(std::to_underlying(value.radius))};
+        case PlayerSensor::IDLE_HARVESTER_COUNT:
+            return ScriptValue{blackboard.idleHarvesterCount()};
+    }
+    std::unreachable();
+}
+
 // wormTest answers the functions about a worm
 template <typename WormTest>
 std::optional<ScriptValue> valueOf(const Operand &operand, const AIBlackboard &blackboard, const ScriptMemory &memory,
@@ -56,6 +71,7 @@ std::optional<ScriptValue> valueOf(const Operand &operand, const AIBlackboard &b
     if (const auto *function = std::get_if<RuleCondition>(&operand)) return ScriptValue{wormTest(*function) ? 1 : 0};
     if (const auto *variable = std::get_if<VariableName>(&operand)) return memory.getVar(variable->name);
     if (const auto *value = std::get_if<ScriptValue>(&operand)) return *value;
+    if (const auto *value = std::get_if<PlayerValue>(&operand)) return playerValue(*value, blackboard);
     if (std::holds_alternative<DesiredWorms>(operand)) return ScriptValue{blackboard.desiredSandworms()};
     return ScriptValue{blackboard.sandwormCount()};
 }
