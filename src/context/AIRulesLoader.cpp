@@ -86,6 +86,7 @@ std::optional<brains::PlayerSensor> toPlayerSensor(const std::string& name)
     if (name == "power_balance") return brains::PlayerSensor::POWER_BALANCE;
     if (name == "spice_within_radius") return brains::PlayerSensor::SPICE_WITHIN_RADIUS;
     if (name == "idle_harvester_count") return brains::PlayerSensor::IDLE_HARVESTER_COUNT;
+    if (name == "spice_capacity_ratio") return brains::PlayerSensor::SPICE_CAPACITY_RATIO;
     return std::nullopt;
 }
 

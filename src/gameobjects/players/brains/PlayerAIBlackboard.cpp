@@ -16,6 +16,7 @@
 #include "PlayerAIBlackboard.hpp"
 
 #include "CellsNearby.hpp"
+#include "SpiceStorage.hpp"
 #include "context/cGameObjectContext.h"
 #include "gameobjects/map/cMap.h"
 #include "gameobjects/map/TerrainTypes.hpp"
@@ -75,6 +76,11 @@ int PlayerAIBlackboard::idleHarvesterCount() const
         }
     }
     return count;
+}
+
+int PlayerAIBlackboard::spiceCapacityRatio() const
+{
+    return storagePercentage(m_player->getCredits(), static_cast<int>(m_player->getMaxCredits()));
 }
 
 int PlayerAIBlackboard::randomNumberBelow(int number) const

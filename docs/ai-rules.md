@@ -78,9 +78,12 @@ For the brain of a player (`cPlayerBrainRules`). They are numbers, so use them i
 | Function | Meaning |
 |---|---|
 | `money()` | Credits the player can spend. |
+| `spice_capacity_ratio()` | How full the spice storage is, a whole number from 0 to 100 (rounded down): the player's credits against what refineries, silos and the construction yard can hold. 100 when there are more credits than fit, 0 without any storage. |
 | `power_balance()` | Power produced minus power used; negative when short. |
 | `spice_within_radius(<cells>)` | Amount of spice cells (spice hills included) at most this many cells from a refinery, measured from its top left cell. A cell near two refineries counts once. Distance only: it does not check that a harvester can get there, and unexplored spice counts too. |
 | `idle_harvester_count()` | Harvesters on the map that do not drive, do not attack and do not stand on spice. One waiting for a Carry-All counts too; one inside a refinery or being carried does not. |
+
+Planned: `reserved_money()`, the budget already locked by a rule with a higher priority in the same tick. It comes with the first action that spends money; until then nothing locks money and the word does not exist.
 
 ## Actions
 

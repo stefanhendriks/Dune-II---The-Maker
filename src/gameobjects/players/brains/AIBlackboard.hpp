@@ -64,6 +64,9 @@ public:
     // harvesters that stand still and are not harvesting
     virtual int idleHarvesterCount() const { return 0; }
 
+    // how full the spice storage of the player is, 0 to 100
+    virtual int spiceCapacityRatio() const { return 0; }
+
     // from 0 up to, not including, the given number. Draws from the game RNG.
     virtual int randomNumberBelow(int /*number*/) const { return 0; }
 };
