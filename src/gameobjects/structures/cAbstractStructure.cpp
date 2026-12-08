@@ -364,17 +364,20 @@ std::vector<int> cAbstractStructure::getCellsOfStructure()
 }
 
 /**
- * Searches around the border of a structure (from top left to bottom right) for a free cell. If found, returns it.
- * If fails, it returns -1
+ * Searches around the border of a structure (from top left to bottom right) for a cell where a unit of this type
+ * can be put. If found, returns it. If fails, it returns -1
  * @return
  */
-int cAbstractStructure::getNonOccupiedCellAroundStructure()
+int cAbstractStructure::getNonOccupiedCellAroundStructure(unitTypeID unitType)
 {
-    const std::vector<int> &cells = getCellsAroundStructure();
+    cMap *map = m_objects->getMap();
+    const bool airborn = m_info->getUnitInfo(unitType).airborn;
 
-    for (auto &cll : cells) {
-        if (!m_objects->getMap()->occupied(cll)) {
-            return cll;
+    for (int cell : getCellsAroundStructure()) {
+        // a flying unit only needs free air, any other unit needs ground it can stand on
+        const bool isFree = airborn ? !map->occupiedInDimension(cell, MAPID_AIR) : map->canDeployUnitTypeAtCell(cell, unitType);
+        if (isFree) {
+            return cell;
         }
     }
 
@@ -813,7 +816,7 @@ void cAbstractStructure::enterStructure(int unitId)
 void cAbstractStructure::unitLeavesStructure()
 {
     cUnit *unitToLeave = m_objects->getUnit(iUnitIDWithinStructure);
-    int iNewCell = getNonOccupiedCellAroundStructure();
+    int iNewCell = getNonOccupiedCellAroundStructure(unitToLeave->iType);
 
     if (iNewCell > -1) {
         unitToLeave->setCell(iNewCell);
@@ -853,7 +856,7 @@ void cAbstractStructure::ejectUnitWithin()
 {
     const int unitId = iUnitIDWithinStructure;
     cUnit *unit = m_objects->getUnit(unitId);
-    const int cell = getNonOccupiedCellAroundStructure();
+    const int cell = getNonOccupiedCellAroundStructure(unit->iType);
 
     setUnitIdWithin(-1);
 

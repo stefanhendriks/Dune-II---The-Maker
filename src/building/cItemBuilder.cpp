@@ -442,12 +442,12 @@ void cItemBuilder::deployUnit(cBuildingListItem *item, int buildId) const
 {
     structureID structureTypeByItem = m_services->structureUtils->findStructureTypeByTypeOfList(item, m_player->getHouse());
     d2tm_assert(structureTypeByItem != structureID::INVALID);
-    int structureToDeployUnit = m_services->structureUtils->findStructureToDeployUnit(m_player, structureTypeByItem);
     int buildIdToProduce = buildId;
+    int structureToDeployUnit = m_services->structureUtils->findStructureToDeployUnit(m_player, structureTypeByItem, toUnitTypeID(buildIdToProduce));
     if (structureToDeployUnit > -1) {
         cAbstractStructure *pStructureToDeploy = m_services->objects->getStructures()[structureToDeployUnit];
         // TODO: Remove duplication, which also exists in AI::think_buildingplacement()
-        int cell = pStructureToDeploy->getNonOccupiedCellAroundStructure();
+        int cell = pStructureToDeploy->getNonOccupiedCellAroundStructure(toUnitTypeID(buildIdToProduce));
         if (cell > -1) {
             pStructureToDeploy->setAnimating(true); // animate
             int unitId = cUnits::unitCreate(m_services->objects, m_services->info, m_eventEmitter, cell, toUnitTypeID(buildIdToProduce), m_player->getId(), false);

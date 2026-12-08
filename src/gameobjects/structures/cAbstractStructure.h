@@ -18,6 +18,7 @@
 class cFlag;
 #include "include/enums/ListEnums.h"
 #include "gameobjects/structures/StructureID.hpp"
+#include "gameobjects/units/UnitTypeID.hpp"
 #include "observers/cScenarioObserver.h"
 #include "gameobjects/structures/cStructureInfo.h"
 #include "include/enums/BuildEnums.h"
@@ -143,7 +144,7 @@ public:
     int iDrawY();
 
     // Functionality
-    int getNonOccupiedCellAroundStructure();
+    int getNonOccupiedCellAroundStructure(unitTypeID unitType);
 
     /**
      * Returns all (valid!) cells that are around a structure. This only checks if the cell is within the

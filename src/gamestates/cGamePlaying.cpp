@@ -899,7 +899,7 @@ void cGamePlaying::onEventSpecialLaunch(const LaunchDeathHandEvent &event)
         }
 
         if (special.providesType == eBuildType::BULLET) {
-            int structureId = m_structureUtils->findStructureBy(player->getId(), special.deployAtStructure, false);
+            int structureId = m_structureUtils->findStructureBy(player->getId(), special.deployAtStructure);
             if (structureId > -1) {
                 cAbstractStructure *pStructure = m_objects->getStructures()[structureId];
                 if (pStructure && pStructure->isValid()) {

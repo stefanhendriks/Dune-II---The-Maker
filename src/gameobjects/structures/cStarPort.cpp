@@ -94,7 +94,7 @@ void cStarPort::think_deploy()
             cOrderProcesser *orderProcesser = m_objects->getPlayer(iPlayer)->getOrderProcesser();
             cBuildingListItem *item = orderProcesser->getItemToDeploy();
             if (item) {
-                int cellToDeployTo = getNonOccupiedCellAroundStructure();
+                int cellToDeployTo = getNonOccupiedCellAroundStructure(toUnitTypeID(item->getBuildId()));
                 int id = -1;
                 if (cellToDeployTo >= 0) {
                     id = cUnits::unitCreate(m_objects, m_info, m_eventEmitter, cellToDeployTo, toUnitTypeID(item->getBuildId()), iPlayer, true);

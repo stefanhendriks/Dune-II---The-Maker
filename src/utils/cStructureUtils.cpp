@@ -77,12 +77,15 @@ int cStructureUtils::findStarportToDeployUnit(cPlayer *pPlayer)
     d2tm_assert(pPlayer);
     int playerId = pPlayer->getId();
 
+    // an order can hold several unit types, a cell with room for a vehicle suits all of them
+    constexpr unitTypeID exitFor = unitTypeID::TRIKE;
+
     // check primary building first if set
     int primaryBuildingOfStructureType = pPlayer->getPrimaryStructureForStructureType(structureID::STARPORT);
 
     if (primaryBuildingOfStructureType > -1) {
         cAbstractStructure *theStructure = m_objects->getStructures()[primaryBuildingOfStructureType];
-        if (theStructure && theStructure->getNonOccupiedCellAroundStructure() > -1) {
+        if (theStructure && theStructure->getNonOccupiedCellAroundStructure(exitFor) > -1) {
             return primaryBuildingOfStructureType;
         }
     }
@@ -104,7 +107,7 @@ int cStructureUtils::findStarportToDeployUnit(cPlayer *pPlayer)
                     firstFoundStarportId = i;
                 }
 
-                if (theStructure->getNonOccupiedCellAroundStructure() > -1) {
+                if (theStructure->getNonOccupiedCellAroundStructure(exitFor) > -1) {
                     // when free around structure, override id and break out of loop
                     starportId = i;
                     foundStarportWithFreeAround = true;
@@ -134,7 +137,7 @@ int cStructureUtils::findStarportToDeployUnit(cPlayer *pPlayer)
  * Returns the structure ID of the found structure.
  *
  */
-int cStructureUtils::findStructureToDeployUnit(cPlayer *pPlayer, structureID structureType)
+int cStructureUtils::findStructureToDeployUnit(cPlayer *pPlayer, structureID structureType, unitTypeID unitType)
 {
     d2tm_assert(pPlayer);
     d2tm_assert(structureType != structureID::INVALID);
@@ -155,12 +158,12 @@ int cStructureUtils::findStructureToDeployUnit(cPlayer *pPlayer, structureID str
                 theStructure->isValid() &&
                 theStructure->getType() == structureType &&
                 theStructure->belongsTo(playerId) && // in case this changed...
-                theStructure->getNonOccupiedCellAroundStructure() > -1) {
+                theStructure->getNonOccupiedCellAroundStructure(unitType) > -1) {
             return primaryBuildingOfStructureType;
         }
     }
 
-    int structureIdFound = findStructureBy(playerId, structureType, true);
+    int structureIdFound = findStructureBy(playerId, structureType, unitType);
 
     // assign as primary building
     if (structureIdFound > -1) {
@@ -358,7 +361,7 @@ int cStructureUtils::findHiTechToDeployAirUnit(cPlayer *pPlayer)
         }
     }
 
-    int structureIdFound = findStructureBy(playerId, structureID::HIGHTECH, false);
+    int structureIdFound = findStructureBy(playerId, structureID::HIGHTECH);
 
     // assign as primary building
     if (structureIdFound > -1) {
@@ -368,7 +371,7 @@ int cStructureUtils::findHiTechToDeployAirUnit(cPlayer *pPlayer)
     return structureIdFound;
 }
 
-int cStructureUtils::findStructureBy(int iPlayer, structureID iType, bool bFreeAround)
+int cStructureUtils::findStructureBy(int iPlayer, structureID iType, std::optional<unitTypeID> exitFor)
 {
     if (iPlayer < 0) return -1;
     if (iPlayer > AI_WORM) return -1;
@@ -380,13 +383,8 @@ int cStructureUtils::findStructureBy(int iPlayer, structureID iType, bool bFreeA
                 theStructure->isValid() &&
                 theStructure->belongsTo(iPlayer) &&
                 theStructure->getType() == iType) {
-            if (bFreeAround) {
-                if (theStructure->getNonOccupiedCellAroundStructure() > -1) {
-                    return i;
-                }
-                else {
-                    continue; // look for next structure with free around
-                }
+            if (exitFor && theStructure->getNonOccupiedCellAroundStructure(*exitFor) < 0) {
+                continue; // look for next structure with free around
             }
             return i; // return this structure
         }
