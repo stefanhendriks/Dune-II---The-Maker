@@ -27,6 +27,7 @@
 using brains::AIRule;
 using brains::CompareOp;
 using brains::Comparison;
+using brains::Condition;
 using brains::Operand;
 using brains::ScriptValue;
 using brains::RuleAction;
@@ -34,9 +35,18 @@ using brains::RuleCondition;
 
 namespace {
 
+// parentheses are words of their own
 std::vector<std::string> splitWords(const std::string& value)
 {
-    std::istringstream stream(value);
+    std::string spaced;
+    for (const char c : value) {
+        if (c == '(' || c == ')') {
+            spaced += {' ', c, ' '};
+        } else {
+            spaced += c;
+        }
+    }
+    std::istringstream stream(spaced);
     std::vector<std::string> words;
     for (std::string word; stream >> word;) {
         words.push_back(word);
@@ -46,21 +56,28 @@ std::vector<std::string> splitWords(const std::string& value)
 
 std::optional<RuleCondition> toCondition(const std::string& word)
 {
-    if (word == "IDLE") return RuleCondition::IDLE;
-    if (word == "WAITING") return RuleCondition::WAITING;
-    if (word == "NO_FREE_CELL") return RuleCondition::NO_FREE_CELL;
-    if (word == "READY_TO_HUNT") return RuleCondition::READY_TO_HUNT;
-    if (word == "UNIT_WITHIN") return RuleCondition::UNIT_WITHIN;
+    if (word == "idle") return RuleCondition::IDLE;
+    if (word == "waiting") return RuleCondition::WAITING;
+    if (word == "no_free_cell") return RuleCondition::NO_FREE_CELL;
+    if (word == "ready_to_hunt") return RuleCondition::READY_TO_HUNT;
+    if (word == "unit_within") return RuleCondition::UNIT_WITHIN;
     return std::nullopt;
 }
 
 std::optional<RuleAction> toAction(const std::string& word)
 {
-    if (word == "MOVE_TO_RANDOM_CELL") return RuleAction::MOVE_TO_RANDOM_CELL;
-    if (word == "DIE") return RuleAction::DIE;
-    if (word == "ATTACK_UNIT") return RuleAction::ATTACK_UNIT;
-    if (word == "CREATE_WORM") return RuleAction::CREATE_WORM;
+    if (word == "move_to_random_sandworm_cell") return RuleAction::MOVE_TO_RANDOM_CELL;
+    if (word == "die") return RuleAction::DIE;
+    if (word == "attack_unit") return RuleAction::ATTACK_UNIT;
+    if (word == "create_worm") return RuleAction::CREATE_WORM;
     return std::nullopt;
+}
+
+// <name>()
+std::optional<RuleAction> toActionCall(const std::vector<std::string>& words)
+{
+    if (words.size() != 3 || words[1] != "(" || words[2] != ")") return std::nullopt;
+    return toAction(words[0]);
 }
 
 std::optional<CompareOp> toCompareOp(const std::string& word)
@@ -70,7 +87,7 @@ std::optional<CompareOp> toCompareOp(const std::string& word)
     return std::nullopt;
 }
 
-// variables are written in lower case, the words of the rules in capitals
+// the words of the language are in capitals; functions and variables in lower case, functions with ()
 bool isVariableName(const std::string& word)
 {
     const auto isLower = [](char c) { return c >= 'a' && c <= 'z'; };
@@ -125,6 +142,8 @@ private:
     const std::string& m_name;
     std::vector<std::string>& m_errors;
     std::map<std::string, std::string> m_values; // by KEY
+    std::vector<std::string> m_words; // of WHEN
+    std::size_t m_at = 0; // the next of m_words
 
     // every line is "KEY value"
     void readLines()
@@ -201,86 +220,173 @@ private:
     // conditions about one worm only go with rules that run for every worm
     void checkSubject(const AIRule& rule)
     {
-        if (rule.action == RuleAction::CREATE_WORM && !rule.when.empty()) {
-            fail("CREATE_WORM only goes with comparisons, not with conditions about a worm");
+        if (rule.action == RuleAction::CREATE_WORM && brains::hasWormCondition(rule.when)) {
+            fail("create_worm() only goes with comparisons, not with conditions about a worm");
         }
         if (!rule.isGameRule() && rule.maxCooldown != rule.cooldown) {
             fail("only a rule that is not about a worm can have a random COOLDOWN");
         }
     }
 
+    // unit_within() must hold whenever the rule matches, so one inside a NOT does not count
+    static bool hasTarget(const std::vector<Condition>& conditions)
+    {
+        return std::ranges::any_of(conditions, [](const Condition& condition) {
+            if (condition.negated) return false;
+            if (const auto* group = std::get_if<std::vector<Condition>>(&condition.term)) return hasTarget(*group);
+            const auto* function = std::get_if<RuleCondition>(&condition.term);
+            return function && *function == RuleCondition::UNIT_WITHIN;
+        });
+    }
+
     void checkTarget(const AIRule& rule)
     {
-        const bool hasTarget = std::ranges::any_of(rule.when, [](const brains::Condition& condition) {
-            return condition.condition == RuleCondition::UNIT_WITHIN && !condition.negated;
-        });
-        if (rule.action == RuleAction::ATTACK_UNIT && !hasTarget) {
-            fail("ATTACK_UNIT needs UNIT_WITHIN <cells> in WHEN");
+        if (rule.action == RuleAction::ATTACK_UNIT && !hasTarget(rule.when)) {
+            fail("attack_unit() needs unit_within(<cells>) in WHEN");
         }
     }
 
-    void readUnitRange(AIRule& rule, const std::string& word)
+    bool readUnitRange(AIRule& rule, const std::string& word)
     {
         const std::optional<int> cells = toNumber(word);
         if (!cells || *cells < 0) {
-            fail("UNIT_WITHIN needs a number of cells");
+            fail("unit_within() needs a number of cells");
         } else if (rule.unitRange) {
-            fail("UNIT_WITHIN can only be used once");
+            fail("unit_within() can only be used once");
         } else {
             rule.unitRange = brains::Cells{*cells};
+            return true;
         }
+        return false;
+    }
+
+    // the word of WHEN this far ahead, empty past the end
+    std::string peek(std::size_t ahead = 0) const
+    {
+        return m_at + ahead < m_words.size() ? m_words[m_at + ahead] : "";
+    }
+
+    std::string take()
+    {
+        const std::string word = peek();
+        m_at++;
+        return word;
+    }
+
+    bool accept(const std::string& word)
+    {
+        if (peek() != word) return false;
+        m_at++;
+        return true;
     }
 
     void readWhen(AIRule& rule)
     {
-        const std::vector<std::string> words = splitWords(readValue("WHEN"));
-        bool expectsAnd = false;
-        for (std::size_t i = 0; i < words.size(); i++) {
-            // NOT negates the one condition after it
-            const bool negated = !expectsAnd && words[i] == "NOT";
-            if (negated && (++i == words.size() || words[i] == "NOT" || words[i] == "AND")) {
-                fail("NOT needs a condition after it");
-                return;
-            }
-            if (expectsAnd) {
-                if (words[i] != "AND") {
-                    fail(std::format("expected AND in WHEN, found '{}'", words[i]));
-                }
-            } else if (i + 1 < words.size() && toCompareOp(words[i + 1])) {
-                readComparison(rule, words, i, negated);
-                i += 2;
-            } else if (const std::optional<RuleCondition> condition = toCondition(words[i])) {
-                rule.when.push_back({*condition, negated});
-                if (condition == RuleCondition::UNIT_WITHIN) {
-                    readUnitRange(rule, ++i < words.size() ? words[i] : "");
-                }
-            } else {
-                fail(std::format("unknown condition '{}'", words[i]));
-            }
-            expectsAnd = !expectsAnd;
-        }
-        if (!words.empty() && !expectsAnd) {
-            fail("WHEN ends with AND");
-        }
-    }
+        m_words = splitWords(readValue("WHEN"));
+        m_at = 0;
+        if (m_words.empty()) return;
 
-    // <left> <operator> <right>, starting at words[at]
-    void readComparison(AIRule& rule, const std::vector<std::string>& words, std::size_t at, bool negated)
-    {
-        if (at + 2 >= words.size()) {
-            fail(std::format("nothing to compare '{}' with", words[at]));
+        std::optional<std::vector<Condition>> when = readAll(rule);
+        if (!when) return;
+
+        if (m_at < m_words.size()) {
+            fail("')' without '('");
             return;
         }
-        const std::optional<Operand> left = readOperand(words[at]);
-        const std::optional<Operand> right = readOperand(words[at + 2]);
-        if (left && right) {
-            rule.comparisons.push_back(Comparison{*left, *toCompareOp(words[at + 1]), *right, negated});
-        }
+        rule.when = std::move(*when);
     }
 
-    std::optional<Operand> readOperand(const std::string& word)
+    // <condition> [AND <condition> ...], up to the end or a ')'
+    std::optional<std::vector<Condition>> readAll(AIRule& rule)
     {
-        if (word == "WORM_COUNT") return brains::WormCount{};
+        std::vector<Condition> conditions;
+        do {
+            std::optional<Condition> condition = readCondition(rule);
+            if (!condition) return std::nullopt;
+            conditions.push_back(std::move(*condition));
+        } while (accept("AND"));
+
+        if (!peek().empty() && peek() != ")") {
+            fail(std::format("expected AND in WHEN, found '{}'", peek()));
+            return std::nullopt;
+        }
+        return conditions;
+    }
+
+    std::optional<Condition> readCondition(AIRule& rule)
+    {
+        // NOT negates the one condition, or the group in parentheses, after it
+        const bool negated = accept("NOT");
+        if (negated && (peek().empty() || peek() == "NOT" || peek() == "AND" || peek() == ")")) {
+            fail("NOT needs a condition after it");
+        } else if (peek().empty()) {
+            fail("WHEN ends with AND");
+        } else if (peek() == "AND" || peek() == ")") {
+            fail(std::format("expected a condition, found '{}'", peek()));
+        } else if (accept("(")) {
+            std::optional<std::vector<Condition>> group = readAll(rule);
+            if (!group) return std::nullopt;
+            if (accept(")")) return Condition{std::move(*group), negated};
+            fail("'(' is not closed");
+        } else if (peek(1) == "(" && peek() != "worm_count") {
+            if (const std::optional<RuleCondition> function = readFunction(rule)) return Condition{*function, negated};
+        } else if (const std::optional<Comparison> comparison = readComparison()) {
+            return Condition{*comparison, negated};
+        }
+        return std::nullopt;
+    }
+
+    // <name>() or unit_within(<cells>)
+    std::optional<RuleCondition> readFunction(AIRule& rule)
+    {
+        const std::string name = take();
+        take(); // (
+        const std::optional<RuleCondition> function = toCondition(name);
+        if (!function) {
+            fail(std::format("unknown condition '{}()'", name));
+            return std::nullopt;
+        }
+        if (function == RuleCondition::UNIT_WITHIN && !readUnitRange(rule, peek() == ")" ? "" : take())) {
+            return std::nullopt;
+        }
+        if (!accept(")")) {
+            fail(std::format("expected ')' after {}(", name));
+            return std::nullopt;
+        }
+        return function;
+    }
+
+    // <value> <operator> <value>
+    std::optional<Comparison> readComparison()
+    {
+        const bool isCall = peek(1) == "(";
+        const std::string first = isCall ? peek() + "()" : peek();
+        const std::size_t operatorAt = isCall ? 3 : 1;
+        const std::optional<CompareOp> op = toCompareOp(peek(operatorAt));
+        if (!op) {
+            fail(std::format("unknown condition '{}'", first));
+            return std::nullopt;
+        }
+        if (peek(operatorAt + 1).empty()) {
+            fail(std::format("nothing to compare '{}' with", first));
+            return std::nullopt;
+        }
+        const std::optional<Operand> left = readOperand();
+        if (!left) return std::nullopt;
+        take(); // the operator
+        const std::optional<Operand> right = readOperand();
+        if (!right) return std::nullopt;
+        return Comparison{*left, *op, *right};
+    }
+
+    std::optional<Operand> readOperand()
+    {
+        const std::string word = take();
+        if (accept("(")) {
+            if (word == "worm_count" && accept(")")) return brains::WormCount{};
+            fail(std::format("unknown value '{}()'", word));
+            return std::nullopt;
+        }
         if (const std::optional<ScriptValue> value = toValue(word)) return *value;
         if (isVariableName(word)) return brains::VariableName{word};
         fail(std::format("unknown value '{}'", word));
@@ -295,7 +401,7 @@ private:
         const std::vector<std::string> words = splitWords(value);
         if (words.front() == "SET") {
             readSet(rule, words);
-        } else if (const std::optional<RuleAction> action = toAction(value)) {
+        } else if (const std::optional<RuleAction> action = toActionCall(words)) {
             rule.action = *action;
         } else {
             fail(std::format("unknown action '{}'", value));
@@ -315,6 +421,21 @@ private:
     }
 };
 
+void collectVariables(const std::vector<Condition>& conditions, std::vector<std::string>& names)
+{
+    for (const Condition& condition : conditions) {
+        if (const auto* group = std::get_if<std::vector<Condition>>(&condition.term)) {
+            collectVariables(*group, names);
+        } else if (const auto* comparison = std::get_if<Comparison>(&condition.term)) {
+            for (const Operand& operand : {comparison->left, comparison->right}) {
+                if (const auto* variable = std::get_if<brains::VariableName>(&operand)) {
+                    names.push_back(variable->name);
+                }
+            }
+        }
+    }
+}
+
 // a variable that is read but never set is most likely a typo
 void checkVariables(const std::vector<AIRule>& rules, std::vector<std::string>& errors)
 {
@@ -324,12 +445,11 @@ void checkVariables(const std::vector<AIRule>& rules, std::vector<std::string>& 
         });
     };
     for (const AIRule& rule : rules) {
-        for (const Comparison& comparison : rule.comparisons) {
-            for (const Operand& operand : {comparison.left, comparison.right}) {
-                const auto* variable = std::get_if<brains::VariableName>(&operand);
-                if (variable && !isSet(variable->name)) {
-                    errors.push_back(std::format("rule [{}]: variable '{}' is never SET", rule.name, variable->name));
-                }
+        std::vector<std::string> names;
+        collectVariables(rule.when, names);
+        for (const std::string& name : names) {
+            if (!isSet(name)) {
+                errors.push_back(std::format("rule [{}]: variable '{}' is never SET", rule.name, name));
             }
         }
     }

@@ -2,24 +2,27 @@
 ; How sandworms behave. Every section is one rule, its lines are "KEY value" (no "=").
 ; All words are listed in docs/ai-rules.md of the source repository.
 ;
-;   WHEN      conditions, joined with AND; NOT turns around the one condition after it
+;   WHEN      conditions, joined with AND; NOT turns around the one condition after it, or a whole group
+;             in parentheses: NOT (waiting() AND idle())
 ;   DO        one action, or SET <variable> <value>
 ;   PRIORITY  a worm gets one rule per brain tick: the highest priority of which all conditions hold
 ;             (equal priorities: the order of this file)
 ;   COOLDOWN  the rule is checked once every this many brain ticks (a tick is about 100 ms)
 ;
-; Conditions: IDLE, WAITING, NO_FREE_CELL, READY_TO_HUNT, UNIT_WITHIN <cells>,
-;             and comparisons "<value> < <value>" or "<value> IS <value>"
-; Actions:    MOVE_TO_RANDOM_CELL, DIE, ATTACK_UNIT, CREATE_WORM, SET <variable> <value>
+; Words in capitals belong to the language, words with () are functions, other lower case words are variables.
 ;
-; A value is WORM_COUNT (the worms alive), TRUE, FALSE, a number or a variable. Variables are in lower case and
+; Conditions: idle(), waiting(), no_free_cell(), ready_to_hunt(), unit_within(<cells>),
+;             and comparisons "<value> < <value>" or "<value> IS <value>"
+; Actions:    move_to_random_sandworm_cell(), die(), attack_unit(), create_worm(), SET <variable> <value>
+;
+; A value is worm_count() (the worms alive), TRUE, FALSE, a number or a variable. Variables are
 ; shared by all worms. desired_worms starts with the amount of the scenario or the skirmish setup; any other
 ; variable has no value until a rule SETs it (a comparison with it does not hold until then).
 ;
-; A rule with DO CREATE_WORM, or with DO SET and only comparisons, is not about a worm: it runs once on its own,
+; A rule with DO create_worm(), or with DO SET and only comparisons, is not about a worm: it runs once on its own,
 ; and its COOLDOWN only counts while its conditions hold.
 ;
-; Hunting: WHEN READY_TO_HUNT AND UNIT_WITHIN <cells>, DO ATTACK_UNIT. A worm is ready every now and then,
+; Hunting: WHEN ready_to_hunt() AND unit_within(<cells>), DO attack_unit(). A worm is ready every now and then,
 ; and not for a while after eating. It attacks the nearest ground unit on sand within that many cells.
 ;
 ; Creating: the COOLDOWN of the [Respawn] rule can be random ("600 TO 2399"). Up to two missing worms come back
@@ -27,25 +30,25 @@
 ;
 
 [Hunt]
-WHEN READY_TO_HUNT AND UNIT_WITHIN 16
-DO ATTACK_UNIT
+WHEN ready_to_hunt() AND unit_within(16)
+DO attack_unit()
 PRIORITY 3
 COOLDOWN 0
 
 [Vanish]
-WHEN NOT WAITING AND IDLE AND NO_FREE_CELL
-DO DIE
+WHEN NOT waiting() AND idle() AND no_free_cell()
+DO die()
 PRIORITY 2
 COOLDOWN 5
 
 [Wander]
-WHEN NOT WAITING AND IDLE
-DO MOVE_TO_RANDOM_CELL
+WHEN NOT waiting() AND idle()
+DO move_to_random_sandworm_cell()
 PRIORITY 1
 COOLDOWN 5
 
 [Respawn]
-WHEN WORM_COUNT < desired_worms
-DO CREATE_WORM
+WHEN worm_count() < desired_worms
+DO create_worm()
 PRIORITY 1
 COOLDOWN 600 TO 2399

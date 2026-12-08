@@ -60,7 +60,7 @@ mkdir bin\techtree || exit /b 1
 copy resources\techtree\*.ini bin\techtree || exit /b 1
 copy resources\bin\settings.ini bin || exit /b 1
 copy resources\bin\AI.ini bin || exit /b 1
-copy resources\bin\SandwormRules.ini bin || exit /b 1
+copy resources\bin\SandwormRules.brn bin || exit /b 1
 echo 13. Copy txt files
 copy resources\doc\versionhistory.txt bin || exit /b 1
 copy resources\doc\controls.txt bin || exit /b 1

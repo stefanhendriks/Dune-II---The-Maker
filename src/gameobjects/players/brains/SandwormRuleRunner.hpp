@@ -23,7 +23,7 @@ namespace brains {
 // Runs the sandworm rules.
 // A rule about a worm is checked once every COOLDOWN brain ticks, for all worms at once. A worm gets at most
 // one rule per tick: the one with the highest PRIORITY of which all conditions hold.
-// A game rule (CREATE_WORM, or SET without conditions about a worm) runs on its own: its COOLDOWN only counts
+// A game rule (create_worm(), or SET without conditions about a worm) runs on its own: its COOLDOWN only counts
 // while its conditions hold.
 class SandwormRuleRunner {
 public:
