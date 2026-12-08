@@ -37,6 +37,22 @@ public:
 
     int spiceCapacityRatio() const override;
 
+    int structureCount(structureID type) const override;
+
+    int unitCount(unitTypeID type) const override;
+
+    bool isBuildingStructure(structureID type) const override;
+
+    bool isTrainingUnit(unitTypeID type) const override;
+
+    bool isConstructionYardIdle() const override;
+
+    bool isFactoryIdle(structureID factory) const override;
+
+    bool canAfford(structureID type) const override;
+
+    bool canAfford(unitTypeID type) const override;
+
     int randomNumberBelow(int number) const override;
 
 private:
