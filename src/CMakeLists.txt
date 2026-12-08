@@ -87,7 +87,7 @@ set(D2TM_SOURCES
     gameobjects/players/brains/SandwormAICommander.cpp
     gameobjects/players/brains/cPlayerBrain.cpp
     gameobjects/players/brains/cPlayerBrainCampaign.cpp
-    gameobjects/players/brains/cPlayerBrainEmpty.cpp
+    gameobjects/players/brains/cPlayerBrainRules.cpp
     gameobjects/players/brains/cPlayerBrainSandworm.cpp
     gameobjects/players/brains/cPlayerBrainSkirmish.cpp
     gameobjects/players/brains/AIRuleRunner.cpp
