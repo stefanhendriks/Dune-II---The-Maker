@@ -23,7 +23,7 @@ namespace brains {
 // Runs the sandworm rules.
 // A rule about a worm is checked once every COOLDOWN brain ticks, for all worms at once. A worm gets at most
 // one rule per tick: the one with the highest PRIORITY of which all conditions hold.
-// A game rule (create_worm(), or SET without conditions about a worm) runs on its own: its COOLDOWN only counts
+// A game rule (create_worm(), or SET without functions about a worm) runs on its own: its COOLDOWN only counts
 // while its conditions hold.
 class SandwormRuleRunner {
 public:
@@ -42,7 +42,7 @@ private:
     };
 
     std::vector<ScheduledRule> m_rules; // highest priority first
-    std::map<std::string, ScriptValue> m_stateVariables; // start values
+    std::map<std::string, Operand> m_stateVariables; // start values
 
     static void thinkGameRule(ScheduledRule &scheduled, const AIBlackboard &blackboard, ScriptMemory &memory,
                               AICommander &commander);

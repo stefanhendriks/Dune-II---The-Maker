@@ -20,7 +20,7 @@ Words you can use in a rule file such as `resources/bin/SandwormRules.brn` (copi
 
 ## [StateVariables]
 
-One `<variable> = <value>` line per variable, the value being `TRUE`, `FALSE` or a whole number. Every variable a rule reads or sets is listed here, except `desired_worms`, which the game gives. The section can be left out when there are no variables.
+One `<variable> = <value>` line per variable, the value being `TRUE`, `FALSE`, a whole number, `worm_count()` or `desired_worms()` (taken once, when the game starts). Functions about a worm are not possible here. Every variable a rule reads or sets is listed here. The section can be left out when there are no variables.
 
 ## Rule keys (all required)
 
@@ -62,7 +62,8 @@ The functions about a worm above are also values (`TRUE` or `FALSE`): `idle() IS
 
 | Value | Meaning |
 |---|---|
-| `worm_count()` | Amount of sandworms alive. Only in comparisons. |
+| `worm_count()` | Amount of sandworms alive. |
+| `desired_worms()` | Amount of worms of the scenario or the skirmish setup. Can not be changed. |
 | a function about a worm | `TRUE` or `FALSE`, such as `idle()` or `unit_within(16)`. |
 | `TRUE` | The same as 1. |
 | `FALSE` | The same as 0. |
@@ -77,17 +78,16 @@ The functions about a worm above are also values (`TRUE` or `FALSE`): `idle() IS
 | `die()` | The worm disappears. |
 | `attack_unit()` | The worm attacks the nearest unit of `unit_within()`, which the rule must demand: `unit_within(16)` or `unit_within(16) IS TRUE`, not inside a `NOT` and not compared with a variable or function. |
 | `create_worm()` | A new sandworm appears on a random cell, up to two per wait while the conditions still hold. Only with comparisons in `WHEN`. |
-| `SET <variable> <value>` | Gives the variable a value: `TRUE`, `FALSE` or a whole number. |
+| `SET <variable> TO <value>` | Gives the variable a value: `TRUE`, `FALSE`, a whole number or a function. Another variable and arithmetic are not possible. |
 
 ## Variables
 
 - A name starts with a lower case letter, followed by lower case letters, digits or `_`.
 - There is one set of variables for all worms. Every game starts with the values of `[StateVariables]`.
-- `desired_worms` is the exception: it starts with the amount of worms of the scenario or the skirmish setup. A rule can change it.
 
 ## Rules that are not about a worm
 
-A rule with `DO create_worm()`, or with `DO SET` and only comparisons in `WHEN`, runs on its own instead of once per worm. Its `COOLDOWN` only counts while its conditions hold, and `PRIORITY` only decides the order among these rules. They also run when `DisableWormAi` is on; the rules about a worm do not.
+A rule with `DO create_worm()`, or with `DO SET` and no function about a worm (neither in `WHEN` nor after `TO`), runs on its own instead of once per worm. Its `COOLDOWN` only counts while its conditions hold, and `PRIORITY` only decides the order among these rules. They also run when `DisableWormAi` is on; the rules about a worm do not.
 
 ## Example
 
@@ -100,7 +100,7 @@ panic_mode = FALSE
 
 [Rule: Panic]
 WHEN worm_count() < 2
-DO SET panic_mode TRUE
+DO SET panic_mode TO TRUE
 PRIORITY 1
 COOLDOWN 0
 

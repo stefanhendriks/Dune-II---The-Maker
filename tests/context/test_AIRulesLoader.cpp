@@ -118,10 +118,16 @@ TEST_CASE("AIRulesLoader names the rule and the word it does not understand", "[
     CHECK(errorOf("idle() IS", "die()", numbers) == "rule [r]: nothing to compare 'idle()' with");
     CHECK(errorOf("idle() IS TRUE", "create_worm()", numbers) == "rule [r]: create_worm() only goes with comparisons, not with conditions about a worm");
     CHECK(errorOf("NOT (panic_mod IS TRUE)", "die()", numbers) == "rule [r]: variable 'panic_mod' is not listed in [StateVariables]");
-    CHECK(errorOf("idle()", "SET panic_mode TRUE", numbers) == "rule [r]: variable 'panic_mode' is not listed in [StateVariables]");
-    CHECK(errorOf("idle()", "SET panic_mode", numbers) == "rule [r]: SET needs a variable in lower case and TRUE, FALSE or a number");
-    CHECK(errorOf("idle()", "SET PANIC TRUE", numbers) == "rule [r]: SET needs a variable in lower case and TRUE, FALSE or a number");
-    CHECK(errorOf("worm_count() < desired_worms", "create_worm()", "PRIORITY 1\nCOOLDOWN 5 TO 1\n") == "rule [r]: COOLDOWN goes from the least to the most ticks");
+    CHECK(errorOf("idle()", "SET panic_mode TO TRUE", numbers) == "rule [r]: variable 'panic_mode' is not listed in [StateVariables]");
+    const std::string setForm = "rule [r]: SET is written as SET <variable> TO <value>";
+    CHECK(errorOf("idle()", "SET panic_mode", numbers) == setForm);
+    CHECK(errorOf("idle()", "SET panic_mode TRUE", numbers) == setForm);
+    CHECK(errorOf("idle()", "SET panic_mode TO", numbers) == setForm);
+    CHECK(errorOf("idle()", "SET PANIC TO TRUE", numbers) == setForm);
+    const std::string setValue = "rule [r]: SET needs TRUE, FALSE, a number or one function after TO";
+    CHECK(errorOf("idle()", "SET panic_mode TO other", numbers) == setValue);
+    CHECK(errorOf("idle()", "SET panic_mode TO 1 2", numbers) == setValue);
+    CHECK(errorOf("worm_count() < desired_worms()", "create_worm()", "PRIORITY 1\nCOOLDOWN 5 TO 1\n") == "rule [r]: COOLDOWN goes from the least to the most ticks");
     CHECK(errorOf("idle()", "die()", "PRIORITY 1\nCOOLDOWN -1\n") == "rule [r]: COOLDOWN can not be negative");
     CHECK(errorOf("idle()", "die()", "PRIORITY 1\n") == "rule [r]: COOLDOWN is missing");
 }
@@ -153,12 +159,26 @@ TEST_CASE("AIRulesLoader reads [Meta] and [StateVariables]", "[ai][rules]")
     const LoadResult result = loadFile(
         "[Meta]\nname = \"Sandworm Classic\"\n"
         "[StateVariables]\neat_count = 0\npanic_mode = TRUE\n"
-        "[Rule: r]\nWHEN eat_count < 1\nDO SET panic_mode FALSE\nPRIORITY 1\nCOOLDOWN 1\n");
+        "[Rule: r]\nWHEN eat_count < 1\nDO SET panic_mode TO FALSE\nPRIORITY 1\nCOOLDOWN 1\n");
 
     REQUIRE(result.success);
     CHECK(result.ruleSet.name == "Sandworm Classic");
-    CHECK(result.ruleSet.stateVariables == std::map<std::string, brains::ScriptValue>{
-        {"eat_count", brains::ScriptValue{0}}, {"panic_mode", brains::ScriptValue{1}}});
+    REQUIRE(result.ruleSet.stateVariables.size() == 2);
+    CHECK(std::get<brains::ScriptValue>(result.ruleSet.stateVariables.at("eat_count")) == brains::ScriptValue{0});
+    CHECK(std::get<brains::ScriptValue>(result.ruleSet.stateVariables.at("panic_mode")) == brains::ScriptValue{1});
+}
+
+TEST_CASE("AIRulesLoader accepts functions as values", "[ai][rules]")
+{
+    const LoadResult result = loadRules(
+        "[StateVariables]\ndesired_worms = desired_worms()\nalive = worm_count()\n"
+        "[Rule: a]\nWHEN worm_count() < desired_worms\nDO SET desired_worms TO desired_worms()\nPRIORITY 1\nCOOLDOWN 1\n"
+        "[Rule: b]\nWHEN alive IS 1\nDO SET alive TO unit_within(8)\nPRIORITY 1\nCOOLDOWN 1\n");
+
+    REQUIRE(result.success);
+    CHECK(result.rules[0].isGameRule());
+    CHECK_FALSE(result.rules[1].isGameRule()); // a function about a worm after TO
+    CHECK(result.rules[1].unitRange == brains::Cells{8});
 }
 
 TEST_CASE("AIRulesLoader rejects wrong sections", "[ai][rules]")
@@ -181,8 +201,10 @@ TEST_CASE("AIRulesLoader rejects wrong sections", "[ai][rules]")
     CHECK(errorOf(META + "speed 2\n" + rule) == "section [Meta]: line 'speed 2' is not 'name = value'");
     CHECK(errorOf(META + "[StateVariables]\neat_count 0\n" + rule) == "section [StateVariables]: line 'eat_count 0' is not 'name = value'");
     CHECK(errorOf(META + "[StateVariables]\nEatCount = 0\n" + rule) == "section [StateVariables]: 'EatCount' is not a variable name in lower case");
-    CHECK(errorOf(META + "[StateVariables]\neat_count = many\n" + rule) == "section [StateVariables]: 'eat_count' needs TRUE, FALSE or a number");
-    CHECK(errorOf(META + "[StateVariables]\ndesired_worms = 2\n" + rule) == "section [StateVariables]: 'desired_worms' is given by the game, do not list it");
+    const std::string startValue = "section [StateVariables]: 'eat_count' needs TRUE, FALSE, a number, worm_count() or desired_worms()";
+    CHECK(errorOf(META + "[StateVariables]\neat_count = many\n" + rule) == startValue);
+    CHECK(errorOf(META + "[StateVariables]\neat_count = idle()\n" + rule) == startValue);
+    CHECK(errorOf(META + "[StateVariables]\neat_count = worm_count ()\n" + rule) == startValue);
 }
 
 TEST_CASE("AIRulesLoader fails on a missing file or a file without rules", "[ai][rules]")

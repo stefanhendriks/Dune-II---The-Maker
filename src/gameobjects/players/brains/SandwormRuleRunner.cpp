@@ -56,6 +56,7 @@ std::optional<ScriptValue> valueOf(const Operand &operand, const AIBlackboard &b
     if (const auto *function = std::get_if<RuleCondition>(&operand)) return ScriptValue{wormTest(*function) ? 1 : 0};
     if (const auto *variable = std::get_if<VariableName>(&operand)) return memory.getVar(variable->name);
     if (const auto *value = std::get_if<ScriptValue>(&operand)) return *value;
+    if (std::holds_alternative<DesiredWorms>(operand)) return ScriptValue{blackboard.desiredSandworms()};
     return ScriptValue{blackboard.sandwormCount()};
 }
 
@@ -86,10 +87,15 @@ bool allHold(const std::vector<Condition> &conditions, const AIBlackboard &black
     });
 }
 
-// a game rule has no functions about a worm
+// game rules and [StateVariables] have no functions about a worm
+bool noWorm(RuleCondition)
+{
+    std::unreachable();
+}
+
 bool gameRuleHolds(const AIRule &rule, const AIBlackboard &blackboard, const ScriptMemory &memory)
 {
-    return allHold(rule.when, blackboard, memory, [](RuleCondition) -> bool { std::unreachable(); });
+    return allHold(rule.when, blackboard, memory, noWorm);
 }
 
 // whether the conditions ask for ready_to_hunt(), not for its opposite
@@ -112,10 +118,12 @@ bool asksReadyToHunt(const std::vector<Condition> &conditions, bool negated = fa
     });
 }
 
-void set(const AIRule &rule, ScriptMemory &memory)
+template <typename WormTest>
+void set(const std::string &variable, const Operand &value, const AIBlackboard &blackboard, ScriptMemory &memory,
+         const WormTest &wormTest)
 {
-    if (rule.assignment) {
-        memory.setVar(rule.assignment->variable, rule.assignment->value);
+    if (const std::optional<ScriptValue> result = valueOf(value, blackboard, memory, wormTest)) {
+        memory.setVar(variable, *result);
     }
 }
 
@@ -154,7 +162,9 @@ void perform(const AIRule &rule, UnitId worm, const AIBlackboard &blackboard, Sc
             }
             return;
         case RuleAction::SET:
-            set(rule, memory);
+            set(rule.assignment->variable, rule.assignment->value, blackboard, memory, [&](RuleCondition condition) {
+                return holds(condition, rule, worm, blackboard, cell);
+            });
             return;
         case RuleAction::CREATE_WORM:
             break; // not an action of a worm, see thinkGameRule
@@ -181,11 +191,8 @@ void SandwormRuleRunner::think(const AIBlackboard &blackboard, ScriptMemory &mem
 {
     for (const auto &[name, value] : m_stateVariables) {
         if (!memory.getVar(name)) {
-            memory.setVar(name, value);
+            set(name, value, blackboard, memory, noWorm);
         }
-    }
-    if (!memory.getVar(DESIRED_WORMS)) {
-        memory.setVar(DESIRED_WORMS, ScriptValue{blackboard.desiredSandworms()});
     }
     for (ScheduledRule &scheduled : m_rules) {
         if (scheduled.rule.isGameRule()) {
@@ -214,7 +221,7 @@ void SandwormRuleRunner::thinkGameRule(ScheduledRule &scheduled, const AIBlackbo
 
     scheduled.ticksLeft.reset();
     if (scheduled.rule.action == RuleAction::SET) {
-        set(scheduled.rule, memory);
+        set(scheduled.rule.assignment->variable, scheduled.rule.assignment->value, blackboard, memory, noWorm);
         return;
     }
     // as the game always did: when the wait is over, up to two missing worms come back

@@ -80,6 +80,14 @@ std::optional<RuleAction> toActionCall(const std::vector<std::string>& words)
     return toAction(words[0]);
 }
 
+// a function that is not about a worm
+std::optional<Operand> toGameFunction(const std::string& name)
+{
+    if (name == "worm_count") return brains::WormCount{};
+    if (name == "desired_worms") return brains::DesiredWorms{};
+    return std::nullopt;
+}
+
 std::optional<CompareOp> toCompareOp(const std::string& word)
 {
     if (word == "<") return CompareOp::LESS;
@@ -365,7 +373,7 @@ private:
         const std::string first = isCall ? peek() + "()" : peek();
 
         if (!toCompareOp(peek(length))) {
-            if (!isCall || peek() == "worm_count") {
+            if (!isCall || toGameFunction(peek())) {
                 fail(std::format("unknown condition '{}'", first));
             } else if (const std::optional<RuleCondition> function = readFunction(rule)) {
                 return Condition{*function, negated};
@@ -422,14 +430,15 @@ private:
 
     std::optional<Operand> readOperand(AIRule& rule)
     {
-        if (peek(1) == "(" && peek() != "worm_count") {
+        if (peek(1) == "(" && !toGameFunction(peek())) {
             const std::optional<RuleCondition> function = readFunction(rule);
             if (!function) return std::nullopt;
             return Operand{*function};
         }
         const std::string word = take();
         if (accept("(")) {
-            if (word == "worm_count" && accept(")")) return brains::WormCount{};
+            const std::optional<Operand> function = toGameFunction(word);
+            if (function && accept(")")) return function;
             fail(std::format("unknown value '{}()'", word));
             return std::nullopt;
         }
@@ -454,13 +463,21 @@ private:
         }
     }
 
-    // SET <variable> <value>
+    // SET <variable> TO <value>
     void readSet(AIRule& rule, const std::vector<std::string>& words)
     {
         rule.action = RuleAction::SET;
-        const std::optional<ScriptValue> value = words.size() == 3 ? toValue(words[2]) : std::nullopt;
-        if (!value || !isVariableName(words[1])) {
-            fail("SET needs a variable in lower case and TRUE, FALSE or a number");
+        if (words.size() < 4 || !isVariableName(words[1]) || words[2] != "TO") {
+            fail("SET is written as SET <variable> TO <value>");
+            return;
+        }
+        m_words = words;
+        m_at = 3;
+        const std::optional<Operand> value = readOperand(rule);
+        if (!value) return;
+
+        if (std::holds_alternative<brains::VariableName>(*value) || m_at != m_words.size()) {
+            fail("SET needs TRUE, FALSE, a number or one function after TO");
             return;
         }
         rule.assignment = brains::Assignment{words[1], *value};
@@ -492,7 +509,7 @@ void checkVariables(const brains::AIRuleSet& ruleSet, std::vector<std::string>& 
             names.push_back(rule.assignment->variable);
         }
         for (const std::string& name : names) {
-            if (name != brains::DESIRED_WORMS && !ruleSet.stateVariables.contains(name)) {
+            if (!ruleSet.stateVariables.contains(name)) {
                 errors.push_back(std::format("rule [{}]: variable '{}' is not listed in [StateVariables]", rule.name, name));
             }
         }
@@ -522,17 +539,24 @@ void readMeta(const cSection& section, brains::AIRuleSet& ruleSet, std::vector<s
     }
 }
 
+// TRUE, FALSE, a number or a function that is not about a worm
+std::optional<Operand> toStartValue(const std::string& value)
+{
+    if (const std::optional<ScriptValue> number = toValue(value)) return *number;
+    const std::vector<std::string> words = splitWords(value);
+    if (words.size() != 3 || !value.starts_with(words[0] + "(") || words[2] != ")") return std::nullopt;
+    return toGameFunction(words[0]);
+}
+
 void readStateVariables(const cSection& section, brains::AIRuleSet& ruleSet, std::vector<std::string>& errors)
 {
     checkOnlyKeyValues(section, "StateVariables", errors);
     for (const std::string& name : section.getKeys()) {
-        const std::optional<ScriptValue> value = toValue(section.getStringValue(name));
-        if (name == brains::DESIRED_WORMS) {
-            errors.push_back(std::format("section [StateVariables]: '{}' is given by the game, do not list it", name));
-        } else if (!isVariableName(name)) {
+        const std::optional<Operand> value = toStartValue(section.getStringValue(name));
+        if (!isVariableName(name)) {
             errors.push_back(std::format("section [StateVariables]: '{}' is not a variable name in lower case", name));
         } else if (!value) {
-            errors.push_back(std::format("section [StateVariables]: '{}' needs TRUE, FALSE or a number", name));
+            errors.push_back(std::format("section [StateVariables]: '{}' needs TRUE, FALSE, a number, worm_count() or desired_worms()", name));
         } else {
             ruleSet.stateVariables.emplace(name, *value);
         }
