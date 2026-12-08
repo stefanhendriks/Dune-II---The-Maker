@@ -20,6 +20,8 @@ class cAbstractStructure;
 #include "include/definitions.h"
 #include "gameobjects/structures/StructureID.hpp"
 #include "gameobjects/players/HouseID.hpp"
+#include "gameobjects/units/UnitTypeID.hpp"
+#include <optional>
 
 class cPlayer;
 struct sGameServices;
@@ -36,13 +38,14 @@ public:
 
     void serviceInit(sGameServices* services);
 
-    int findStructureToDeployUnit(cPlayer *pPlayer, structureID structureType);
+    int findStructureToDeployUnit(cPlayer *pPlayer, structureID structureType, unitTypeID unitType);
 
     int findStarportToDeployUnit(cPlayer *pPlayer);
 
     int findHiTechToDeployAirUnit(cPlayer *pPlayer);
 
-    int findStructureBy(int iPlayer, structureID iType, bool bFreeAround);
+    // with exitFor, only a structure with a free cell around it for that unit type
+    int findStructureBy(int iPlayer, structureID iType, std::optional<unitTypeID> exitFor = std::nullopt);
 
     structureID findStructureTypeByTypeOfList(cBuildingListItem *item, houseID house);
 
