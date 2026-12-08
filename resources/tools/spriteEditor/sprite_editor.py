@@ -22,6 +22,42 @@ class SpriteEditor:
     TRANSPARENT_INDEX = 223
     DEFAULT_EMPTY_WIDTH = 64
     DEFAULT_EMPTY_HEIGHT = 64
+    TEAM_COLOR_RANGE = range(144, 151)
+    # The game palette as RRGGBB, 8 colours per row like the palette panel
+    GAME_PALETTE = [tuple(bytes.fromhex(color)) for color in """
+        000000 aa00aa 00aaaa 00aa00 55ff55 ffff55 ff5555 aa5500
+        aa0000 55ffff 5050ff 0000aa 000000 555555 aaaaaa ffffff
+        faffca eaeeba dadeae cacea1 babe95 aeae89 9d9d79 8d8d6d
+        7d7d61 717155 65654c 595944 50503c 444434 38382c 303024
+        ffd689 f2ca79 eac26d deb661 d6ae59 caa54c c29940 b69138
+        ae8930 a18128 997920 8d7118 856910 7d610c 715908 695004
+        e60050 d60034 c60020 b6000c a50000 950000 850000 750000
+        650000 550000 440000 200c08 614c04 554404 4c3c04 443404
+        ffda91 f6ee8d e6f28d c2ea89 a5e289 89de89 85d69d 85ceb2
+        81c6c2 81b6c2 7daabe 7d9dba 7d91b6 7985b2 797dae 7d79ae
+        d2aa75 de9d18 ff4c91 ff4400 c27d3c ffbe81 eeae71 dea161
+        d29555 c28544 b67938 a56d30 956124 89591c 794c14 6d400c
+        5d3808 4c3004 402400 301c00 241400 c27d3c ba7538 b67138
+        ae6d34 ffd27d ffca6d ffc65d ffbe4c ffba3c ffb62c f2ae24
+        eaa520 de9d18 d69514 ca8d10 b67d0c ff9165 e67548 ce5d30
+        b64820 9d3810 1c1c14 ffff00 d26500 000065 d6d6ee eaeaf6
+        c2c2da 9d9dba 7d7d99 5d5d79 404059 28283c 141428 ffcaa5
+        e2b695 caa185 b28d75 997965 816555 695044 503c34 382c24
+        d60000 b60000 990000 7d0000 590000 3c0000 200000 55ffff
+        50eaff 50d6ff 50c2ff 71ceff 95daff b6e6ff daf2ff ffffff
+        5079d6 3455b6 283c99 18207d 080c59 04043c 000020 343448
+        5050ff 4848ee 3c3cde 3434d2 2c2cc2 2828b6 202034 080814
+        4cd64c 38b638 249924 187d18 0c590c 043c04 002000 241c14
+        208d20 50ee50 146d14 001000 5099ea 505d95 5079d6 ffffff
+        d67910 b66108 994c04 793c04 5d2800 3c1800 200c00 b24c38
+        8d2c0c 751804 5d0800 893c1c 7171a1 696d99 61658d 5d5d85
+        f269f2 ce48ce aa30aa 891889 650c65 400040 200020 d27930
+        c66d28 ba5d20 aa4818 993810 8d2c0c ffffff ffffff 000000
+        d69500 b67d00 996900 7d5000 593800 3c2400 201000 fa0000
+        ffffff b2b2c6 7d7d99 555579 303050 141428 ffd689 ff00ff
+        d68561 c27555 ae6948 99593c 854c30 714028 5d3420 4c2818
+        381c10 241008 140804 d27965 e69175 c69179 ae6948 ffffff
+    """.split()]
 
     def __init__(self, root, image_path=None):
         self.root = root
@@ -61,12 +97,9 @@ class SpriteEditor:
         self._update_rgb_entries()
 
     def _initialize_empty_document(self):
-        """Initialize an empty document with transparent layers and default palette."""
+        """Initialize an empty document with transparent layers and the game palette."""
         empty_image = Image.new('P', (self.DEFAULT_EMPTY_WIDTH, self.DEFAULT_EMPTY_HEIGHT), color=self.TRANSPARENT_INDEX)
-        default_palette = []
-        for _ in range(256):
-            default_palette.extend([255, 255, 255])
-        empty_image.putpalette(default_palette)
+        empty_image.putpalette(self._flat_game_palette())
 
         self.width, self.height = empty_image.size
         self._initialize_layers(empty_image)
@@ -76,21 +109,13 @@ class SpriteEditor:
         self.has_unsaved_changes = False
 
     def load_image(self, image_path):
-        """Load an image and normalize it to a complete 256-color palette."""
+        """Load an image and renumber it to the game palette."""
         try:
             if not image_path.lower().endswith('.png'):
                 messagebox.showerror("Error", "This program only supports PNG files.")
                 return False
 
-            image = Image.open(image_path)
-            if image.mode != 'P':
-                print("Note: Image converted to palette mode (8-bit).")
-                image = image.convert('P')
-
-            palette = image.getpalette() or []
-            if image.mode == 'P' and len(palette) < 256 * 3:
-                palette.extend([255] * ((256 * 3) - len(palette)))
-                image.putpalette(palette)
+            image = self._read_png(image_path)
         except Exception as e:
             messagebox.showerror("Error", f"Unable to open image: {e}")
             return False
@@ -104,6 +129,63 @@ class SpriteEditor:
         self.current_undo_data = None
         self.has_unsaved_changes = False
         return True
+
+    def _flat_game_palette(self):
+        """Game palette as the [R,G,B, R,G,B, ...] list PIL expects."""
+        return [value for color in self.GAME_PALETTE for value in color]
+
+    def _game_palette_index(self, index, rgb, approximated):
+        """Game palette index for one opaque pixel. index is its index in the file, or None."""
+        if index is not None and self.GAME_PALETTE[index] == rgb:
+            return index
+
+        usable = [i for i in range(256) if i not in (0, self.TRANSPARENT_INDEX)]
+        exact = [i for i in usable if self.GAME_PALETTE[i] == rgb]
+        if exact:
+            return min(exact, key=lambda i: (i not in self.TEAM_COLOR_RANGE, self._is_index_protected(i)))
+
+        nearest = min(
+            (i for i in usable if not self._is_index_protected(i)),
+            key=lambda i: sum((a - b) ** 2 for a, b in zip(self.GAME_PALETTE[i], rgb))
+        )
+        approximated[rgb] = nearest
+        return nearest
+
+    def _report_approximated(self, approximated):
+        """Tell the user which colours are not in the game palette."""
+        if not approximated:
+            return
+
+        lines = [f"RGB {rgb} -> index {i} {self.GAME_PALETTE[i]}" for rgb, i in approximated.items()]
+        if len(lines) > 20:
+            lines = lines[:20] + [f"... and {len(lines) - 20} more"]
+        messagebox.showinfo(
+            "Colours approximated",
+            "Not in the game palette, nearest colour used:\n\n" + "\n".join(lines)
+        )
+
+    def _read_png(self, path):
+        """Read a PNG as an image using the game palette."""
+        source = Image.open(path)
+        rgba = source.convert('RGBA')
+        image = Image.new('P', source.size, color=self.TRANSPARENT_INDEX)
+        image.putpalette(self._flat_game_palette())
+        approximated = {}
+
+        for y in range(source.height):
+            for x in range(source.width):
+                red, green, blue, alpha = rgba.getpixel((x, y))
+                if alpha < 128:
+                    continue
+
+                index = source.getpixel((x, y)) if source.mode == 'P' else None
+                # An opaque pixel must not become transparent when the file uses another index for that
+                if index == self.TRANSPARENT_INDEX and "transparency" in source.info:
+                    index = None
+                image.putpixel((x, y), self._game_palette_index(index, (red, green, blue), approximated))
+
+        self._report_approximated(approximated)
+        return image
 
     def _initialize_layers(self, loaded_image):
         """Set up LAYER_COUNT layers with the default draw layer initialized from the loaded image."""
@@ -1387,9 +1469,10 @@ class SpriteEditor:
                 raise ValueError(f"Missing layer sections: {', '.join(missing_layers)}")
 
             new_layers = []
+            approximated = {}
             for layer_index in range(self.LAYER_COUNT):
                 layer_image = Image.new('P', (width, height))
-                layer_image.putpalette(palette_values)
+                layer_image.putpalette(self._flat_game_palette())
                 pixels = layer_image.load()
 
                 layer_rows = loaded_layers[layer_index]
@@ -1398,10 +1481,16 @@ class SpriteEditor:
                     for x in range(width):
                         value = row_values[x]
                         # The editor always uses TRANSPARENT_INDEX for transparency
-                        pixels[x, y] = self.TRANSPARENT_INDEX if value == transparency_value else value
+                        if value == transparency_value:
+                            pixels[x, y] = self.TRANSPARENT_INDEX
+                        else:
+                            rgb = tuple(palette_values[value * 3:value * 3 + 3])
+                            index = None if value == self.TRANSPARENT_INDEX else value
+                            pixels[x, y] = self._game_palette_index(index, rgb, approximated)
 
                 new_layers.append(layer_image)
 
+            self._report_approximated(approximated)
             self.layers = new_layers
             self.width, self.height = width, height
             self.image_path = os.path.splitext(path)[0].removesuffix("_layers") + ".png"
