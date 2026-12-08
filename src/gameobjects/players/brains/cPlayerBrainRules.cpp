@@ -14,6 +14,7 @@
  */
 
 #include "cPlayerBrainRules.h"
+#include "PlayerAIBlackboard.hpp"
 #include "context/cInfoContext.h"
 #include "gameobjects/players/cPlayer.h"
 
@@ -27,9 +28,15 @@ cPlayerBrainRules::cPlayerBrainRules(cPlayer *player) : cPlayerBrain(player)
     }
 }
 
+void cPlayerBrainRules::serviceInit(sGameServices *services)
+{
+    cPlayerBrain::serviceInit(services);
+    m_blackboard = std::make_unique<PlayerAIBlackboard>(player, m_objects);
+}
+
 void cPlayerBrainRules::think()
 {
-    m_ruleRunner.think(m_blackboard, m_scriptMemory, m_commander, true);
+    m_ruleRunner.think(*m_blackboard, m_scriptMemory, m_commander, true);
 }
 
 }
