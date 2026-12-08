@@ -113,7 +113,6 @@ struct AIRule {
 // a whole rule file
 struct AIRuleSet {
     std::string name; // [Meta]
-    BrainTicks thinkInterval{1}; // [Meta]
     std::map<std::string, ScriptValue> stateVariables{}; // [StateVariables], with their start values
     std::vector<AIRule> rules{};
 };

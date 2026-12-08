@@ -219,7 +219,7 @@ namespace {
 brains::AIRuleSet rulesFrom(const std::string &contents)
 {
     const auto path = std::filesystem::temp_directory_path() / "d2tm_test_runner_rules.brn";
-    std::ofstream(path) << "[Meta]\nname = test\nthink_interval = 1\n" << contents;
+    std::ofstream(path) << "[Meta]\nname = test\n" << contents;
     brains::AIRuleSet rules;
     std::vector<std::string> errors;
     const bool loaded = AIRulesLoader().load(path.string(), rules, errors);
@@ -349,34 +349,6 @@ TEST_CASE("Sandworm rules - hunting works with functions written as comparisons"
     REQUIRE(commander.attacked == std::vector<UnitId>{UnitId{9}});
     REQUIRE(blackboard.preyRange == 7);
     REQUIRE(commander.huntsEnded == 1);
-}
-
-TEST_CASE("Sandworm rules - think_interval does not change how long COOLDOWN waits", "[ai][sandworm]")
-{
-    FakeBlackboard blackboard;
-    blackboard.worms = {UnitId{1}};
-    blackboard.cell = CellId{42};
-    blackboard.desired = 2;
-    blackboard.spawnCell = CellId{7};
-    FakeCommander commander;
-    blackboard.created = &commander.created;
-    brains::AIRuleSet rules = shippedRules();
-    rules.thinkInterval = brains::BrainTicks{2};
-    brains::SandwormRuleRunner runner(rules);
-
-    // Wander has COOLDOWN 5: due after 5 ticks, which is first seen at tick 6, and again at tick 10
-    tick(runner, blackboard, commander, 5);
-    REQUIRE(commander.moved.empty());
-    tick(runner, blackboard, commander, 1);
-    REQUIRE(commander.moved.size() == 1);
-    tick(runner, blackboard, commander, 94);
-    REQUIRE(commander.moved.size() == 20);
-
-    // Respawn waits 600 ticks, not 600 thinks
-    tick(runner, blackboard, commander, 499);
-    REQUIRE(commander.created.empty());
-    tick(runner, blackboard, commander, 1);
-    REQUIRE(commander.created.size() == 1);
 }
 
 TEST_CASE("Sandworm rules - variables start with the value of [StateVariables]", "[ai][sandworm]")

@@ -511,7 +511,7 @@ void readMeta(const cSection& section, brains::AIRuleSet& ruleSet, std::vector<s
 {
     checkOnlyKeyValues(section, "Meta", errors);
     for (const std::string& key : section.getKeys()) {
-        if (key != "name" && key != "think_interval") {
+        if (key != "name") {
             errors.push_back(std::format("section [Meta]: unknown name '{}'", key));
         }
     }
@@ -519,12 +519,6 @@ void readMeta(const cSection& section, brains::AIRuleSet& ruleSet, std::vector<s
     ruleSet.name = section.getStringValue("name", "");
     if (ruleSet.name.empty()) {
         errors.push_back("section [Meta]: name is missing");
-    }
-    const std::optional<int> interval = toNumber(section.getStringValue("think_interval", ""));
-    if (!interval || *interval < 1) {
-        errors.push_back("section [Meta]: think_interval must be a whole number of at least 1");
-    } else {
-        ruleSet.thinkInterval = brains::BrainTicks{*interval};
     }
 }
 

@@ -13,7 +13,7 @@ using brains::RuleCondition;
 
 namespace {
 
-const std::string META = "[Meta]\nname = test\nthink_interval = 1\n";
+const std::string META = "[Meta]\nname = test\n";
 
 struct LoadResult {
     bool success = false;
@@ -151,13 +151,12 @@ TEST_CASE("AIRulesLoader lets attack_unit() only follow a unit_within() that mus
 TEST_CASE("AIRulesLoader reads [Meta] and [StateVariables]", "[ai][rules]")
 {
     const LoadResult result = loadFile(
-        "[Meta]\nname = \"Sandworm Classic\"\nthink_interval = 3\n"
+        "[Meta]\nname = \"Sandworm Classic\"\n"
         "[StateVariables]\neat_count = 0\npanic_mode = TRUE\n"
         "[Rule: r]\nWHEN eat_count < 1\nDO SET panic_mode FALSE\nPRIORITY 1\nCOOLDOWN 1\n");
 
     REQUIRE(result.success);
     CHECK(result.ruleSet.name == "Sandworm Classic");
-    CHECK(result.ruleSet.thinkInterval == brains::BrainTicks{3});
     CHECK(result.ruleSet.stateVariables == std::map<std::string, brains::ScriptValue>{
         {"eat_count", brains::ScriptValue{0}}, {"panic_mode", brains::ScriptValue{1}}});
 }
@@ -176,11 +175,10 @@ TEST_CASE("AIRulesLoader rejects wrong sections", "[ai][rules]")
     CHECK(errorOf(META + rule + "[Rule:]\n") == "unknown section [Rule:], a rule is written as [Rule: <name>]");
     CHECK(errorOf(META + rule + "[rule: x]\n") == "unknown section [rule: x], a rule is written as [Rule: <name>]");
     CHECK(errorOf(rule) == "section [Meta] is missing");
-    CHECK(errorOf("[Meta]\nthink_interval = 1\n" + rule) == "section [Meta]: name is missing");
-    CHECK(errorOf("[Meta]\nname = x\n" + rule) == "section [Meta]: think_interval must be a whole number of at least 1");
-    CHECK(errorOf("[Meta]\nname = x\nthink_interval = 0\n" + rule) == "section [Meta]: think_interval must be a whole number of at least 1");
+    CHECK(errorOf("[Meta]\n" + rule) == "section [Meta]: name is missing");
+    CHECK(errorOf(META + "think_interval = 1\n" + rule) == "section [Meta]: unknown name 'think_interval'");
     CHECK(errorOf(META + "speed = 2\n" + rule) == "section [Meta]: unknown name 'speed'");
-    CHECK(errorOf(META + "think_interval 2\n" + rule) == "section [Meta]: line 'think_interval 2' is not 'name = value'");
+    CHECK(errorOf(META + "speed 2\n" + rule) == "section [Meta]: line 'speed 2' is not 'name = value'");
     CHECK(errorOf(META + "[StateVariables]\neat_count 0\n" + rule) == "section [StateVariables]: line 'eat_count 0' is not 'name = value'");
     CHECK(errorOf(META + "[StateVariables]\nEatCount = 0\n" + rule) == "section [StateVariables]: 'EatCount' is not a variable name in lower case");
     CHECK(errorOf(META + "[StateVariables]\neat_count = many\n" + rule) == "section [StateVariables]: 'eat_count' needs TRUE, FALSE or a number");
