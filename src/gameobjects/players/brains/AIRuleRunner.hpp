@@ -1,5 +1,5 @@
 /**
- * @file SandwormRuleRunner.hpp
+ * @file AIRuleRunner.hpp
  *
  * Dune 2 - The Maker
  *
@@ -20,16 +20,16 @@
 
 namespace brains {
 
-// Runs the sandworm rules.
+// Runs the rules of a brain.
 // A rule about a worm is checked once every COOLDOWN brain ticks, for all worms at once. A worm gets at most
 // one rule per tick: the one with the highest PRIORITY of which all conditions hold.
 // A game rule (create_worm(), or SET without functions about a worm) runs on its own: its COOLDOWN only counts
 // while its conditions hold.
-class SandwormRuleRunner {
+class AIRuleRunner {
 public:
-    SandwormRuleRunner() = default;
+    AIRuleRunner() = default;
 
-    explicit SandwormRuleRunner(const AIRuleSet &ruleSet);
+    explicit AIRuleRunner(const AIRuleSet &ruleSet);
 
     // call once every brain tick. Without controlsWorms only the game rules run.
     void think(const AIBlackboard &blackboard, ScriptMemory &memory, AICommander &commander, bool controlsWorms);
