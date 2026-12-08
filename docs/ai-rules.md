@@ -28,7 +28,7 @@ One `<variable> = <value>` line per variable, the value being `TRUE`, `FALSE`, a
 |---|---|
 | `WHEN` | One or more conditions, joined with `AND`. All of them must hold. `NOT` and parentheses: see below. |
 | `DO` | One action. |
-| `PRIORITY` | Whole number. A worm gets one rule per tick: the highest number that matches (equal numbers: file order). |
+| `PRIORITY` | Whole number: higher goes first (equal numbers: file order). A worm gets one order per tick, from the first rule that matches. See [Action channels](#action-channels). |
 | `COOLDOWN` | `<ticks>`: the rule is checked once every this many brain ticks (a tick is about 100 ms; 0 and 1 mean every tick). `<ticks> TO <ticks>`: a random wait in that range, only for rules that are not about a worm. |
 
 ## NOT and parentheses
@@ -103,6 +103,19 @@ Planned: `reserved_money()`, the budget already locked by a rule with a higher p
 | `attack_unit()` | The worm attacks the nearest unit of `unit_within()`, which the rule must demand: `unit_within(16)` or `unit_within(16) IS TRUE`, not inside a `NOT` and not compared with a variable or function. |
 | `create_worm()` | A new sandworm appears on a random cell, up to two per wait while the conditions still hold. Only with comparisons in `WHEN`. |
 | `SET <variable> TO <value>` | Gives the variable a value: `TRUE`, `FALSE`, a whole number or a function. Another variable and arithmetic are not possible. |
+
+## Action channels
+
+Every action belongs to a channel: what it occupies. A rule file never names it. Rules on different channels do not block each other.
+
+| Channel | Limit | Actions |
+|---|---|---|
+| construction | the one building queue | none yet (`build_structure()` is planned) |
+| production | the factories | none yet (`train_unit()` is planned) |
+| tactical | one order per tick for the same worm or squad | `move_to_random_sandworm_cell()`, `die()`, `attack_unit()` (`order_squad()` is planned) |
+| blackboard | none | `SET` |
+
+So a `SET` rule about a worm does not take that worm's order away: every one that matches runs. `create_worm()` has no channel.
 
 ## Variables
 

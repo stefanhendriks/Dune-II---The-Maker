@@ -516,3 +516,31 @@ TEST_CASE("AI rules - the functions about buildings and units", "[ai]")
         CHECK(memory.getVar("result") == brains::ScriptValue{value});
     }
 }
+
+TEST_CASE("AI rules - setting a variable does not take the order of a worm", "[ai][sandworm]")
+{
+    using brains::AIRule;
+    using brains::RuleAction;
+    brains::AIRuleSet ruleSet;
+    ruleSet.stateVariables = {{"seen", brains::ScriptValue{0}}};
+    ruleSet.rules = {
+        AIRule{.name = "note", .when = {{brains::RuleCondition::IDLE}}, .action = RuleAction::SET, .priority = brains::RulePriority{3},
+               .cooldown = brains::BrainTicks{1}, .assignment = brains::Assignment{"seen", brains::ScriptValue{1}}},
+        AIRule{.name = "move", .when = {}, .action = RuleAction::MOVE_TO_RANDOM_CELL, .priority = brains::RulePriority{2},
+               .cooldown = brains::BrainTicks{1}},
+        AIRule{.name = "die", .when = {}, .action = RuleAction::DIE, .priority = brains::RulePriority{1},
+               .cooldown = brains::BrainTicks{1}},
+    };
+    FakeBlackboard blackboard;
+    blackboard.worms = {UnitId{1}};
+    blackboard.cell = CellId{42};
+    FakeCommander commander;
+    brains::ScriptMemory memory;
+    brains::AIRuleRunner runner(ruleSet);
+
+    tick(runner, blackboard, commander, 1, true, &memory);
+
+    CHECK(memory.getVar("seen") == brains::ScriptValue{1});
+    CHECK(commander.moved.size() == 1);
+    CHECK(commander.died.empty());
+}
