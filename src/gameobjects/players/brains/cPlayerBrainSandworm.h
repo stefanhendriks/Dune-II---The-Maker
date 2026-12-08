@@ -17,7 +17,7 @@
 
 #include "cPlayerBrain.h"
 #include "AICommander.hpp"
-#include "SandwormRuleRunner.hpp"
+#include "AIRuleRunner.hpp"
 
 #include <memory>
 
@@ -40,7 +40,7 @@ public:
     void addBuildOrder(s_buildOrder order) override;
 
 private:
-    SandwormRuleRunner m_ruleRunner;
+    AIRuleRunner m_ruleRunner;
     ScriptMemory m_scriptMemory; // one for all worms
     std::unique_ptr<AIBlackboard> m_blackboard;
     std::unique_ptr<AICommander> m_commander;

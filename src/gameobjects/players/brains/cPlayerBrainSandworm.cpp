@@ -28,7 +28,7 @@ cPlayerBrainSandworm::cPlayerBrainSandworm(cPlayer *player) : cPlayerBrain(playe
     d2tm_assert(player != nullptr);
     // brains created in cGame::init() come before the player has its infos; they are replaced before a game starts
     if (player->getInfos() != nullptr) {
-        m_ruleRunner = SandwormRuleRunner(player->getInfos()->getSandwormRules());
+        m_ruleRunner = AIRuleRunner(player->getInfos()->getSandwormRules());
     }
 }
 

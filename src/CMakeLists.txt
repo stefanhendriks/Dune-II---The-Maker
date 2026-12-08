@@ -90,7 +90,7 @@ set(D2TM_SOURCES
     gameobjects/players/brains/cPlayerBrainEmpty.cpp
     gameobjects/players/brains/cPlayerBrainSandworm.cpp
     gameobjects/players/brains/cPlayerBrainSkirmish.cpp
-    gameobjects/players/brains/SandwormRuleRunner.cpp
+    gameobjects/players/brains/AIRuleRunner.cpp
     gameobjects/players/brains/ScriptMemory.cpp
     gameobjects/players/brains/missions/cPlayerBrainMission.cpp
     gameobjects/players/brains/missions/cPlayerBrainMissionKind.cpp

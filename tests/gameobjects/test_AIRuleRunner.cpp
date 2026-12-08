@@ -1,6 +1,6 @@
 #include <catch2/catch_test_macros.hpp>
 #include "context/AIRulesLoader.hpp"
-#include "gameobjects/players/brains/SandwormRuleRunner.hpp"
+#include "gameobjects/players/brains/AIRuleRunner.hpp"
 
 #include <filesystem>
 #include <fstream>
@@ -72,7 +72,7 @@ brains::AIRuleSet shippedRules()
     return rules;
 }
 
-void tick(brains::SandwormRuleRunner &runner, const FakeBlackboard &blackboard, FakeCommander &commander, int times, bool controlsWorms = true,
+void tick(brains::AIRuleRunner &runner, const FakeBlackboard &blackboard, FakeCommander &commander, int times, bool controlsWorms = true,
           brains::ScriptMemory *memory = nullptr)
 {
     brains::ScriptMemory ownMemory;
@@ -91,7 +91,7 @@ TEST_CASE("Shipped sandworm rules - every 5 ticks, idle worms that are not waiti
     blackboard.waiting = {UnitId{2}};
     blackboard.cell = CellId{42};
     FakeCommander commander;
-    brains::SandwormRuleRunner runner(shippedRules());
+    brains::AIRuleRunner runner(shippedRules());
 
     tick(runner, blackboard, commander, 4);
     REQUIRE(commander.moved.empty());
@@ -110,7 +110,7 @@ TEST_CASE("Shipped sandworm rules - a worm dies when no cell is found", "[ai][sa
     FakeBlackboard blackboard;
     blackboard.worms = {UnitId{1}};
     FakeCommander commander;
-    brains::SandwormRuleRunner runner(shippedRules());
+    brains::AIRuleRunner runner(shippedRules());
 
     tick(runner, blackboard, commander, 5);
 
@@ -129,7 +129,7 @@ TEST_CASE("Sandworm rules - a worm gets only the matching rule with the highest 
     blackboard.busy = {UnitId{2}};
     blackboard.cell = CellId{42};
     FakeCommander commander;
-    brains::SandwormRuleRunner runner(brains::AIRuleSet{.name = "test", .rules = {
+    brains::AIRuleRunner runner(brains::AIRuleSet{.name = "test", .rules = {
         AIRule{.name = "low", .when = {}, .action = RuleAction::DIE, .priority = brains::RulePriority{1}, .cooldown = brains::BrainTicks{1}},
         AIRule{.name = "high", .when = {{RuleCondition::IDLE}}, .action = RuleAction::MOVE_TO_RANDOM_CELL, .priority = brains::RulePriority{2}, .cooldown = brains::BrainTicks{1}},
     }});
@@ -148,7 +148,7 @@ TEST_CASE("Shipped sandworm rules - missing worms come back after a random wait 
     blackboard.randomResult = 100;
     FakeCommander commander;
     blackboard.created = &commander.created;
-    brains::SandwormRuleRunner runner(shippedRules());
+    brains::AIRuleRunner runner(shippedRules());
 
     tick(runner, blackboard, commander, 699);
     REQUIRE(commander.created.empty());
@@ -172,7 +172,7 @@ TEST_CASE("Sandworm rules - without control of the worms they are still created"
     blackboard.spawnCell = CellId{7};
     FakeCommander commander;
     blackboard.created = &commander.created;
-    brains::SandwormRuleRunner runner(shippedRules());
+    brains::AIRuleRunner runner(shippedRules());
 
     tick(runner, blackboard, commander, 600, false);
 
@@ -188,7 +188,7 @@ TEST_CASE("Shipped sandworm rules - a worm ready to hunt attacks a unit within 1
     blackboard.readyToHunt = true;
     blackboard.prey = UnitId{9};
     FakeCommander commander;
-    brains::SandwormRuleRunner runner(shippedRules());
+    brains::AIRuleRunner runner(shippedRules());
 
     tick(runner, blackboard, commander, 1);
 
@@ -205,7 +205,7 @@ TEST_CASE("Shipped sandworm rules - without prey the hunt is over and the worm w
     blackboard.cell = CellId{42};
     blackboard.readyToHunt = true;
     FakeCommander commander;
-    brains::SandwormRuleRunner runner(shippedRules());
+    brains::AIRuleRunner runner(shippedRules());
 
     tick(runner, blackboard, commander, 5);
 
@@ -237,7 +237,7 @@ TEST_CASE("Sandworm rules - a rule sets a variable that another rule reads", "[a
     blackboard.worms = {UnitId{1}};
     FakeCommander commander;
     brains::ScriptMemory memory;
-    brains::SandwormRuleRunner runner(rulesFrom(
+    brains::AIRuleRunner runner(rulesFrom(
         "[StateVariables]\npanic_mode = FALSE\n"
         "[Rule: Panic]\nWHEN worm_count() < 2\nDO SET panic_mode TO TRUE\nPRIORITY 2\nCOOLDOWN 3\n"
         "[Rule: Flee]\nWHEN idle() AND panic_mode IS TRUE\nDO die()\nPRIORITY 1\nCOOLDOWN 1\n"));
@@ -265,7 +265,7 @@ TEST_CASE("Sandworm rules - a rule can change how many worms are desired", "[ai]
         "[Rule: Extra]\nWHEN worm_count() < desired_worms\nDO create_worm()\nPRIORITY 1\nCOOLDOWN 600\n");
     rules.rules = more.rules; // instead of the shipped Respawn
     rules.stateVariables = more.stateVariables;
-    brains::SandwormRuleRunner runner(rules);
+    brains::AIRuleRunner runner(rules);
 
     tick(runner, blackboard, commander, 1200);
 
@@ -279,7 +279,7 @@ TEST_CASE("Sandworm rules - NOT turns around the one condition after it", "[ai][
     blackboard.busy = {UnitId{2}};
     blackboard.waiting = {UnitId{3}};
     FakeCommander commander;
-    brains::SandwormRuleRunner runner(rulesFrom(
+    brains::AIRuleRunner runner(rulesFrom(
         "[StateVariables]\npanic_mode = FALSE\n"
         "[Rule: r]\nWHEN NOT waiting() AND idle() AND NOT panic_mode IS TRUE\nDO die()\nPRIORITY 1\nCOOLDOWN 1\n"
         "[Rule: s]\nWHEN worm_count() < 0\nDO SET panic_mode TO TRUE\nPRIORITY 1\nCOOLDOWN 1\n"));
@@ -299,7 +299,7 @@ TEST_CASE("Sandworm rules - parentheses group conditions and can be nested", "[a
 
     const auto diedWith = [&](const std::string &when) {
         commander.died.clear();
-        brains::SandwormRuleRunner runner(rulesFrom("[Rule: r]\nWHEN " + when + "\nDO die()\nPRIORITY 1\nCOOLDOWN 1\n"));
+        brains::AIRuleRunner runner(rulesFrom("[Rule: r]\nWHEN " + when + "\nDO die()\nPRIORITY 1\nCOOLDOWN 1\n"));
         tick(runner, blackboard, commander, 1);
         return commander.died;
     };
@@ -322,7 +322,7 @@ TEST_CASE("Sandworm rules - a yes/no function is TRUE or FALSE in a comparison",
 
     const auto diedWith = [&](const std::string &when) {
         commander.died.clear();
-        brains::SandwormRuleRunner runner(rulesFrom(
+        brains::AIRuleRunner runner(rulesFrom(
             "[StateVariables]\nflag = FALSE\n"
             "[Rule: r]\nWHEN " + when + "\nDO die()\nPRIORITY 1\nCOOLDOWN 1\n"));
         tick(runner, blackboard, commander, 1);
@@ -344,7 +344,7 @@ TEST_CASE("Sandworm rules - hunting works with functions written as comparisons"
     blackboard.readyToHunt = true;
     blackboard.prey = UnitId{9};
     FakeCommander commander;
-    brains::SandwormRuleRunner runner(rulesFrom(
+    brains::AIRuleRunner runner(rulesFrom(
         "[Rule: r]\nWHEN ready_to_hunt() IS TRUE AND unit_within(7) IS TRUE\nDO attack_unit()\nPRIORITY 1\nCOOLDOWN 1\n"));
 
     tick(runner, blackboard, commander, 1);
@@ -359,7 +359,7 @@ TEST_CASE("Sandworm rules - variables start with the value of [StateVariables]",
     FakeBlackboard blackboard;
     blackboard.worms = {UnitId{1}};
     FakeCommander commander;
-    brains::SandwormRuleRunner runner(rulesFrom(
+    brains::AIRuleRunner runner(rulesFrom(
         "[StateVariables]\neat_count = 3\n"
         "[Rule: r]\nWHEN eat_count IS 3\nDO die()\nPRIORITY 1\nCOOLDOWN 1\n"));
 
@@ -375,7 +375,7 @@ TEST_CASE("Sandworm rules - SET takes the result of a function", "[ai][sandworm]
     blackboard.desired = 4;
     FakeCommander commander;
     brains::ScriptMemory memory;
-    brains::SandwormRuleRunner runner(rulesFrom(
+    brains::AIRuleRunner runner(rulesFrom(
         "[StateVariables]\nat_start = worm_count()\nwanted = 0\nresting = FALSE\n"
         "[Rule: a]\nWHEN wanted IS 0\nDO SET wanted TO desired_worms()\nPRIORITY 1\nCOOLDOWN 0\n"
         "[Rule: b]\nWHEN resting IS FALSE\nDO SET resting TO idle()\nPRIORITY 1\nCOOLDOWN 0\n"));

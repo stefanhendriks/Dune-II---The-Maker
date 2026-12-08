@@ -1,5 +1,5 @@
 /**
- * @file SandwormRuleRunner.cpp
+ * @file AIRuleRunner.cpp
  *
  * Dune 2 - The Maker
  *
@@ -13,7 +13,7 @@
  * This is a non-commercial educational project.
  */
 
-#include "SandwormRuleRunner.hpp"
+#include "AIRuleRunner.hpp"
 
 #include <algorithm>
 #include <array>
@@ -174,7 +174,7 @@ void perform(const AIRule &rule, UnitId worm, const AIBlackboard &blackboard, Sc
 
 } // namespace
 
-SandwormRuleRunner::SandwormRuleRunner(const AIRuleSet &ruleSet) :
+AIRuleRunner::AIRuleRunner(const AIRuleSet &ruleSet) :
     m_stateVariables(ruleSet.stateVariables)
 {
     for (const AIRule &rule : ruleSet.rules) {
@@ -186,7 +186,7 @@ SandwormRuleRunner::SandwormRuleRunner(const AIRuleSet &ruleSet) :
     });
 }
 
-void SandwormRuleRunner::think(const AIBlackboard &blackboard, ScriptMemory &memory, AICommander &commander,
+void AIRuleRunner::think(const AIBlackboard &blackboard, ScriptMemory &memory, AICommander &commander,
                                bool controlsWorms)
 {
     for (const auto &[name, value] : m_stateVariables) {
@@ -204,7 +204,7 @@ void SandwormRuleRunner::think(const AIBlackboard &blackboard, ScriptMemory &mem
     }
 }
 
-void SandwormRuleRunner::thinkGameRule(ScheduledRule &scheduled, const AIBlackboard &blackboard, ScriptMemory &memory,
+void AIRuleRunner::thinkGameRule(ScheduledRule &scheduled, const AIBlackboard &blackboard, ScriptMemory &memory,
                                        AICommander &commander)
 {
     if (!gameRuleHolds(scheduled.rule, blackboard, memory)) {
@@ -233,7 +233,7 @@ void SandwormRuleRunner::thinkGameRule(ScheduledRule &scheduled, const AIBlackbo
     }
 }
 
-void SandwormRuleRunner::thinkWorms(const AIBlackboard &blackboard, ScriptMemory &memory, AICommander &commander)
+void AIRuleRunner::thinkWorms(const AIBlackboard &blackboard, ScriptMemory &memory, AICommander &commander)
 {
     std::vector<const AIRule *> dueRules;
     for (ScheduledRule &scheduled : m_rules) {
