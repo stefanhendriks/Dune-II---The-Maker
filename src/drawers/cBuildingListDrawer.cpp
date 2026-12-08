@@ -359,8 +359,8 @@ void cBuildingListDrawer::drawList(cBuildingList *list, const bool shouldDrawStr
                 textX += 10;
             }
 
-            // draw
-            m_gameTextDrawer->drawText(textX, textY, item->isBuildForever() ? "∞" : std::format("{}",amountToShow));
+            // draw (the game font has no infinity sign, its "oo" looks like one)
+            m_gameTextDrawer->drawText(textX, textY, item->isBuildForever() ? "oo" : std::format("{}",amountToShow));
         }
 
         if (m_settings->isDebugMode()) {
