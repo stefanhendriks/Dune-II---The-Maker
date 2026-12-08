@@ -1364,6 +1364,13 @@ eCantBuildReason cPlayer::canBuildUnit(unitTypeID iUnitType, bool checkIfAfforda
     // unit type. If not, it will return false.
     log(std::format("canBuildUnit: Wanting to build iUnitType = [{}(={})] allowed?...", iUnitType, m_infos->getUnitInfo(iUnitType).name));
 
+    // a house without a tech tree node for this unit can never build it (the AI asks every house for all special units)
+    const TechNode *node = m_infos->findUnitNode(getHouse(), iUnitType);
+    if (node == nullptr) {
+        log("canBuildUnit: FALSE, because this house does not have this unit");
+        return eCantBuildReason::NOT_AVAILABLE;
+    }
+
     // CHECK 1: Do we have the money?
     if (checkIfAffordable) {
         if (!hasEnoughCreditsForUnit(iUnitType)) {
@@ -1388,14 +1395,11 @@ eCantBuildReason cPlayer::canBuildUnit(unitTypeID iUnitType, bool checkIfAfforda
     }
 
     // the tech tree names the other structures that are needed (for example, the Ix for a super tank)
-    const TechNode *node = m_infos->findUnitNode(getHouse(), iUnitType);
-    if (node != nullptr) {
-        for (const structureID needed : node->needs) {
-            if (hasAtleastOneStructure(needed)) continue;
-            log(std::format("canBuildUnit: FALSE, because we do not own the required ADDITIONAL structure type [{}] for this unit: [{}]",
-                            m_infos->getStructureInfo(needed).name, m_infos->getUnitInfo(iUnitType).name));
-            return eCantBuildReason::REQUIRES_ADDITIONAL_STRUCTURE;
-        }
+    for (const structureID needed : node->needs) {
+        if (hasAtleastOneStructure(needed)) continue;
+        log(std::format("canBuildUnit: FALSE, because we do not own the required ADDITIONAL structure type [{}] for this unit: [{}]",
+                        m_infos->getStructureInfo(needed).name, m_infos->getUnitInfo(iUnitType).name));
+        return eCantBuildReason::REQUIRES_ADDITIONAL_STRUCTURE;
     }
 
     if (!canBuildUnitType(iUnitType)) {
