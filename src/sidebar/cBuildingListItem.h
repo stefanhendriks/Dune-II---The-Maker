@@ -23,6 +23,7 @@
 #pragma once
 
 #include "include/definitions.h"
+#include "building/BuildQueueCount.hpp"
 #include "gameobjects/structures/StructureID.hpp"
 #include "utils/GraphicsID.hpp"
 #include <string>
@@ -131,7 +132,10 @@ public:
     }
 
     int getTimesToBuild() {
-        return m_timesToBuild;
+        return m_timesToBuild.get();
+    }
+    bool isBuildForever() const {
+        return m_timesToBuild.isForever();
     }
     int getSlotId() {
         return m_slotId;    // return index of items[] array (set after adding item to list, default is < 0)
@@ -193,18 +197,24 @@ public:
         m_state = eBuildingListItemState::PENDING_BUILDING;
     }
     void increaseTimesToBuild() {
-        m_timesToBuild++;
+        m_timesToBuild.add(1);
     }
     void increaseTimesToBuildNTimes(int amount) {
         if (m_queuable) {
-            m_timesToBuild += amount;
+            m_timesToBuild.add(amount);
         }
         else {
-            m_timesToBuild = 1; // not queueable always means 1
+            m_timesToBuild.add(1 - m_timesToBuild.get()); // not queueable always means 1
         }
     }
     void decreaseTimesToBuild() {
-        m_timesToBuild--;
+        m_timesToBuild.takeOne();
+    }
+    void setBuildForever() {
+        m_timesToBuild.setForever();
+    }
+    void stopBuildForever() {
+        m_timesToBuild.stopForever();
     }
     void increaseTimesOrdered() {
         m_timesOrdered++;
@@ -303,7 +313,7 @@ private:
     eBuildingListItemState m_state;
     int m_progress;			// progress building this item
     int m_buildFrameToDraw;   // for the progress drawing
-    int m_timesToBuild;		// the amount of times to build this item (queueing) (meaning, when building = true, this should be 1...)
+    BuildQueueCount m_timesToBuild;	// the amount of times to build this item (queueing) (meaning, when building = true, this should be 1...)
     int m_timesOrdered;		// the amount of times this item has been ordered (starport related)
     int m_slotId;			 	// return index of items[] array (set after adding item to list, default is < 0)
 

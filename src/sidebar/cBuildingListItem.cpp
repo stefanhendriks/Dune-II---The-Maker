@@ -39,7 +39,6 @@ cBuildingListItem::cBuildingListItem(eBuildType type, int buildId, int cost, Tex
     m_state = AVAILABLE;
     m_progress = 0;
     m_buildFrameToDraw = 0;
-    m_timesToBuild = 0;
     m_timesOrdered  = 0;
     m_slotId = -1; // is set later
 
