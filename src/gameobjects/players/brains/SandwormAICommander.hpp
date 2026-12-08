@@ -1,5 +1,5 @@
 /**
- * @file EngineAICommander.hpp
+ * @file SandwormAICommander.hpp
  *
  * Dune 2 - The Maker
  *
@@ -22,9 +22,9 @@ class cGameObjectContext;
 
 namespace brains {
 
-class EngineAICommander : public AICommander {
+class SandwormAICommander : public AICommander {
 public:
-    EngineAICommander(cGameObjectContext *objects, cEventEmitter *eventEmitter);
+    SandwormAICommander(cGameObjectContext *objects, cEventEmitter *eventEmitter);
 
     void moveTo(UnitId unit, CellId cell) override;
 

@@ -84,7 +84,7 @@ set(D2TM_SOURCES
     gameobjects/particles/cParticle.cpp
     gameobjects/players/brains/actions/cRespondToThreatAction.cpp
     gameobjects/players/brains/EngineAIBlackboard.cpp
-    gameobjects/players/brains/EngineAICommander.cpp
+    gameobjects/players/brains/SandwormAICommander.cpp
     gameobjects/players/brains/cPlayerBrain.cpp
     gameobjects/players/brains/cPlayerBrainCampaign.cpp
     gameobjects/players/brains/cPlayerBrainEmpty.cpp
