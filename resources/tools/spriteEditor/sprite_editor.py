@@ -262,7 +262,10 @@ class SpriteEditor:
         if not (0 <= target_layer_index < self.LAYER_COUNT):
             return
 
-        source_layer = self.layers[self.copied_layer_index]
+        self._overwrite_layer(self.layers[self.copied_layer_index], target_layer_index)
+
+    def _overwrite_layer(self, source_layer, target_layer_index):
+        """Replace all pixels of one layer, as one undo step."""
         target_layer = self.layers[target_layer_index]
         changes = {}
 
@@ -366,6 +369,56 @@ class SpriteEditor:
     def _open_reset_layer_dialog(self):
         """Choose target layer to reset to transparent."""
         self._open_single_layer_dialog("Layer Reset", "Choose layer to reset:", self._reset_layer_to_transparent)
+
+    def _open_import_layer_dialog(self):
+        """Choose a PNG, or one layer of a layer file, to put into one layer."""
+        self._ensure_valid_working_directory()
+
+        path = filedialog.askopenfilename(
+            title="Import into layer",
+            initialdir=self._get_dialog_initial_dir(),
+            filetypes=[("PNG or DSP", "*.png *.dsp")]
+        )
+        if not path:
+            return
+
+        is_layer_file = path.lower().endswith('.dsp')
+        if is_layer_file:
+            file_layers = self.load_layers(import_path=path)
+            if not file_layers:
+                return
+        else:
+            try:
+                file_layers = [self._read_png(path)]
+            except Exception as e:
+                messagebox.showerror("Error", f"Unable to open image: {e}")
+                return
+
+        width, height = file_layers[0].size
+        if (width, height) != (self.width, self.height):
+            messagebox.showerror(
+                "Error",
+                f"Size differs: the file is {width}x{height}, this sprite is {self.width}x{self.height}."
+            )
+            return
+
+        def choose_target(source_layer):
+            def import_into(target_layer_index):
+                self._overwrite_layer(source_layer, target_layer_index)
+                # Undo works on the active layer
+                self._set_active_layer(target_layer_index)
+
+            self._open_single_layer_dialog("Layer Import", "Choose target layer:", import_into)
+
+        if is_layer_file:
+            # after() lets the first dialog close before the next one opens
+            self._open_single_layer_dialog(
+                "Layer Import",
+                "Choose layer of the file:",
+                lambda idx: self.root.after(0, choose_target, file_layers[idx])
+            )
+        else:
+            choose_target(file_layers[0])
 
     def _open_change_layers_dialog(self):
         """Choose Before/After layers and swap them."""
@@ -638,6 +691,7 @@ class SpriteEditor:
         layer_menu.add_command(label="Copy...", command=self._open_copy_layer_dialog)
         layer_menu.add_command(label="Paste...", command=self._open_paste_layer_dialog)
         layer_menu.add_command(label="Reset...", command=self._open_reset_layer_dialog)
+        layer_menu.add_command(label="Import...", command=self._open_import_layer_dialog)
         layer_menu.add_separator()
         layer_menu.add_command(label="Change...", command=self._open_change_layers_dialog)
         menu_bar.add_cascade(label="Layer", menu=layer_menu)
@@ -1338,18 +1392,23 @@ class SpriteEditor:
             return layer_index
         return None
 
-    def load_layers(self):
-        """Load palette and all layers from a text file and overwrite current work."""
-        if not self._confirm_save_if_needed("loading layers"):
-            return False
+    def load_layers(self, import_path=None):
+        """Load palette and all layers from a text file and overwrite current work.
 
-        self._ensure_valid_working_directory()
+        With import_path, only return the layers of that file and keep current work.
+        """
+        path = import_path
+        if not path:
+            if not self._confirm_save_if_needed("loading layers"):
+                return False
 
-        path = filedialog.askopenfilename(
-            title="Load layers",
-            initialdir=self._get_dialog_initial_dir(),
-            filetypes=[("DSP", "*.dsp")]
-        )
+            self._ensure_valid_working_directory()
+
+            path = filedialog.askopenfilename(
+                title="Load layers",
+                initialdir=self._get_dialog_initial_dir(),
+                filetypes=[("DSP", "*.dsp")]
+            )
 
         if not path:
             return False
@@ -1491,6 +1550,9 @@ class SpriteEditor:
                 new_layers.append(layer_image)
 
             self._report_approximated(approximated)
+            if import_path:
+                return new_layers
+
             self.layers = new_layers
             self.width, self.height = width, height
             self.image_path = os.path.splitext(path)[0].removesuffix("_layers") + ".png"
