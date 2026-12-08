@@ -190,6 +190,9 @@ bool UnitInfosLoader::load(const std::string& filename, cUnitInfos& unitInfos) c
         readBool(section, "IsInfantry", info.infantry);
         readBool(section, "FreeRoam", info.free_roam);
         readBool(section, "IsAirborn", info.airborn);
+        if (info.airborn) {
+            info.squish = false; // an air unit never crushes, whatever CanSquishInfantry says
+        }
         readInt(section, "MaxCredits", info.credit_capacity);
         readInt(section, "HarvestSpeed", info.harvesting_speed);
         readInt(section, "HarvestAmount", info.harvesting_amount);
