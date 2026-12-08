@@ -14,34 +14,22 @@
  */
 
 #include "cPlayerBrainEmpty.h"
-#include "include/cAssert.h"
-#include "gameobjects/players/brains/cPlayerBrainData.h"
+#include "context/cInfoContext.h"
+#include "gameobjects/players/cPlayer.h"
 
 namespace brains {
 
 cPlayerBrainEmpty::cPlayerBrainEmpty(cPlayer *player) : cPlayerBrain(player)
 {
-    d2tm_assert(player != nullptr);
+    // see cPlayerBrain: a player may not have its infos yet
+    if (player->getInfos() != nullptr) {
+        m_ruleRunner = AIRuleRunner(player->getInfos()->getEmptyRules());
+    }
 }
 
 void cPlayerBrainEmpty::think()
 {
-    // NOOP
-}
-
-void cPlayerBrainEmpty::onNotifyGameEvent(const s_GameEvent &)
-{
-    // NOOP
-}
-
-void cPlayerBrainEmpty::addBuildOrder(s_buildOrder)
-{
-    // NOOP
-}
-
-void cPlayerBrainEmpty::thinkFast()
-{
-    // NOOP
+    m_ruleRunner.think(m_blackboard, m_scriptMemory, m_commander, true);
 }
 
 }

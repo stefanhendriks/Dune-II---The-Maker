@@ -51,9 +51,11 @@ public:
     /**
      * called, every 5 ms
      */
-    virtual void thinkFast() = 0;
+    virtual void thinkFast() {}
 
-    virtual void addBuildOrder(s_buildOrder order) = 0;
+    virtual void addBuildOrder(s_buildOrder order);
+
+    void onNotifyGameEvent(const s_GameEvent &) override {}
 
     const s_AiParameters &getAiParameters() const {
         return m_aiParameters;

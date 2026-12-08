@@ -386,3 +386,18 @@ TEST_CASE("Sandworm rules - SET takes the result of a function", "[ai][sandworm]
     REQUIRE(memory.getVar("wanted") == brains::ScriptValue{4});
     REQUIRE(memory.getVar("resting") == brains::ScriptValue{blackboard.isIdle(UnitId{1}) ? 1 : 0});
 }
+
+TEST_CASE("Shipped empty rules - no rules, runs without seeing or doing anything", "[ai]")
+{
+    brains::AIRuleSet rules;
+    std::vector<std::string> errors;
+    REQUIRE(AIRulesLoader().load(std::string(D2TM_SOURCE_DIR) + "/resources/bin/EmptyRules.brn", rules, errors));
+    REQUIRE(rules.rules.empty());
+
+    brains::AIBlackboard blackboard;
+    brains::AICommander commander;
+    brains::ScriptMemory memory;
+    brains::AIRuleRunner runner(rules);
+
+    runner.think(blackboard, memory, commander, true);
+}

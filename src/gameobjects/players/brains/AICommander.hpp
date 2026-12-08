@@ -20,21 +20,22 @@
 namespace brains {
 
 // What an AI brain can do in the game.
+// As it is, it does nothing; a brain overrides what its rules need.
 class AICommander {
 public:
     virtual ~AICommander() = default;
 
-    virtual void moveTo(UnitId unit, CellId cell) = 0;
+    virtual void moveTo(UnitId /*unit*/, CellId /*cell*/) {}
 
     // removes the unit without explosion or squish
-    virtual void die(UnitId unit) = 0;
+    virtual void die(UnitId /*unit*/) {}
 
-    virtual void attack(UnitId unit, UnitId target) = 0;
+    virtual void attack(UnitId /*unit*/, UnitId /*target*/) {}
 
     // the worm has looked for food; it is ready again after its next wait
-    virtual void endHunt(UnitId worm) = 0;
+    virtual void endHunt(UnitId /*worm*/) {}
 
-    virtual void createSandworm(CellId cell) = 0;
+    virtual void createSandworm(CellId /*cell*/) {}
 };
 
 }

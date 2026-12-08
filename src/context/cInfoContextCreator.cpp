@@ -139,7 +139,7 @@ void cInfoContextCreator::installInfos(cInfoContext& infoContext) {
     Logger::info(COMP_SETUP, "Setup", "AI PARAMETERS");
     infoContext.setAiParameters(createAiParameters());
     Logger::info(COMP_SETUP, "Setup", "SANDWORM RULES");
-    installSandwormRules(infoContext);
+    installAIRules(infoContext);
     Logger::info(COMP_SETUP, "Setup", "TECH TREES");
     installTechTrees(infoContext);
 }
@@ -151,18 +151,23 @@ brains::s_AiParameters cInfoContextCreator::createAiParameters()
     return aiParameters;
 }
 
-// SandwormRules.brn is read from the current directory, next to AI.ini
-void cInfoContextCreator::installSandwormRules(cInfoContext& infoContext) {
+// rule files are read from the current directory, next to AI.ini
+static brains::AIRuleSet loadRules(const std::string& filename) {
     brains::AIRuleSet rules;
     std::vector<std::string> errors;
-    if (!AIRulesLoader().load("SandwormRules.brn", rules, errors)) {
+    if (!AIRulesLoader().load(filename, rules, errors)) {
         for (const std::string& error : errors) {
-            Logger::error(COMP_GAMERULES, "cInfoContextCreator::installSandwormRules", "SandwormRules.brn: {}", error);
+            Logger::error(COMP_GAMERULES, "cInfoContextCreator::installAIRules", "{}: {}", filename, error);
         }
-        throw std::runtime_error(std::format("SandwormRules.brn could not be loaded: {}", errors.front()));
+        throw std::runtime_error(std::format("{} could not be loaded: {}", filename, errors.front()));
     }
-    Logger::info(COMP_GAMERULES, "cInfoContextCreator::installSandwormRules", "Sandworm rules: {}", rules.name);
-    infoContext.setSandwormRules(std::move(rules));
+    Logger::info(COMP_GAMERULES, "cInfoContextCreator::installAIRules", "{}: {}", filename, rules.name);
+    return rules;
+}
+
+void cInfoContextCreator::installAIRules(cInfoContext& infoContext) {
+    infoContext.setSandwormRules(loadRules("SandwormRules.brn"));
+    infoContext.setEmptyRules(loadRules("EmptyRules.brn"));
 }
 
 /********************************

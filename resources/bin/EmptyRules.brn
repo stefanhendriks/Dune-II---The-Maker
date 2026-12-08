@@ -1,0 +1,6 @@
+;
+; The brain that does nothing: no rules. Words and layout: docs/ai-rules.md of the source repository.
+;
+
+[Meta]
+name = "Empty"

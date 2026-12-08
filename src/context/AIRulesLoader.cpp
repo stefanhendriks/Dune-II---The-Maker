@@ -597,9 +597,6 @@ bool AIRulesLoader::load(const std::string& filename, brains::AIRuleSet& ruleSet
     if (!file.hasSection("Meta")) {
         errors.push_back("section [Meta] is missing");
     }
-    if (ruleSet.rules.empty()) {
-        errors.push_back("the file has no rules");
-    }
     checkVariables(ruleSet, errors);
     return errors.empty();
 }

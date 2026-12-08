@@ -16,9 +16,11 @@
 #pragma once
 
 #include "cPlayerBrain.h"
+#include "AIRuleRunner.hpp"
 
 namespace brains {
 
+// runs EmptyRules.brn
 class cPlayerBrainEmpty : public brains::cPlayerBrain {
 
 public:
@@ -26,12 +28,11 @@ public:
 
     void think() override;
 
-    void thinkFast() override;
-
-    void onNotifyGameEvent(const s_GameEvent &event) override;
-
-    void addBuildOrder(s_buildOrder order) override;
-
+private:
+    AIRuleRunner m_ruleRunner;
+    ScriptMemory m_scriptMemory;
+    AIBlackboard m_blackboard; // sees nothing
+    AICommander m_commander; // does nothing
 };
 
 }
