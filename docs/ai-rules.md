@@ -86,7 +86,7 @@ For the brain of a player (`cPlayerBrainRules`). They are numbers, so use them i
 | `count_unit(<unit>)` | Living units of this type that the player has. |
 | `construction_yard_idle()` | TRUE when there is a construction yard and its one building queue is empty: nothing being built, waiting to be placed or upgrading. |
 | `is_building_structure(<structure>)` | TRUE when the construction yard is building it, or it waits to be placed. |
-| `factory_idle(<factory>)` | `BARRACKS`, `WOR`, `LIGHTFACTORY` or `HEAVYFACTORY`. TRUE when the player has one, and its production line is empty and not upgrading. The four lines produce side by side. |
+| `factory_idle(<factory>)` | `BARRACKS`, `WOR`, `LIGHTFACTORY`, `HEAVYFACTORY` or `HIGHTECH`. TRUE when the player has one, and its production line is empty and not upgrading. The five lines produce side by side. |
 | `is_training_unit(<unit>)` | TRUE when a factory is producing it or has it queued. A starport order does not count. |
 | `can_afford_entity(<structure or unit>)` | TRUE when the player has the credits for it and the tech tree offers it now. A busy queue does not matter. |
 

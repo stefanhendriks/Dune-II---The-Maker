@@ -158,7 +158,8 @@ std::optional<brains::PlayerValue> toPlayerValue(brains::PlayerSensor sensor, co
             break;
         case PlayerSensor::FACTORY_IDLE:
             if (structure == structureID::BARRACKS || structure == structureID::WOR ||
-                    structure == structureID::LIGHTFACTORY || structure == structureID::HEAVYFACTORY) {
+                    structure == structureID::LIGHTFACTORY || structure == structureID::HEAVYFACTORY ||
+                    structure == structureID::HIGHTECH) {
                 return brains::PlayerValue{sensor, *structure};
             }
             break;
@@ -183,7 +184,7 @@ std::string argumentError(const std::string& name)
     if (name == "spice_within_radius") return "spice_within_radius() needs a number of cells";
     if (name == "count_building" || name == "is_building_structure") return name + "() needs a structure";
     if (name == "count_unit" || name == "is_training_unit") return name + "() needs a unit";
-    if (name == "factory_idle") return "factory_idle() needs BARRACKS, WOR, LIGHTFACTORY or HEAVYFACTORY";
+    if (name == "factory_idle") return "factory_idle() needs BARRACKS, WOR, LIGHTFACTORY, HEAVYFACTORY or HIGHTECH";
     if (name == "can_afford_entity") return "can_afford_entity() needs a structure or a unit";
     return std::format("unknown value '{}()'", name);
 }
