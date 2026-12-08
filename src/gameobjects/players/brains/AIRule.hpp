@@ -57,7 +57,8 @@ enum class PlayerSensor {
     MONEY,
     POWER_BALANCE,
     SPICE_WITHIN_RADIUS,
-    IDLE_HARVESTER_COUNT
+    IDLE_HARVESTER_COUNT,
+    SPICE_CAPACITY_RATIO
 };
 
 // a function about the player of the brain: a number

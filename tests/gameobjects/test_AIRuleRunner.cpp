@@ -30,6 +30,7 @@ struct FakeBlackboard : brains::AIBlackboard {
     int spice = 0;
     mutable int spiceRadius = 0;
     int idleHarvesters = 0;
+    int storage = 0;
 
     std::vector<UnitId> mySandworms() const override { return worms; }
     bool isIdle(UnitId unit) const override { return !busy.contains(unit); }
@@ -61,6 +62,7 @@ struct FakeBlackboard : brains::AIBlackboard {
         return spice;
     }
     int idleHarvesterCount() const override { return idleHarvesters; }
+    int spiceCapacityRatio() const override { return storage; }
 };
 
 struct FakeCommander : brains::AICommander {
@@ -420,8 +422,10 @@ TEST_CASE("AI rules - the functions about the player can be compared and stored"
     const std::filesystem::path path = std::filesystem::temp_directory_path() / "d2tm_test_player_rules.brn";
     std::ofstream(path) << "[Meta]\n" << "name = \"Player\"\n"
                         << "[StateVariables]\n" << "start_money = money()\n" << "start_spice = spice_within_radius(3)\n"
-                        << "credits = 0\n" << "spice = 0\n" << "short_of_power = FALSE\n" << "stuck = 0\n"
+                        << "full = 0\n" << "credits = 0\n" << "spice = 0\n" << "short_of_power = FALSE\n" << "stuck = 0\n"
                         << "[Rule: Money]\n" << "WHEN 999 < money()\n" << "DO SET credits TO money()\n"
+                        << "PRIORITY 1\n" << "COOLDOWN 0\n"
+                        << "[Rule: Storage]\n" << "WHEN 85 < spice_capacity_ratio()\n" << "DO SET full TO spice_capacity_ratio()\n"
                         << "PRIORITY 1\n" << "COOLDOWN 0\n"
                         << "[Rule: Power]\n" << "WHEN power_balance() < -5\n" << "DO SET short_of_power TO TRUE\n"
                         << "PRIORITY 1\n" << "COOLDOWN 0\n"
@@ -441,6 +445,7 @@ TEST_CASE("AI rules - the functions about the player can be compared and stored"
     blackboard.power = -10;
     blackboard.spice = 7;
     blackboard.idleHarvesters = 2;
+    blackboard.storage = 90;
     FakeCommander commander;
     brains::ScriptMemory memory;
     brains::AIRuleRunner runner(rules);
@@ -454,4 +459,5 @@ TEST_CASE("AI rules - the functions about the player can be compared and stored"
     REQUIRE(memory.getVar("spice") == brains::ScriptValue{7});
     REQUIRE(blackboard.spiceRadius == 12);
     REQUIRE(memory.getVar("stuck") == brains::ScriptValue{2});
+    REQUIRE(memory.getVar("full") == brains::ScriptValue{90});
 }

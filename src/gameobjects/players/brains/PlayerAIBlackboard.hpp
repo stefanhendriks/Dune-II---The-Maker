@@ -35,6 +35,8 @@ public:
 
     int idleHarvesterCount() const override;
 
+    int spiceCapacityRatio() const override;
+
     int randomNumberBelow(int number) const override;
 
 private:
