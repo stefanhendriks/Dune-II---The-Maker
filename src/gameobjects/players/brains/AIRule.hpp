@@ -21,7 +21,6 @@
 #include <map>
 #include <optional>
 #include <string>
-#include <string_view>
 #include <variant>
 #include <vector>
 
@@ -43,17 +42,17 @@ enum class RuleAction {
     SET // see AIRule::assignment
 };
 
-// the variable that starts with the amount of worms of the scenario or skirmish setup
-inline constexpr std::string_view DESIRED_WORMS = "desired_worms";
-
 struct WormCount {};
+
+// the amount of worms of the scenario or skirmish setup
+struct DesiredWorms {};
 
 struct VariableName {
     std::string name;
 };
 
 // a RuleCondition is a function about a worm: TRUE or FALSE
-using Operand = std::variant<WormCount, ScriptValue, VariableName, RuleCondition>;
+using Operand = std::variant<WormCount, DesiredWorms, ScriptValue, VariableName, RuleCondition>;
 
 enum class CompareOp {
     LESS,
@@ -86,7 +85,7 @@ inline bool hasWormCondition(const std::vector<Condition> &conditions) {
 
 struct Assignment {
     std::string variable;
-    ScriptValue value{};
+    Operand value; // not a VariableName
 };
 
 enum class RulePriority : int {};
@@ -106,14 +105,16 @@ struct AIRule {
 
     // a game rule runs once, not for every worm
     bool isGameRule() const {
-        return action == RuleAction::CREATE_WORM || (action == RuleAction::SET && !hasWormCondition(when));
+        if (action == RuleAction::CREATE_WORM) return true;
+        if (action != RuleAction::SET || hasWormCondition(when)) return false;
+        return !assignment || !std::holds_alternative<RuleCondition>(assignment->value);
     }
 };
 
 // a whole rule file
 struct AIRuleSet {
     std::string name; // [Meta]
-    std::map<std::string, ScriptValue> stateVariables{}; // [StateVariables], with their start values
+    std::map<std::string, Operand> stateVariables{}; // [StateVariables], with their start values: no VariableName or RuleCondition
     std::vector<AIRule> rules{};
 };
 

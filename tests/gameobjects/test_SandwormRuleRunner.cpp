@@ -239,7 +239,7 @@ TEST_CASE("Sandworm rules - a rule sets a variable that another rule reads", "[a
     brains::ScriptMemory memory;
     brains::SandwormRuleRunner runner(rulesFrom(
         "[StateVariables]\npanic_mode = FALSE\n"
-        "[Rule: Panic]\nWHEN worm_count() < 2\nDO SET panic_mode TRUE\nPRIORITY 2\nCOOLDOWN 3\n"
+        "[Rule: Panic]\nWHEN worm_count() < 2\nDO SET panic_mode TO TRUE\nPRIORITY 2\nCOOLDOWN 3\n"
         "[Rule: Flee]\nWHEN idle() AND panic_mode IS TRUE\nDO die()\nPRIORITY 1\nCOOLDOWN 1\n"));
 
     tick(runner, blackboard, commander, 2, true, &memory);
@@ -260,8 +260,11 @@ TEST_CASE("Sandworm rules - a rule can change how many worms are desired", "[ai]
     blackboard.created = &commander.created;
     brains::AIRuleSet rules = shippedRules();
     const brains::AIRuleSet more = rulesFrom(
-        "[Rule: More]\nWHEN desired_worms IS 1\nDO SET desired_worms 3\nPRIORITY 2\nCOOLDOWN 0\n");
-    rules.rules.insert(rules.rules.end(), more.rules.begin(), more.rules.end());
+        "[StateVariables]\ndesired_worms = desired_worms()\n"
+        "[Rule: More]\nWHEN desired_worms IS 1\nDO SET desired_worms TO 3\nPRIORITY 2\nCOOLDOWN 0\n"
+        "[Rule: Extra]\nWHEN worm_count() < desired_worms\nDO create_worm()\nPRIORITY 1\nCOOLDOWN 600\n");
+    rules.rules = more.rules; // instead of the shipped Respawn
+    rules.stateVariables = more.stateVariables;
     brains::SandwormRuleRunner runner(rules);
 
     tick(runner, blackboard, commander, 1200);
@@ -279,7 +282,7 @@ TEST_CASE("Sandworm rules - NOT turns around the one condition after it", "[ai][
     brains::SandwormRuleRunner runner(rulesFrom(
         "[StateVariables]\npanic_mode = FALSE\n"
         "[Rule: r]\nWHEN NOT waiting() AND idle() AND NOT panic_mode IS TRUE\nDO die()\nPRIORITY 1\nCOOLDOWN 1\n"
-        "[Rule: s]\nWHEN worm_count() < 0\nDO SET panic_mode TRUE\nPRIORITY 1\nCOOLDOWN 1\n"));
+        "[Rule: s]\nWHEN worm_count() < 0\nDO SET panic_mode TO TRUE\nPRIORITY 1\nCOOLDOWN 1\n"));
 
     tick(runner, blackboard, commander, 1);
 
@@ -363,4 +366,23 @@ TEST_CASE("Sandworm rules - variables start with the value of [StateVariables]",
     tick(runner, blackboard, commander, 1);
 
     REQUIRE(commander.died == std::vector<UnitId>{UnitId{1}});
+}
+
+TEST_CASE("Sandworm rules - SET takes the result of a function", "[ai][sandworm]")
+{
+    FakeBlackboard blackboard;
+    blackboard.worms = {UnitId{1}};
+    blackboard.desired = 4;
+    FakeCommander commander;
+    brains::ScriptMemory memory;
+    brains::SandwormRuleRunner runner(rulesFrom(
+        "[StateVariables]\nat_start = worm_count()\nwanted = 0\nresting = FALSE\n"
+        "[Rule: a]\nWHEN wanted IS 0\nDO SET wanted TO desired_worms()\nPRIORITY 1\nCOOLDOWN 0\n"
+        "[Rule: b]\nWHEN resting IS FALSE\nDO SET resting TO idle()\nPRIORITY 1\nCOOLDOWN 0\n"));
+
+    tick(runner, blackboard, commander, 1, true, &memory);
+
+    REQUIRE(memory.getVar("at_start") == brains::ScriptValue{1});
+    REQUIRE(memory.getVar("wanted") == brains::ScriptValue{4});
+    REQUIRE(memory.getVar("resting") == brains::ScriptValue{blackboard.isIdle(UnitId{1}) ? 1 : 0});
 }
