@@ -181,3 +181,11 @@ const TechNode* cInfoContext::findUnitNode(houseID house, unitTypeID unitType) c
     }
     return nullptr;
 }
+
+void cInfoContext::setEmptyRules(brains::AIRuleSet rules) {
+    m_emptyRules = std::move(rules);
+}
+
+const brains::AIRuleSet& cInfoContext::getEmptyRules() const {
+    return m_emptyRules;
+}

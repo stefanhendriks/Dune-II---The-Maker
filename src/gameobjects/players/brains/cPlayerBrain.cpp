@@ -25,6 +25,7 @@
 #include "gameobjects/map/MapGeometry.hpp"
 #include "gameobjects/units/cUnit.h"
 #include "gameobjects/structures/cRepairFacility.h"
+#include "gameobjects/players/brains/cPlayerBrainData.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -48,6 +49,10 @@ void cPlayerBrain::serviceInit(sGameServices* services)
     m_info = services->info;
     m_settings = services->settings;
     m_eventEmitter = services->eventEmitter;
+}
+
+void cPlayerBrain::addBuildOrder(s_buildOrder)
+{
 }
 
 bool cPlayerBrain::recallForRepairWhenBadlyDamaged(cUnit *unit)

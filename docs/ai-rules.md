@@ -1,10 +1,10 @@
 # AI rule files
 
-Words you can use in a rule file such as `resources/bin/SandwormRules.brn` (copied to `bin/` by `create_release`). The parser is `src/context/AIRulesLoader.cpp`: when you add a word there, add it here.
+Words you can use in a rule file such as `resources/bin/SandwormRules.brn` (copied to `bin/` by `create_release`). `EmptyRules.brn` is the brain that does nothing. The parser is `src/context/AIRulesLoader.cpp`: when you add a word there, add it here.
 
 ## Layout
 
-- The file has the sections `[Meta]`, `[StateVariables]` and one `[Rule: <name>]` per rule. Any other section is an error. Rule names must be unique.
+- The file has the sections `[Meta]`, `[StateVariables]` and one `[Rule: <name>]` per rule (a file may have none). Any other section is an error. Rule names must be unique.
 - In a rule, one `KEY value` line per key, without `=`. Only `[Meta]` and `[StateVariables]` have `name = value` lines.
 - A line starting with `;` or `#` is a comment (only on its own line).
 - Words in capitals belong to the language: `WHEN`, `DO`, `PRIORITY`, `COOLDOWN`, `AND`, `NOT`, `SET`, `TO`, `IS`, `TRUE`, `FALSE`.

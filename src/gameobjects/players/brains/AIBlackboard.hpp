@@ -24,35 +24,36 @@ enum class UnitId : int {};
 enum class CellId : int {};
 
 // What an AI brain can see of the game. Read only.
+// As it is, it sees nothing; a brain overrides what its rules need.
 class AIBlackboard {
 public:
     virtual ~AIBlackboard() = default;
 
-    virtual std::vector<UnitId> mySandworms() const = 0;
+    virtual std::vector<UnitId> mySandworms() const { return {}; }
 
-    virtual bool isIdle(UnitId unit) const = 0;
+    virtual bool isIdle(UnitId /*unit*/) const { return false; }
 
-    virtual bool isWaiting(UnitId unit) const = 0;
+    virtual bool isWaiting(UnitId /*unit*/) const { return false; }
 
     // empty when no cell was found. Draws from the game RNG.
-    virtual std::optional<CellId> randomSandwormCell() const = 0;
+    virtual std::optional<CellId> randomSandwormCell() const { return std::nullopt; }
 
     // the worm is idle and due to look for food (it is not for a while after eating)
-    virtual bool isReadyToHunt(UnitId worm) const = 0;
+    virtual bool isReadyToHunt(UnitId /*worm*/) const { return false; }
 
     // nearest unit the worm can eat, at most this many cells away
-    virtual std::optional<UnitId> nearestPreyWithin(UnitId worm, int cells) const = 0;
+    virtual std::optional<UnitId> nearestPreyWithin(UnitId /*worm*/, int /*cells*/) const { return std::nullopt; }
 
-    virtual int sandwormCount() const = 0;
+    virtual int sandwormCount() const { return 0; }
 
     // as the scenario or skirmish setup asks for
-    virtual int desiredSandworms() const = 0;
+    virtual int desiredSandworms() const { return 0; }
 
     // empty when no cell was found. Draws from the game RNG.
-    virtual std::optional<CellId> randomSandwormSpawnCell() const = 0;
+    virtual std::optional<CellId> randomSandwormSpawnCell() const { return std::nullopt; }
 
     // from 0 up to, not including, the given number. Draws from the game RNG.
-    virtual int randomNumberBelow(int number) const = 0;
+    virtual int randomNumberBelow(int /*number*/) const { return 0; }
 };
 
 }
