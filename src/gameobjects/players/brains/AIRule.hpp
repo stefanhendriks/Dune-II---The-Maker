@@ -51,7 +51,8 @@ struct VariableName {
     std::string name;
 };
 
-using Operand = std::variant<WormCount, ScriptValue, VariableName>;
+// a RuleCondition is a function about a worm: TRUE or FALSE
+using Operand = std::variant<WormCount, ScriptValue, VariableName, RuleCondition>;
 
 enum class CompareOp {
     LESS,
@@ -74,7 +75,11 @@ struct Condition {
 inline bool hasWormCondition(const std::vector<Condition> &conditions) {
     return std::ranges::any_of(conditions, [](const Condition &condition) {
         if (const auto *group = std::get_if<std::vector<Condition>>(&condition.term)) return hasWormCondition(*group);
-        return std::holds_alternative<RuleCondition>(condition.term);
+        if (const auto *comparison = std::get_if<Comparison>(&condition.term)) {
+            return std::holds_alternative<RuleCondition>(comparison->left) ||
+                   std::holds_alternative<RuleCondition>(comparison->right);
+        }
+        return true;
     });
 }
 

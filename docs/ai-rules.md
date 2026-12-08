@@ -8,7 +8,7 @@ Words you can use in a rule file such as `resources/bin/SandwormRules.brn` (copi
 - Under it, one `KEY value` line per key. No `=` anywhere.
 - A line starting with `;` or `#` is a comment (only on its own line).
 - Words in capitals belong to the language: `WHEN`, `DO`, `PRIORITY`, `COOLDOWN`, `AND`, `NOT`, `SET`, `TO`, `IS`, `TRUE`, `FALSE`.
-- Lower case with `()` is a function, also without an argument. Lower case without `()` is a variable.
+- Lower case with `()` is a function, also without an argument; the `(` follows the name directly (`idle ()` is an error). Lower case without `()` is a variable.
 - All words are case sensitive.
 - The game does not start when a rule has an unknown word, a missing or double key, or reads a variable that no rule sets.
 
@@ -41,6 +41,8 @@ Parentheses group conditions and can be nested. A group holds when all of its co
 
 Written as `<value> <operator> <value>`, with spaces around the operator.
 
+The functions about a worm above are also values (`TRUE` or `FALSE`): `idle() IS TRUE` is the same as `idle()`, and `idle() IS FALSE` the same as `NOT idle()`.
+
 | Operator | Meaning |
 |---|---|
 | `<` | Left is smaller than right. |
@@ -51,6 +53,7 @@ Written as `<value> <operator> <value>`, with spaces around the operator.
 | Value | Meaning |
 |---|---|
 | `worm_count()` | Amount of sandworms alive. Only in comparisons. |
+| a function about a worm | `TRUE` or `FALSE`, such as `idle()` or `unit_within(16)`. |
 | `TRUE` | The same as 1. |
 | `FALSE` | The same as 0. |
 | a whole number | Itself. |
@@ -62,7 +65,7 @@ Written as `<value> <operator> <value>`, with spaces around the operator.
 |---|---|
 | `move_to_random_sandworm_cell()` | The worm moves to a random cell for sandworms. Nothing happens when none is found. |
 | `die()` | The worm disappears. |
-| `attack_unit()` | The worm attacks the nearest unit of `unit_within()`, which the rule must have (not inside a `NOT`). |
+| `attack_unit()` | The worm attacks the nearest unit of `unit_within()`, which the rule must demand: `unit_within(16)` or `unit_within(16) IS TRUE`, not inside a `NOT` and not compared with a variable or function. |
 | `create_worm()` | A new sandworm appears on a random cell, up to two per wait while the conditions still hold. Only with comparisons in `WHEN`. |
 | `SET <variable> <value>` | Gives the variable a value: `TRUE`, `FALSE` or a whole number. |
 

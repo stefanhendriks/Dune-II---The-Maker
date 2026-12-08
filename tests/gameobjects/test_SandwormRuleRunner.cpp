@@ -306,3 +306,45 @@ TEST_CASE("Sandworm rules - parentheses group conditions and can be nested", "[a
     CHECK(diedWith("NOT(NOT (waiting() AND (idle())))") == std::vector<UnitId>{UnitId{1}});
     CHECK(diedWith("(worm_count() < 4 AND (NOT idle( ))) AND waiting()") == std::vector<UnitId>{UnitId{3}});
 }
+
+TEST_CASE("Sandworm rules - a yes/no function is TRUE or FALSE in a comparison", "[ai][sandworm]")
+{
+    FakeBlackboard blackboard;
+    blackboard.worms = {UnitId{1}, UnitId{2}, UnitId{3}};
+    blackboard.busy = {UnitId{2}, UnitId{3}};
+    blackboard.waiting = {UnitId{1}, UnitId{3}};
+    FakeCommander commander;
+
+    const auto diedWith = [&](const std::string &when) {
+        commander.died.clear();
+        brains::SandwormRuleRunner runner(rulesFrom(
+            "[r]\nWHEN " + when + "\nDO die()\nPRIORITY 1\nCOOLDOWN 1\n"
+            "[s]\nWHEN worm_count() < 9\nDO SET flag FALSE\nPRIORITY 1\nCOOLDOWN 1\n"));
+        tick(runner, blackboard, commander, 1);
+        return commander.died;
+    };
+
+    // worm 1: waiting and idle, worm 2: busy and not waiting, worm 3: waiting and busy
+    CHECK(diedWith("idle() IS TRUE") == diedWith("idle()"));
+    CHECK(diedWith("idle() IS FALSE") == diedWith("NOT idle()"));
+    CHECK(diedWith("idle() IS FALSE") == std::vector<UnitId>{UnitId{2}, UnitId{3}});
+    CHECK(diedWith("idle() IS waiting()") == std::vector<UnitId>{UnitId{1}, UnitId{2}});
+    CHECK(diedWith("idle() IS flag") == std::vector<UnitId>{UnitId{2}, UnitId{3}});
+}
+
+TEST_CASE("Sandworm rules - hunting works with functions written as comparisons", "[ai][sandworm]")
+{
+    FakeBlackboard blackboard;
+    blackboard.worms = {UnitId{1}};
+    blackboard.readyToHunt = true;
+    blackboard.prey = UnitId{9};
+    FakeCommander commander;
+    brains::SandwormRuleRunner runner(rulesFrom(
+        "[r]\nWHEN ready_to_hunt() IS TRUE AND unit_within(7) IS TRUE\nDO attack_unit()\nPRIORITY 1\nCOOLDOWN 1\n"));
+
+    tick(runner, blackboard, commander, 1);
+
+    REQUIRE(commander.attacked == std::vector<UnitId>{UnitId{9}});
+    REQUIRE(blackboard.preyRange == 7);
+    REQUIRE(commander.huntsEnded == 1);
+}

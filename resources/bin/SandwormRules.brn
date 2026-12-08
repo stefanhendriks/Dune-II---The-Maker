@@ -9,13 +9,14 @@
 ;             (equal priorities: the order of this file)
 ;   COOLDOWN  the rule is checked once every this many brain ticks (a tick is about 100 ms)
 ;
-; Words in capitals belong to the language, words with () are functions, other lower case words are variables.
+; Words in capitals belong to the language, words with () (no space before it) are functions, other lower case words are variables.
 ;
 ; Conditions: idle(), waiting(), no_free_cell(), ready_to_hunt(), unit_within(<cells>),
 ;             and comparisons "<value> < <value>" or "<value> IS <value>"
 ; Actions:    move_to_random_sandworm_cell(), die(), attack_unit(), create_worm(), SET <variable> <value>
 ;
-; A value is worm_count() (the worms alive), TRUE, FALSE, a number or a variable. Variables are
+; A value is worm_count() (the worms alive), TRUE, FALSE, a number, a variable or a yes/no function:
+; "idle() IS TRUE" is the same as "idle()", "idle() IS FALSE" the same as "NOT idle()". Variables are
 ; shared by all worms. desired_worms starts with the amount of the scenario or the skirmish setup; any other
 ; variable has no value until a rule SETs it (a comparison with it does not hold until then).
 ;

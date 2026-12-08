@@ -16,6 +16,7 @@
 #include "SandwormRuleRunner.hpp"
 
 #include <algorithm>
+#include <array>
 #include <utility>
 
 namespace brains {
@@ -47,22 +48,27 @@ private:
     bool m_searched = false;
 };
 
-std::optional<ScriptValue> valueOf(const Operand &operand, const AIBlackboard &blackboard, const ScriptMemory &memory)
+// wormTest answers the functions about a worm
+template <typename WormTest>
+std::optional<ScriptValue> valueOf(const Operand &operand, const AIBlackboard &blackboard, const ScriptMemory &memory,
+                                   const WormTest &wormTest)
 {
+    if (const auto *function = std::get_if<RuleCondition>(&operand)) return ScriptValue{wormTest(*function) ? 1 : 0};
     if (const auto *variable = std::get_if<VariableName>(&operand)) return memory.getVar(variable->name);
     if (const auto *value = std::get_if<ScriptValue>(&operand)) return *value;
     return ScriptValue{blackboard.sandwormCount()};
 }
 
 // a comparison with a variable that was never set does not hold
-bool compare(const Comparison &comparison, const AIBlackboard &blackboard, const ScriptMemory &memory)
+template <typename WormTest>
+bool compare(const Comparison &comparison, const AIBlackboard &blackboard, const ScriptMemory &memory,
+             const WormTest &wormTest)
 {
-    const std::optional<ScriptValue> left = valueOf(comparison.left, blackboard, memory);
-    const std::optional<ScriptValue> right = valueOf(comparison.right, blackboard, memory);
+    const std::optional<ScriptValue> left = valueOf(comparison.left, blackboard, memory, wormTest);
+    const std::optional<ScriptValue> right = valueOf(comparison.right, blackboard, memory, wormTest);
     return left && right && (comparison.op == CompareOp::LESS ? *left < *right : *left == *right);
 }
 
-// wormTest answers the functions about a worm
 template <typename WormTest>
 bool allHold(const std::vector<Condition> &conditions, const AIBlackboard &blackboard, const ScriptMemory &memory,
              const WormTest &wormTest)
@@ -72,7 +78,7 @@ bool allHold(const std::vector<Condition> &conditions, const AIBlackboard &black
         if (const auto *group = std::get_if<std::vector<Condition>>(&condition.term)) {
             result = allHold(*group, blackboard, memory, wormTest);
         } else if (const auto *comparison = std::get_if<Comparison>(&condition.term)) {
-            result = compare(*comparison, blackboard, memory);
+            result = compare(*comparison, blackboard, memory, wormTest);
         } else {
             result = wormTest(std::get<RuleCondition>(condition.term));
         }
@@ -93,6 +99,13 @@ bool asksReadyToHunt(const std::vector<Condition> &conditions, bool negated = fa
         const bool isNegated = negated != condition.negated;
         if (const auto *group = std::get_if<std::vector<Condition>>(&condition.term)) {
             return asksReadyToHunt(*group, isNegated);
+        }
+        // compared with something that can change, so it may ask for either
+        if (const auto *comparison = std::get_if<Comparison>(&condition.term)) {
+            return std::ranges::any_of(std::array{&comparison->left, &comparison->right}, [](const Operand *operand) {
+                const auto *function = std::get_if<RuleCondition>(operand);
+                return function && *function == RuleCondition::READY_TO_HUNT;
+            });
         }
         const auto *function = std::get_if<RuleCondition>(&condition.term);
         return function && *function == RuleCondition::READY_TO_HUNT && !isNegated;

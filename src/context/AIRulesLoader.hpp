@@ -23,7 +23,8 @@
 // Reads AI rules from an INI file, every section is one rule:
 //   [name]
 //   WHEN [NOT] <condition> [AND ...]            a condition is a function(), "<value> < <value>",
-//                                               "<value> IS <value>" or (<condition> [AND ...])
+//                                               "<value> IS <value>" or (<condition> [AND ...]).
+//                                               A function() is also a value: TRUE or FALSE
 //   DO <function>()                             or DO SET <variable> <value>
 //   PRIORITY <number>
 //   COOLDOWN <brain ticks> [TO <brain ticks>]

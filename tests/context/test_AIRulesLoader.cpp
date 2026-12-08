@@ -87,6 +87,10 @@ TEST_CASE("AIRulesLoader names the rule and the word it does not understand", "[
     CHECK(errorOf("(idle() AND waiting()", "die()", numbers) == "rule [r]: '(' is not closed");
     CHECK(errorOf("idle())", "die()", numbers) == "rule [r]: ')' without '('");
     CHECK(errorOf("()", "die()", numbers) == "rule [r]: expected a condition, found ')'");
+    CHECK(errorOf("idle ()", "die()", numbers) == "rule [r]: no space allowed between 'idle' and '('");
+    CHECK(errorOf("NOT (unit_within\t(3))", "die()", numbers) == "rule [r]: no space allowed between 'unit_within' and '('");
+    CHECK(errorOf("worm_count () < 2", "die()", numbers) == "rule [r]: no space allowed between 'worm_count' and '('");
+    CHECK(errorOf("idle()", "die ()", numbers) == "rule [r]: no space allowed between 'die' and '('");
     CHECK(errorOf("idle(3)", "die()", numbers) == "rule [r]: expected ')' after idle(");
     CHECK(errorOf("unit_within()", "die()", numbers) == "rule [r]: unit_within() needs a number of cells");
     CHECK(errorOf("NOT unit_within(3)", "attack_unit()", numbers) == "rule [r]: attack_unit() needs unit_within(<cells>) in WHEN");
@@ -102,13 +106,37 @@ TEST_CASE("AIRulesLoader names the rule and the word it does not understand", "[
     CHECK(errorOf("(idle())", "create_worm()", numbers) == "rule [r]: create_worm() only goes with comparisons, not with conditions about a worm");
     CHECK(errorOf("worm_count() <", "die()", numbers) == "rule [r]: nothing to compare 'worm_count()' with");
     CHECK(errorOf("worm_count() < MANY", "die()", numbers) == "rule [r]: unknown value 'MANY'");
-    CHECK(errorOf("idle() IS TRUE", "die()", numbers) == "rule [r]: expected AND in WHEN, found 'IS'");
+    CHECK(errorOf("hungry() IS TRUE", "die()", numbers) == "rule [r]: unknown condition 'hungry()'");
+    CHECK(errorOf("idle() IS", "die()", numbers) == "rule [r]: nothing to compare 'idle()' with");
+    CHECK(errorOf("idle() IS TRUE", "create_worm()", numbers) == "rule [r]: create_worm() only goes with comparisons, not with conditions about a worm");
     CHECK(errorOf("NOT (panic_mod IS TRUE)", "die()", numbers) == "rule [r]: variable 'panic_mod' is never SET");
     CHECK(errorOf("idle()", "SET panic_mode", numbers) == "rule [r]: SET needs a variable in lower case and TRUE, FALSE or a number");
     CHECK(errorOf("idle()", "SET PANIC TRUE", numbers) == "rule [r]: SET needs a variable in lower case and TRUE, FALSE or a number");
     CHECK(errorOf("worm_count() < desired_worms", "create_worm()", "PRIORITY 1\nCOOLDOWN 5 TO 1\n") == "rule [r]: COOLDOWN goes from the least to the most ticks");
     CHECK(errorOf("idle()", "die()", "PRIORITY 1\nCOOLDOWN -1\n") == "rule [r]: COOLDOWN can not be negative");
     CHECK(errorOf("idle()", "die()", "PRIORITY 1\n") == "rule [r]: COOLDOWN is missing");
+}
+
+TEST_CASE("AIRulesLoader lets attack_unit() only follow a unit_within() that must hold", "[ai][rules]")
+{
+    const auto loads = [](const std::string& when) {
+        return loadRules("[r]\nWHEN " + when + "\nDO attack_unit()\nPRIORITY 1\nCOOLDOWN 1\n"
+                         "[s]\nWHEN worm_count() < 0\nDO SET flag TRUE\nPRIORITY 1\nCOOLDOWN 1\n").success;
+    };
+
+    CHECK(loads("unit_within(3) IS TRUE"));
+    CHECK(loads("TRUE IS unit_within(3)"));
+    CHECK(loads("unit_within(3) IS 1"));
+    CHECK(loads("NOT unit_within(3) IS FALSE"));
+    CHECK(loads("idle() AND (unit_within(3) IS TRUE)"));
+
+    CHECK_FALSE(loads("unit_within(3) IS FALSE"));
+    CHECK_FALSE(loads("FALSE IS unit_within(3)"));
+    CHECK_FALSE(loads("NOT unit_within(3) IS TRUE"));
+    CHECK_FALSE(loads("NOT (unit_within(3) IS TRUE)"));
+    CHECK_FALSE(loads("unit_within(3) IS flag"));
+    CHECK_FALSE(loads("unit_within(3) IS idle()"));
+    CHECK_FALSE(loads("unit_within(3) < TRUE"));
 }
 
 TEST_CASE("AIRulesLoader fails on a missing file or a file without rules", "[ai][rules]")
