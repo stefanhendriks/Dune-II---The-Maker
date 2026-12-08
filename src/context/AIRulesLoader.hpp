@@ -21,7 +21,7 @@
 #include <vector>
 
 // Reads an AI rule file, laid out like an INI file:
-//   [Meta]                                      name = <text>, think_interval = <brain ticks>
+//   [Meta]                                      name = <text>
 //   [StateVariables]                            <variable> = <value>, optional
 //   [Rule: <name>]                              one section per rule, without '=':
 //   WHEN [NOT] <condition> [AND ...]            a condition is a function(), "<value> < <value>",

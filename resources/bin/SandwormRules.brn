@@ -32,8 +32,6 @@
 
 [Meta]
 name = "Sandworm Classic"
-; the rules are looked at once every this many brain ticks; COOLDOWN stays in brain ticks
-think_interval = 1
 
 ; every variable of the rules, with the value it starts with, such as:
 ;   eat_count = 0

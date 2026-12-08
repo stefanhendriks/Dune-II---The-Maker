@@ -17,7 +17,6 @@ Words you can use in a rule file such as `resources/bin/SandwormRules.brn` (copi
 | Name | Meaning |
 |---|---|
 | `name` | Name of this set of rules, such as `"Sandworm Classic"`. Shows up in the log. |
-| `think_interval` | The rules are looked at once every this many brain ticks (a tick is about 100 ms), at least 1. `COOLDOWN` stays in brain ticks; a wait can only end when the brain thinks. |
 
 ## [StateVariables]
 
@@ -95,7 +94,6 @@ A rule with `DO create_worm()`, or with `DO SET` and only comparisons in `WHEN`,
 ```ini
 [Meta]
 name = "Panic example"
-think_interval = 1
 
 [StateVariables]
 panic_mode = FALSE

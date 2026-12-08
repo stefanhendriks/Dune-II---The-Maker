@@ -165,8 +165,7 @@ void perform(const AIRule &rule, UnitId worm, const AIBlackboard &blackboard, Sc
 } // namespace
 
 SandwormRuleRunner::SandwormRuleRunner(const AIRuleSet &ruleSet) :
-    m_stateVariables(ruleSet.stateVariables),
-    m_thinkInterval(std::to_underlying(ruleSet.thinkInterval))
+    m_stateVariables(ruleSet.stateVariables)
 {
     for (const AIRule &rule : ruleSet.rules) {
         m_rules.push_back({rule});
@@ -180,9 +179,6 @@ SandwormRuleRunner::SandwormRuleRunner(const AIRuleSet &ruleSet) :
 void SandwormRuleRunner::think(const AIBlackboard &blackboard, ScriptMemory &memory, AICommander &commander,
                                bool controlsWorms)
 {
-    if (++m_ticksSinceThink < m_thinkInterval) return;
-    m_ticksSinceThink = 0;
-
     for (const auto &[name, value] : m_stateVariables) {
         if (!memory.getVar(name)) {
             memory.setVar(name, value);
@@ -202,7 +198,7 @@ void SandwormRuleRunner::think(const AIBlackboard &blackboard, ScriptMemory &mem
 }
 
 void SandwormRuleRunner::thinkGameRule(ScheduledRule &scheduled, const AIBlackboard &blackboard, ScriptMemory &memory,
-                                       AICommander &commander) const
+                                       AICommander &commander)
 {
     if (!gameRuleHolds(scheduled.rule, blackboard, memory)) {
         scheduled.ticksLeft.reset();
@@ -214,8 +210,7 @@ void SandwormRuleRunner::thinkGameRule(ScheduledRule &scheduled, const AIBlackbo
         const int most = std::to_underlying(scheduled.rule.maxCooldown);
         scheduled.ticksLeft = most > least ? least + blackboard.randomNumberBelow(most - least + 1) : least;
     }
-    *scheduled.ticksLeft -= m_thinkInterval;
-    if (*scheduled.ticksLeft > 0) return;
+    if (--*scheduled.ticksLeft > 0) return;
 
     scheduled.ticksLeft.reset();
     if (scheduled.rule.action == RuleAction::SET) {
@@ -237,12 +232,10 @@ void SandwormRuleRunner::thinkWorms(const AIBlackboard &blackboard, ScriptMemory
     for (ScheduledRule &scheduled : m_rules) {
         if (scheduled.rule.isGameRule()) continue;
 
-        scheduled.ticksWaited += m_thinkInterval;
-        const int cooldown = std::to_underlying(scheduled.rule.cooldown);
-        if (scheduled.ticksWaited < cooldown) continue;
+        scheduled.ticksWaited++;
+        if (scheduled.ticksWaited < std::to_underlying(scheduled.rule.cooldown)) continue;
 
-        // keep what is left over, so on average the wait stays COOLDOWN ticks
-        scheduled.ticksWaited = cooldown > 0 ? scheduled.ticksWaited % cooldown : 0;
+        scheduled.ticksWaited = 0;
         dueRules.push_back(&scheduled.rule);
     }
     if (dueRules.empty()) return;
