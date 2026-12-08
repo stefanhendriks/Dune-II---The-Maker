@@ -18,6 +18,8 @@
 #include "cPlayerBrain.h"
 #include "AIRuleRunner.hpp"
 
+#include <memory>
+
 namespace brains {
 
 // runs EmptyRules.brn
@@ -26,12 +28,14 @@ class cPlayerBrainRules : public brains::cPlayerBrain {
 public:
     explicit cPlayerBrainRules(cPlayer *player);
 
+    void serviceInit(sGameServices *services) override;
+
     void think() override;
 
 private:
     AIRuleRunner m_ruleRunner;
     ScriptMemory m_scriptMemory;
-    AIBlackboard m_blackboard; // sees nothing
+    std::unique_ptr<AIBlackboard> m_blackboard;
     AICommander m_commander; // does nothing
 };
 

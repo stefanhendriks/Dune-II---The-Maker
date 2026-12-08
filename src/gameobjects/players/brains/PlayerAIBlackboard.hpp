@@ -1,0 +1,45 @@
+/**
+ * @file PlayerAIBlackboard.hpp
+ *
+ * Dune 2 - The Maker
+ *
+ * @author Stefan Hendriks & the D2TM Team
+ * @www http://www.dune2themaker.com
+ * @copyright Copyright (c) 2002 - 2026 Stefan Hendriks and contributors
+ * @license This software is released under the MIT License. See LICENSE.md.
+ *
+ * Note: Dune 2 is a trademark of Westwood Studios/Electronic Arts.
+ *
+ * This is a non-commercial educational project.
+ */
+
+#pragma once
+
+#include "AIBlackboard.hpp"
+
+class cGameObjectContext;
+class cPlayer;
+
+namespace brains {
+
+// what the brain of a player can see
+class PlayerAIBlackboard : public AIBlackboard {
+public:
+    PlayerAIBlackboard(cPlayer *player, cGameObjectContext *objects);
+
+    int money() const override;
+
+    int powerBalance() const override;
+
+    int spiceCellsNearRefineries(int cells) const override;
+
+    int idleHarvesterCount() const override;
+
+    int randomNumberBelow(int number) const override;
+
+private:
+    cPlayer *m_player;
+    cGameObjectContext *m_objects;
+};
+
+}
