@@ -57,6 +57,23 @@
 
 ---
 
+## Game Playing — Sidebar build icons
+
+Not remappable. The starport is not affected.
+
+| Click | Action |
+|-------|--------|
+| Left click | Add 1 to the queue |
+| SHIFT + left click | Add 4 to the queue |
+| CTRL + SHIFT + left click (unit) | Build it forever (the icon shows ∞); without money it waits and continues later |
+| Right click | Pause; right click again to remove 1 |
+| SHIFT + right click | Remove 4 from the queue |
+| CTRL + SHIFT + right click | Remove all from the queue |
+
+Any right click that removes also ends "forever".
+
+---
+
 ## Game Playing — Debug Mode
 
 | Key | Action |

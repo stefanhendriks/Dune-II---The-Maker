@@ -244,12 +244,16 @@ void cSideBar::onMouseClickedLeft(const s_MouseEvent &event)
     drawMessageBarWithItemInfo(item);
 
     if (list->getType() != eListType::LIST_STARPORT) {
+        cItemBuilder *itemBuilder = m_player->getItemBuilder();
         // icon is in "Place it" mode, meaning if clicked the "place the thing" state should be set
         if (item->shouldPlaceIt()) {
             m_player->setContextMouseState(eMouseState::MOUSESTATE_PLACE);
         }
         else if (item->shouldDeployIt()) {
             m_player->setContextMouseState(eMouseState::MOUSESTATE_DEPLOY);
+        }
+        else if (item->isTypeUnit() && itemBuilder->isCtrlHeld() && itemBuilder->isShiftHeld()) {
+            buildForever(item);
         }
         else if (item->isPaused()) {
             item->startBuilding();
@@ -285,7 +289,11 @@ void cSideBar::onMouseClickedRight(const s_MouseEvent &event)
 
     // anything but the starport can 'build' things
     if (list->getType() != eListType::LIST_STARPORT) {
-        if (!item->isPaused() &&
+        cItemBuilder *itemBuilder = m_player->getItemBuilder();
+        if (item->isQueuable() && itemBuilder->isShiftHeld()) {
+            cancelBuildingListItem(item, itemBuilder->isCtrlHeld() ? item->getTimesToBuild() : 4);
+        }
+        else if (!item->isPaused() &&
             item->isBuilding()) {
             item->pauseBuilding();
         }
@@ -305,7 +313,29 @@ void cSideBar::onMouseClickedRight(const s_MouseEvent &event)
     }
 }
 
-void cSideBar::cancelBuildingListItem(cBuildingListItem *item)
+void cSideBar::buildForever(cBuildingListItem *item)
+{
+    // not queued yet: it must pass the same checks as a normal click
+    if (item->getTimesToBuild() == 0 && !startBuildingItemIfOk(item)) return;
+
+    if (item->isPaused()) {
+        item->resumeBuilding();
+    }
+    item->setBuildForever();
+}
+
+void cSideBar::cancelBuildingListItem(cBuildingListItem *item, int amount)
+{
+    // cancelling ends "forever", which has one item queued
+    item->stopBuildForever();
+
+    amount = std::min(amount, item->getTimesToBuild());
+    for (int i = 0; i < amount; i++) {
+        cancelOneOfBuildingListItem(item);
+    }
+}
+
+void cSideBar::cancelOneOfBuildingListItem(cBuildingListItem *item)
 {
     if (item->getTimesToBuild() > 0) {
         item->decreaseTimesToBuild();

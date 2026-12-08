@@ -854,12 +854,18 @@ void cItemBuilder::onKeyHold(const cKeyboardEvent &event)
     if (event.isShiftPressed()) {
         m_buildItemMultiplierEnabled = true;
     }
+    if (event.isCtrlPressed()) {
+        m_ctrlHeld = true;
+    }
 }
 
 void cItemBuilder::onKeyPressed(const cKeyboardEvent &event)
 {
     if (event.hasEitherKey(SDL_SCANCODE_LSHIFT, SDL_SCANCODE_RSHIFT)) {
         m_buildItemMultiplierEnabled = false;
+    }
+    if (event.hasEitherKey(SDL_SCANCODE_LCTRL, SDL_SCANCODE_RCTRL)) {
+        m_ctrlHeld = false;
     }
 }
 

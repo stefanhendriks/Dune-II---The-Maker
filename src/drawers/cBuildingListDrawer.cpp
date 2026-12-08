@@ -360,7 +360,7 @@ void cBuildingListDrawer::drawList(cBuildingList *list, const bool shouldDrawStr
             }
 
             // draw
-            m_gameTextDrawer->drawText(textX, textY, std::format("{}",amountToShow));
+            m_gameTextDrawer->drawText(textX, textY, item->isBuildForever() ? "∞" : std::format("{}",amountToShow));
         }
 
         if (m_settings->isDebugMode()) {
