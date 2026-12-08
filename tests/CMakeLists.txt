@@ -2,6 +2,7 @@ find_package(Catch2 3 REQUIRED)
 
 # Test files
 set(TEST_FILES
+    ${CMAKE_CURRENT_SOURCE_DIR}/building/test_ProductionLine.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/context/test_BulletInfosLoader.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/context/test_StructureInfosLoader.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/context/test_SpecialInfosLoader.cpp

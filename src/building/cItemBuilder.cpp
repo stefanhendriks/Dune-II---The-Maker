@@ -14,6 +14,7 @@
  */
 
 #include "cItemBuilder.h"
+#include "building/ProductionLine.hpp"
 #include "gameobjects/players/HouseID.hpp"
 #include "gameobjects/structures/StructureID.hpp"
 
@@ -587,7 +588,7 @@ cBuildingListItem *cItemBuilder::findBuildingListItemOfSameListAs(cBuildingListI
 }
 
 /**
- * Checks if another cBuildingListItem exists which has the same list ID, and is building. If so returns true.
+ * Checks if another cBuildingListItem on the same list and subList is building. If so returns true.
  * @param item
  * @return
  */
@@ -595,18 +596,7 @@ bool cItemBuilder::isAnotherBuildingListItemInTheSameListBeingBuilt(cBuildingLis
 {
     d2tm_assert(item != nullptr);
 
-    // get through the build list and find an item that is of the same list.
-    for (int i = 0; i < MAX_ITEMS; i++) {
-        cBuildingListItem *listItem = getItem(i);
-        if (listItem) {
-            if (listItem == item) continue; // do not check self
-
-            if (item->getList() == listItem->getList()) {
-                if (listItem->isBuilding()) return true;
-            }
-        }
-    }
-    return false;
+    return isProductionLineBusy(m_items, item);
 }
 
 /**
