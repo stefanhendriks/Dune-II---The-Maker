@@ -4,15 +4,26 @@ Words you can use in a rule file such as `resources/bin/SandwormRules.brn` (copi
 
 ## Layout
 
-- `[Name]` starts a rule. Names must be unique.
-- Under it, one `KEY value` line per key. No `=` anywhere.
+- The file has the sections `[Meta]`, `[StateVariables]` and one `[Rule: <name>]` per rule. Any other section is an error. Rule names must be unique.
+- In a rule, one `KEY value` line per key, without `=`. Only `[Meta]` and `[StateVariables]` have `name = value` lines.
 - A line starting with `;` or `#` is a comment (only on its own line).
 - Words in capitals belong to the language: `WHEN`, `DO`, `PRIORITY`, `COOLDOWN`, `AND`, `NOT`, `SET`, `TO`, `IS`, `TRUE`, `FALSE`.
 - Lower case with `()` is a function, also without an argument; the `(` follows the name directly (`idle ()` is an error). Lower case without `()` is a variable.
 - All words are case sensitive.
-- The game does not start when a rule has an unknown word, a missing or double key, or reads a variable that no rule sets.
+- The game does not start when a rule has an unknown word, a missing or double key, or uses a variable that is not in `[StateVariables]`.
 
-## Keys (all required)
+## [Meta] (required)
+
+| Name | Meaning |
+|---|---|
+| `name` | Name of this set of rules, such as `"Sandworm Classic"`. Shows up in the log. |
+| `think_interval` | The rules are looked at once every this many brain ticks (a tick is about 100 ms), at least 1. `COOLDOWN` stays in brain ticks; a wait can only end when the brain thinks. |
+
+## [StateVariables]
+
+One `<variable> = <value>` line per variable, the value being `TRUE`, `FALSE` or a whole number. Every variable a rule reads or sets is listed here, except `desired_worms`, which the game gives. The section can be left out when there are no variables.
+
+## Rule keys (all required)
 
 | Key | Meaning |
 |---|---|
@@ -72,8 +83,7 @@ The functions about a worm above are also values (`TRUE` or `FALSE`): `idle() IS
 ## Variables
 
 - A name starts with a lower case letter, followed by lower case letters, digits or `_`.
-- There is one set of variables for all worms. It starts empty in every game.
-- A variable has no value until a rule sets it; a comparison with it does not hold until then (so with `NOT` in front it does).
+- There is one set of variables for all worms. Every game starts with the values of `[StateVariables]`.
 - `desired_worms` is the exception: it starts with the amount of worms of the scenario or the skirmish setup. A rule can change it.
 
 ## Rules that are not about a worm
@@ -83,13 +93,20 @@ A rule with `DO create_worm()`, or with `DO SET` and only comparisons in `WHEN`,
 ## Example
 
 ```ini
-[Panic]
+[Meta]
+name = "Panic example"
+think_interval = 1
+
+[StateVariables]
+panic_mode = FALSE
+
+[Rule: Panic]
 WHEN worm_count() < 2
 DO SET panic_mode TRUE
 PRIORITY 1
 COOLDOWN 0
 
-[Flee]
+[Rule: Flee]
 WHEN idle() AND panic_mode IS TRUE
 DO move_to_random_sandworm_cell()
 PRIORITY 1

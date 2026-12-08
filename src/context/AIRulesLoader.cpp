@@ -482,28 +482,81 @@ void collectVariables(const std::vector<Condition>& conditions, std::vector<std:
     }
 }
 
-// a variable that is read but never set is most likely a typo
-void checkVariables(const std::vector<AIRule>& rules, std::vector<std::string>& errors)
+// a variable that is not listed is most likely a typo
+void checkVariables(const brains::AIRuleSet& ruleSet, std::vector<std::string>& errors)
 {
-    const auto isSet = [&](const std::string& name) {
-        return name == brains::DESIRED_WORMS || std::ranges::any_of(rules, [&](const AIRule& rule) {
-            return rule.assignment && rule.assignment->variable == name;
-        });
-    };
-    for (const AIRule& rule : rules) {
+    for (const AIRule& rule : ruleSet.rules) {
         std::vector<std::string> names;
         collectVariables(rule.when, names);
+        if (rule.assignment) {
+            names.push_back(rule.assignment->variable);
+        }
         for (const std::string& name : names) {
-            if (!isSet(name)) {
-                errors.push_back(std::format("rule [{}]: variable '{}' is never SET", rule.name, name));
+            if (name != brains::DESIRED_WORMS && !ruleSet.stateVariables.contains(name)) {
+                errors.push_back(std::format("rule [{}]: variable '{}' is not listed in [StateVariables]", rule.name, name));
             }
         }
     }
 }
 
+// [Meta] and [StateVariables] have "name = value" lines, which the INI reader has taken apart already
+void checkOnlyKeyValues(const cSection& section, const std::string& name, std::vector<std::string>& errors)
+{
+    for (const std::string& line : section.getData()) {
+        errors.push_back(std::format("section [{}]: line '{}' is not 'name = value'", name, line));
+    }
+}
+
+void readMeta(const cSection& section, brains::AIRuleSet& ruleSet, std::vector<std::string>& errors)
+{
+    checkOnlyKeyValues(section, "Meta", errors);
+    for (const std::string& key : section.getKeys()) {
+        if (key != "name" && key != "think_interval") {
+            errors.push_back(std::format("section [Meta]: unknown name '{}'", key));
+        }
+    }
+
+    ruleSet.name = section.getStringValue("name", "");
+    if (ruleSet.name.empty()) {
+        errors.push_back("section [Meta]: name is missing");
+    }
+    const std::optional<int> interval = toNumber(section.getStringValue("think_interval", ""));
+    if (!interval || *interval < 1) {
+        errors.push_back("section [Meta]: think_interval must be a whole number of at least 1");
+    } else {
+        ruleSet.thinkInterval = brains::BrainTicks{*interval};
+    }
+}
+
+void readStateVariables(const cSection& section, brains::AIRuleSet& ruleSet, std::vector<std::string>& errors)
+{
+    checkOnlyKeyValues(section, "StateVariables", errors);
+    for (const std::string& name : section.getKeys()) {
+        const std::optional<ScriptValue> value = toValue(section.getStringValue(name));
+        if (name == brains::DESIRED_WORMS) {
+            errors.push_back(std::format("section [StateVariables]: '{}' is given by the game, do not list it", name));
+        } else if (!isVariableName(name)) {
+            errors.push_back(std::format("section [StateVariables]: '{}' is not a variable name in lower case", name));
+        } else if (!value) {
+            errors.push_back(std::format("section [StateVariables]: '{}' needs TRUE, FALSE or a number", name));
+        } else {
+            ruleSet.stateVariables.emplace(name, *value);
+        }
+    }
+}
+
+// the name in "Rule: <name>", empty when the section is not a rule
+std::string toRuleName(const std::string& sectionName)
+{
+    constexpr std::string_view PREFIX = "Rule:";
+    if (!sectionName.starts_with(PREFIX)) return "";
+    const std::size_t start = sectionName.find_first_not_of(" \t", PREFIX.size());
+    return start == std::string::npos ? "" : sectionName.substr(start);
+}
+
 } // namespace
 
-bool AIRulesLoader::load(const std::string& filename, std::vector<AIRule>& rules, std::vector<std::string>& errors) const
+bool AIRulesLoader::load(const std::string& filename, brains::AIRuleSet& ruleSet, std::vector<std::string>& errors) const
 {
     cIniFile file;
     if (!std::filesystem::exists(std::filesystem::path(std::u8string(filename.begin(), filename.end()))) || !file.load(filename)) {
@@ -511,13 +564,24 @@ bool AIRulesLoader::load(const std::string& filename, std::vector<AIRule>& rules
         return false;
     }
 
-    for (const std::string& name : file.getSectionNames()) {
-        const cSection section = file.getSection(name);
-        rules.push_back(RuleReader(section, name, errors).read());
+    for (const std::string& sectionName : file.getSectionNames()) {
+        const cSection section = file.getSection(sectionName);
+        if (sectionName == "Meta") {
+            readMeta(section, ruleSet, errors);
+        } else if (sectionName == "StateVariables") {
+            readStateVariables(section, ruleSet, errors);
+        } else if (const std::string ruleName = toRuleName(sectionName); !ruleName.empty()) {
+            ruleSet.rules.push_back(RuleReader(section, ruleName, errors).read());
+        } else {
+            errors.push_back(std::format("unknown section [{}], a rule is written as [Rule: <name>]", sectionName));
+        }
     }
-    if (rules.empty()) {
+    if (!file.hasSection("Meta")) {
+        errors.push_back("section [Meta] is missing");
+    }
+    if (ruleSet.rules.empty()) {
         errors.push_back("the file has no rules");
     }
-    checkVariables(rules, errors);
+    checkVariables(ruleSet, errors);
     return errors.empty();
 }

@@ -20,8 +20,10 @@
 #include <string>
 #include <vector>
 
-// Reads AI rules from an INI file, every section is one rule:
-//   [name]
+// Reads an AI rule file, laid out like an INI file:
+//   [Meta]                                      name = <text>, think_interval = <brain ticks>
+//   [StateVariables]                            <variable> = <value>, optional
+//   [Rule: <name>]                              one section per rule, without '=':
 //   WHEN [NOT] <condition> [AND ...]            a condition is a function(), "<value> < <value>",
 //                                               "<value> IS <value>" or (<condition> [AND ...]).
 //                                               A function() is also a value: TRUE or FALSE
@@ -30,6 +32,6 @@
 //   COOLDOWN <brain ticks> [TO <brain ticks>]
 class AIRulesLoader {
 public:
-    // Returns false, and says why in errors, when the file or any of its rules can not be read
-    bool load(const std::string& filename, std::vector<brains::AIRule>& rules, std::vector<std::string>& errors) const;
+    // Returns false, and says why in errors, when the file or any of its sections can not be read
+    bool load(const std::string& filename, brains::AIRuleSet& ruleSet, std::vector<std::string>& errors) const;
 };

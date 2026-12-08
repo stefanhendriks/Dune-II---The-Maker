@@ -1,5 +1,5 @@
 ;
-; How sandworms behave. Every section is one rule, its lines are "KEY value" (no "=").
+; How sandworms behave. Every [Rule: <name>] section is one rule, its lines are "KEY value" (no "=").
 ; All words are listed in docs/ai-rules.md of the source repository.
 ;
 ;   WHEN      conditions, joined with AND; NOT turns around the one condition after it, or a whole group
@@ -18,7 +18,7 @@
 ; A value is worm_count() (the worms alive), TRUE, FALSE, a number, a variable or a yes/no function:
 ; "idle() IS TRUE" is the same as "idle()", "idle() IS FALSE" the same as "NOT idle()". Variables are
 ; shared by all worms. desired_worms starts with the amount of the scenario or the skirmish setup; any other
-; variable has no value until a rule SETs it (a comparison with it does not hold until then).
+; variable must be listed in [StateVariables].
 ;
 ; A rule with DO create_worm(), or with DO SET and only comparisons, is not about a worm: it runs once on its own,
 ; and its COOLDOWN only counts while its conditions hold.
@@ -26,29 +26,39 @@
 ; Hunting: WHEN ready_to_hunt() AND unit_within(<cells>), DO attack_unit(). A worm is ready every now and then,
 ; and not for a while after eating. It attacks the nearest ground unit on sand within that many cells.
 ;
-; Creating: the COOLDOWN of the [Respawn] rule can be random ("600 TO 2399"). Up to two missing worms come back
+; Creating: the COOLDOWN of the Respawn rule can be random ("600 TO 2399"). Up to two missing worms come back
 ; after one wait.
 ;
 
-[Hunt]
+[Meta]
+name = "Sandworm Classic"
+; the rules are looked at once every this many brain ticks; COOLDOWN stays in brain ticks
+think_interval = 1
+
+; every variable of the rules, with the value it starts with, such as:
+;   eat_count = 0
+; (desired_worms is given by the game and not listed)
+[StateVariables]
+
+[Rule: Hunt]
 WHEN ready_to_hunt() AND unit_within(16)
 DO attack_unit()
 PRIORITY 3
 COOLDOWN 0
 
-[Vanish]
+[Rule: Vanish]
 WHEN NOT waiting() AND idle() AND no_free_cell()
 DO die()
 PRIORITY 2
 COOLDOWN 5
 
-[Wander]
+[Rule: Wander]
 WHEN NOT waiting() AND idle()
 DO move_to_random_sandworm_cell()
 PRIORITY 1
 COOLDOWN 5
 
-[Respawn]
+[Rule: Respawn]
 WHEN worm_count() < desired_worms
 DO create_worm()
 PRIORITY 1

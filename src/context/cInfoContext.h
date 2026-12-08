@@ -64,8 +64,8 @@ public:
     s_TerrainInfo* getTerrainInfo() const;
     void setAiParameters(const brains::s_AiParameters& aiParameters);
     const brains::s_AiParameters& getAiParameters() const;
-    void setSandwormRules(std::vector<brains::AIRule> rules);
-    const std::vector<brains::AIRule>& getSandwormRules() const;
+    void setSandwormRules(brains::AIRuleSet rules);
+    const brains::AIRuleSet& getSandwormRules() const;
     // The tech tree (unlock rules) of a house, nullptr when the house has none
     void setTechTree(houseID house, TechTreeKind kind, std::unique_ptr<TechTree> techTree);
     const TechTree* getTechTree(houseID house, TechTreeKind kind) const;
@@ -92,5 +92,5 @@ private:
     std::map<std::pair<houseID, TechTreeKind>, std::unique_ptr<TechTree>> m_techTrees;
     // AI tuning values (AI.ini), the hard-coded defaults until installInfos() loads them
     brains::s_AiParameters m_aiParameters;
-    std::vector<brains::AIRule> m_sandwormRules;
+    brains::AIRuleSet m_sandwormRules;
 };

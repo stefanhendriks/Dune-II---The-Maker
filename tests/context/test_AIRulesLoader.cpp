@@ -13,22 +13,30 @@ using brains::RuleCondition;
 
 namespace {
 
+const std::string META = "[Meta]\nname = test\nthink_interval = 1\n";
+
 struct LoadResult {
     bool success = false;
-    std::vector<AIRule> rules;
+    brains::AIRuleSet ruleSet;
+    std::vector<AIRule>& rules = ruleSet.rules;
     std::vector<std::string> errors;
 };
 
-LoadResult loadRules(const std::string& contents)
+LoadResult loadFile(const std::string& contents)
 {
     const auto timestamp = std::chrono::steady_clock::now().time_since_epoch().count();
     const auto path = std::filesystem::temp_directory_path() / ("d2tm_test_rules_" + std::to_string(timestamp) + ".brn");
     std::ofstream(path) << contents;
 
     LoadResult result;
-    result.success = AIRulesLoader().load(path.string(), result.rules, result.errors);
+    result.success = AIRulesLoader().load(path.string(), result.ruleSet, result.errors);
     std::filesystem::remove(path);
     return result;
+}
+
+LoadResult loadRules(const std::string& rules)
+{
+    return loadFile(META + rules);
 }
 
 } // namespace
@@ -37,8 +45,8 @@ TEST_CASE("AIRulesLoader reads every rule of the file in file order", "[ai][rule
 {
     const LoadResult result = loadRules(
         "; comment\n"
-        "[wander]\nWHEN NOT waiting() AND idle()\nDO move_to_random_sandworm_cell()\nPRIORITY 10\nCOOLDOWN 5\n"
-        "[give up]\n  WHEN\tidle()\nDO   die()\nPRIORITY -1\nCOOLDOWN 0\n");
+        "[Rule: wander]\nWHEN NOT waiting() AND idle()\nDO move_to_random_sandworm_cell()\nPRIORITY 10\nCOOLDOWN 5\n"
+        "[Rule:give up]\n  WHEN\tidle()\nDO   die()\nPRIORITY -1\nCOOLDOWN 0\n");
 
     REQUIRE(result.success);
     REQUIRE(result.errors.empty());
@@ -64,7 +72,7 @@ TEST_CASE("AIRulesLoader reads every rule of the file in file order", "[ai][rule
 TEST_CASE("AIRulesLoader names the rule and the word it does not understand", "[ai][rules]")
 {
     const auto errorOf = [](const std::string& when, const std::string& action, const std::string& rest) {
-        const LoadResult result = loadRules("[r]\nWHEN " + when + "\nDO " + action + "\n" + rest);
+        const LoadResult result = loadRules("[Rule: r]\nWHEN " + when + "\nDO " + action + "\n" + rest);
         REQUIRE_FALSE(result.success);
         REQUIRE(result.errors.size() == 1);
         return result.errors.front();
@@ -109,7 +117,8 @@ TEST_CASE("AIRulesLoader names the rule and the word it does not understand", "[
     CHECK(errorOf("hungry() IS TRUE", "die()", numbers) == "rule [r]: unknown condition 'hungry()'");
     CHECK(errorOf("idle() IS", "die()", numbers) == "rule [r]: nothing to compare 'idle()' with");
     CHECK(errorOf("idle() IS TRUE", "create_worm()", numbers) == "rule [r]: create_worm() only goes with comparisons, not with conditions about a worm");
-    CHECK(errorOf("NOT (panic_mod IS TRUE)", "die()", numbers) == "rule [r]: variable 'panic_mod' is never SET");
+    CHECK(errorOf("NOT (panic_mod IS TRUE)", "die()", numbers) == "rule [r]: variable 'panic_mod' is not listed in [StateVariables]");
+    CHECK(errorOf("idle()", "SET panic_mode TRUE", numbers) == "rule [r]: variable 'panic_mode' is not listed in [StateVariables]");
     CHECK(errorOf("idle()", "SET panic_mode", numbers) == "rule [r]: SET needs a variable in lower case and TRUE, FALSE or a number");
     CHECK(errorOf("idle()", "SET PANIC TRUE", numbers) == "rule [r]: SET needs a variable in lower case and TRUE, FALSE or a number");
     CHECK(errorOf("worm_count() < desired_worms", "create_worm()", "PRIORITY 1\nCOOLDOWN 5 TO 1\n") == "rule [r]: COOLDOWN goes from the least to the most ticks");
@@ -120,8 +129,8 @@ TEST_CASE("AIRulesLoader names the rule and the word it does not understand", "[
 TEST_CASE("AIRulesLoader lets attack_unit() only follow a unit_within() that must hold", "[ai][rules]")
 {
     const auto loads = [](const std::string& when) {
-        return loadRules("[r]\nWHEN " + when + "\nDO attack_unit()\nPRIORITY 1\nCOOLDOWN 1\n"
-                         "[s]\nWHEN worm_count() < 0\nDO SET flag TRUE\nPRIORITY 1\nCOOLDOWN 1\n").success;
+        return loadRules("[StateVariables]\nflag = FALSE\n"
+                         "[Rule: r]\nWHEN " + when + "\nDO attack_unit()\nPRIORITY 1\nCOOLDOWN 1\n").success;
     };
 
     CHECK(loads("unit_within(3) IS TRUE"));
@@ -139,11 +148,51 @@ TEST_CASE("AIRulesLoader lets attack_unit() only follow a unit_within() that mus
     CHECK_FALSE(loads("unit_within(3) < TRUE"));
 }
 
+TEST_CASE("AIRulesLoader reads [Meta] and [StateVariables]", "[ai][rules]")
+{
+    const LoadResult result = loadFile(
+        "[Meta]\nname = \"Sandworm Classic\"\nthink_interval = 3\n"
+        "[StateVariables]\neat_count = 0\npanic_mode = TRUE\n"
+        "[Rule: r]\nWHEN eat_count < 1\nDO SET panic_mode FALSE\nPRIORITY 1\nCOOLDOWN 1\n");
+
+    REQUIRE(result.success);
+    CHECK(result.ruleSet.name == "Sandworm Classic");
+    CHECK(result.ruleSet.thinkInterval == brains::BrainTicks{3});
+    CHECK(result.ruleSet.stateVariables == std::map<std::string, brains::ScriptValue>{
+        {"eat_count", brains::ScriptValue{0}}, {"panic_mode", brains::ScriptValue{1}}});
+}
+
+TEST_CASE("AIRulesLoader rejects wrong sections", "[ai][rules]")
+{
+    const std::string rule = "[Rule: r]\nWHEN idle()\nDO die()\nPRIORITY 1\nCOOLDOWN 1\n";
+    const auto errorOf = [](const std::string& contents) {
+        const LoadResult result = loadFile(contents);
+        REQUIRE_FALSE(result.success);
+        REQUIRE(result.errors.size() == 1);
+        return result.errors.front();
+    };
+
+    CHECK(errorOf(META + rule + "[Wander]\n") == "unknown section [Wander], a rule is written as [Rule: <name>]");
+    CHECK(errorOf(META + rule + "[Rule:]\n") == "unknown section [Rule:], a rule is written as [Rule: <name>]");
+    CHECK(errorOf(META + rule + "[rule: x]\n") == "unknown section [rule: x], a rule is written as [Rule: <name>]");
+    CHECK(errorOf(rule) == "section [Meta] is missing");
+    CHECK(errorOf("[Meta]\nthink_interval = 1\n" + rule) == "section [Meta]: name is missing");
+    CHECK(errorOf("[Meta]\nname = x\n" + rule) == "section [Meta]: think_interval must be a whole number of at least 1");
+    CHECK(errorOf("[Meta]\nname = x\nthink_interval = 0\n" + rule) == "section [Meta]: think_interval must be a whole number of at least 1");
+    CHECK(errorOf(META + "speed = 2\n" + rule) == "section [Meta]: unknown name 'speed'");
+    CHECK(errorOf(META + "think_interval 2\n" + rule) == "section [Meta]: line 'think_interval 2' is not 'name = value'");
+    CHECK(errorOf(META + "[StateVariables]\neat_count 0\n" + rule) == "section [StateVariables]: line 'eat_count 0' is not 'name = value'");
+    CHECK(errorOf(META + "[StateVariables]\nEatCount = 0\n" + rule) == "section [StateVariables]: 'EatCount' is not a variable name in lower case");
+    CHECK(errorOf(META + "[StateVariables]\neat_count = many\n" + rule) == "section [StateVariables]: 'eat_count' needs TRUE, FALSE or a number");
+    CHECK(errorOf(META + "[StateVariables]\ndesired_worms = 2\n" + rule) == "section [StateVariables]: 'desired_worms' is given by the game, do not list it");
+}
+
 TEST_CASE("AIRulesLoader fails on a missing file or a file without rules", "[ai][rules]")
 {
-    CHECK_FALSE(loadRules("; nothing here\n").success);
+    CHECK_FALSE(loadFile("; nothing here\n").success);
+    CHECK_FALSE(loadRules("; no rules\n").success);
 
-    std::vector<AIRule> rules;
+    brains::AIRuleSet rules;
     std::vector<std::string> errors;
     CHECK_FALSE(AIRulesLoader().load("does_not_exist.ini", rules, errors));
     CHECK(errors.size() == 1);

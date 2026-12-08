@@ -153,7 +153,7 @@ brains::s_AiParameters cInfoContextCreator::createAiParameters()
 
 // SandwormRules.brn is read from the current directory, next to AI.ini
 void cInfoContextCreator::installSandwormRules(cInfoContext& infoContext) {
-    std::vector<brains::AIRule> rules;
+    brains::AIRuleSet rules;
     std::vector<std::string> errors;
     if (!AIRulesLoader().load("SandwormRules.brn", rules, errors)) {
         for (const std::string& error : errors) {
@@ -161,6 +161,7 @@ void cInfoContextCreator::installSandwormRules(cInfoContext& infoContext) {
         }
         throw std::runtime_error(std::format("SandwormRules.brn could not be loaded: {}", errors.front()));
     }
+    Logger::info(COMP_GAMERULES, "cInfoContextCreator::installSandwormRules", "Sandworm rules: {}", rules.name);
     infoContext.setSandwormRules(std::move(rules));
 }
 
