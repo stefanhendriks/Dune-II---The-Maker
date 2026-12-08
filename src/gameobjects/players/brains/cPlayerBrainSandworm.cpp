@@ -14,7 +14,7 @@
  */
 
 #include "cPlayerBrainSandworm.h"
-#include "EngineAIBlackboard.hpp"
+#include "SandwormAIBlackboard.hpp"
 #include "SandwormAICommander.hpp"
 #include "context/cInfoContext.h"
 #include "game/cGameSettings.h"
@@ -40,7 +40,7 @@ cPlayerBrainSandworm::~cPlayerBrainSandworm()
 void cPlayerBrainSandworm::serviceInit(sGameServices* services)
 {
     cPlayerBrain::serviceInit(services);
-    m_blackboard = std::make_unique<EngineAIBlackboard>(player, m_objects);
+    m_blackboard = std::make_unique<SandwormAIBlackboard>(player, m_objects);
     m_commander = std::make_unique<SandwormAICommander>(m_objects, m_eventEmitter);
 }
 

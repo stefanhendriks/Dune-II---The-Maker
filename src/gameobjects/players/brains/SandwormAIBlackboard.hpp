@@ -1,5 +1,5 @@
 /**
- * @file EngineAIBlackboard.hpp
+ * @file SandwormAIBlackboard.hpp
  *
  * Dune 2 - The Maker
  *
@@ -22,9 +22,9 @@ class cPlayer;
 
 namespace brains {
 
-class EngineAIBlackboard : public AIBlackboard {
+class SandwormAIBlackboard : public AIBlackboard {
 public:
-    EngineAIBlackboard(cPlayer *player, cGameObjectContext *objects);
+    SandwormAIBlackboard(cPlayer *player, cGameObjectContext *objects);
 
     std::vector<UnitId> mySandworms() const override;
 

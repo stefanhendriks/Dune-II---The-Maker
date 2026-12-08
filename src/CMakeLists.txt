@@ -83,7 +83,7 @@ set(D2TM_SOURCES
     gameobjects/mentat/SardaukarMentat.cpp
     gameobjects/particles/cParticle.cpp
     gameobjects/players/brains/actions/cRespondToThreatAction.cpp
-    gameobjects/players/brains/EngineAIBlackboard.cpp
+    gameobjects/players/brains/SandwormAIBlackboard.cpp
     gameobjects/players/brains/SandwormAICommander.cpp
     gameobjects/players/brains/cPlayerBrain.cpp
     gameobjects/players/brains/cPlayerBrainCampaign.cpp
