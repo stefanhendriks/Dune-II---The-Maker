@@ -1,5 +1,5 @@
 /**
- * @file EngineAIBlackboard.cpp
+ * @file SandwormAIBlackboard.cpp
  *
  * Dune 2 - The Maker
  *
@@ -13,7 +13,7 @@
  * This is a non-commercial educational project.
  */
 
-#include "EngineAIBlackboard.hpp"
+#include "SandwormAIBlackboard.hpp"
 
 #include "context/cGameObjectContext.h"
 #include "gameobjects/map/cMap.h"
@@ -27,13 +27,13 @@
 
 namespace brains {
 
-EngineAIBlackboard::EngineAIBlackboard(cPlayer *player, cGameObjectContext *objects) :
+SandwormAIBlackboard::SandwormAIBlackboard(cPlayer *player, cGameObjectContext *objects) :
     m_player(player),
     m_objects(objects)
 {
 }
 
-std::vector<UnitId> EngineAIBlackboard::mySandworms() const
+std::vector<UnitId> SandwormAIBlackboard::mySandworms() const
 {
     std::vector<UnitId> worms;
     for (int id : m_player->getAllMyUnitsForType(unitTypeID::SANDWORM)) {
@@ -42,30 +42,30 @@ std::vector<UnitId> EngineAIBlackboard::mySandworms() const
     return worms;
 }
 
-bool EngineAIBlackboard::isIdle(UnitId unit) const
+bool SandwormAIBlackboard::isIdle(UnitId unit) const
 {
     return m_objects->getUnit(std::to_underlying(unit))->isIdle();
 }
 
-bool EngineAIBlackboard::isWaiting(UnitId unit) const
+bool SandwormAIBlackboard::isWaiting(UnitId unit) const
 {
     return m_objects->getUnit(std::to_underlying(unit))->isWaiting();
 }
 
-std::optional<CellId> EngineAIBlackboard::randomSandwormCell() const
+std::optional<CellId> SandwormAIBlackboard::randomSandwormCell() const
 {
     const int cell = m_objects->getMap()->findRandomCellToMoveToForSandworm();
     if (cell < 0) return std::nullopt;
     return CellId{cell};
 }
 
-bool EngineAIBlackboard::isReadyToHunt(UnitId worm) const
+bool SandwormAIBlackboard::isReadyToHunt(UnitId worm) const
 {
     cUnit *unit = m_objects->getUnit(std::to_underlying(worm));
     return unit->isReadyToHunt() && unit->isIdle() && !unit->isWaiting() && !unit->isHidden();
 }
 
-std::optional<UnitId> EngineAIBlackboard::nearestPreyWithin(UnitId worm, int cells) const
+std::optional<UnitId> SandwormAIBlackboard::nearestPreyWithin(UnitId worm, int cells) const
 {
     const int wormId = std::to_underlying(worm);
     cUnit *unit = m_objects->getUnit(wormId);
@@ -90,17 +90,17 @@ std::optional<UnitId> EngineAIBlackboard::nearestPreyWithin(UnitId worm, int cel
     return nearest;
 }
 
-int EngineAIBlackboard::sandwormCount() const
+int SandwormAIBlackboard::sandwormCount() const
 {
     return m_player->getAmountOfUnitsForType(unitTypeID::SANDWORM);
 }
 
-int EngineAIBlackboard::desiredSandworms() const
+int SandwormAIBlackboard::desiredSandworms() const
 {
     return m_objects->getMap()->getDesiredAmountOfWorms();
 }
 
-std::optional<CellId> EngineAIBlackboard::randomSandwormSpawnCell() const
+std::optional<CellId> SandwormAIBlackboard::randomSandwormSpawnCell() const
 {
     constexpr int MAX_TRIES = 10;
     for (int tries = 0; tries < MAX_TRIES; tries++) {
@@ -110,7 +110,7 @@ std::optional<CellId> EngineAIBlackboard::randomSandwormSpawnCell() const
     return std::nullopt;
 }
 
-int EngineAIBlackboard::randomNumberBelow(int number) const
+int SandwormAIBlackboard::randomNumberBelow(int number) const
 {
     return RNG::rnd(number);
 }

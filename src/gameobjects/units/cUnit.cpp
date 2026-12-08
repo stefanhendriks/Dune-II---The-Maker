@@ -3815,7 +3815,7 @@ int cUnit::findNearbyGroundUnitToAttack(int range)
 {
     // TODO: it would be nice if we could have a 'predicate' lambda here, so we can use that in the for loop
     // and have 1 function to do some of the logic. For now it is very explicit and duplicated.
-    // See also findNearbyAirUnitToAttack, or EngineAIBlackboard::nearestPreyWithin (sandworms).
+    // See also findNearbyAirUnitToAttack, or SandwormAIBlackboard::nearestPreyWithin (sandworms).
 
     // TODO: another improvement would be to return list of ids in range, so we can order them
     // later by priority?
