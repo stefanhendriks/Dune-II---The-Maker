@@ -195,6 +195,25 @@ TEST_CASE("AIRulesLoader rejects a wrong use of a function about the player", "[
     CHECK_FALSE(loads("spice_within_radius(far) < 10"));
 }
 
+TEST_CASE("AIRulesLoader reads the functions about buildings and units", "[ai][rules]")
+{
+    const auto loads = [](const std::string& when) {
+        return loadRules("[Rule: r]\nWHEN " + when + "\nDO die()\nPRIORITY 1\nCOOLDOWN 1\n").success;
+    };
+
+    CHECK(loads("count_building(REFINERY) < 2 AND count_unit(HARVESTER) < 2"));
+    CHECK(loads("construction_yard_idle() AND NOT is_building_structure(WINDTRAP)"));
+    CHECK(loads("factory_idle(WOR) AND NOT is_training_unit(TROOPER) IS FALSE"));
+    CHECK(loads("can_afford_entity(WINDTRAP) AND can_afford_entity(TRIKE) IS TRUE"));
+    CHECK_FALSE(loads("count_building(REFINERY)"));
+    CHECK_FALSE(loads("count_building(TRIKE) < 2"));
+    CHECK_FALSE(loads("count_unit(WINDTRAP) < 2"));
+    CHECK_FALSE(loads("count_unit() < 2"));
+    CHECK_FALSE(loads("factory_idle(STARPORT)"));
+    CHECK_FALSE(loads("construction_yard_idle(CONSTYARD)"));
+    CHECK_FALSE(loads("can_afford_entity(NOTHING)"));
+}
+
 TEST_CASE("AIRulesLoader rejects wrong sections", "[ai][rules]")
 {
     const std::string rule = "[Rule: r]\nWHEN idle()\nDO die()\nPRIORITY 1\nCOOLDOWN 1\n";

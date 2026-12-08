@@ -31,6 +31,23 @@ struct FakeBlackboard : brains::AIBlackboard {
     mutable int spiceRadius = 0;
     int idleHarvesters = 0;
     int storage = 0;
+    std::map<structureID, int> structures;
+    std::map<unitTypeID, int> units;
+    std::set<structureID> beingBuilt;
+    std::set<unitTypeID> beingTrained;
+    bool yardIdle = false;
+    std::set<structureID> idleFactories;
+    std::set<structureID> affordableStructures;
+    std::set<unitTypeID> affordableUnits;
+
+    int structureCount(structureID type) const override { return structures.contains(type) ? structures.at(type) : 0; }
+    int unitCount(unitTypeID type) const override { return units.contains(type) ? units.at(type) : 0; }
+    bool isBuildingStructure(structureID type) const override { return beingBuilt.contains(type); }
+    bool isTrainingUnit(unitTypeID type) const override { return beingTrained.contains(type); }
+    bool isConstructionYardIdle() const override { return yardIdle; }
+    bool isFactoryIdle(structureID factory) const override { return idleFactories.contains(factory); }
+    bool canAfford(structureID type) const override { return affordableStructures.contains(type); }
+    bool canAfford(unitTypeID type) const override { return affordableUnits.contains(type); }
 
     std::vector<UnitId> mySandworms() const override { return worms; }
     bool isIdle(UnitId unit) const override { return !busy.contains(unit); }
@@ -460,4 +477,42 @@ TEST_CASE("AI rules - the functions about the player can be compared and stored"
     REQUIRE(blackboard.spiceRadius == 12);
     REQUIRE(memory.getVar("stuck") == brains::ScriptValue{2});
     REQUIRE(memory.getVar("full") == brains::ScriptValue{90});
+}
+
+TEST_CASE("AI rules - the functions about buildings and units", "[ai]")
+{
+    using brains::PlayerSensor;
+    using brains::PlayerValue;
+    FakeBlackboard blackboard;
+    blackboard.structures = {{structureID::REFINERY, 2}};
+    blackboard.units = {{unitTypeID::TRIKE, 3}};
+    blackboard.beingBuilt = {structureID::WINDTRAP};
+    blackboard.beingTrained = {unitTypeID::TRIKE};
+    blackboard.yardIdle = true;
+    blackboard.idleFactories = {structureID::WOR};
+    blackboard.affordableStructures = {structureID::SILO};
+    blackboard.affordableUnits = {unitTypeID::QUAD};
+
+    const std::vector<std::pair<PlayerValue, int>> expected = {
+        {{PlayerSensor::COUNT_BUILDING, structureID::REFINERY}, 2},
+        {{PlayerSensor::COUNT_UNIT, unitTypeID::TRIKE}, 3},
+        {{PlayerSensor::IS_BUILDING_STRUCTURE, structureID::WINDTRAP}, 1},
+        {{PlayerSensor::IS_TRAINING_UNIT, unitTypeID::TRIKE}, 1},
+        {{PlayerSensor::CONSTRUCTION_YARD_IDLE}, 1},
+        {{PlayerSensor::FACTORY_IDLE, structureID::WOR}, 1},
+        {{PlayerSensor::FACTORY_IDLE, structureID::BARRACKS}, 0},
+        {{PlayerSensor::CAN_AFFORD_ENTITY, structureID::SILO}, 1},
+        {{PlayerSensor::CAN_AFFORD_ENTITY, unitTypeID::QUAD}, 1},
+    };
+    for (const auto &[function, value] : expected) {
+        brains::AIRuleSet ruleSet;
+        ruleSet.stateVariables = {{"result", function}};
+        brains::AIRuleRunner runner(ruleSet);
+        brains::ScriptMemory memory;
+        FakeCommander commander;
+
+        tick(runner, blackboard, commander, 1, false, &memory);
+
+        CHECK(memory.getVar("result") == brains::ScriptValue{value});
+    }
 }

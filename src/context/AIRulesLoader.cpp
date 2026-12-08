@@ -16,6 +16,7 @@
 #include "context/AIRulesLoader.hpp"
 
 #include "utils/cIniFile.h"
+#include "utils/cIniUtils.h"
 
 #include <algorithm>
 #include <charconv>
@@ -87,6 +88,13 @@ std::optional<brains::PlayerSensor> toPlayerSensor(const std::string& name)
     if (name == "spice_within_radius") return brains::PlayerSensor::SPICE_WITHIN_RADIUS;
     if (name == "idle_harvester_count") return brains::PlayerSensor::IDLE_HARVESTER_COUNT;
     if (name == "spice_capacity_ratio") return brains::PlayerSensor::SPICE_CAPACITY_RATIO;
+    if (name == "count_building") return brains::PlayerSensor::COUNT_BUILDING;
+    if (name == "count_unit") return brains::PlayerSensor::COUNT_UNIT;
+    if (name == "is_building_structure") return brains::PlayerSensor::IS_BUILDING_STRUCTURE;
+    if (name == "is_training_unit") return brains::PlayerSensor::IS_TRAINING_UNIT;
+    if (name == "construction_yard_idle") return brains::PlayerSensor::CONSTRUCTION_YARD_IDLE;
+    if (name == "factory_idle") return brains::PlayerSensor::FACTORY_IDLE;
+    if (name == "can_afford_entity") return brains::PlayerSensor::CAN_AFFORD_ENTITY;
     return std::nullopt;
 }
 
@@ -128,17 +136,63 @@ std::optional<ScriptValue> toValue(const std::string& word)
     return std::nullopt;
 }
 
-// a function that is not about a worm; only spice_within_radius() has an argument, the others get an empty one
+// a structure or unit is named as in structures.ini and units.ini
+std::optional<brains::PlayerValue> toPlayerValue(brains::PlayerSensor sensor, const std::string& argument)
+{
+    using brains::PlayerSensor;
+    const std::optional<structureID> structure = cIniUtils::findStructureType(argument);
+    const std::optional<unitTypeID> unit = cIniUtils::findUnitType(argument);
+    switch (sensor) {
+        case PlayerSensor::SPICE_WITHIN_RADIUS:
+            if (const std::optional<int> cells = toNumber(argument); cells && *cells >= 0) {
+                return brains::PlayerValue{sensor, brains::Cells{*cells}};
+            }
+            break;
+        case PlayerSensor::COUNT_BUILDING:
+        case PlayerSensor::IS_BUILDING_STRUCTURE:
+            if (structure) return brains::PlayerValue{sensor, *structure};
+            break;
+        case PlayerSensor::COUNT_UNIT:
+        case PlayerSensor::IS_TRAINING_UNIT:
+            if (unit) return brains::PlayerValue{sensor, *unit};
+            break;
+        case PlayerSensor::FACTORY_IDLE:
+            if (structure == structureID::BARRACKS || structure == structureID::WOR ||
+                    structure == structureID::LIGHTFACTORY || structure == structureID::HEAVYFACTORY) {
+                return brains::PlayerValue{sensor, *structure};
+            }
+            break;
+        case PlayerSensor::CAN_AFFORD_ENTITY:
+            if (structure) return brains::PlayerValue{sensor, *structure};
+            if (unit) return brains::PlayerValue{sensor, *unit};
+            break;
+        case PlayerSensor::MONEY:
+        case PlayerSensor::POWER_BALANCE:
+        case PlayerSensor::IDLE_HARVESTER_COUNT:
+        case PlayerSensor::SPICE_CAPACITY_RATIO:
+        case PlayerSensor::CONSTRUCTION_YARD_IDLE:
+            if (argument.empty()) return brains::PlayerValue{sensor};
+            break;
+    }
+    return std::nullopt;
+}
+
+// what the function expects between its parentheses
+std::string argumentError(const std::string& name)
+{
+    if (name == "spice_within_radius") return "spice_within_radius() needs a number of cells";
+    if (name == "count_building" || name == "is_building_structure") return name + "() needs a structure";
+    if (name == "count_unit" || name == "is_training_unit") return name + "() needs a unit";
+    if (name == "factory_idle") return "factory_idle() needs BARRACKS, WOR, LIGHTFACTORY or HEAVYFACTORY";
+    if (name == "can_afford_entity") return "can_afford_entity() needs a structure or a unit";
+    return std::format("unknown value '{}()'", name);
+}
+
+// a function that is not about a worm
 std::optional<Operand> toGameFunction(const std::string& name, const std::string& argument)
 {
     if (const std::optional<brains::PlayerSensor> sensor = toPlayerSensor(name)) {
-        if (sensor != brains::PlayerSensor::SPICE_WITHIN_RADIUS) {
-            if (!argument.empty()) return std::nullopt;
-            return brains::PlayerValue{*sensor};
-        }
-        const std::optional<int> cells = toNumber(argument);
-        if (!cells || *cells < 0) return std::nullopt;
-        return brains::PlayerValue{*sensor, brains::Cells{*cells}};
+        return toPlayerValue(*sensor, argument);
     }
     if (!argument.empty()) return std::nullopt;
     if (name == "worm_count") return brains::WormCount{};
@@ -398,6 +452,12 @@ private:
         const std::string first = isCall ? peek() + "()" : peek();
 
         if (!toCompareOp(peek(length))) {
+            const std::optional<brains::PlayerSensor> sensor = toPlayerSensor(peek());
+            if (isCall && sensor && brains::isYesNo(*sensor)) {
+                const std::optional<Operand> value = readOperand(rule);
+                if (!value) return std::nullopt;
+                return Condition{Comparison{*value, CompareOp::EQUAL, ScriptValue{1}}, negated};
+            }
             if (!isCall || isGameFunction(peek())) {
                 fail(std::format("unknown condition '{}'", first));
             } else if (const std::optional<RuleCondition> function = readFunction(rule)) {
@@ -465,11 +525,7 @@ private:
             const std::string argument = peek() == ")" ? "" : take();
             const std::optional<Operand> function = toGameFunction(word, argument);
             if (function && accept(")")) return function;
-            if (word == "spice_within_radius") {
-                fail("spice_within_radius() needs a number of cells");
-            } else {
-                fail(std::format("unknown value '{}()'", word));
-            }
+            fail(argumentError(word));
             return std::nullopt;
         }
         if (const std::optional<ScriptValue> value = toValue(word)) return *value;

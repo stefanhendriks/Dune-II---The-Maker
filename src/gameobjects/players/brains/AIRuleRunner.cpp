@@ -56,11 +56,28 @@ ScriptValue playerValue(const PlayerValue &value, const AIBlackboard &blackboard
         case PlayerSensor::POWER_BALANCE:
             return ScriptValue{blackboard.powerBalance()};
         case PlayerSensor::SPICE_WITHIN_RADIUS:
-            return ScriptValue{blackboard.spiceCellsNearRefineries(std::to_underlying(value.radius))};
+            return ScriptValue{blackboard.spiceCellsNearRefineries(std::to_underlying(std::get<Cells>(value.argument)))};
         case PlayerSensor::IDLE_HARVESTER_COUNT:
             return ScriptValue{blackboard.idleHarvesterCount()};
         case PlayerSensor::SPICE_CAPACITY_RATIO:
             return ScriptValue{blackboard.spiceCapacityRatio()};
+        case PlayerSensor::COUNT_BUILDING:
+            return ScriptValue{blackboard.structureCount(std::get<structureID>(value.argument))};
+        case PlayerSensor::COUNT_UNIT:
+            return ScriptValue{blackboard.unitCount(std::get<unitTypeID>(value.argument))};
+        case PlayerSensor::IS_BUILDING_STRUCTURE:
+            return ScriptValue{blackboard.isBuildingStructure(std::get<structureID>(value.argument))};
+        case PlayerSensor::IS_TRAINING_UNIT:
+            return ScriptValue{blackboard.isTrainingUnit(std::get<unitTypeID>(value.argument))};
+        case PlayerSensor::CONSTRUCTION_YARD_IDLE:
+            return ScriptValue{blackboard.isConstructionYardIdle()};
+        case PlayerSensor::FACTORY_IDLE:
+            return ScriptValue{blackboard.isFactoryIdle(std::get<structureID>(value.argument))};
+        case PlayerSensor::CAN_AFFORD_ENTITY:
+            if (const auto *structure = std::get_if<structureID>(&value.argument)) {
+                return ScriptValue{blackboard.canAfford(*structure)};
+            }
+            return ScriptValue{blackboard.canAfford(std::get<unitTypeID>(value.argument))};
     }
     std::unreachable();
 }

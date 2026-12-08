@@ -73,7 +73,7 @@ The functions about a worm above are also values (`TRUE` or `FALSE`): `idle() IS
 
 ## Functions about the player
 
-For the brain of a player (`cPlayerBrainRules`). They are numbers, so use them in a comparison or after `SET <variable> TO`. In the sandworm rules they are all 0.
+For the brain of a player (`cPlayerBrainRules`). They are numbers, so use them in a comparison or after `SET <variable> TO`. The TRUE or FALSE ones can also be a condition on their own, with or without `NOT`. In the sandworm rules they are all 0.
 
 | Function | Meaning |
 |---|---|
@@ -82,6 +82,15 @@ For the brain of a player (`cPlayerBrainRules`). They are numbers, so use them i
 | `power_balance()` | Power produced minus power used; negative when short. |
 | `spice_within_radius(<cells>)` | Amount of spice cells (spice hills included) at most this many cells from a refinery, measured from its top left cell. A cell near two refineries counts once. Distance only: it does not check that a harvester can get there, and unexplored spice counts too. |
 | `idle_harvester_count()` | Harvesters on the map that do not drive, do not attack and do not stand on spice. One waiting for a Carry-All counts too; one inside a refinery or being carried does not. |
+| `count_building(<structure>)` | Structures of this type that the player has. |
+| `count_unit(<unit>)` | Living units of this type that the player has. |
+| `construction_yard_idle()` | TRUE when there is a construction yard and its one building queue is empty: nothing being built, waiting to be placed or upgrading. |
+| `is_building_structure(<structure>)` | TRUE when the construction yard is building it, or it waits to be placed. |
+| `factory_idle(<factory>)` | `BARRACKS`, `WOR`, `LIGHTFACTORY` or `HEAVYFACTORY`. TRUE when the player has one, and its production line is empty and not upgrading. The four lines produce side by side. |
+| `is_training_unit(<unit>)` | TRUE when a factory is producing it or has it queued. A starport order does not count. |
+| `can_afford_entity(<structure or unit>)` | TRUE when the player has the credits for it and the tech tree offers it now. A busy queue does not matter. |
+
+Structures and units are named as in `structures.ini` and `units.ini`.
 
 Planned: `reserved_money()`, the budget already locked by a rule with a higher priority in the same tick. It comes with the first action that spends money; until then nothing locks money and the word does not exist.
 
