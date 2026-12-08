@@ -51,8 +51,23 @@ struct VariableName {
     std::string name;
 };
 
+enum class Cells : int {};
+
+enum class PlayerSensor {
+    MONEY,
+    POWER_BALANCE,
+    SPICE_WITHIN_RADIUS,
+    IDLE_HARVESTER_COUNT
+};
+
+// a function about the player of the brain: a number
+struct PlayerValue {
+    PlayerSensor sensor{};
+    Cells radius{}; // only of SPICE_WITHIN_RADIUS
+};
+
 // a RuleCondition is a function about a worm: TRUE or FALSE
-using Operand = std::variant<WormCount, DesiredWorms, ScriptValue, VariableName, RuleCondition>;
+using Operand = std::variant<WormCount, DesiredWorms, ScriptValue, VariableName, RuleCondition, PlayerValue>;
 
 enum class CompareOp {
     LESS,
@@ -90,8 +105,6 @@ struct Assignment {
 
 enum class RulePriority : int {};
 enum class BrainTicks : int {};
-
-enum class Cells : int {};
 
 struct AIRule {
     std::string name;

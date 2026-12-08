@@ -80,12 +80,18 @@ std::optional<RuleAction> toActionCall(const std::vector<std::string>& words)
     return toAction(words[0]);
 }
 
-// a function that is not about a worm
-std::optional<Operand> toGameFunction(const std::string& name)
+std::optional<brains::PlayerSensor> toPlayerSensor(const std::string& name)
 {
-    if (name == "worm_count") return brains::WormCount{};
-    if (name == "desired_worms") return brains::DesiredWorms{};
+    if (name == "money") return brains::PlayerSensor::MONEY;
+    if (name == "power_balance") return brains::PlayerSensor::POWER_BALANCE;
+    if (name == "spice_within_radius") return brains::PlayerSensor::SPICE_WITHIN_RADIUS;
+    if (name == "idle_harvester_count") return brains::PlayerSensor::IDLE_HARVESTER_COUNT;
     return std::nullopt;
+}
+
+bool isGameFunction(const std::string& name)
+{
+    return name == "worm_count" || name == "desired_worms" || toPlayerSensor(name);
 }
 
 std::optional<CompareOp> toCompareOp(const std::string& word)
@@ -118,6 +124,24 @@ std::optional<ScriptValue> toValue(const std::string& word)
     if (word == "TRUE") return ScriptValue{1};
     if (word == "FALSE") return ScriptValue{0};
     if (const std::optional<int> number = toNumber(word)) return ScriptValue{*number};
+    return std::nullopt;
+}
+
+// a function that is not about a worm; only spice_within_radius() has an argument, the others get an empty one
+std::optional<Operand> toGameFunction(const std::string& name, const std::string& argument)
+{
+    if (const std::optional<brains::PlayerSensor> sensor = toPlayerSensor(name)) {
+        if (sensor != brains::PlayerSensor::SPICE_WITHIN_RADIUS) {
+            if (!argument.empty()) return std::nullopt;
+            return brains::PlayerValue{*sensor};
+        }
+        const std::optional<int> cells = toNumber(argument);
+        if (!cells || *cells < 0) return std::nullopt;
+        return brains::PlayerValue{*sensor, brains::Cells{*cells}};
+    }
+    if (!argument.empty()) return std::nullopt;
+    if (name == "worm_count") return brains::WormCount{};
+    if (name == "desired_worms") return brains::DesiredWorms{};
     return std::nullopt;
 }
 
@@ -373,7 +397,7 @@ private:
         const std::string first = isCall ? peek() + "()" : peek();
 
         if (!toCompareOp(peek(length))) {
-            if (!isCall || toGameFunction(peek())) {
+            if (!isCall || isGameFunction(peek())) {
                 fail(std::format("unknown condition '{}'", first));
             } else if (const std::optional<RuleCondition> function = readFunction(rule)) {
                 return Condition{*function, negated};
@@ -430,16 +454,21 @@ private:
 
     std::optional<Operand> readOperand(AIRule& rule)
     {
-        if (peek(1) == "(" && !toGameFunction(peek())) {
+        if (peek(1) == "(" && !isGameFunction(peek())) {
             const std::optional<RuleCondition> function = readFunction(rule);
             if (!function) return std::nullopt;
             return Operand{*function};
         }
         const std::string word = take();
         if (accept("(")) {
-            const std::optional<Operand> function = toGameFunction(word);
+            const std::string argument = peek() == ")" ? "" : take();
+            const std::optional<Operand> function = toGameFunction(word, argument);
             if (function && accept(")")) return function;
-            fail(std::format("unknown value '{}()'", word));
+            if (word == "spice_within_radius") {
+                fail("spice_within_radius() needs a number of cells");
+            } else {
+                fail(std::format("unknown value '{}()'", word));
+            }
             return std::nullopt;
         }
         if (const std::optional<ScriptValue> value = toValue(word)) return *value;
@@ -544,8 +573,8 @@ std::optional<Operand> toStartValue(const std::string& value)
 {
     if (const std::optional<ScriptValue> number = toValue(value)) return *number;
     const std::vector<std::string> words = splitWords(value);
-    if (words.size() != 3 || !value.starts_with(words[0] + "(") || words[2] != ")") return std::nullopt;
-    return toGameFunction(words[0]);
+    if (words.size() < 3 || words.size() > 4 || !value.starts_with(words[0] + "(") || words.back() != ")") return std::nullopt;
+    return toGameFunction(words[0], words.size() == 4 ? words[2] : "");
 }
 
 void readStateVariables(const cSection& section, brains::AIRuleSet& ruleSet, std::vector<std::string>& errors)
@@ -556,7 +585,7 @@ void readStateVariables(const cSection& section, brains::AIRuleSet& ruleSet, std
         if (!isVariableName(name)) {
             errors.push_back(std::format("section [StateVariables]: '{}' is not a variable name in lower case", name));
         } else if (!value) {
-            errors.push_back(std::format("section [StateVariables]: '{}' needs TRUE, FALSE, a number, worm_count() or desired_worms()", name));
+            errors.push_back(std::format("section [StateVariables]: '{}' needs TRUE, FALSE, a number or a function that is not about a worm", name));
         } else {
             ruleSet.stateVariables.emplace(name, *value);
         }

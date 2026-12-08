@@ -181,6 +181,20 @@ TEST_CASE("AIRulesLoader accepts functions as values", "[ai][rules]")
     CHECK(result.rules[1].unitRange == brains::Cells{8});
 }
 
+TEST_CASE("AIRulesLoader rejects a wrong use of a function about the player", "[ai][rules]")
+{
+    const auto loads = [](const std::string& when) {
+        return loadRules("[Rule: r]\nWHEN " + when + "\nDO die()\nPRIORITY 1\nCOOLDOWN 1\n").success;
+    };
+
+    CHECK(loads("spice_within_radius(8) < 10"));
+    CHECK_FALSE(loads("money()"));
+    CHECK_FALSE(loads("money(3) < 10"));
+    CHECK_FALSE(loads("spice_within_radius() < 10"));
+    CHECK_FALSE(loads("spice_within_radius(-1) < 10"));
+    CHECK_FALSE(loads("spice_within_radius(far) < 10"));
+}
+
 TEST_CASE("AIRulesLoader rejects wrong sections", "[ai][rules]")
 {
     const std::string rule = "[Rule: r]\nWHEN idle()\nDO die()\nPRIORITY 1\nCOOLDOWN 1\n";
@@ -201,7 +215,7 @@ TEST_CASE("AIRulesLoader rejects wrong sections", "[ai][rules]")
     CHECK(errorOf(META + "speed 2\n" + rule) == "section [Meta]: line 'speed 2' is not 'name = value'");
     CHECK(errorOf(META + "[StateVariables]\neat_count 0\n" + rule) == "section [StateVariables]: line 'eat_count 0' is not 'name = value'");
     CHECK(errorOf(META + "[StateVariables]\nEatCount = 0\n" + rule) == "section [StateVariables]: 'EatCount' is not a variable name in lower case");
-    const std::string startValue = "section [StateVariables]: 'eat_count' needs TRUE, FALSE, a number, worm_count() or desired_worms()";
+    const std::string startValue = "section [StateVariables]: 'eat_count' needs TRUE, FALSE, a number or a function that is not about a worm";
     CHECK(errorOf(META + "[StateVariables]\neat_count = many\n" + rule) == startValue);
     CHECK(errorOf(META + "[StateVariables]\neat_count = idle()\n" + rule) == startValue);
     CHECK(errorOf(META + "[StateVariables]\neat_count = worm_count ()\n" + rule) == startValue);
