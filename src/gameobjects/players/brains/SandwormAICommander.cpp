@@ -1,5 +1,5 @@
 /**
- * @file EngineAICommander.cpp
+ * @file SandwormAICommander.cpp
  *
  * Dune 2 - The Maker
  *
@@ -13,7 +13,7 @@
  * This is a non-commercial educational project.
  */
 
-#include "EngineAICommander.hpp"
+#include "SandwormAICommander.hpp"
 
 #include "context/cGameObjectContext.h"
 #include "gameobjects/units/cUnit.h"
@@ -27,35 +27,35 @@
 
 namespace brains {
 
-EngineAICommander::EngineAICommander(cGameObjectContext *objects, cEventEmitter *eventEmitter) :
+SandwormAICommander::SandwormAICommander(cGameObjectContext *objects, cEventEmitter *eventEmitter) :
     m_objects(objects),
     m_eventEmitter(eventEmitter)
 {
 }
 
-void EngineAICommander::moveTo(UnitId unit, CellId cell)
+void SandwormAICommander::moveTo(UnitId unit, CellId cell)
 {
     m_objects->getUnit(std::to_underlying(unit))->move_to(std::to_underlying(cell));
 }
 
-void EngineAICommander::die(UnitId unit)
+void SandwormAICommander::die(UnitId unit)
 {
     m_objects->getUnit(std::to_underlying(unit))->die(false, false);
 }
 
-void EngineAICommander::attack(UnitId unit, UnitId target)
+void SandwormAICommander::attack(UnitId unit, UnitId target)
 {
     m_objects->getUnit(std::to_underlying(unit))->attackUnit(std::to_underlying(target));
 }
 
-void EngineAICommander::endHunt(UnitId worm)
+void SandwormAICommander::endHunt(UnitId worm)
 {
     m_objects->getUnit(std::to_underlying(worm))->endHunt();
 }
 
-void EngineAICommander::createSandworm(CellId cell)
+void SandwormAICommander::createSandworm(CellId cell)
 {
-    Logger::info(COMP_MAP, "EngineAICommander::createSandworm", "Spawning sandworm at cell [{}]", std::to_underlying(cell));
+    Logger::info(COMP_MAP, "SandwormAICommander::createSandworm", "Spawning sandworm at cell [{}]", std::to_underlying(cell));
     const s_GameEvent event {
         .eventType = eGameEventType::GAME_EVENT_CREATE_UNIT,
         .data = DeployUnitEvent {
