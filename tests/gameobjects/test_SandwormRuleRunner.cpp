@@ -68,7 +68,7 @@ std::vector<brains::AIRule> shippedRules()
 {
     std::vector<brains::AIRule> rules;
     std::vector<std::string> errors;
-    REQUIRE(AIRulesLoader().load(std::string(D2TM_SOURCE_DIR) + "/resources/bin/SandwormRules.ini", rules, errors));
+    REQUIRE(AIRulesLoader().load(std::string(D2TM_SOURCE_DIR) + "/resources/bin/SandwormRules.brn", rules, errors));
     return rules;
 }
 
@@ -218,7 +218,7 @@ namespace {
 
 std::vector<brains::AIRule> rulesFrom(const std::string &contents)
 {
-    const auto path = std::filesystem::temp_directory_path() / "d2tm_test_runner_rules.ini";
+    const auto path = std::filesystem::temp_directory_path() / "d2tm_test_runner_rules.brn";
     std::ofstream(path) << contents;
     std::vector<brains::AIRule> rules;
     std::vector<std::string> errors;
@@ -238,8 +238,8 @@ TEST_CASE("Sandworm rules - a rule sets a variable that another rule reads", "[a
     FakeCommander commander;
     brains::ScriptMemory memory;
     brains::SandwormRuleRunner runner(rulesFrom(
-        "[Panic]\nWHEN WORM_COUNT < 2\nDO SET panic_mode TRUE\nPRIORITY 2\nCOOLDOWN 3\n"
-        "[Flee]\nWHEN IDLE AND panic_mode IS TRUE\nDO DIE\nPRIORITY 1\nCOOLDOWN 1\n"));
+        "[Panic]\nWHEN worm_count() < 2\nDO SET panic_mode TRUE\nPRIORITY 2\nCOOLDOWN 3\n"
+        "[Flee]\nWHEN idle() AND panic_mode IS TRUE\nDO die()\nPRIORITY 1\nCOOLDOWN 1\n"));
 
     tick(runner, blackboard, commander, 2, true, &memory);
     REQUIRE(commander.died.empty());
@@ -276,10 +276,33 @@ TEST_CASE("Sandworm rules - NOT turns around the one condition after it", "[ai][
     blackboard.waiting = {UnitId{3}};
     FakeCommander commander;
     brains::SandwormRuleRunner runner(rulesFrom(
-        "[r]\nWHEN NOT WAITING AND IDLE AND NOT panic_mode IS TRUE\nDO DIE\nPRIORITY 1\nCOOLDOWN 1\n"
-        "[s]\nWHEN WORM_COUNT < 0\nDO SET panic_mode TRUE\nPRIORITY 1\nCOOLDOWN 1\n"));
+        "[r]\nWHEN NOT waiting() AND idle() AND NOT panic_mode IS TRUE\nDO die()\nPRIORITY 1\nCOOLDOWN 1\n"
+        "[s]\nWHEN worm_count() < 0\nDO SET panic_mode TRUE\nPRIORITY 1\nCOOLDOWN 1\n"));
 
     tick(runner, blackboard, commander, 1);
 
     REQUIRE(commander.died == std::vector<UnitId>{UnitId{1}});
+}
+
+TEST_CASE("Sandworm rules - parentheses group conditions and can be nested", "[ai][sandworm]")
+{
+    FakeBlackboard blackboard;
+    blackboard.worms = {UnitId{1}, UnitId{2}, UnitId{3}};
+    blackboard.busy = {UnitId{2}, UnitId{3}};
+    blackboard.waiting = {UnitId{1}, UnitId{3}};
+    FakeCommander commander;
+
+    const auto diedWith = [&](const std::string &when) {
+        commander.died.clear();
+        brains::SandwormRuleRunner runner(rulesFrom("[r]\nWHEN " + when + "\nDO die()\nPRIORITY 1\nCOOLDOWN 1\n"));
+        tick(runner, blackboard, commander, 1);
+        return commander.died;
+    };
+
+    // worm 1: waiting and idle, worm 2: busy and not waiting, worm 3: waiting and busy
+    CHECK(diedWith("NOT waiting() AND idle()").empty());
+    CHECK(diedWith("(NOT waiting()) AND idle()").empty());
+    CHECK(diedWith("NOT (waiting() AND idle())") == std::vector<UnitId>{UnitId{2}, UnitId{3}});
+    CHECK(diedWith("NOT(NOT (waiting() AND (idle())))") == std::vector<UnitId>{UnitId{1}});
+    CHECK(diedWith("(worm_count() < 4 AND (NOT idle( ))) AND waiting()") == std::vector<UnitId>{UnitId{3}});
 }

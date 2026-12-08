@@ -151,15 +151,15 @@ brains::s_AiParameters cInfoContextCreator::createAiParameters()
     return aiParameters;
 }
 
-// SandwormRules.ini is read from the current directory, next to AI.ini
+// SandwormRules.brn is read from the current directory, next to AI.ini
 void cInfoContextCreator::installSandwormRules(cInfoContext& infoContext) {
     std::vector<brains::AIRule> rules;
     std::vector<std::string> errors;
-    if (!AIRulesLoader().load("SandwormRules.ini", rules, errors)) {
+    if (!AIRulesLoader().load("SandwormRules.brn", rules, errors)) {
         for (const std::string& error : errors) {
-            Logger::error(COMP_GAMERULES, "cInfoContextCreator::installSandwormRules", "SandwormRules.ini: {}", error);
+            Logger::error(COMP_GAMERULES, "cInfoContextCreator::installSandwormRules", "SandwormRules.brn: {}", error);
         }
-        throw std::runtime_error(std::format("SandwormRules.ini could not be loaded: {}", errors.front()));
+        throw std::runtime_error(std::format("SandwormRules.brn could not be loaded: {}", errors.front()));
     }
     infoContext.setSandwormRules(std::move(rules));
 }

@@ -17,6 +17,7 @@
 
 #include "ScriptMemory.hpp"
 
+#include <algorithm>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -44,11 +45,6 @@ enum class RuleAction {
 // the variable that starts with the amount of worms of the scenario or skirmish setup
 inline constexpr std::string_view DESIRED_WORMS = "desired_worms";
 
-struct Condition {
-    RuleCondition condition{};
-    bool negated = false; // written as NOT
-};
-
 struct WormCount {};
 
 struct VariableName {
@@ -66,8 +62,21 @@ struct Comparison {
     Operand left;
     CompareOp op{};
     Operand right;
-    bool negated = false;
 };
+
+// one part of WHEN: a function about a worm, a comparison, or a group in parentheses (all of it must hold)
+struct Condition {
+    std::variant<RuleCondition, Comparison, std::vector<Condition>> term;
+    bool negated = false; // written as NOT
+};
+
+// whether a function about a worm is anywhere in these conditions
+inline bool hasWormCondition(const std::vector<Condition> &conditions) {
+    return std::ranges::any_of(conditions, [](const Condition &condition) {
+        if (const auto *group = std::get_if<std::vector<Condition>>(&condition.term)) return hasWormCondition(*group);
+        return std::holds_alternative<RuleCondition>(condition.term);
+    });
+}
 
 struct Assignment {
     std::string variable;
@@ -87,12 +96,11 @@ struct AIRule {
     BrainTicks cooldown{};
     BrainTicks maxCooldown{}; // above cooldown: every wait is a random one in between
     std::optional<Cells> unitRange{};
-    std::vector<Comparison> comparisons{}; // must hold too
     std::optional<Assignment> assignment{};
 
     // a game rule runs once, not for every worm
     bool isGameRule() const {
-        return action == RuleAction::CREATE_WORM || (action == RuleAction::SET && when.empty());
+        return action == RuleAction::CREATE_WORM || (action == RuleAction::SET && !hasWormCondition(when));
     }
 };
 

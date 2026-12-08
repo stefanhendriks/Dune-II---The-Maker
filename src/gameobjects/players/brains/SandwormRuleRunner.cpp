@@ -27,7 +27,7 @@ int unitRange(const AIRule &rule)
     return std::to_underlying(rule.unitRange.value_or(Cells{}));
 }
 
-// the cell to wander to is searched once per worm per tick, so NO_FREE_CELL and MOVE_TO_RANDOM_CELL agree
+// the cell to wander to is searched once per worm per tick, so no_free_cell() and move_to_random_sandworm_cell() agree
 class WormCell {
 public:
     explicit WormCell(const AIBlackboard &blackboard) : m_blackboard(blackboard) {}
@@ -55,13 +55,47 @@ std::optional<ScriptValue> valueOf(const Operand &operand, const AIBlackboard &b
 }
 
 // a comparison with a variable that was never set does not hold
-bool comparisonsHold(const AIRule &rule, const AIBlackboard &blackboard, const ScriptMemory &memory)
+bool compare(const Comparison &comparison, const AIBlackboard &blackboard, const ScriptMemory &memory)
 {
-    return std::ranges::all_of(rule.comparisons, [&](const Comparison &comparison) {
-        const std::optional<ScriptValue> left = valueOf(comparison.left, blackboard, memory);
-        const std::optional<ScriptValue> right = valueOf(comparison.right, blackboard, memory);
-        const bool result = left && right && (comparison.op == CompareOp::LESS ? *left < *right : *left == *right);
-        return result != comparison.negated;
+    const std::optional<ScriptValue> left = valueOf(comparison.left, blackboard, memory);
+    const std::optional<ScriptValue> right = valueOf(comparison.right, blackboard, memory);
+    return left && right && (comparison.op == CompareOp::LESS ? *left < *right : *left == *right);
+}
+
+// wormTest answers the functions about a worm
+template <typename WormTest>
+bool allHold(const std::vector<Condition> &conditions, const AIBlackboard &blackboard, const ScriptMemory &memory,
+             const WormTest &wormTest)
+{
+    return std::ranges::all_of(conditions, [&](const Condition &condition) {
+        bool result = false;
+        if (const auto *group = std::get_if<std::vector<Condition>>(&condition.term)) {
+            result = allHold(*group, blackboard, memory, wormTest);
+        } else if (const auto *comparison = std::get_if<Comparison>(&condition.term)) {
+            result = compare(*comparison, blackboard, memory);
+        } else {
+            result = wormTest(std::get<RuleCondition>(condition.term));
+        }
+        return result != condition.negated;
+    });
+}
+
+// a game rule has no functions about a worm
+bool gameRuleHolds(const AIRule &rule, const AIBlackboard &blackboard, const ScriptMemory &memory)
+{
+    return allHold(rule.when, blackboard, memory, [](RuleCondition) -> bool { std::unreachable(); });
+}
+
+// whether the conditions ask for ready_to_hunt(), not for its opposite
+bool asksReadyToHunt(const std::vector<Condition> &conditions, bool negated = false)
+{
+    return std::ranges::any_of(conditions, [&](const Condition &condition) {
+        const bool isNegated = negated != condition.negated;
+        if (const auto *group = std::get_if<std::vector<Condition>>(&condition.term)) {
+            return asksReadyToHunt(*group, isNegated);
+        }
+        const auto *function = std::get_if<RuleCondition>(&condition.term);
+        return function && *function == RuleCondition::READY_TO_HUNT && !isNegated;
     });
 }
 
@@ -147,7 +181,7 @@ void SandwormRuleRunner::think(const AIBlackboard &blackboard, ScriptMemory &mem
 void SandwormRuleRunner::thinkGameRule(ScheduledRule &scheduled, const AIBlackboard &blackboard, ScriptMemory &memory,
                                        AICommander &commander)
 {
-    if (!comparisonsHold(scheduled.rule, blackboard, memory)) {
+    if (!gameRuleHolds(scheduled.rule, blackboard, memory)) {
         scheduled.ticksLeft.reset();
         return;
     }
@@ -166,7 +200,7 @@ void SandwormRuleRunner::thinkGameRule(ScheduledRule &scheduled, const AIBlackbo
     }
     // as the game always did: when the wait is over, up to two missing worms come back
     constexpr int MAX_WORMS_PER_WAIT = 2;
-    for (int i = 0; i < MAX_WORMS_PER_WAIT && comparisonsHold(scheduled.rule, blackboard, memory); i++) {
+    for (int i = 0; i < MAX_WORMS_PER_WAIT && gameRuleHolds(scheduled.rule, blackboard, memory); i++) {
         if (const std::optional<CellId> cell = blackboard.randomSandwormSpawnCell()) {
             commander.createSandworm(*cell);
         }
@@ -189,16 +223,14 @@ void SandwormRuleRunner::thinkWorms(const AIBlackboard &blackboard, ScriptMemory
 
     // once a hunting rule has been checked, the worm waits for its next scan
     const bool hunts = std::ranges::any_of(dueRules, [](const AIRule *rule) {
-        return std::ranges::any_of(rule->when, [](const Condition &condition) {
-            return condition.condition == RuleCondition::READY_TO_HUNT && !condition.negated;
-        });
+        return asksReadyToHunt(rule->when);
     });
 
     for (UnitId worm : blackboard.mySandworms()) {
         WormCell cell(blackboard);
         for (const AIRule *rule : dueRules) {
-            const bool matches = comparisonsHold(*rule, blackboard, memory) && std::ranges::all_of(rule->when, [&](const Condition &condition) {
-                return holds(condition.condition, *rule, worm, blackboard, cell) != condition.negated;
+            const bool matches = allHold(rule->when, blackboard, memory, [&](RuleCondition condition) {
+                return holds(condition, *rule, worm, blackboard, cell);
             });
             if (!matches) continue;
 

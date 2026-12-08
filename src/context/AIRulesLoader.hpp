@@ -22,8 +22,9 @@
 
 // Reads AI rules from an INI file, every section is one rule:
 //   [name]
-//   WHEN [NOT] <condition> [AND ...]            a condition can be "<value> < <value>" or "<value> IS <value>"
-//   DO <action>                                 or DO SET <variable> <value>
+//   WHEN [NOT] <condition> [AND ...]            a condition is a function(), "<value> < <value>",
+//                                               "<value> IS <value>" or (<condition> [AND ...])
+//   DO <function>()                             or DO SET <variable> <value>
 //   PRIORITY <number>
 //   COOLDOWN <brain ticks> [TO <brain ticks>]
 class AIRulesLoader {

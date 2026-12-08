@@ -22,7 +22,7 @@ struct LoadResult {
 LoadResult loadRules(const std::string& contents)
 {
     const auto timestamp = std::chrono::steady_clock::now().time_since_epoch().count();
-    const auto path = std::filesystem::temp_directory_path() / ("d2tm_test_rules_" + std::to_string(timestamp) + ".ini");
+    const auto path = std::filesystem::temp_directory_path() / ("d2tm_test_rules_" + std::to_string(timestamp) + ".brn");
     std::ofstream(path) << contents;
 
     LoadResult result;
@@ -37,8 +37,8 @@ TEST_CASE("AIRulesLoader reads every rule of the file in file order", "[ai][rule
 {
     const LoadResult result = loadRules(
         "; comment\n"
-        "[wander]\nWHEN NOT WAITING AND IDLE\nDO MOVE_TO_RANDOM_CELL\nPRIORITY 10\nCOOLDOWN 5\n"
-        "[give up]\n  WHEN\tIDLE\nDO   DIE\nPRIORITY -1\nCOOLDOWN 0\n");
+        "[wander]\nWHEN NOT waiting() AND idle()\nDO move_to_random_sandworm_cell()\nPRIORITY 10\nCOOLDOWN 5\n"
+        "[give up]\n  WHEN\tidle()\nDO   die()\nPRIORITY -1\nCOOLDOWN 0\n");
 
     REQUIRE(result.success);
     REQUIRE(result.errors.empty());
@@ -47,9 +47,9 @@ TEST_CASE("AIRulesLoader reads every rule of the file in file order", "[ai][rule
     const AIRule& wander = result.rules[0];
     CHECK(wander.name == "wander");
     REQUIRE(wander.when.size() == 2);
-    CHECK(wander.when[0].condition == RuleCondition::WAITING);
+    CHECK(std::get<RuleCondition>(wander.when[0].term) == RuleCondition::WAITING);
     CHECK(wander.when[0].negated);
-    CHECK(wander.when[1].condition == RuleCondition::IDLE);
+    CHECK(std::get<RuleCondition>(wander.when[1].term) == RuleCondition::IDLE);
     CHECK_FALSE(wander.when[1].negated);
     CHECK(wander.action == RuleAction::MOVE_TO_RANDOM_CELL);
     CHECK(wander.priority == brains::RulePriority{10});
@@ -71,31 +71,44 @@ TEST_CASE("AIRulesLoader names the rule and the word it does not understand", "[
     };
     const std::string numbers = "PRIORITY 1\nCOOLDOWN 1\n";
 
-    CHECK(errorOf("HUNGRY", "DIE", numbers) == "rule [r]: unknown condition 'HUNGRY'");
-    CHECK(errorOf("IDLE", "SLEEP", numbers) == "rule [r]: unknown action 'SLEEP'");
-    CHECK(errorOf("IDLE", "DIE ELSE DIE", numbers) == "rule [r]: unknown action 'DIE ELSE DIE'");
-    CHECK(errorOf("IDLE OR WAITING", "DIE", numbers) == "rule [r]: expected AND in WHEN, found 'OR'");
-    CHECK(errorOf("IDLE AND NOT", "DIE", numbers) == "rule [r]: NOT needs a condition after it");
-    CHECK(errorOf("NOT NOT IDLE", "DIE", numbers) == "rule [r]: NOT needs a condition after it");
-    CHECK(errorOf("NOT_WAITING", "DIE", numbers) == "rule [r]: unknown condition 'NOT_WAITING'");
-    CHECK(errorOf("NOT UNIT_WITHIN 3", "ATTACK_UNIT", numbers) == "rule [r]: ATTACK_UNIT needs UNIT_WITHIN <cells> in WHEN");
-    CHECK(errorOf("IDLE AND", "DIE", numbers) == "rule [r]: WHEN ends with AND");
-    CHECK(errorOf("IDLE", "DIE", numbers + "CHANCE 5\n") == "rule [r]: unknown line 'CHANCE 5'");
-    CHECK(errorOf("IDLE", "DIE", numbers + "CHANCE=5\n") == "rule [r]: line 'CHANCE=5' uses '=', write 'CHANCE 5'");
-    CHECK(errorOf("IDLE", "DIE", numbers + "DO=\n") == "rule [r]: line 'DO=' uses '=', write KEY value");
-    CHECK(errorOf("IDLE", "DIE", numbers + "DO DIE\n") == "rule [r]: DO is given twice");
-    CHECK(errorOf("IDLE", "DIE", "PRIORITY high\nCOOLDOWN 1\n") == "rule [r]: PRIORITY 'high' is not a whole number");
-    CHECK(errorOf("IDLE", "ATTACK_UNIT", numbers) == "rule [r]: ATTACK_UNIT needs UNIT_WITHIN <cells> in WHEN");
-    CHECK(errorOf("IDLE", "DIE", "PRIORITY 1\nCOOLDOWN 1 TO 5\n") == "rule [r]: only a rule that is not about a worm can have a random COOLDOWN");
-    CHECK(errorOf("IDLE", "CREATE_WORM", numbers) == "rule [r]: CREATE_WORM only goes with comparisons, not with conditions about a worm");
-    CHECK(errorOf("WORM_COUNT <", "DIE", numbers) == "rule [r]: nothing to compare 'WORM_COUNT' with");
-    CHECK(errorOf("WORM_COUNT < MANY", "DIE", numbers) == "rule [r]: unknown value 'MANY'");
-    CHECK(errorOf("panic_mod IS TRUE", "DIE", numbers) == "rule [r]: variable 'panic_mod' is never SET");
-    CHECK(errorOf("IDLE", "SET panic_mode", numbers) == "rule [r]: SET needs a variable in lower case and TRUE, FALSE or a number");
-    CHECK(errorOf("IDLE", "SET PANIC TRUE", numbers) == "rule [r]: SET needs a variable in lower case and TRUE, FALSE or a number");
-    CHECK(errorOf("WORM_COUNT < desired_worms", "CREATE_WORM", "PRIORITY 1\nCOOLDOWN 5 TO 1\n") == "rule [r]: COOLDOWN goes from the least to the most ticks");
-    CHECK(errorOf("IDLE", "DIE", "PRIORITY 1\nCOOLDOWN -1\n") == "rule [r]: COOLDOWN can not be negative");
-    CHECK(errorOf("IDLE", "DIE", "PRIORITY 1\n") == "rule [r]: COOLDOWN is missing");
+    CHECK(errorOf("hungry()", "die()", numbers) == "rule [r]: unknown condition 'hungry()'");
+    CHECK(errorOf("IDLE", "die()", numbers) == "rule [r]: unknown condition 'IDLE'");
+    CHECK(errorOf("idle", "die()", numbers) == "rule [r]: unknown condition 'idle'");
+    CHECK(errorOf("Idle()", "die()", numbers) == "rule [r]: unknown condition 'Idle()'");
+    CHECK(errorOf("worm_count()", "die()", numbers) == "rule [r]: unknown condition 'worm_count()'");
+    CHECK(errorOf("idle()", "sleep()", numbers) == "rule [r]: unknown action 'sleep()'");
+    CHECK(errorOf("idle()", "die", numbers) == "rule [r]: unknown action 'die'");
+    CHECK(errorOf("idle()", "DIE", numbers) == "rule [r]: unknown action 'DIE'");
+    CHECK(errorOf("idle()", "die() ELSE die()", numbers) == "rule [r]: unknown action 'die() ELSE die()'");
+    CHECK(errorOf("idle() OR waiting()", "die()", numbers) == "rule [r]: expected AND in WHEN, found 'OR'");
+    CHECK(errorOf("idle() and waiting()", "die()", numbers) == "rule [r]: expected AND in WHEN, found 'and'");
+    CHECK(errorOf("idle() AND NOT", "die()", numbers) == "rule [r]: NOT needs a condition after it");
+    CHECK(errorOf("NOT NOT idle()", "die()", numbers) == "rule [r]: NOT needs a condition after it");
+    CHECK(errorOf("(idle() AND waiting()", "die()", numbers) == "rule [r]: '(' is not closed");
+    CHECK(errorOf("idle())", "die()", numbers) == "rule [r]: ')' without '('");
+    CHECK(errorOf("()", "die()", numbers) == "rule [r]: expected a condition, found ')'");
+    CHECK(errorOf("idle(3)", "die()", numbers) == "rule [r]: expected ')' after idle(");
+    CHECK(errorOf("unit_within()", "die()", numbers) == "rule [r]: unit_within() needs a number of cells");
+    CHECK(errorOf("NOT unit_within(3)", "attack_unit()", numbers) == "rule [r]: attack_unit() needs unit_within(<cells>) in WHEN");
+    CHECK(errorOf("NOT (idle() AND unit_within(3))", "attack_unit()", numbers) == "rule [r]: attack_unit() needs unit_within(<cells>) in WHEN");
+    CHECK(errorOf("idle() AND", "die()", numbers) == "rule [r]: WHEN ends with AND");
+    CHECK(errorOf("idle()", "die()", numbers + "CHANCE 5\n") == "rule [r]: unknown line 'CHANCE 5'");
+    CHECK(errorOf("idle()", "die()", numbers + "CHANCE=5\n") == "rule [r]: line 'CHANCE=5' uses '=', write 'CHANCE 5'");
+    CHECK(errorOf("idle()", "die()", numbers + "DO=\n") == "rule [r]: line 'DO=' uses '=', write KEY value");
+    CHECK(errorOf("idle()", "die()", numbers + "DO die()\n") == "rule [r]: DO is given twice");
+    CHECK(errorOf("idle()", "die()", "PRIORITY high\nCOOLDOWN 1\n") == "rule [r]: PRIORITY 'high' is not a whole number");
+    CHECK(errorOf("idle()", "attack_unit()", numbers) == "rule [r]: attack_unit() needs unit_within(<cells>) in WHEN");
+    CHECK(errorOf("idle()", "die()", "PRIORITY 1\nCOOLDOWN 1 TO 5\n") == "rule [r]: only a rule that is not about a worm can have a random COOLDOWN");
+    CHECK(errorOf("(idle())", "create_worm()", numbers) == "rule [r]: create_worm() only goes with comparisons, not with conditions about a worm");
+    CHECK(errorOf("worm_count() <", "die()", numbers) == "rule [r]: nothing to compare 'worm_count()' with");
+    CHECK(errorOf("worm_count() < MANY", "die()", numbers) == "rule [r]: unknown value 'MANY'");
+    CHECK(errorOf("idle() IS TRUE", "die()", numbers) == "rule [r]: expected AND in WHEN, found 'IS'");
+    CHECK(errorOf("NOT (panic_mod IS TRUE)", "die()", numbers) == "rule [r]: variable 'panic_mod' is never SET");
+    CHECK(errorOf("idle()", "SET panic_mode", numbers) == "rule [r]: SET needs a variable in lower case and TRUE, FALSE or a number");
+    CHECK(errorOf("idle()", "SET PANIC TRUE", numbers) == "rule [r]: SET needs a variable in lower case and TRUE, FALSE or a number");
+    CHECK(errorOf("worm_count() < desired_worms", "create_worm()", "PRIORITY 1\nCOOLDOWN 5 TO 1\n") == "rule [r]: COOLDOWN goes from the least to the most ticks");
+    CHECK(errorOf("idle()", "die()", "PRIORITY 1\nCOOLDOWN -1\n") == "rule [r]: COOLDOWN can not be negative");
+    CHECK(errorOf("idle()", "die()", "PRIORITY 1\n") == "rule [r]: COOLDOWN is missing");
 }
 
 TEST_CASE("AIRulesLoader fails on a missing file or a file without rules", "[ai][rules]")
