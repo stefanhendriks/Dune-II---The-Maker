@@ -86,6 +86,12 @@ ScriptValue playerValue(const PlayerValue &value, const AIBlackboard &blackboard
             return ScriptValue{blackboard.squadSize(std::get<SquadId>(value.argument))};
         case PlayerSensor::IDLE_UNIT_COUNT:
             return ScriptValue{blackboard.idleUnitCount(std::get<unitTypeID>(value.argument))};
+        case PlayerSensor::UNASSIGNED_UNIT_COUNT:
+            return ScriptValue{blackboard.unassignedUnitCount(std::get<unitTypeID>(value.argument))};
+        case PlayerSensor::CAN_ASSEMBLE_SQUAD:
+            return ScriptValue{std::get<SquadComposition>(value.argument).isCoveredBy([&](unitTypeID type) {
+                return blackboard.unassignedUnitCount(type);
+            })};
         case PlayerSensor::SQUAD_HAS_TARGET:
             return ScriptValue{blackboard.squadHasTarget(std::get<SquadId>(value.argument))};
         case PlayerSensor::ENEMY_DETECTED:

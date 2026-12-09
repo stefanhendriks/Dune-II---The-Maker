@@ -117,12 +117,14 @@ enum class PlayerSensor {
     STRUCTURE_AWAITING_PLACEMENT,
     SQUAD_SIZE,
     IDLE_UNIT_COUNT,
+    UNASSIGNED_UNIT_COUNT,
     SQUAD_HAS_TARGET,
     SQUAD_ARRIVED,
     ENEMY_DETECTED,
     SQUAD_COMPLETE, // the squad of a template has all its units
     SQUAD_MISSING_IDLE, // an idle unit of the next missing type of a template squad exists
-    SQUAD_MISSING_TRAINING // the next missing type of a template squad is in production
+    SQUAD_MISSING_TRAINING, // the next missing type of a template squad is in production
+    CAN_ASSEMBLE_SQUAD // the units that are in no squad cover the composition of a template
 };
 
 // whether the function answers TRUE or FALSE, so it can be a condition on its own
@@ -133,7 +135,8 @@ inline bool isYesNo(PlayerSensor sensor) {
            sensor == PlayerSensor::STRUCTURE_AWAITING_PLACEMENT ||
            sensor == PlayerSensor::SQUAD_HAS_TARGET || sensor == PlayerSensor::SQUAD_ARRIVED ||
            sensor == PlayerSensor::ENEMY_DETECTED || sensor == PlayerSensor::SQUAD_COMPLETE ||
-           sensor == PlayerSensor::SQUAD_MISSING_IDLE || sensor == PlayerSensor::SQUAD_MISSING_TRAINING;
+           sensor == PlayerSensor::SQUAD_MISSING_IDLE || sensor == PlayerSensor::SQUAD_MISSING_TRAINING ||
+           sensor == PlayerSensor::CAN_ASSEMBLE_SQUAD;
 }
 
 // a function about the player of the brain: a number
