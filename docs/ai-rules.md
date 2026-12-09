@@ -103,7 +103,7 @@ For the brain of a player (`cPlayerBrainRules`). They are numbers, so use them i
 | `can_assemble_squad(<template>)` | TRUE when the units that are in no squad (as `unassigned_unit_count()` counts them) cover every unit of the composition of the template. The units already in the squad are not counted. |
 | `can_afford_entity(<structure or unit>)` | TRUE when the player has the credits for it and the tech tree offers it now. A busy queue does not matter. |
 
-Structures and units are named as in `structures.ini` and `units.ini`.
+Structures and units are named as in `structures.ini` and `units.ini`. The structures are `CONSTYARD` (the construction yard), `WINDTRAP`, `REFINERY`, `SILO`, `RADAR`, `BARRACKS`, `WOR`, `LIGHTFACTORY`, `HEAVYFACTORY`, `HIGHTECH`, `REPAIR`, `IX`, `PALACE`, `STARPORT`, `TURRET`, `ROCKETTURRET`, `SLAB`, `4SLAB` and `WALL`.
 
 Planned: `reserved_money()`, the budget already locked by a rule with a higher priority in the same tick. The build actions below do not lock money yet (like the hardcoded brains, the game takes the credits while the item is being built), so the word does not exist.
 
