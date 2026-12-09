@@ -41,6 +41,7 @@ public:
 
 private:
     void onEntityDiscovered(const CommonEvent &event);
+    void forgetTarget(SquadDestination enemy);
     void onUnitEvent(eGameEventType eventType, const CommonEvent &event);
 
     AIRuleRunner m_ruleRunner;

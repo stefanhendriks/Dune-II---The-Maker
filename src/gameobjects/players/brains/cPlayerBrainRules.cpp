@@ -59,6 +59,10 @@ void cPlayerBrainRules::onNotifyGameEvent(const s_GameEvent &event)
         onUnitEvent(event.eventType, *commonEvent);
         return;
     }
+    if (event.eventType == eGameEventType::GAME_EVENT_DESTROYED && commonEvent->player != player &&
+        commonEvent->entityType == eBuildType::STRUCTURE) {
+        forgetTarget(StructureId{commonEvent->entityID});
+    }
     if (commonEvent->player != player || commonEvent->entityType != eBuildType::STRUCTURE) return;
 
     if (event.eventType == eGameEventType::GAME_EVENT_CREATED) {
@@ -96,12 +100,26 @@ void cPlayerBrainRules::onEntityDiscovered(const CommonEvent &event)
     }
 }
 
+// the squads that were sent to attack it have no target until they are given a new one
+void cPlayerBrainRules::forgetTarget(SquadDestination enemy)
+{
+    for (SquadId squad : m_squads.squadsTargeting(enemy)) {
+        m_squads.clearTarget(squad);
+    }
+}
+
 // a unit that died, cannot find a path or is taken over by someone else is no longer in a squad
 void cPlayerBrainRules::onUnitEvent(eGameEventType eventType, const CommonEvent &event)
 {
     const bool lostIt = (eventType == eGameEventType::GAME_EVENT_DESTROYED && event.player == player) ||
                         (eventType == eGameEventType::GAME_EVENT_CANNOT_CREATE_PATH && event.player == player) ||
                         (eventType == eGameEventType::GAME_EVENT_DEVIATED && m_objects->getUnit(event.entityID)->getPlayer() != player);
+    // an enemy unit that is destroyed or taken over is no longer a target, as for the attack mission
+    if (eventType == eGameEventType::GAME_EVENT_DESTROYED && event.player != player) {
+        forgetTarget(UnitId{event.entityID});
+    } else if (eventType == eGameEventType::GAME_EVENT_DEVIATED && m_objects->getUnit(event.entityID)->getPlayer() == player) {
+        forgetTarget(UnitId{event.entityID});
+    }
     if (!lostIt) return;
 
     const UnitId unit{event.entityID};

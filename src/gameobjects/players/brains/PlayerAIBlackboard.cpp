@@ -220,7 +220,9 @@ bool PlayerAIBlackboard::isEnemyDetected() const
 
 bool PlayerAIBlackboard::squadArrived(SquadId squad) const
 {
-    const std::optional<CellId> target = m_squads.target(squad);
+    const std::optional<SquadDestination> destination = m_squads.target(squad);
+    if (!destination) return false;
+    const CellId *target = std::get_if<CellId>(&*destination);
     if (!target) return false;
 
     for (UnitId member : m_squads.members(squad)) {

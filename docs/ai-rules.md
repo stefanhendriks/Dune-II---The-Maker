@@ -116,7 +116,8 @@ Planned: `reserved_money()`, the budget already locked by a rule with a higher p
 | `assign_unit(<unit>)` | An idle unit of that type that can move and is in no squad joins the squad of the rule (`SQUAD`). Nothing happens when there is none. |
 | `release_squad()` | The units of the squad are free again, and the squad forgets its target. |
 | `select_squad_target(RANDOM_CELL)` | The squad gets a random cell of the map as its target, not near the border. |
-| `move_squad()` | The idle units of the squad go to its target. Nothing happens without a target, or when no unit is idle. |
+| `select_squad_target(ENEMY)` | The squad gets a visible enemy unit or structure as its target (no allies, no sandworms or aircraft). Whether a unit or a structure is looked for first, and which one of them is picked, is random, with the chances of the campaign brain's attack mission. Nothing happens when no enemy is visible. The target is dropped when that enemy is destroyed or taken over, so `squad_has_target()` turns FALSE and the rule picks a new one. |
+| `move_squad()` | The idle units of the squad go to its target, or attack it when it is an enemy. Nothing happens without a target, or when no unit is idle. |
 | `SET <variable> TO <value>` | Gives the variable a value: `TRUE`, `FALSE`, a whole number or a function. Another variable and arithmetic are not possible. |
 
 ## Action channels

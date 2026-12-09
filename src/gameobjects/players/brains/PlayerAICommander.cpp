@@ -20,7 +20,9 @@
 #include "gameobjects/map/cMap.h"
 #include "gameobjects/structures/cStructureFactory.h"
 #include "gameobjects/units/cUnit.h"
+#include "gameobjects/structures/cAbstractStructure.h"
 #include "sAiParameters.h"
+#include "utils/RNG.hpp"
 
 #include <utility>
 
@@ -96,21 +98,82 @@ bool PlayerAICommander::selectSquadTarget(SquadId squad, SquadTarget target)
             m_squads.setTarget(squad, CellId{m_objects->getMapGeometry()->getRandomCellWithinMapWithSafeDistanceFromBorder(
                                          m_missionParameters.exploreBorderDistance)});
             return true;
+        case SquadTarget::ENEMY:
+            return selectEnemyTarget(squad);
     }
     std::unreachable();
 }
 
+// the first of the enemies is the target, unless the roll to pick a next one succeeds, as the attack mission does
+std::optional<StructureId> PlayerAICommander::findEnemyStructure() const
+{
+    std::optional<StructureId> target;
+    for (int i = 0; i < MAX_STRUCTURES; i++) {
+        cAbstractStructure *structure = m_objects->getStructure(i);
+        if (!structure || !structure->isValid()) continue;
+        if (structure->getPlayer() == m_player || structure->getPlayer()->isSameTeamAs(m_player)) continue;
+        if (!m_objects->getMap()->isStructureVisible(structure, m_player)) continue;
+
+        target = StructureId{structure->getStructureId()};
+        if (RNG::rnd(100) < m_missionParameters.attackPickStructureChance) break;
+    }
+    return target;
+}
+
+std::optional<UnitId> PlayerAICommander::findEnemyUnit() const
+{
+    std::optional<UnitId> target;
+    for (int i = 0; i < m_objects->getUnitsSize(); i++) {
+        cUnit *unit = m_objects->getUnit(i);
+        if (!unit->isValid()) continue;
+        if (unit->getPlayer() == m_player || unit->getPlayer()->isSameTeamAs(m_player)) continue;
+        if (!m_objects->getMap()->isVisible(unit->getCell(), m_player)) continue;
+        if (unit->isSandworm() || unit->isAirbornUnit()) continue;
+
+        target = UnitId{i};
+        if (RNG::rnd(100) < m_missionParameters.attackPickUnitChance) break;
+    }
+    return target;
+}
+
+// a unit or a structure, the one looked for first is decided by a roll. False when there is no enemy to see.
+bool PlayerAICommander::selectEnemyTarget(SquadId squad)
+{
+    std::optional<UnitId> unit;
+    std::optional<StructureId> structure;
+    if (RNG::rnd(100) < m_missionParameters.attackTargetUnitFirstChance) {
+        unit = findEnemyUnit();
+        if (!unit) structure = findEnemyStructure();
+    } else {
+        structure = findEnemyStructure();
+        if (!structure) unit = findEnemyUnit();
+    }
+
+    if (unit) {
+        m_squads.setTarget(squad, *unit);
+    } else if (structure) {
+        m_squads.setTarget(squad, *structure);
+    }
+    return unit || structure;
+}
+
 bool PlayerAICommander::moveSquad(SquadId squad)
 {
-    const std::optional<CellId> target = m_squads.target(squad);
-    if (!target) return false;
+    const std::optional<SquadDestination> destination = m_squads.target(squad);
+    if (!destination) return false;
 
     bool ordered = false;
     for (UnitId member : m_squads.members(squad)) {
         cUnit *unit = m_objects->getUnit(std::to_underlying(member));
         if (!unit->isValid() || !unit->isIdle()) continue;
 
-        unit->move_to(std::to_underlying(*target));
+        if (const CellId *cell = std::get_if<CellId>(&*destination)) {
+            unit->move_to(std::to_underlying(*cell));
+        } else if (const UnitId *enemy = std::get_if<UnitId>(&*destination)) {
+            unit->attackUnit(std::to_underlying(*enemy));
+        } else {
+            unit->attackStructure(std::to_underlying(std::get<StructureId>(*destination)));
+        }
         ordered = true;
     }
     return ordered;
