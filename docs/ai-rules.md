@@ -29,7 +29,7 @@ One `<variable> = <value>` line per variable, the value being `TRUE`, `FALSE`, a
 | `WHEN` | One or more conditions, joined with `AND`. All of them must hold. `NOT` and parentheses: see below. |
 | `DO` | One action. |
 | `PRIORITY` | Whole number: higher goes first (equal numbers: file order). A worm gets one order per tick, from the first rule that matches. See [Action channels](#action-channels). |
-| `SQUAD` | Only for the actions about a squad (see below), where it is required: the number of the squad the action is about, or the name of a squad template. `SQUAD EACH_TEMPLATE` is explained under [Squad templates](#squad-templates). |
+| `SQUAD` | Only for the actions about a squad, where it is required: `assign_unit()`, `release_squad()`, `select_squad_target()`, `move_squad()`, `train_missing_unit()` and `assign_missing_unit()`. The value is the number of the squad the action is about, or the name of a squad template. `SQUAD EACH_TEMPLATE` is explained under [Squad templates](#squad-templates). |
 | `COOLDOWN` | `<ticks>`: the rule is checked once every this many brain ticks (a tick is about 100 ms; 0 and 1 mean every tick). `<ticks> TO <ticks>`: a random wait in that range, only for rules that are not about a worm. |
 
 ## NOT and parentheses
@@ -138,7 +138,7 @@ Every action belongs to a channel: what it occupies. A rule file never names it.
 | tactical | one order per tick for the same worm or squad | `move_to_random_sandworm_cell()`, `die()`, `attack_unit()`, `move_squad()` (one order per tick for a squad) |
 | blackboard | none | `SET` |
 
-So a `SET` rule about a worm does not take that worm's order away: every one that matches runs. `create_worm()` has no channel.
+So a `SET` rule about a worm does not take that worm's order away: every one that matches runs. `create_worm()`, `assign_unit()`, `assign_missing_unit()`, `release_squad()` and `select_squad_target()` have no channel.
 
 ## Squad templates
 
