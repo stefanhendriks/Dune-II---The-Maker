@@ -89,27 +89,34 @@ void cPlayerBrainMissionKind::onNotifyGameEvent(const s_GameEvent &event)
 {
     log(std::format("cPlayerBrainMissionKind::onNotifyGameEvent() -> {}", event.toString(event.eventType)).c_str());
 
+    // events that can trigger the specific state switch come as a CommonEvent (ie unit created) or as a
+    // BuildingEvent (ie special weapon ready), both carry the same fields we need to match on
+    const cPlayer *eventPlayer = nullptr;
+    eBuildType eventEntityType = eBuildType::UNKNOWN;
+    int eventEntitySpecificType = -1;
     if (const auto *commonEvent = std::get_if<CommonEvent>(&event.data)) {
-        if (commonEvent->player == specificPlayerForEventToGoToSelectTargetState) {
-            if (specificEventTypeToGoToSelectTargetState != eGameEventType::GAME_EVENT_NONE) {
-                bool executeSpecificStateSwitch = false;
-                if (event.eventType == specificEventTypeToGoToSelectTargetState) {
-                    if (specificBuildIdToGoToSelectTargetState > -1) {
-                        executeSpecificStateSwitch = (
-                                commonEvent->entitySpecificType == specificBuildIdToGoToSelectTargetState &&
-                                commonEvent->entityType == specificBuildTypeToGoToSelectTargetState
-                            );
-                    }
-                    else {
-                        executeSpecificStateSwitch = true;
-                    }
-                }
-                if (executeSpecificStateSwitch) {
-                    onExecuteSpecificStateSwitch(event);
-                }
-            }
+        eventPlayer = commonEvent->player;
+        eventEntityType = commonEvent->entityType;
+        eventEntitySpecificType = commonEvent->entitySpecificType;
+    } else if (const auto *buildingEvent = std::get_if<BuildingEvent>(&event.data)) {
+        eventPlayer = buildingEvent->player;
+        eventEntityType = buildingEvent->entityType;
+        eventEntitySpecificType = buildingEvent->entitySpecificType;
+    } else {
+        return;
+    }
+
+    if (eventPlayer != specificPlayerForEventToGoToSelectTargetState) return;
+    if (specificEventTypeToGoToSelectTargetState == eGameEventType::GAME_EVENT_NONE) return;
+    if (event.eventType != specificEventTypeToGoToSelectTargetState) return;
+
+    if (specificBuildIdToGoToSelectTargetState > -1) {
+        if (eventEntitySpecificType != specificBuildIdToGoToSelectTargetState ||
+                eventEntityType != specificBuildTypeToGoToSelectTargetState) {
+            return;
         }
     }
+    onExecuteSpecificStateSwitch(event);
 }
 
 void cPlayerBrainMissionKind::onExecuteSpecificStateSwitch(const s_GameEvent &event)
