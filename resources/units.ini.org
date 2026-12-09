@@ -187,6 +187,7 @@ Name=Deviator
 Width=32
 Height=32
 Bitmap=UNIT_DEVIATOR
+Shadow=UNIT_LAUNCHER_SHADOW
 Icon=ICON_UNIT_DEVIATOR
 StartPixel=0
 Frames=1
