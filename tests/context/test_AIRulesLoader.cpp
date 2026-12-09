@@ -230,9 +230,9 @@ TEST_CASE("AIRulesLoader rejects wrong sections", "[ai][rules]")
         return result.errors.front();
     };
 
-    CHECK(errorOf(META + rule + "[Wander]\n") == "unknown section [Wander], a rule is written as [Rule: <name>]");
-    CHECK(errorOf(META + rule + "[Rule:]\n") == "unknown section [Rule:], a rule is written as [Rule: <name>]");
-    CHECK(errorOf(META + rule + "[rule: x]\n") == "unknown section [rule: x], a rule is written as [Rule: <name>]");
+    CHECK(errorOf(META + rule + "[Wander]\n") == "unknown section [Wander], a rule is written as [Rule: <name>] and a squad template as [SquadTemplate: <name>]");
+    CHECK(errorOf(META + rule + "[Rule:]\n") == "unknown section [Rule:], a rule is written as [Rule: <name>] and a squad template as [SquadTemplate: <name>]");
+    CHECK(errorOf(META + rule + "[rule: x]\n") == "unknown section [rule: x], a rule is written as [Rule: <name>] and a squad template as [SquadTemplate: <name>]");
     CHECK(errorOf(rule) == "section [Meta] is missing");
     CHECK(errorOf("[Meta]\n" + rule) == "section [Meta]: name is missing");
     CHECK(errorOf(META + "think_interval = 1\n" + rule) == "section [Meta]: unknown name 'think_interval'");
@@ -313,4 +313,104 @@ TEST_CASE("AIRulesLoader refuses a squad action without SQUAD, or SQUAD without 
     CHECK_FALSE(loadRules("[Rule: a]\nWHEN squad_arrived(1)\nDO assign_unit(REFINERY)\nSQUAD 1" + tail).success);
     CHECK_FALSE(loadRules("[Rule: a]\nWHEN squad_size(TRIKE) < 1\nDO move_squad()\nSQUAD 1" + tail).success);
     CHECK_FALSE(loadRules("[Rule: a]\nWHEN idle_unit_count(1) < 1\nDO move_squad()\nSQUAD 1" + tail).success);
+}
+
+namespace {
+
+const std::string TEMPLATES =
+    "[SquadTemplate: Harvester_Escort]\ncomposition = TANK:2, TROOPER:2\n"
+    "[SquadTemplate: Raiders]\ncomposition = SIEGETANK:1\n";
+
+const std::string TAIL = "\nPRIORITY 1\nCOOLDOWN 0\n";
+
+}
+
+TEST_CASE("AIRulesLoader reads squad templates, each with a squad number of its own", "[ai][rules][squad]")
+{
+    const LoadResult result = loadRules(TEMPLATES);
+
+    REQUIRE(result.success);
+    REQUIRE(result.ruleSet.squadTemplates.size() == 2);
+    const brains::SquadTemplate& escort = result.ruleSet.squadTemplates[0];
+    CHECK(escort.name == "Harvester_Escort");
+    CHECK(escort.composition.squad == brains::FIRST_TEMPLATE_SQUAD);
+    REQUIRE(escort.composition.slots.size() == 2);
+    CHECK(escort.composition.slots[0].unit == unitTypeID::TANK);
+    CHECK(escort.composition.slots[0].count == brains::UnitCount{2});
+    CHECK(escort.composition.slots[1].unit == unitTypeID::TROOPER);
+    CHECK(result.ruleSet.squadTemplates[1].composition.squad == brains::SquadId{1001});
+}
+
+TEST_CASE("AIRulesLoader lets a rule call a squad by its template name, also from further up in the file", "[ai][rules][squad]")
+{
+    const LoadResult result = loadRules(
+        "[StateVariables]\nescort_size = squad_size(Harvester_Escort)\n"
+        "[Rule: a]\nWHEN squad_size(Harvester_Escort) < 4\nDO assign_unit(TANK)\nSQUAD Harvester_Escort" + TAIL + TEMPLATES);
+
+    REQUIRE(result.success);
+    CHECK(result.rules[0].squad == brains::FIRST_TEMPLATE_SQUAD);
+    const auto& comparison = std::get<brains::Comparison>(result.rules[0].when[0].term);
+    const auto& size = std::get<brains::PlayerValue>(comparison.left);
+    CHECK(std::get<brains::SquadId>(size.argument) == brains::FIRST_TEMPLATE_SQUAD);
+}
+
+TEST_CASE("AIRulesLoader keeps squads with a number working", "[ai][rules][squad]")
+{
+    const LoadResult result = loadRules(TEMPLATES + "[Rule: a]\nWHEN squad_size(2) < 4\nDO move_squad()\nSQUAD 2" + TAIL);
+
+    REQUIRE(result.success);
+    CHECK(result.rules[0].squad == brains::SquadId{2});
+    CHECK_FALSE(result.rules[0].composition.has_value());
+}
+
+TEST_CASE("AIRulesLoader fills in SQUAD EACH_TEMPLATE and THIS_SQUAD for every template", "[ai][rules][squad]")
+{
+    const LoadResult result = loadRules(TEMPLATES +
+        "[Rule: Train]\nWHEN NOT squad_complete(THIS_SQUAD) AND squad_size(THIS_SQUAD) < 9\nDO train_missing_unit()\nSQUAD EACH_TEMPLATE" + TAIL);
+
+    REQUIRE(result.success);
+    REQUIRE(result.rules.size() == 2);
+    CHECK(result.rules[0].name == "Train (Harvester_Escort)");
+    CHECK(result.rules[0].action == RuleAction::TRAIN_MISSING_UNIT);
+    CHECK(result.rules[0].squad == brains::FIRST_TEMPLATE_SQUAD);
+    CHECK(result.rules[1].name == "Train (Raiders)");
+    REQUIRE(result.rules[1].composition.has_value());
+    CHECK(result.rules[1].composition->slots[0].unit == unitTypeID::SIEGETANK);
+
+    const auto& complete = std::get<brains::Comparison>(result.rules[1].when[0].term);
+    const auto& value = std::get<brains::PlayerValue>(complete.left);
+    CHECK(value.sensor == brains::PlayerSensor::SQUAD_COMPLETE);
+    CHECK(std::get<brains::SquadComposition>(value.argument).squad == brains::SquadId{1001});
+    CHECK(result.rules[0].when[0].negated);
+}
+
+TEST_CASE("AIRulesLoader refuses a broken squad template", "[ai][rules][squad]")
+{
+    CHECK_FALSE(loadRules("[SquadTemplate: A]\n").success);
+    CHECK_FALSE(loadRules("[SquadTemplate: A]\ncomposition =\n").success);
+    CHECK_FALSE(loadRules("[SquadTemplate: A]\ncomposition = TANK\n").success);
+    CHECK_FALSE(loadRules("[SquadTemplate: A]\ncomposition = TANK:0\n").success);
+    CHECK_FALSE(loadRules("[SquadTemplate: A]\ncomposition = TANK:x\n").success);
+    CHECK_FALSE(loadRules("[SquadTemplate: A]\ncomposition = COMBAT_TANK:2\n").success);
+    CHECK_FALSE(loadRules("[SquadTemplate: A]\ncomposition = TANK:1, TANK:2\n").success);
+    CHECK_FALSE(loadRules("[SquadTemplate: 7]\ncomposition = TANK:1\n").success);
+    CHECK_FALSE(loadRules("[SquadTemplate: THIS_SQUAD]\ncomposition = TANK:1\n").success);
+    CHECK_FALSE(loadRules("[SquadTemplate:]\ncomposition = TANK:1\n").success);
+    // later steps: not read yet
+    CHECK_FALSE(loadRules("[SquadTemplate: A]\ncomposition = TANK:1\nengage_policy = HOLD\n").success);
+}
+
+TEST_CASE("AIRulesLoader refuses a template squad that is not there, or used where it does not fit", "[ai][rules][squad]")
+{
+    CHECK_FALSE(loadRules(TEMPLATES + "[Rule: a]\nWHEN squad_size(Nobody) < 1\nDO move_squad()\nSQUAD 1" + TAIL).success);
+    CHECK_FALSE(loadRules(TEMPLATES + "[Rule: a]\nWHEN squad_arrived(1)\nDO move_squad()\nSQUAD Nobody" + TAIL).success);
+    // numbers from 1000 belong to the templates
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN squad_arrived(1000)\nDO move_squad()\nSQUAD 1" + TAIL).success);
+    // the new functions and actions need a template
+    CHECK_FALSE(loadRules(TEMPLATES + "[Rule: a]\nWHEN squad_complete(1)\nDO move_squad()\nSQUAD 1" + TAIL).success);
+    CHECK_FALSE(loadRules(TEMPLATES + "[Rule: a]\nWHEN squad_arrived(1)\nDO train_missing_unit()\nSQUAD 1" + TAIL).success);
+    CHECK_FALSE(loadRules(TEMPLATES + "[Rule: a]\nWHEN squad_arrived(1)\nDO assign_missing_unit()" + TAIL).success);
+    // THIS_SQUAD without a SQUAD
+    CHECK_FALSE(loadRules(TEMPLATES + "[Rule: a]\nWHEN squad_complete(THIS_SQUAD)\nDO place_structure()" + TAIL).success);
+    CHECK_FALSE(loadRules(TEMPLATES + "[Rule: a]\nWHEN idle()\nDO train_missing_unit()\nSQUAD Raiders" + TAIL).success);
 }

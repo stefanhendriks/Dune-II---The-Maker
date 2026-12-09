@@ -23,6 +23,7 @@
 // Reads an AI rule file, laid out like an INI file:
 //   [Meta]                                      name = <text>
 //   [StateVariables]                            <variable> = <value>, optional
+//   [SquadTemplate: <name>]                     composition = <unit>:<count>, <unit>:<count>, ...
 //   [Rule: <name>]                              one section per rule, without '=':
 //   WHEN [NOT] <condition> [AND ...]            a condition is a function(), "<value> < <value>",
 //                                               "<value> IS <value>" or (<condition> [AND ...]).

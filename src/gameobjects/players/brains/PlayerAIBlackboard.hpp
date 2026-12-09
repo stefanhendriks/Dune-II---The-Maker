@@ -64,6 +64,7 @@ public:
 
     int squadSize(SquadId squad) const override;
 
+    int squadUnitCount(SquadId squad, unitTypeID type) const override;
     int idleUnitCount(unitTypeID type) const override;
 
     bool squadHasTarget(SquadId squad) const override;
