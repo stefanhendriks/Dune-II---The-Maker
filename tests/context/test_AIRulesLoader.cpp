@@ -393,6 +393,7 @@ TEST_CASE("AIRulesLoader refuses a broken squad template", "[ai][rules][squad]")
     CHECK_FALSE(loadRules("[SquadTemplate: A]\ncomposition = TANK:x\n").success);
     CHECK_FALSE(loadRules("[SquadTemplate: A]\ncomposition = COMBAT_TANK:2\n").success);
     CHECK_FALSE(loadRules("[SquadTemplate: A]\ncomposition = TANK:1, TANK:2\n").success);
+    CHECK_FALSE(loadRules("[SquadTemplate: A]\ncomposition = TANK:1\n[SquadTemplate:  A]\ncomposition = TANK:1\n").success);
     CHECK_FALSE(loadRules("[SquadTemplate: 7]\ncomposition = TANK:1\n").success);
     CHECK_FALSE(loadRules("[SquadTemplate: THIS_SQUAD]\ncomposition = TANK:1\n").success);
     CHECK_FALSE(loadRules("[SquadTemplate:]\ncomposition = TANK:1\n").success);
