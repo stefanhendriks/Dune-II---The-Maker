@@ -86,7 +86,8 @@ void cPlayerBrainRules::onEntityDiscovered(const CommonEvent &event)
             cUnit *unit = m_objects->getUnit(event.entityID);
             m_enemyDetected = unit->isValid() && !unit->getPlayer()->isSameTeamAs(player);
         } else if (event.entityType == eBuildType::STRUCTURE) {
-            m_enemyDetected = !m_objects->getStructure(event.entityID)->getPlayer()->isSameTeamAs(player);
+            cAbstractStructure *structure = m_objects->getStructure(event.entityID);
+            m_enemyDetected = structure && structure->isValid() && !structure->getPlayer()->isSameTeamAs(player);
         }
         return;
     }
@@ -96,7 +97,8 @@ void cPlayerBrainRules::onEntityDiscovered(const CommonEvent &event)
         cUnit *unit = m_objects->getUnit(event.entityID);
         m_enemyDetected = unit->isValid() && unit->getPlayer() == player;
     } else if (event.entityType == eBuildType::STRUCTURE) {
-        m_enemyDetected = m_objects->getStructure(event.entityID)->getPlayer() == player;
+        cAbstractStructure *structure = m_objects->getStructure(event.entityID);
+        m_enemyDetected = structure && structure->isValid() && structure->getPlayer() == player;
     }
 }
 
