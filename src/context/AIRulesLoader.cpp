@@ -31,6 +31,7 @@ using brains::Comparison;
 using brains::Condition;
 using brains::Operand;
 using brains::ScriptValue;
+using brains::SquadComposition;
 using brains::RuleAction;
 using brains::RuleCondition;
 
@@ -74,6 +75,8 @@ std::optional<RuleAction> toAction(const std::string& word)
     if (word == "place_structure") return RuleAction::PLACE_STRUCTURE;
     if (word == "release_squad") return RuleAction::RELEASE_SQUAD;
     if (word == "move_squad") return RuleAction::MOVE_SQUAD;
+    if (word == "train_missing_unit") return RuleAction::TRAIN_MISSING_UNIT;
+    if (word == "assign_missing_unit") return RuleAction::ASSIGN_MISSING_UNIT;
     return std::nullopt;
 }
 
@@ -105,6 +108,9 @@ std::optional<brains::PlayerSensor> toPlayerSensor(const std::string& name)
     if (name == "squad_has_target") return brains::PlayerSensor::SQUAD_HAS_TARGET;
     if (name == "enemy_detected") return brains::PlayerSensor::ENEMY_DETECTED;
     if (name == "squad_arrived") return brains::PlayerSensor::SQUAD_ARRIVED;
+    if (name == "squad_complete") return brains::PlayerSensor::SQUAD_COMPLETE;
+    if (name == "squad_missing_idle") return brains::PlayerSensor::SQUAD_MISSING_IDLE;
+    if (name == "squad_missing_training") return brains::PlayerSensor::SQUAD_MISSING_TRAINING;
     return std::nullopt;
 }
 
@@ -146,8 +152,38 @@ std::optional<ScriptValue> toValue(const std::string& word)
     return std::nullopt;
 }
 
+// the squad that THIS_SQUAD is in a rule: the SQUAD of that rule
+constexpr std::string_view THIS_SQUAD = "THIS_SQUAD";
+// SQUAD EACH_TEMPLATE: the rule is there once for every template
+constexpr std::string_view EACH_TEMPLATE = "EACH_TEMPLATE";
+
+using Templates = std::map<std::string, SquadComposition>; // by name
+
+// what a squad can be called in a rule: its number, the name of its template or THIS_SQUAD
+struct SquadNames {
+    const Templates& templates;
+    std::optional<brains::SquadId> thisSquad{};
+    std::optional<SquadComposition> thisComposition{}; // when the SQUAD of the rule is a template
+};
+
+std::optional<brains::SquadId> toSquad(const SquadNames& names, const std::string& word)
+{
+    if (word == THIS_SQUAD) return names.thisSquad;
+    if (const auto found = names.templates.find(word); found != names.templates.end()) return found->second.squad;
+    const std::optional<int> number = toNumber(word);
+    if (number && *number >= 0 && *number < std::to_underlying(brains::FIRST_TEMPLATE_SQUAD)) return brains::SquadId{*number};
+    return std::nullopt;
+}
+
+std::optional<SquadComposition> toComposition(const SquadNames& names, const std::string& word)
+{
+    if (word == THIS_SQUAD) return names.thisComposition;
+    if (const auto found = names.templates.find(word); found != names.templates.end()) return found->second;
+    return std::nullopt;
+}
+
 // a structure or unit is named as in structures.ini and units.ini
-std::optional<brains::PlayerValue> toPlayerValue(brains::PlayerSensor sensor, const std::string& argument)
+std::optional<brains::PlayerValue> toPlayerValue(brains::PlayerSensor sensor, const std::string& argument, const SquadNames& names)
 {
     using brains::PlayerSensor;
     const std::optional<structureID> structure = cIniUtils::findStructureType(argument);
@@ -166,8 +202,15 @@ std::optional<brains::PlayerValue> toPlayerValue(brains::PlayerSensor sensor, co
         case PlayerSensor::SQUAD_SIZE:
         case PlayerSensor::SQUAD_HAS_TARGET:
         case PlayerSensor::SQUAD_ARRIVED:
-            if (const std::optional<int> squad = toNumber(argument); squad && *squad >= 0) {
-                return brains::PlayerValue{sensor, brains::SquadId{*squad}};
+            if (const std::optional<brains::SquadId> squad = toSquad(names, argument)) {
+                return brains::PlayerValue{sensor, *squad};
+            }
+            break;
+        case PlayerSensor::SQUAD_COMPLETE:
+        case PlayerSensor::SQUAD_MISSING_IDLE:
+        case PlayerSensor::SQUAD_MISSING_TRAINING:
+            if (const std::optional<SquadComposition> composition = toComposition(names, argument)) {
+                return brains::PlayerValue{sensor, *composition};
             }
             break;
         case PlayerSensor::COUNT_UNIT:
@@ -204,7 +247,8 @@ std::string argumentError(const std::string& name)
 {
     if (name == "spice_within_radius") return "spice_within_radius() needs a number of cells";
     if (name == "count_building" || name == "is_building_structure" || name == "lost_structure_count") return name + "() needs a structure";
-    if (name == "squad_size" || name == "squad_has_target" || name == "squad_arrived") return name + "() needs the number of a squad";
+    if (name == "squad_size" || name == "squad_has_target" || name == "squad_arrived") return name + "() needs the number or the template of a squad";
+    if (name == "squad_complete" || name == "squad_missing_idle" || name == "squad_missing_training") return name + "() needs the name of a squad template";
     if (name == "count_unit" || name == "is_training_unit" || name == "idle_unit_count") return name + "() needs a unit";
     if (name == "factory_idle") return "factory_idle() needs BARRACKS, WOR, LIGHTFACTORY, HEAVYFACTORY or HIGHTECH";
     if (name == "can_afford_entity") return "can_afford_entity() needs a structure or a unit";
@@ -212,10 +256,10 @@ std::string argumentError(const std::string& name)
 }
 
 // a function that is not about a worm
-std::optional<Operand> toGameFunction(const std::string& name, const std::string& argument)
+std::optional<Operand> toGameFunction(const std::string& name, const std::string& argument, const SquadNames& names)
 {
     if (const std::optional<brains::PlayerSensor> sensor = toPlayerSensor(name)) {
-        return toPlayerValue(*sensor, argument);
+        return toPlayerValue(*sensor, argument, names);
     }
     if (!argument.empty()) return std::nullopt;
     if (name == "worm_count") return brains::WormCount{};
@@ -225,10 +269,14 @@ std::optional<Operand> toGameFunction(const std::string& name, const std::string
 
 class RuleReader {
 public:
-    RuleReader(const cSection& section, const std::string& name, std::vector<std::string>& errors) :
+    // squadOverride: the template this rule is written for, instead of its SQUAD EACH_TEMPLATE
+    RuleReader(const cSection& section, const std::string& name, const Templates& templates, std::vector<std::string>& errors,
+               std::optional<std::string> squadOverride = std::nullopt) :
         m_section(section),
         m_name(name),
-        m_errors(errors)
+        m_errors(errors),
+        m_names{templates},
+        m_squadOverride(std::move(squadOverride))
     {
     }
 
@@ -238,11 +286,11 @@ public:
 
         AIRule rule;
         rule.name = m_name;
+        readSquad(rule);
         readWhen(rule);
         readDo(rule);
         rule.priority = brains::RulePriority{readNumber("PRIORITY")};
         readCooldown(rule);
-        readSquad(rule);
         checkSubject(rule);
         checkTarget(rule);
         return rule;
@@ -252,6 +300,8 @@ private:
     const cSection& m_section;
     const std::string& m_name;
     std::vector<std::string>& m_errors;
+    SquadNames m_names;
+    std::optional<std::string> m_squadOverride;
     std::map<std::string, std::string> m_values; // by KEY
     std::vector<std::string> m_words; // of WHEN
     std::size_t m_at = 0; // the next of m_words
@@ -334,7 +384,8 @@ private:
         if (rule.action == RuleAction::CREATE_WORM && brains::hasWormCondition(rule.when)) {
             fail("create_worm() only goes with comparisons, not with conditions about a worm");
         }
-        const bool isAboutSquad = rule.action == RuleAction::ASSIGN_UNIT || rule.action == RuleAction::RELEASE_SQUAD ||
+        const bool isAboutTemplate = rule.action == RuleAction::TRAIN_MISSING_UNIT || rule.action == RuleAction::ASSIGN_MISSING_UNIT;
+        const bool isAboutSquad = isAboutTemplate || rule.action == RuleAction::ASSIGN_UNIT || rule.action == RuleAction::RELEASE_SQUAD ||
                                   rule.action == RuleAction::SELECT_SQUAD_TARGET || rule.action == RuleAction::MOVE_SQUAD;
         const bool isBuild = rule.action == RuleAction::TRAIN_UNIT || rule.action == RuleAction::BUILD_STRUCTURE ||
                              rule.action == RuleAction::PLACE_STRUCTURE;
@@ -342,9 +393,11 @@ private:
             fail("train_unit(), build_structure(), place_structure() and the actions about a squad are not about a worm: no conditions about a worm in WHEN");
         }
         if (isAboutSquad && !rule.squad) {
-            fail("an action about a squad needs a line SQUAD <number>");
+            fail("an action about a squad needs a line SQUAD <number or template>");
         } else if (!isAboutSquad && rule.squad) {
-            fail("SQUAD only goes with assign_unit(), release_squad(), select_squad_target() and move_squad()");
+            fail("SQUAD only goes with the actions about a squad: assign_unit(), release_squad(), select_squad_target(), move_squad(), train_missing_unit() and assign_missing_unit()");
+        } else if (isAboutTemplate && !rule.composition) {
+            fail("train_missing_unit() and assign_missing_unit() need a SQUAD that is the name of a squad template");
         }
         if (!rule.isGameRule() && rule.maxCooldown != rule.cooldown) {
             fail("only a rule that is not about a worm can have a random COOLDOWN");
@@ -559,7 +612,7 @@ private:
         const std::string word = take();
         if (accept("(")) {
             const std::string argument = peek() == ")" ? "" : take();
-            const std::optional<Operand> function = toGameFunction(word, argument);
+            const std::optional<Operand> function = toGameFunction(word, argument, m_names);
             if (function && accept(")")) return function;
             fail(argumentError(word));
             return std::nullopt;
@@ -607,18 +660,24 @@ private:
         }
     }
 
-    // SQUAD <number>, the squad the actions of the rule are about
+    // SQUAD <number> or SQUAD <template name>, the squad the actions of the rule are about
     void readSquad(AIRule& rule)
     {
         const auto found = m_values.find("SQUAD");
         if (found == m_values.end()) return;
 
-        const std::optional<int> number = toNumber(found->second);
-        if (!number || *number < 0) {
-            fail(std::format("SQUAD '{}' is not a whole number", found->second));
+        const std::string& word = m_squadOverride ? *m_squadOverride : found->second;
+        if (const std::optional<SquadComposition> composition = toComposition(m_names, word)) {
+            rule.squad = composition->squad;
+            rule.composition = composition;
+            m_names.thisComposition = composition;
+        } else if (const std::optional<brains::SquadId> squad = word == THIS_SQUAD ? std::nullopt : toSquad(m_names, word)) {
+            rule.squad = squad;
         } else {
-            rule.squad = brains::SquadId{*number};
+            fail(std::format("SQUAD '{}' is not a whole number below {}, or the name of a [SquadTemplate]", word,
+                             std::to_underlying(brains::FIRST_TEMPLATE_SQUAD)));
         }
+        m_names.thisSquad = rule.squad;
     }
 
     // assign_unit(<unit>)
@@ -721,19 +780,19 @@ void readMeta(const cSection& section, brains::AIRuleSet& ruleSet, std::vector<s
 }
 
 // TRUE, FALSE, a number or a function that is not about a worm
-std::optional<Operand> toStartValue(const std::string& value)
+std::optional<Operand> toStartValue(const std::string& value, const Templates& templates)
 {
     if (const std::optional<ScriptValue> number = toValue(value)) return *number;
     const std::vector<std::string> words = splitWords(value);
     if (words.size() < 3 || words.size() > 4 || !value.starts_with(words[0] + "(") || words.back() != ")") return std::nullopt;
-    return toGameFunction(words[0], words.size() == 4 ? words[2] : "");
+    return toGameFunction(words[0], words.size() == 4 ? words[2] : "", SquadNames{templates});
 }
 
-void readStateVariables(const cSection& section, brains::AIRuleSet& ruleSet, std::vector<std::string>& errors)
+void readStateVariables(const cSection& section, const Templates& templates, brains::AIRuleSet& ruleSet, std::vector<std::string>& errors)
 {
     checkOnlyKeyValues(section, "StateVariables", errors);
     for (const std::string& name : section.getKeys()) {
-        const std::optional<Operand> value = toStartValue(section.getStringValue(name));
+        const std::optional<Operand> value = toStartValue(section.getStringValue(name), templates);
         if (!isVariableName(name)) {
             errors.push_back(std::format("section [StateVariables]: '{}' is not a variable name in lower case", name));
         } else if (!value) {
@@ -753,6 +812,93 @@ std::string toRuleName(const std::string& sectionName)
     return start == std::string::npos ? "" : sectionName.substr(start);
 }
 
+// the name in "SquadTemplate: <name>", empty when the section is not a squad template
+std::string toTemplateName(const std::string& sectionName)
+{
+    constexpr std::string_view PREFIX = "SquadTemplate:";
+    if (!sectionName.starts_with(PREFIX)) return "";
+    const std::size_t start = sectionName.find_first_not_of(" \t", PREFIX.size());
+    return start == std::string::npos ? "" : sectionName.substr(start);
+}
+
+// a letter, then letters, digits or '_': it can not be taken for a number, and is one word
+bool isTemplateName(const std::string& name)
+{
+    const auto isLetter = [](char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'); };
+    return !name.empty() && isLetter(name.front()) && std::ranges::all_of(name, [&](char c) {
+        return isLetter(c) || (c >= '0' && c <= '9') || c == '_';
+    });
+}
+
+// <unit>:<count>, <unit>:<count>, ... with the units named as in units.ini
+std::optional<std::vector<brains::SquadSlot>> readComposition(const std::string& value, const std::string& name,
+                                                             std::vector<std::string>& errors)
+{
+    std::vector<brains::SquadSlot> slots;
+    std::istringstream stream(value);
+    for (std::string item; std::getline(stream, item, ',');) {
+        const std::size_t start = item.find_first_not_of(" \t");
+        const std::size_t end = item.find_last_not_of(" \t");
+        const std::string text = start == std::string::npos ? "" : item.substr(start, end - start + 1);
+        const std::size_t colon = text.find(':');
+        const std::string unitName = text.substr(0, colon);
+        const std::optional<unitTypeID> unit = cIniUtils::findUnitType(unitName);
+        const std::optional<int> count = colon == std::string::npos ? std::nullopt : toNumber(text.substr(colon + 1));
+        if (!unit || !count || *count < 1) {
+            errors.push_back(std::format("squad template [{}]: '{}' is not <unit>:<count>, with a unit as in units.ini and a count of at least 1", name, text));
+            return std::nullopt;
+        }
+        if (std::ranges::any_of(slots, [&](const brains::SquadSlot& slot) { return slot.unit == *unit; })) {
+            errors.push_back(std::format("squad template [{}]: '{}' is given twice", name, unitName));
+            return std::nullopt;
+        }
+        slots.push_back({*unit, brains::UnitCount{*count}});
+    }
+    if (slots.empty()) {
+        errors.push_back(std::format("squad template [{}]: composition has no units", name));
+        return std::nullopt;
+    }
+    return slots;
+}
+
+// [SquadTemplate: <name>] has one line: composition = <unit>:<count>, ...
+void readSquadTemplate(const cSection& section, const std::string& name, Templates& templates, brains::AIRuleSet& ruleSet,
+                       std::vector<std::string>& errors)
+{
+    for (const std::string& line : section.getData()) {
+        errors.push_back(std::format("squad template [{}]: line '{}' is not 'name = value'", name, line));
+    }
+    for (const std::string& key : section.getKeys()) {
+        if (key != "composition") {
+            errors.push_back(std::format("squad template [{}]: unknown name '{}'", name, key));
+        }
+    }
+    if (!isTemplateName(name) || name == THIS_SQUAD || name == EACH_TEMPLATE) {
+        errors.push_back(std::format("squad template [{}]: the name is a letter followed by letters, digits or '_', and not {} or {}", name, THIS_SQUAD, EACH_TEMPLATE));
+        return;
+    }
+    const std::vector<std::string> keys = section.getKeys();
+    if (std::ranges::find(keys, "composition") == keys.end()) {
+        errors.push_back(std::format("squad template [{}]: composition is missing", name));
+        return;
+    }
+    const std::optional<std::vector<brains::SquadSlot>> slots = readComposition(section.getStringValue("composition"), name, errors);
+    if (!slots) return;
+
+    const brains::SquadId squad{std::to_underlying(brains::FIRST_TEMPLATE_SQUAD) + static_cast<int>(templates.size())};
+    const SquadComposition composition{squad, *slots};
+    templates.emplace(name, composition);
+    ruleSet.squadTemplates.push_back({name, composition});
+}
+
+// whether the rule is written for every template: SQUAD EACH_TEMPLATE
+bool isForEachTemplate(const cSection& section)
+{
+    return std::ranges::any_of(section.getData(), [](const std::string& line) {
+        return splitWords(line) == std::vector<std::string>{"SQUAD", std::string(EACH_TEMPLATE)};
+    });
+}
+
 } // namespace
 
 bool AIRulesLoader::load(const std::string& filename, brains::AIRuleSet& ruleSet, std::vector<std::string>& errors) const
@@ -763,16 +909,31 @@ bool AIRulesLoader::load(const std::string& filename, brains::AIRuleSet& ruleSet
         return false;
     }
 
+    // rules and variables can name a template that is further down the file
+    Templates templates;
+    for (const std::string& sectionName : file.getSectionNames()) {
+        if (const std::string templateName = toTemplateName(sectionName); !templateName.empty()) {
+            readSquadTemplate(file.getSection(sectionName), templateName, templates, ruleSet, errors);
+        }
+    }
     for (const std::string& sectionName : file.getSectionNames()) {
         const cSection section = file.getSection(sectionName);
         if (sectionName == "Meta") {
             readMeta(section, ruleSet, errors);
         } else if (sectionName == "StateVariables") {
-            readStateVariables(section, ruleSet, errors);
+            readStateVariables(section, templates, ruleSet, errors);
         } else if (const std::string ruleName = toRuleName(sectionName); !ruleName.empty()) {
-            ruleSet.rules.push_back(RuleReader(section, ruleName, errors).read());
+            if (isForEachTemplate(section)) {
+                for (const brains::SquadTemplate& squadTemplate : ruleSet.squadTemplates) {
+                    ruleSet.rules.push_back(RuleReader(section, std::format("{} ({})", ruleName, squadTemplate.name), templates, errors, squadTemplate.name).read());
+                }
+            } else {
+                ruleSet.rules.push_back(RuleReader(section, ruleName, templates, errors).read());
+            }
+        } else if (!toTemplateName(sectionName).empty()) {
+            continue; // read above
         } else {
-            errors.push_back(std::format("unknown section [{}], a rule is written as [Rule: <name>]", sectionName));
+            errors.push_back(std::format("unknown section [{}], a rule is written as [Rule: <name>] and a squad template as [SquadTemplate: <name>]", sectionName));
         }
     }
     if (!file.hasSection("Meta")) {

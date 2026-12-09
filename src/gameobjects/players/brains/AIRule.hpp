@@ -17,6 +17,7 @@
 
 #include "ScriptMemory.hpp"
 #include "Squad.hpp"
+#include "SquadTemplate.hpp"
 #include "gameobjects/structures/StructureID.hpp"
 #include "gameobjects/units/UnitTypeID.hpp"
 
@@ -49,7 +50,9 @@ enum class RuleAction {
     ASSIGN_UNIT, // an idle unit of AIRule::unit joins AIRule::squad
     RELEASE_SQUAD, // the units of AIRule::squad are free again
     SELECT_SQUAD_TARGET, // see AIRule::squadTarget
-    MOVE_SQUAD // the idle units of AIRule::squad go to its target
+    MOVE_SQUAD, // the idle units of AIRule::squad go to its target
+    TRAIN_MISSING_UNIT, // the next unit that the template AIRule::composition lacks is trained
+    ASSIGN_MISSING_UNIT // an idle unit of the type that the template AIRule::composition lacks joins AIRule::squad
 };
 
 // what an action occupies; rules on different channels do not block each other
@@ -69,6 +72,7 @@ constexpr std::optional<ActionChannel> channelOf(RuleAction action) {
         case RuleAction::MOVE_SQUAD:
             return ActionChannel::TACTICAL;
         case RuleAction::TRAIN_UNIT:
+        case RuleAction::TRAIN_MISSING_UNIT:
             return ActionChannel::PRODUCTION;
         case RuleAction::BUILD_STRUCTURE:
         case RuleAction::PLACE_STRUCTURE:
@@ -77,6 +81,7 @@ constexpr std::optional<ActionChannel> channelOf(RuleAction action) {
             return ActionChannel::BLACKBOARD;
         case RuleAction::CREATE_WORM:
         case RuleAction::ASSIGN_UNIT:
+        case RuleAction::ASSIGN_MISSING_UNIT:
         case RuleAction::RELEASE_SQUAD:
         case RuleAction::SELECT_SQUAD_TARGET:
             return std::nullopt;
@@ -114,7 +119,10 @@ enum class PlayerSensor {
     IDLE_UNIT_COUNT,
     SQUAD_HAS_TARGET,
     SQUAD_ARRIVED,
-    ENEMY_DETECTED
+    ENEMY_DETECTED,
+    SQUAD_COMPLETE, // the squad of a template has all its units
+    SQUAD_MISSING_IDLE, // an idle unit of the next missing type of a template squad exists
+    SQUAD_MISSING_TRAINING // the next missing type of a template squad is in production
 };
 
 // whether the function answers TRUE or FALSE, so it can be a condition on its own
@@ -124,13 +132,14 @@ inline bool isYesNo(PlayerSensor sensor) {
            sensor == PlayerSensor::CAN_AFFORD_ENTITY ||
            sensor == PlayerSensor::STRUCTURE_AWAITING_PLACEMENT ||
            sensor == PlayerSensor::SQUAD_HAS_TARGET || sensor == PlayerSensor::SQUAD_ARRIVED ||
-           sensor == PlayerSensor::ENEMY_DETECTED;
+           sensor == PlayerSensor::ENEMY_DETECTED || sensor == PlayerSensor::SQUAD_COMPLETE ||
+           sensor == PlayerSensor::SQUAD_MISSING_IDLE || sensor == PlayerSensor::SQUAD_MISSING_TRAINING;
 }
 
 // a function about the player of the brain: a number
 struct PlayerValue {
     PlayerSensor sensor{};
-    std::variant<std::monostate, Cells, structureID, unitTypeID, SquadId> argument{};
+    std::variant<std::monostate, Cells, structureID, unitTypeID, SquadId, SquadComposition> argument{};
 };
 
 // a RuleCondition is a function about a worm: TRUE or FALSE
@@ -185,6 +194,7 @@ struct AIRule {
     std::optional<unitTypeID> unit{}; // of TRAIN_UNIT
     std::optional<structureID> structure{}; // of BUILD_STRUCTURE
     std::optional<SquadId> squad{}; // SQUAD of the rule, for the actions about a squad
+    std::optional<SquadComposition> composition{}; // of the squad when it is a template
     std::optional<SquadTarget> squadTarget{}; // of SELECT_SQUAD_TARGET
 
     // a game rule runs once, not for every worm
@@ -192,7 +202,8 @@ struct AIRule {
         if (action == RuleAction::CREATE_WORM || action == RuleAction::TRAIN_UNIT ||
                 action == RuleAction::BUILD_STRUCTURE || action == RuleAction::PLACE_STRUCTURE ||
                 action == RuleAction::ASSIGN_UNIT || action == RuleAction::RELEASE_SQUAD ||
-                action == RuleAction::SELECT_SQUAD_TARGET || action == RuleAction::MOVE_SQUAD) return true;
+                action == RuleAction::SELECT_SQUAD_TARGET || action == RuleAction::MOVE_SQUAD ||
+                action == RuleAction::TRAIN_MISSING_UNIT || action == RuleAction::ASSIGN_MISSING_UNIT) return true;
         if (action != RuleAction::SET || hasWormCondition(when)) return false;
         return !assignment || !std::holds_alternative<RuleCondition>(assignment->value);
     }
@@ -202,6 +213,7 @@ struct AIRule {
 struct AIRuleSet {
     std::string name; // [Meta]
     std::map<std::string, Operand> stateVariables{}; // [StateVariables], with their start values: no VariableName or RuleCondition
+    std::vector<SquadTemplate> squadTemplates{}; // [SquadTemplate: <name>], in the order of the file
     std::vector<AIRule> rules{};
 };
 

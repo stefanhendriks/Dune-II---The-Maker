@@ -96,6 +96,9 @@ public:
     // units in the squad
     virtual int squadSize(SquadId /*squad*/) const { return 0; }
 
+    // units of this type in the squad
+    virtual int squadUnitCount(SquadId /*squad*/, unitTypeID /*type*/) const { return 0; }
+
     // idle units of this type that can move and are in no squad
     virtual int idleUnitCount(unitTypeID /*type*/) const { return 0; }
 

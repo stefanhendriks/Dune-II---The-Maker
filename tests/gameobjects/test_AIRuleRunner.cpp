@@ -44,6 +44,7 @@ struct FakeBlackboard : brains::AIBlackboard {
     bool enemyDetected = false;
     std::map<brains::SquadId, int> squadSizes;
     std::map<unitTypeID, int> idleUnits;
+    std::map<std::pair<brains::SquadId, unitTypeID>, int> squadUnits;
     std::set<brains::SquadId> squadTargets;
     std::set<brains::SquadId> arrived;
 
@@ -57,6 +58,7 @@ struct FakeBlackboard : brains::AIBlackboard {
     bool isStructureAwaitingPlacement() const override { return awaitingPlacement; }
     bool isEnemyDetected() const override { return enemyDetected; }
     int squadSize(brains::SquadId squad) const override { return squadSizes.contains(squad) ? squadSizes.at(squad) : 0; }
+    int squadUnitCount(brains::SquadId squad, unitTypeID type) const override { return squadUnits.contains({squad, type}) ? squadUnits.at({squad, type}) : 0; }
     int idleUnitCount(unitTypeID type) const override { return idleUnits.contains(type) ? idleUnits.at(type) : 0; }
     bool squadHasTarget(brains::SquadId squad) const override { return squadTargets.contains(squad); }
     bool squadArrived(brains::SquadId squad) const override { return arrived.contains(squad); }
@@ -757,7 +759,7 @@ brains::AIRule squadRule(brains::RuleAction action, int squad, int priority = 1)
     return rule;
 }
 
-brains::Condition isTrue(brains::PlayerSensor sensor, std::variant<std::monostate, brains::Cells, structureID, unitTypeID, brains::SquadId> argument)
+brains::Condition isTrue(brains::PlayerSensor sensor, decltype(brains::PlayerValue::argument) argument)
 {
     return brains::Condition{brains::Comparison{brains::PlayerValue{sensor, argument}, brains::CompareOp::EQUAL, brains::ScriptValue{1}}};
 }
@@ -903,4 +905,97 @@ TEST_CASE("Shipped campaign rules - three tanks are built and gathered, then sen
     blackboard.squadTargets = {brains::SquadId{2}};
     tick(runner, blackboard, commander, 1);
     REQUIRE(commander.moved_squads == std::vector<brains::SquadId>{brains::SquadId{2}});
+}
+
+namespace {
+
+// the generic rules of docs/ai-rules.md: one set of rules that fills every squad template
+brains::AIRuleSet templateRules()
+{
+    const auto path = std::filesystem::temp_directory_path() / "d2tm_test_runner_templates.brn";
+    std::ofstream(path) <<
+        "[Meta]\nname = test\n"
+        "[SquadTemplate: Escort]\ncomposition = TANK:2, TROOPER:1\n"
+        "[Rule: Train]\nWHEN NOT squad_complete(THIS_SQUAD) AND NOT squad_missing_idle(THIS_SQUAD) AND NOT squad_missing_training(THIS_SQUAD)\n"
+        "DO train_missing_unit()\nSQUAD EACH_TEMPLATE\nPRIORITY 1\nCOOLDOWN 0\n"
+        "[Rule: Gather]\nWHEN squad_missing_idle(THIS_SQUAD)\nDO assign_missing_unit()\nSQUAD EACH_TEMPLATE\nPRIORITY 1\nCOOLDOWN 0\n";
+    brains::AIRuleSet rules;
+    std::vector<std::string> errors;
+    REQUIRE(AIRulesLoader().load(path.string(), rules, errors));
+    std::filesystem::remove(path);
+    return rules;
+}
+
+const brains::SquadId ESCORT = brains::FIRST_TEMPLATE_SQUAD;
+
+}
+
+TEST_CASE("Squad templates - one rule trains the first missing unit of every template", "[ai][squad]")
+{
+    FakeBlackboard blackboard;
+    FakeCommander commander;
+    brains::AIRuleRunner runner(templateRules());
+
+    tick(runner, blackboard, commander, 1);
+    CHECK(commander.trained == std::vector<unitTypeID>{unitTypeID::TANK});
+
+    // one tank is there, the second is still the first missing slot
+    commander.trained.clear();
+    blackboard.squadUnits = {{{ESCORT, unitTypeID::TANK}, 1}};
+    tick(runner, blackboard, commander, 1);
+    CHECK(commander.trained == std::vector<unitTypeID>{unitTypeID::TANK});
+
+    // the tanks are there: the trooper is next
+    commander.trained.clear();
+    blackboard.squadUnits = {{{ESCORT, unitTypeID::TANK}, 2}};
+    tick(runner, blackboard, commander, 1);
+    CHECK(commander.trained == std::vector<unitTypeID>{unitTypeID::TROOPER});
+}
+
+TEST_CASE("Squad templates - an idle unit of the missing type joins instead of a new one being trained", "[ai][squad]")
+{
+    FakeBlackboard blackboard;
+    FakeCommander commander;
+    brains::AIRuleRunner runner(templateRules());
+    blackboard.idleUnits = {{unitTypeID::TANK, 1}};
+
+    tick(runner, blackboard, commander, 1);
+
+    CHECK(commander.trained.empty());
+    CHECK(commander.assigned == std::vector<std::pair<brains::SquadId, unitTypeID>>{{ESCORT, unitTypeID::TANK}});
+}
+
+TEST_CASE("Squad templates - a unit that is in production is waited for", "[ai][squad]")
+{
+    FakeBlackboard blackboard;
+    FakeCommander commander;
+    brains::AIRuleRunner runner(templateRules());
+    blackboard.beingTrained = {unitTypeID::TANK};
+
+    tick(runner, blackboard, commander, 3);
+
+    CHECK(commander.trained.empty());
+    CHECK(commander.assigned.empty());
+}
+
+TEST_CASE("Squad templates - a complete squad asks for nothing", "[ai][squad]")
+{
+    FakeBlackboard blackboard;
+    FakeCommander commander;
+    brains::AIRuleRunner runner(templateRules());
+    blackboard.squadUnits = {{{ESCORT, unitTypeID::TANK}, 3}, {{ESCORT, unitTypeID::TROOPER}, 1}};
+    blackboard.idleUnits = {{unitTypeID::TANK, 1}};
+
+    tick(runner, blackboard, commander, 3);
+
+    CHECK(commander.trained.empty());
+    CHECK(commander.assigned.empty());
+}
+
+TEST_CASE("Squad templates - the composition finds the first slot that lacks units", "[ai][squad]")
+{
+    const brains::SquadComposition composition{ESCORT, {{unitTypeID::TANK, brains::UnitCount{2}}, {unitTypeID::TROOPER, brains::UnitCount{1}}}};
+    CHECK(composition.nextMissing([](unitTypeID) { return 0; }) == unitTypeID::TANK);
+    CHECK(composition.nextMissing([](unitTypeID type) { return type == unitTypeID::TANK ? 2 : 0; }) == unitTypeID::TROOPER);
+    CHECK_FALSE(composition.nextMissing([](unitTypeID) { return 5; }).has_value());
 }

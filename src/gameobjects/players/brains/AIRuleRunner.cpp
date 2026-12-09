@@ -48,6 +48,11 @@ private:
     bool m_searched = false;
 };
 
+std::optional<unitTypeID> nextMissingUnit(const SquadComposition &composition, const AIBlackboard &blackboard)
+{
+    return composition.nextMissing([&](unitTypeID type) { return blackboard.squadUnitCount(composition.squad, type); });
+}
+
 ScriptValue playerValue(const PlayerValue &value, const AIBlackboard &blackboard)
 {
     switch (value.sensor) {
@@ -87,6 +92,18 @@ ScriptValue playerValue(const PlayerValue &value, const AIBlackboard &blackboard
             return ScriptValue{blackboard.isEnemyDetected()};
         case PlayerSensor::SQUAD_ARRIVED:
             return ScriptValue{blackboard.squadArrived(std::get<SquadId>(value.argument))};
+        case PlayerSensor::SQUAD_COMPLETE:
+            return ScriptValue{!nextMissingUnit(std::get<SquadComposition>(value.argument), blackboard)};
+        case PlayerSensor::SQUAD_MISSING_IDLE:
+            if (const auto missing = nextMissingUnit(std::get<SquadComposition>(value.argument), blackboard)) {
+                return ScriptValue{blackboard.idleUnitCount(*missing) > 0};
+            }
+            return ScriptValue{false};
+        case PlayerSensor::SQUAD_MISSING_TRAINING:
+            if (const auto missing = nextMissingUnit(std::get<SquadComposition>(value.argument), blackboard)) {
+                return ScriptValue{blackboard.isTrainingUnit(*missing)};
+            }
+            return ScriptValue{false};
         case PlayerSensor::CAN_AFFORD_ENTITY:
             if (const auto *structure = std::get_if<structureID>(&value.argument)) {
                 return ScriptValue{blackboard.canAfford(*structure)};
@@ -223,6 +240,8 @@ void perform(const AIRule &rule, UnitId worm, const AIBlackboard &blackboard, Sc
         case RuleAction::RELEASE_SQUAD:
         case RuleAction::SELECT_SQUAD_TARGET:
         case RuleAction::MOVE_SQUAD:
+        case RuleAction::TRAIN_MISSING_UNIT:
+        case RuleAction::ASSIGN_MISSING_UNIT:
             break; // not an action of a worm, see thinkGameRule
     }
     std::unreachable();
@@ -316,6 +335,16 @@ void AIRuleRunner::thinkGameRule(ScheduledRule &scheduled, const AIBlackboard &b
         case RuleAction::ASSIGN_UNIT:
             if (!commander.assignUnit(*scheduled.rule.squad, *scheduled.rule.unit)) scheduled.ticksLeft = 1;
             return;
+        case RuleAction::TRAIN_MISSING_UNIT:
+        case RuleAction::ASSIGN_MISSING_UNIT: {
+            // the composition is there: the loader demands a template for these actions
+            const std::optional<unitTypeID> missing = nextMissingUnit(*scheduled.rule.composition, blackboard);
+            const bool isTraining = scheduled.rule.action == RuleAction::TRAIN_MISSING_UNIT;
+            const bool done = missing && (isTraining ? commander.trainUnit(*missing)
+                                                     : commander.assignUnit(*scheduled.rule.squad, *missing));
+            if (!done) scheduled.ticksLeft = 1;
+            return;
+        }
         case RuleAction::RELEASE_SQUAD:
             if (!commander.releaseSquad(*scheduled.rule.squad)) scheduled.ticksLeft = 1;
             return;

@@ -196,6 +196,16 @@ int PlayerAIBlackboard::squadSize(SquadId squad) const
     return m_squads.size(squad);
 }
 
+int PlayerAIBlackboard::squadUnitCount(SquadId squad, unitTypeID type) const
+{
+    int count = 0;
+    for (UnitId member : m_squads.members(squad)) {
+        const cUnit *unit = m_objects->getUnit(std::to_underlying(member));
+        if (unit->isValid() && unit->getType() == type) count++;
+    }
+    return count;
+}
+
 // as the campaign brain looks for a unit for a mission
 int PlayerAIBlackboard::idleUnitCount(unitTypeID type) const
 {
