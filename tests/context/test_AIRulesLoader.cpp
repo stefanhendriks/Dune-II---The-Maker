@@ -251,3 +251,29 @@ TEST_CASE("AIRulesLoader fails on a missing file or a file without rules", "[ai]
     CHECK_FALSE(AIRulesLoader().load("does_not_exist.ini", rules, errors));
     CHECK(errors.size() == 1);
 }
+
+TEST_CASE("AIRulesLoader reads train_unit, build_structure and place_structure", "[ai][rules]")
+{
+    const LoadResult result = loadRules(
+        "[Rule: a]\nWHEN money() < 5\nDO train_unit(HARVESTER)\nPRIORITY 1\nCOOLDOWN 0\n"
+        "[Rule: b]\nWHEN money() < 5\nDO build_structure(REFINERY)\nPRIORITY 1\nCOOLDOWN 0\n"
+        "[Rule: c]\nWHEN money() < 5\nDO place_structure()\nPRIORITY 1\nCOOLDOWN 0\n");
+
+    REQUIRE(result.success);
+    CHECK(result.rules[0].action == RuleAction::TRAIN_UNIT);
+    CHECK(result.rules[0].unit == unitTypeID::HARVESTER);
+    CHECK(result.rules[1].action == RuleAction::BUILD_STRUCTURE);
+    CHECK(result.rules[1].structure == structureID::REFINERY);
+    CHECK(result.rules[2].action == RuleAction::PLACE_STRUCTURE);
+    CHECK(result.rules[2].isGameRule());
+}
+
+TEST_CASE("AIRulesLoader refuses build actions without a known thing, or about a worm", "[ai][rules]")
+{
+    const std::string tail = "\nPRIORITY 1\nCOOLDOWN 0\n";
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN money() < 5\nDO train_unit()" + tail).success);
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN money() < 5\nDO train_unit(REFINERY)" + tail).success);
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN money() < 5\nDO build_structure(HARVESTER)" + tail).success);
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN idle()\nDO build_structure(REFINERY)" + tail).success);
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN idle()\nDO place_structure()" + tail).success);
+}

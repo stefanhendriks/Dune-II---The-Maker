@@ -202,6 +202,9 @@ void perform(const AIRule &rule, UnitId worm, const AIBlackboard &blackboard, Sc
             });
             return;
         case RuleAction::CREATE_WORM:
+        case RuleAction::TRAIN_UNIT:
+        case RuleAction::BUILD_STRUCTURE:
+        case RuleAction::PLACE_STRUCTURE:
             break; // not an action of a worm, see thinkGameRule
     }
     std::unreachable();
@@ -229,6 +232,7 @@ void AIRuleRunner::think(const AIBlackboard &blackboard, ScriptMemory &memory, A
             set(name, value, blackboard, memory, noWorm);
         }
     }
+    m_constructionUsed = false;
     for (ScheduledRule &scheduled : m_rules) {
         if (scheduled.rule.isGameRule()) {
             thinkGameRule(scheduled, blackboard, memory, commander);
@@ -254,10 +258,31 @@ void AIRuleRunner::thinkGameRule(ScheduledRule &scheduled, const AIBlackboard &b
     }
     if (--*scheduled.ticksLeft > 0) return;
 
+    // the action is not done when another one took the channel: the rule is due again next tick
+    if (channelOf(scheduled.rule.action) == ActionChannel::CONSTRUCTION) {
+        if (m_constructionUsed) {
+            scheduled.ticksLeft = 1;
+            return;
+        }
+        m_constructionUsed = true;
+    }
+
     scheduled.ticksLeft.reset();
-    if (scheduled.rule.action == RuleAction::SET) {
-        set(scheduled.rule.assignment->variable, scheduled.rule.assignment->value, blackboard, memory, noWorm);
-        return;
+    switch (scheduled.rule.action) {
+        case RuleAction::SET:
+            set(scheduled.rule.assignment->variable, scheduled.rule.assignment->value, blackboard, memory, noWorm);
+            return;
+        case RuleAction::TRAIN_UNIT:
+            commander.trainUnit(*scheduled.rule.unit);
+            return;
+        case RuleAction::BUILD_STRUCTURE:
+            commander.buildStructure(*scheduled.rule.structure);
+            return;
+        case RuleAction::PLACE_STRUCTURE:
+            commander.placeStructure();
+            return;
+        default:
+            break;
     }
     // as the game always did: when the wait is over, up to two missing worms come back
     constexpr int MAX_WORMS_PER_WAIT = 2;

@@ -71,6 +71,7 @@ std::optional<RuleAction> toAction(const std::string& word)
     if (word == "die") return RuleAction::DIE;
     if (word == "attack_unit") return RuleAction::ATTACK_UNIT;
     if (word == "create_worm") return RuleAction::CREATE_WORM;
+    if (word == "place_structure") return RuleAction::PLACE_STRUCTURE;
     return std::nullopt;
 }
 
@@ -311,6 +312,11 @@ private:
         if (rule.action == RuleAction::CREATE_WORM && brains::hasWormCondition(rule.when)) {
             fail("create_worm() only goes with comparisons, not with conditions about a worm");
         }
+        const bool isBuild = rule.action == RuleAction::TRAIN_UNIT || rule.action == RuleAction::BUILD_STRUCTURE ||
+                             rule.action == RuleAction::PLACE_STRUCTURE;
+        if (isBuild && brains::hasWormCondition(rule.when)) {
+            fail("train_unit(), build_structure() and place_structure() are not about a worm: no conditions about a worm in WHEN");
+        }
         if (!rule.isGameRule() && rule.maxCooldown != rule.cooldown) {
             fail("only a rule that is not about a worm can have a random COOLDOWN");
         }
@@ -543,10 +549,28 @@ private:
         const std::vector<std::string> words = splitWords(value);
         if (words.front() == "SET") {
             readSet(rule, words);
+        } else if (words.front() == "train_unit" || words.front() == "build_structure") {
+            readBuild(rule, words);
         } else if (const std::optional<RuleAction> action = toActionCall(words)) {
             rule.action = *action;
         } else {
             fail(std::format("unknown action '{}'", value));
+        }
+    }
+
+    // train_unit(<unit>) or build_structure(<structure>), named as in units.ini and structures.ini
+    void readBuild(AIRule& rule, const std::vector<std::string>& words)
+    {
+        const bool isUnit = words.front() == "train_unit";
+        rule.action = isUnit ? RuleAction::TRAIN_UNIT : RuleAction::BUILD_STRUCTURE;
+        if (words.size() != 4 || words[1] != "(" || words[3] != ")") {
+            fail(std::format("{}() needs {}", words.front(), isUnit ? "a unit" : "a structure"));
+        } else if (isUnit) {
+            rule.unit = cIniUtils::findUnitType(words[2]);
+            if (!rule.unit) fail(std::format("train_unit() needs a unit, '{}' is not one", words[2]));
+        } else {
+            rule.structure = cIniUtils::findStructureType(words[2]);
+            if (!rule.structure) fail(std::format("build_structure() needs a structure, '{}' is not one", words[2]));
         }
     }
 

@@ -36,6 +36,15 @@ public:
     virtual void endHunt(UnitId /*worm*/) {}
 
     virtual void createSandworm(CellId /*cell*/) {}
+
+    // puts the unit in the building queue of its factory. Nothing happens when it can not be built.
+    virtual void trainUnit(unitTypeID /*type*/) {}
+
+    // puts the structure in the building queue of the construction yard. Nothing happens when it can not be built.
+    virtual void buildStructure(structureID /*type*/) {}
+
+    // places the structure that waits to be placed. Nothing happens when there is none, or no cell for it.
+    virtual void placeStructure() {}
 };
 
 }
