@@ -7,7 +7,7 @@ Words you can use in a rule file such as `resources/bin/SandwormRules.brn` (copi
 - The file has the sections `[Meta]`, `[StateVariables]`, one `[SquadTemplate: <name>]` per squad template and one `[Rule: <name>]` per rule (a file may have none of the last two). Any other section is an error. Rule names must be unique.
 - In a rule, one `KEY value` line per key, without `=`. Only `[Meta]` and `[StateVariables]` have `name = value` lines.
 - A line starting with `;` or `#` is a comment (only on its own line).
-- Words in capitals belong to the language: `WHEN`, `DO`, `PRIORITY`, `COOLDOWN`, `AND`, `NOT`, `SET`, `TO`, `IS`, `TRUE`, `FALSE`.
+- Words in capitals belong to the language: `WHEN`, `DO`, `PRIORITY`, `COOLDOWN`, `SQUAD`, `AND`, `NOT`, `SET`, `TO`, `IS`, `TRUE`, `FALSE`, `RANDOM_CELL`, `ENEMY`, `EACH_TEMPLATE`, `THIS_SQUAD`.
 - Lower case with `()` is a function, also without an argument; the `(` follows the name directly (`idle ()` is an error). Lower case without `()` is a variable.
 - All words are case sensitive.
 - The game does not start when a rule has an unknown word, a missing or double key, or uses a variable that is not in `[StateVariables]`.
