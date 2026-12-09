@@ -4,7 +4,7 @@ Words you can use in a rule file such as `resources/bin/SandwormRules.brn` (copi
 
 ## Layout
 
-- The file has the sections `[Meta]`, `[StateVariables]` and one `[Rule: <name>]` per rule (a file may have none). Any other section is an error. Rule names must be unique.
+- The file has the sections `[Meta]`, `[StateVariables]`, one `[SquadTemplate: <name>]` per squad template and one `[Rule: <name>]` per rule (a file may have none of the last two). Any other section is an error. Rule names must be unique.
 - In a rule, one `KEY value` line per key, without `=`. Only `[Meta]` and `[StateVariables]` have `name = value` lines.
 - A line starting with `;` or `#` is a comment (only on its own line).
 - Words in capitals belong to the language: `WHEN`, `DO`, `PRIORITY`, `COOLDOWN`, `AND`, `NOT`, `SET`, `TO`, `IS`, `TRUE`, `FALSE`.
@@ -29,7 +29,7 @@ One `<variable> = <value>` line per variable, the value being `TRUE`, `FALSE`, a
 | `WHEN` | One or more conditions, joined with `AND`. All of them must hold. `NOT` and parentheses: see below. |
 | `DO` | One action. |
 | `PRIORITY` | Whole number: higher goes first (equal numbers: file order). A worm gets one order per tick, from the first rule that matches. See [Action channels](#action-channels). |
-| `SQUAD` | Only for the actions about a squad (see below), where it is required: the number of the squad the action is about. |
+| `SQUAD` | Only for the actions about a squad (see below), where it is required: the number of the squad the action is about, or the name of a squad template. `SQUAD EACH_TEMPLATE` is explained under [Squad templates](#squad-templates). |
 | `COOLDOWN` | `<ticks>`: the rule is checked once every this many brain ticks (a tick is about 100 ms; 0 and 1 mean every tick). `<ticks> TO <ticks>`: a random wait in that range, only for rules that are not about a worm. |
 
 ## NOT and parentheses
@@ -91,11 +91,14 @@ For the brain of a player (`cPlayerBrainRules`). They are numbers, so use them i
 | `is_training_unit(<unit>)` | TRUE when a factory is producing it or has it queued. A starport order does not count. |
 | `lost_structure_count(<structure>)` | Structures of this type of the player that were destroyed and are not rebuilt yet. A structure counts as rebuilt when a new one stands on the cell of the destroyed one. Only structures placed while the brain was running are remembered. |
 | `structure_awaiting_placement()` | TRUE when the construction yard has finished a structure that is not placed yet. |
-| `squad_size(<number>)` | Units in the squad with that number. A squad is the group of units a rule gathers with `assign_unit()`; a unit is in one squad at most, and leaves it when it dies, is taken over or finds no path. |
+| `squad_size(<number or template>)` | Units in the squad with that number, or of that template. A squad is the group of units a rule gathers with `assign_unit()`; a unit is in one squad at most, and leaves it when it dies, is taken over or finds no path. |
 | `idle_unit_count(<unit>)` | Units of that type that stand idle, can move and are in no squad: the ones `assign_unit()` can take. |
 | `enemy_detected()` | TRUE once the player has seen an enemy unit or structure, or an enemy has seen something of the player (sandworms do not count). It stays TRUE. The campaign brain scouts only until this holds. |
-| `squad_has_target(<number>)` | TRUE when the squad has a target. |
-| `squad_arrived(<number>)` | TRUE when an idle unit of the squad is within 4 cells of its target, or a moving one within 2. |
+| `squad_has_target(<number or template>)` | TRUE when the squad has a target. |
+| `squad_arrived(<number or template>)` | TRUE when an idle unit of the squad is within 4 cells of its target, or a moving one within 2. |
+| `squad_complete(<template>)` | TRUE when the squad of the template has every unit of its composition. See [Squad templates](#squad-templates). |
+| `squad_missing_idle(<template>)` | TRUE when the squad lacks a unit, and an idle unit of the type that is missing next can join it (as `idle_unit_count()` counts them). |
+| `squad_missing_training(<template>)` | TRUE when the squad lacks a unit, and the type that is missing next is being produced or is queued (as `is_training_unit()` says). |
 | `can_afford_entity(<structure or unit>)` | TRUE when the player has the credits for it and the tech tree offers it now. A busy queue does not matter. |
 
 Structures and units are named as in `structures.ini` and `units.ini`.
@@ -117,6 +120,8 @@ Planned: `reserved_money()`, the budget already locked by a rule with a higher p
 | `release_squad()` | The units of the squad are free again, and the squad forgets its target. |
 | `select_squad_target(RANDOM_CELL)` | The squad gets a random cell of the map as its target, not near the border. |
 | `select_squad_target(ENEMY)` | The squad gets a visible enemy unit or structure as its target (no allies, no sandworms or aircraft). Whether a unit or a structure is looked for first, and which one of them is picked, is random, with the chances of the campaign brain's attack mission. Nothing happens when no enemy is visible. The target is dropped when that enemy is destroyed or taken over, so `squad_has_target()` turns FALSE and the rule picks a new one. |
+| `train_missing_unit()` | Like `train_unit()` for the type that the squad of the template lacks next. Only with a `SQUAD` that is a template. Nothing happens when the squad is complete, or when the unit can not be trained now. |
+| `assign_missing_unit()` | Like `assign_unit()` for the type that the squad of the template lacks next. Only with a `SQUAD` that is a template. Nothing happens when the squad is complete, or when no such unit is idle. |
 | `move_squad()` | The idle units of the squad go to its target, or attack it when it is an enemy. Nothing happens without a target, or when no unit is idle. |
 | `SET <variable> TO <value>` | Gives the variable a value: `TRUE`, `FALSE`, a whole number or a function. Another variable and arithmetic are not possible. |
 
@@ -127,11 +132,44 @@ Every action belongs to a channel: what it occupies. A rule file never names it.
 | Channel | Limit | Actions |
 |---|---|---|
 | construction | the one building queue | `build_structure()`, `place_structure()`. One per tick: when several rules are due, the one with the highest `PRIORITY` goes first and the others wait for the next tick. A rule whose action does nothing (the player can not build it now, nothing to place) does not take the channel: the next rule goes, and the rule is due again next tick, without a new `COOLDOWN`. |
-| production | the factories | `train_unit()` |
+| production | the factories | `train_unit()`, `train_missing_unit()` |
 | tactical | one order per tick for the same worm or squad | `move_to_random_sandworm_cell()`, `die()`, `attack_unit()`, `move_squad()` (one order per tick for a squad) |
 | blackboard | none | `SET` |
 
 So a `SET` rule about a worm does not take that worm's order away: every one that matches runs. `create_worm()` has no channel.
+
+## Squad templates
+
+A squad template names the units a squad should have, so rules can call the squad by name instead of by number:
+
+```ini
+[SquadTemplate: Harvester_Escort]
+composition = TANK:2, TROOPER:2
+```
+
+- The name is a letter followed by letters, digits or `_`. It is case sensitive and can not be `THIS_SQUAD` or `EACH_TEMPLATE`.
+- `composition` is a list of `<unit>:<count>`, separated by commas: units named as in `units.ini` (so `TANK` or `COMBATTANK`, `SIEGETANK`, `DEVASTATOR`, not `COMBAT_TANK`), a count of at least 1, every unit once. The order is the order in which the units are filled in.
+- Use the name where a squad number goes: `SQUAD Harvester_Escort`, `squad_size(Harvester_Escort)`. The template may be anywhere in the file, also below the rules that use it. The loader gives every template a squad number of its own, from 1000 up; squads with a number work as before, but a rule file can not use numbers from 1000 up itself.
+- The *next missing* unit type of a squad is the first one in the composition that the squad has fewer of than the composition says. `squad_missing_idle()`, `squad_missing_training()`, `train_missing_unit()` and `assign_missing_unit()` are about that type; once every unit is there, `squad_complete()` is TRUE.
+- A template does not make units join on its own: rules do that. The units of a squad that died are filled in again by the same rules.
+
+One set of rules can fill any template. `SQUAD EACH_TEMPLATE` writes a rule for every template of the file (the rule `Fill` below becomes `Fill (Harvester_Escort)` and so on), and `THIS_SQUAD` is the squad of that rule in a function such as `squad_complete(THIS_SQUAD)`. `THIS_SQUAD` needs a `SQUAD` line in the same rule.
+
+```ini
+[Rule: Gather]
+WHEN squad_missing_idle(THIS_SQUAD)
+DO assign_missing_unit()
+SQUAD EACH_TEMPLATE
+PRIORITY 2
+COOLDOWN 0
+
+[Rule: Train]
+WHEN NOT squad_complete(THIS_SQUAD) AND NOT squad_missing_idle(THIS_SQUAD) AND NOT squad_missing_training(THIS_SQUAD)
+DO train_missing_unit()
+SQUAD EACH_TEMPLATE
+PRIORITY 1
+COOLDOWN 0
+```
 
 ## Variables
 
