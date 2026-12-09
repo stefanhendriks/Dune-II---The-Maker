@@ -30,7 +30,7 @@ struct s_AiMissionParameters;
 class PlayerAIBlackboard : public AIBlackboard {
 public:
     PlayerAIBlackboard(cPlayer *player, cGameObjectContext *objects, const BasePlan &basePlan, const Squads &squads,
-                       const s_AiMissionParameters &missionParameters);
+                       const s_AiMissionParameters &missionParameters, const bool &enemyDetected);
 
     int money() const override;
 
@@ -68,6 +68,8 @@ public:
 
     bool squadHasTarget(SquadId squad) const override;
 
+    bool isEnemyDetected() const override;
+
     bool squadArrived(SquadId squad) const override;
 
     int randomNumberBelow(int number) const override;
@@ -77,6 +79,7 @@ private:
     cGameObjectContext *m_objects;
     const BasePlan &m_basePlan;
     const Squads &m_squads;
+    const bool &m_enemyDetected;
     const s_AiMissionParameters &m_missionParameters;
 };
 

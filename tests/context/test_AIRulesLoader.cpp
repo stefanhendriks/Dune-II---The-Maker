@@ -204,6 +204,7 @@ TEST_CASE("AIRulesLoader reads the functions about buildings and units", "[ai][r
     CHECK(loads("count_building(REFINERY) < 2 AND count_unit(HARVESTER) < 2"));
     CHECK(loads("construction_yard_idle() AND NOT is_building_structure(WINDTRAP)"));
     CHECK(loads("lost_structure_count(WINDTRAP) < 1 AND structure_awaiting_placement()"));
+    CHECK(loads("NOT enemy_detected()"));
     CHECK(loads("factory_idle(WOR) AND NOT is_training_unit(TROOPER) IS FALSE"));
     CHECK(loads("can_afford_entity(WINDTRAP) AND can_afford_entity(TRIKE) IS TRUE"));
     CHECK(loads("factory_idle(HIGHTECH) AND NOT is_training_unit(CARRYALL) AND NOT is_training_unit(ORNITHOPTER)"));
@@ -215,6 +216,7 @@ TEST_CASE("AIRulesLoader reads the functions about buildings and units", "[ai][r
     CHECK_FALSE(loads("construction_yard_idle(CONSTYARD)"));
     CHECK_FALSE(loads("lost_structure_count(TRIKE) < 1"));
     CHECK_FALSE(loads("structure_awaiting_placement(WINDTRAP)"));
+    CHECK_FALSE(loads("enemy_detected(1)"));
     CHECK_FALSE(loads("can_afford_entity(NOTHING)"));
 }
 

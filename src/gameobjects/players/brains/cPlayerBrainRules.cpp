@@ -35,7 +35,7 @@ cPlayerBrainRules::cPlayerBrainRules(cPlayer *player) : cPlayerBrain(player)
 void cPlayerBrainRules::serviceInit(sGameServices *services)
 {
     cPlayerBrain::serviceInit(services);
-    m_blackboard = std::make_unique<PlayerAIBlackboard>(player, m_objects, m_basePlan, m_squads, m_aiParameters.missions);
+    m_blackboard = std::make_unique<PlayerAIBlackboard>(player, m_objects, m_basePlan, m_squads, m_aiParameters.missions, m_enemyDetected);
     m_commander = std::make_unique<PlayerAICommander>(player, m_objects, m_basePlan, m_squads, m_aiParameters.missions);
 }
 
@@ -50,6 +50,11 @@ void cPlayerBrainRules::onNotifyGameEvent(const s_GameEvent &event)
     const auto *commonEvent = std::get_if<CommonEvent>(&event.data);
     if (!commonEvent) return;
 
+    if (event.eventType == eGameEventType::GAME_EVENT_DISCOVERED) {
+        onEntityDiscovered(*commonEvent);
+        return;
+    }
+
     if (commonEvent->entityType == eBuildType::UNIT) {
         onUnitEvent(event.eventType, *commonEvent);
         return;
@@ -62,6 +67,32 @@ void cPlayerBrainRules::onNotifyGameEvent(const s_GameEvent &event)
         m_basePlan.structureCreated(structure->getCell(), structure->getType(), structure->getStructureId());
     } else if (event.eventType == eGameEventType::GAME_EVENT_DESTROYED) {
         m_basePlan.structureDestroyed(commonEvent->entityID);
+    }
+}
+
+// the enemy is detected when the player discovers an enemy unit or structure, or an enemy discovers something of the
+// player (worms do not count), the same as the campaign brain notes it
+void cPlayerBrainRules::onEntityDiscovered(const CommonEvent &event)
+{
+    if (m_enemyDetected) return;
+    if (event.entityType == eBuildType::UNIT && toUnitTypeID(event.entitySpecificType) == unitTypeID::SANDWORM) return;
+
+    if (event.player == player) {
+        if (event.entityType == eBuildType::UNIT) {
+            cUnit *unit = m_objects->getUnit(event.entityID);
+            m_enemyDetected = unit->isValid() && !unit->getPlayer()->isSameTeamAs(player);
+        } else if (event.entityType == eBuildType::STRUCTURE) {
+            m_enemyDetected = !m_objects->getStructure(event.entityID)->getPlayer()->isSameTeamAs(player);
+        }
+        return;
+    }
+    if (event.player == m_objects->getPlayer(AI_WORM) || event.player->isSameTeamAs(player)) return;
+
+    if (event.entityType == eBuildType::UNIT) {
+        cUnit *unit = m_objects->getUnit(event.entityID);
+        m_enemyDetected = unit->isValid() && unit->getPlayer() == player;
+    } else if (event.entityType == eBuildType::STRUCTURE) {
+        m_enemyDetected = m_objects->getStructure(event.entityID)->getPlayer() == player;
     }
 }
 

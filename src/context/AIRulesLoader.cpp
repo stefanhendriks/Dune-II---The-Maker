@@ -103,6 +103,7 @@ std::optional<brains::PlayerSensor> toPlayerSensor(const std::string& name)
     if (name == "squad_size") return brains::PlayerSensor::SQUAD_SIZE;
     if (name == "idle_unit_count") return brains::PlayerSensor::IDLE_UNIT_COUNT;
     if (name == "squad_has_target") return brains::PlayerSensor::SQUAD_HAS_TARGET;
+    if (name == "enemy_detected") return brains::PlayerSensor::ENEMY_DETECTED;
     if (name == "squad_arrived") return brains::PlayerSensor::SQUAD_ARRIVED;
     return std::nullopt;
 }
@@ -191,6 +192,7 @@ std::optional<brains::PlayerValue> toPlayerValue(brains::PlayerSensor sensor, co
         case PlayerSensor::SPICE_CAPACITY_RATIO:
         case PlayerSensor::CONSTRUCTION_YARD_IDLE:
         case PlayerSensor::STRUCTURE_AWAITING_PLACEMENT:
+        case PlayerSensor::ENEMY_DETECTED:
             if (argument.empty()) return brains::PlayerValue{sensor};
             break;
     }

@@ -41,6 +41,7 @@ struct FakeBlackboard : brains::AIBlackboard {
     std::set<unitTypeID> affordableUnits;
     std::map<structureID, int> lost;
     bool awaitingPlacement = false;
+    bool enemyDetected = false;
     std::map<brains::SquadId, int> squadSizes;
     std::map<unitTypeID, int> idleUnits;
     std::set<brains::SquadId> squadTargets;
@@ -54,6 +55,7 @@ struct FakeBlackboard : brains::AIBlackboard {
     bool isFactoryIdle(structureID factory) const override { return idleFactories.contains(factory); }
     int lostStructureCount(structureID type) const override { return lost.contains(type) ? lost.at(type) : 0; }
     bool isStructureAwaitingPlacement() const override { return awaitingPlacement; }
+    bool isEnemyDetected() const override { return enemyDetected; }
     int squadSize(brains::SquadId squad) const override { return squadSizes.contains(squad) ? squadSizes.at(squad) : 0; }
     int idleUnitCount(unitTypeID type) const override { return idleUnits.contains(type) ? idleUnits.at(type) : 0; }
     bool squadHasTarget(brains::SquadId squad) const override { return squadTargets.contains(squad); }
@@ -818,6 +820,22 @@ TEST_CASE("Squad rules - the sensors ask the blackboard about the squad", "[ai][
     blackboard.arrived = {brains::SquadId{1}};
     blackboard.squadSizes = {{brains::SquadId{1}, 2}};
     blackboard.idleUnits = {{unitTypeID::TRIKE, 1}};
+    tick(runner, blackboard, commander, 1);
+    CHECK(commander.moved_squads.size() == 1);
+}
+
+TEST_CASE("Squad rules - a rule can wait for the enemy to be detected", "[ai][squad]")
+{
+    FakeBlackboard blackboard;
+    FakeCommander commander;
+    brains::AIRule rule = squadRule(brains::RuleAction::MOVE_SQUAD, 1);
+    rule.when = {isTrue(brains::PlayerSensor::ENEMY_DETECTED, std::monostate{})};
+    brains::AIRuleRunner runner(brains::AIRuleSet{.name = "test", .rules = {rule}});
+
+    tick(runner, blackboard, commander, 1);
+    CHECK(commander.moved_squads.empty());
+
+    blackboard.enemyDetected = true;
     tick(runner, blackboard, commander, 1);
     CHECK(commander.moved_squads.size() == 1);
 }
