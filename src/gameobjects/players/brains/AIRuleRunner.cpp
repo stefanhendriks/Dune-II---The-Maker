@@ -73,6 +73,10 @@ ScriptValue playerValue(const PlayerValue &value, const AIBlackboard &blackboard
             return ScriptValue{blackboard.isConstructionYardIdle()};
         case PlayerSensor::FACTORY_IDLE:
             return ScriptValue{blackboard.isFactoryIdle(std::get<structureID>(value.argument))};
+        case PlayerSensor::LOST_STRUCTURE_COUNT:
+            return ScriptValue{blackboard.lostStructureCount(std::get<structureID>(value.argument))};
+        case PlayerSensor::STRUCTURE_AWAITING_PLACEMENT:
+            return ScriptValue{blackboard.isStructureAwaitingPlacement()};
         case PlayerSensor::CAN_AFFORD_ENTITY:
             if (const auto *structure = std::get_if<structureID>(&value.argument)) {
                 return ScriptValue{blackboard.canAfford(*structure)};

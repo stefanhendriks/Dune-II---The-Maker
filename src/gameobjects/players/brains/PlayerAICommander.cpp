@@ -15,12 +15,16 @@
 
 #include "PlayerAICommander.hpp"
 
+#include "context/cGameObjectContext.h"
 #include "gameobjects/players/cPlayer.h"
+#include "gameobjects/structures/cStructureFactory.h"
 
 namespace brains {
 
-PlayerAICommander::PlayerAICommander(cPlayer *player) :
-    m_player(player)
+PlayerAICommander::PlayerAICommander(cPlayer *player, cGameObjectContext *objects, const BasePlan &basePlan) :
+    m_player(player),
+    m_objects(objects),
+    m_basePlan(basePlan)
 {
 }
 
@@ -36,6 +40,20 @@ void PlayerAICommander::buildStructure(structureID type)
     if (m_player->canBuildStructure(type) == eCantBuildReason::NONE) {
         m_player->startBuildingStructure(type);
     }
+}
+
+void PlayerAICommander::placeStructure()
+{
+    if (!m_player->isBuildingStructureAwaitingPlacement()) return;
+
+    const structureID type = m_player->getStructureTypeBeingBuilt();
+    const std::optional<int> cell = m_basePlan.cellToRebuild(type);
+    if (!cell) return;
+
+    // no structure slot free: it keeps waiting, so placing is tried again once a slot frees up
+    if (m_objects->getStructureFactory()->isStructureLimitReached() && !cStructureFactory::isModifyingTerrain(type)) return;
+
+    m_player->placeItem(*cell, m_player->getStructureBuildingListItemBeingBuilt());
 }
 
 }

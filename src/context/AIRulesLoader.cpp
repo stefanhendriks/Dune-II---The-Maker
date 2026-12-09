@@ -96,6 +96,8 @@ std::optional<brains::PlayerSensor> toPlayerSensor(const std::string& name)
     if (name == "construction_yard_idle") return brains::PlayerSensor::CONSTRUCTION_YARD_IDLE;
     if (name == "factory_idle") return brains::PlayerSensor::FACTORY_IDLE;
     if (name == "can_afford_entity") return brains::PlayerSensor::CAN_AFFORD_ENTITY;
+    if (name == "lost_structure_count") return brains::PlayerSensor::LOST_STRUCTURE_COUNT;
+    if (name == "structure_awaiting_placement") return brains::PlayerSensor::STRUCTURE_AWAITING_PLACEMENT;
     return std::nullopt;
 }
 
@@ -150,6 +152,7 @@ std::optional<brains::PlayerValue> toPlayerValue(brains::PlayerSensor sensor, co
             }
             break;
         case PlayerSensor::COUNT_BUILDING:
+        case PlayerSensor::LOST_STRUCTURE_COUNT:
         case PlayerSensor::IS_BUILDING_STRUCTURE:
             if (structure) return brains::PlayerValue{sensor, *structure};
             break;
@@ -173,6 +176,7 @@ std::optional<brains::PlayerValue> toPlayerValue(brains::PlayerSensor sensor, co
         case PlayerSensor::IDLE_HARVESTER_COUNT:
         case PlayerSensor::SPICE_CAPACITY_RATIO:
         case PlayerSensor::CONSTRUCTION_YARD_IDLE:
+        case PlayerSensor::STRUCTURE_AWAITING_PLACEMENT:
             if (argument.empty()) return brains::PlayerValue{sensor};
             break;
     }
@@ -183,7 +187,7 @@ std::optional<brains::PlayerValue> toPlayerValue(brains::PlayerSensor sensor, co
 std::string argumentError(const std::string& name)
 {
     if (name == "spice_within_radius") return "spice_within_radius() needs a number of cells";
-    if (name == "count_building" || name == "is_building_structure") return name + "() needs a structure";
+    if (name == "count_building" || name == "is_building_structure" || name == "lost_structure_count") return name + "() needs a structure";
     if (name == "count_unit" || name == "is_training_unit") return name + "() needs a unit";
     if (name == "factory_idle") return "factory_idle() needs BARRACKS, WOR, LIGHTFACTORY, HEAVYFACTORY or HIGHTECH";
     if (name == "can_afford_entity") return "can_afford_entity() needs a structure or a unit";

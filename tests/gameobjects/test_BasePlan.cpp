@@ -1,0 +1,45 @@
+#include <catch2/catch_test_macros.hpp>
+#include "gameobjects/players/brains/BasePlan.hpp"
+
+TEST_CASE("BasePlan - a destroyed structure is lost until its cell is built on again", "[ai][build]")
+{
+    brains::BasePlan plan;
+    plan.structureCreated(100, structureID::WINDTRAP, 1);
+    plan.structureCreated(200, structureID::REFINERY, 2);
+    CHECK(plan.lostCount(structureID::WINDTRAP) == 0);
+    CHECK_FALSE(plan.cellToRebuild(structureID::WINDTRAP));
+
+    plan.structureDestroyed(1);
+    CHECK(plan.lostCount(structureID::WINDTRAP) == 1);
+    CHECK(plan.lostCount(structureID::REFINERY) == 0);
+    CHECK(plan.cellToRebuild(structureID::WINDTRAP) == 100);
+
+    plan.structureCreated(100, structureID::WINDTRAP, 3);
+    CHECK(plan.lostCount(structureID::WINDTRAP) == 0);
+
+    plan.structureDestroyed(3);
+    CHECK(plan.lostCount(structureID::WINDTRAP) == 1);
+}
+
+TEST_CASE("BasePlan - the structure destroyed first is rebuilt first", "[ai][build]")
+{
+    brains::BasePlan plan;
+    plan.structureCreated(100, structureID::WINDTRAP, 1);
+    plan.structureCreated(200, structureID::WINDTRAP, 2);
+
+    plan.structureDestroyed(2);
+    plan.structureDestroyed(1);
+
+    CHECK(plan.lostCount(structureID::WINDTRAP) == 2);
+    CHECK(plan.cellToRebuild(structureID::WINDTRAP) == 200);
+
+    plan.structureCreated(200, structureID::WINDTRAP, 3);
+    CHECK(plan.cellToRebuild(structureID::WINDTRAP) == 100);
+}
+
+TEST_CASE("BasePlan - a structure that was never part of the base is not remembered as lost", "[ai][build]")
+{
+    brains::BasePlan plan;
+    plan.structureDestroyed(7);
+    CHECK(plan.lostCount(structureID::WINDTRAP) == 0);
+}

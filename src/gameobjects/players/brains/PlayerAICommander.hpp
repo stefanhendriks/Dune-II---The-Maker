@@ -16,7 +16,9 @@
 #pragma once
 
 #include "AICommander.hpp"
+#include "BasePlan.hpp"
 
+class cGameObjectContext;
 class cPlayer;
 
 namespace brains {
@@ -24,14 +26,19 @@ namespace brains {
 // what the brain of a player can do
 class PlayerAICommander : public AICommander {
 public:
-    explicit PlayerAICommander(cPlayer *player);
+    PlayerAICommander(cPlayer *player, cGameObjectContext *objects, const BasePlan &basePlan);
 
     void trainUnit(unitTypeID type) override;
 
     void buildStructure(structureID type) override;
 
+    // on the cell of the destroyed structure of its type that was lost first
+    void placeStructure() override;
+
 private:
     cPlayer *m_player;
+    cGameObjectContext *m_objects;
+    const BasePlan &m_basePlan;
 };
 
 }

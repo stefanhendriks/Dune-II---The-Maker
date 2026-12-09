@@ -98,14 +98,17 @@ enum class PlayerSensor {
     IS_TRAINING_UNIT,
     CONSTRUCTION_YARD_IDLE,
     FACTORY_IDLE,
-    CAN_AFFORD_ENTITY
+    CAN_AFFORD_ENTITY,
+    LOST_STRUCTURE_COUNT,
+    STRUCTURE_AWAITING_PLACEMENT
 };
 
 // whether the function answers TRUE or FALSE, so it can be a condition on its own
 inline bool isYesNo(PlayerSensor sensor) {
     return sensor == PlayerSensor::IS_BUILDING_STRUCTURE || sensor == PlayerSensor::IS_TRAINING_UNIT ||
            sensor == PlayerSensor::CONSTRUCTION_YARD_IDLE || sensor == PlayerSensor::FACTORY_IDLE ||
-           sensor == PlayerSensor::CAN_AFFORD_ENTITY;
+           sensor == PlayerSensor::CAN_AFFORD_ENTITY ||
+           sensor == PlayerSensor::STRUCTURE_AWAITING_PLACEMENT;
 }
 
 // a function about the player of the brain: a number
