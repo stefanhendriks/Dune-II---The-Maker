@@ -168,6 +168,7 @@ static brains::AIRuleSet loadRules(const std::string& filename) {
 void cInfoContextCreator::installAIRules(cInfoContext& infoContext) {
     infoContext.setSandwormRules(loadRules("SandwormRules.brn"));
     infoContext.setEmptyRules(loadRules("EmptyRules.brn"));
+    infoContext.setCampaignRules(loadRules("CampaignRules.brn"));
 }
 
 /********************************

@@ -189,3 +189,11 @@ void cInfoContext::setEmptyRules(brains::AIRuleSet rules) {
 const brains::AIRuleSet& cInfoContext::getEmptyRules() const {
     return m_emptyRules;
 }
+
+void cInfoContext::setCampaignRules(brains::AIRuleSet rules) {
+    m_campaignRules = std::move(rules);
+}
+
+const brains::AIRuleSet& cInfoContext::getCampaignRules() const {
+    return m_campaignRules;
+}

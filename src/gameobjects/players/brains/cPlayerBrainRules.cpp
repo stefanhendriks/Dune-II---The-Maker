@@ -24,11 +24,11 @@
 
 namespace brains {
 
-cPlayerBrainRules::cPlayerBrainRules(cPlayer *player) : cPlayerBrain(player)
+cPlayerBrainRules::cPlayerBrainRules(cPlayer *player, Rules rules) : cPlayerBrain(player)
 {
     // see cPlayerBrain: a player may not have its infos yet
     if (player->getInfos() != nullptr) {
-        m_ruleRunner = AIRuleRunner(player->getInfos()->getEmptyRules());
+        m_ruleRunner = AIRuleRunner(rules == Rules::CAMPAIGN ? player->getInfos()->getCampaignRules() : player->getInfos()->getEmptyRules());
     }
 }
 

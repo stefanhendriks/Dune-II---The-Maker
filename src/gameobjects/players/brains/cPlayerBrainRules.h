@@ -27,11 +27,13 @@
 
 namespace brains {
 
-// runs EmptyRules.brn
+// runs EmptyRules.brn, or CampaignRules.brn when asked for the campaign's rules
 class cPlayerBrainRules : public brains::cPlayerBrain {
 
 public:
-    explicit cPlayerBrainRules(cPlayer *player);
+    enum class Rules { EMPTY, CAMPAIGN };
+
+    explicit cPlayerBrainRules(cPlayer *player, Rules rules = Rules::EMPTY);
 
     void serviceInit(sGameServices *services) override;
 
