@@ -44,6 +44,7 @@ struct FakeBlackboard : brains::AIBlackboard {
     bool enemyDetected = false;
     std::map<brains::SquadId, int> squadSizes;
     std::map<unitTypeID, int> idleUnits;
+    std::map<unitTypeID, int> unassignedUnits;
     std::map<std::pair<brains::SquadId, unitTypeID>, int> squadUnits;
     std::set<brains::SquadId> squadTargets;
     std::set<brains::SquadId> arrived;
@@ -59,6 +60,7 @@ struct FakeBlackboard : brains::AIBlackboard {
     bool isEnemyDetected() const override { return enemyDetected; }
     int squadSize(brains::SquadId squad) const override { return squadSizes.contains(squad) ? squadSizes.at(squad) : 0; }
     int squadUnitCount(brains::SquadId squad, unitTypeID type) const override { return squadUnits.contains({squad, type}) ? squadUnits.at({squad, type}) : 0; }
+    int unassignedUnitCount(unitTypeID type) const override { return unassignedUnits.contains(type) ? unassignedUnits.at(type) : 0; }
     int idleUnitCount(unitTypeID type) const override { return idleUnits.contains(type) ? idleUnits.at(type) : 0; }
     bool squadHasTarget(brains::SquadId squad) const override { return squadTargets.contains(squad); }
     bool squadArrived(brains::SquadId squad) const override { return arrived.contains(squad); }
@@ -998,4 +1000,27 @@ TEST_CASE("Squad templates - the composition finds the first slot that lacks uni
     CHECK(composition.nextMissing([](unitTypeID) { return 0; }) == unitTypeID::TANK);
     CHECK(composition.nextMissing([](unitTypeID type) { return type == unitTypeID::TANK ? 2 : 0; }) == unitTypeID::TROOPER);
     CHECK_FALSE(composition.nextMissing([](unitTypeID) { return 5; }).has_value());
+}
+
+TEST_CASE("Squad templates - the units that are in no squad can be counted and can cover a composition", "[ai][squad]")
+{
+    FakeBlackboard blackboard;
+    FakeCommander commander;
+    const brains::SquadComposition escort{ESCORT, {{unitTypeID::TANK, brains::UnitCount{2}}, {unitTypeID::TROOPER, brains::UnitCount{1}}}};
+    brains::AIRule count = buildRule(brains::RuleAction::SET, 1);
+    count.assignment = brains::Assignment{"free_tanks", brains::PlayerValue{brains::PlayerSensor::UNASSIGNED_UNIT_COUNT, unitTypeID::TANK}};
+    brains::AIRule assemble = buildRule(brains::RuleAction::TRAIN_UNIT, 1);
+    assemble.when = {isTrue(brains::PlayerSensor::CAN_ASSEMBLE_SQUAD, escort)};
+    brains::AIRuleRunner runner(brains::AIRuleSet{.name = "test", .stateVariables = {}, .rules = {count, assemble}});
+    brains::ScriptMemory memory;
+
+    blackboard.unassignedUnits = {{unitTypeID::TANK, 2}};
+    tick(runner, blackboard, commander, 1, true, &memory);
+    CHECK(memory.getVar("free_tanks") == brains::ScriptValue{2});
+    CHECK(commander.trained.empty()); // no trooper
+
+    blackboard.unassignedUnits = {{unitTypeID::TANK, 3}, {unitTypeID::TROOPER, 1}};
+    tick(runner, blackboard, commander, 1, true, &memory);
+    CHECK(memory.getVar("free_tanks") == brains::ScriptValue{3});
+    CHECK(commander.trained.size() == 1);
 }

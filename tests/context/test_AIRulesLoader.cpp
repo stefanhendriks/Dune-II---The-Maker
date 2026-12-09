@@ -415,3 +415,31 @@ TEST_CASE("AIRulesLoader refuses a template squad that is not there, or used whe
     CHECK_FALSE(loadRules(TEMPLATES + "[Rule: a]\nWHEN squad_complete(THIS_SQUAD)\nDO place_structure()" + TAIL).success);
     CHECK_FALSE(loadRules(TEMPLATES + "[Rule: a]\nWHEN idle()\nDO train_missing_unit()\nSQUAD Raiders" + TAIL).success);
 }
+
+TEST_CASE("AIRulesLoader reads unassigned_unit_count() and can_assemble_squad()", "[ai][rules][squad]")
+{
+    const LoadResult result = loadRules(TEMPLATES +
+        "[Rule: a]\nWHEN can_assemble_squad(Raiders) AND 1 < unassigned_unit_count(TANK)\nDO assign_missing_unit()\nSQUAD Raiders" + TAIL);
+
+    REQUIRE(result.success);
+    const auto& assemble = std::get<brains::Comparison>(result.rules[0].when[0].term);
+    const auto& value = std::get<brains::PlayerValue>(assemble.left);
+    CHECK(value.sensor == brains::PlayerSensor::CAN_ASSEMBLE_SQUAD);
+    CHECK(std::get<brains::SquadComposition>(value.argument).squad == brains::SquadId{1001});
+    const auto& count = std::get<brains::Comparison>(result.rules[0].when[1].term);
+    const auto& unassigned = std::get<brains::PlayerValue>(count.right);
+    CHECK(unassigned.sensor == brains::PlayerSensor::UNASSIGNED_UNIT_COUNT);
+    CHECK(std::get<unitTypeID>(unassigned.argument) == unitTypeID::TANK);
+
+    // THIS_SQUAD works too
+    CHECK(loadRules(TEMPLATES + "[Rule: a]\nWHEN can_assemble_squad(THIS_SQUAD)\nDO assign_missing_unit()\nSQUAD EACH_TEMPLATE" + TAIL).success);
+}
+
+TEST_CASE("AIRulesLoader refuses the unit and squad functions with the wrong argument", "[ai][rules][squad]")
+{
+    CHECK_FALSE(loadRules(TEMPLATES + "[Rule: a]\nWHEN can_assemble_squad(1)\nDO place_structure()" + TAIL).success);
+    CHECK_FALSE(loadRules(TEMPLATES + "[Rule: a]\nWHEN can_assemble_squad(Nobody)\nDO place_structure()" + TAIL).success);
+    CHECK_FALSE(loadRules(TEMPLATES + "[Rule: a]\nWHEN can_assemble_squad(TANK)\nDO place_structure()" + TAIL).success);
+    CHECK_FALSE(loadRules(TEMPLATES + "[Rule: a]\nWHEN 1 < unassigned_unit_count(Raiders)\nDO place_structure()" + TAIL).success);
+    CHECK_FALSE(loadRules(TEMPLATES + "[Rule: a]\nWHEN 1 < unassigned_unit_count(REFINERY)\nDO place_structure()" + TAIL).success);
+}

@@ -105,6 +105,8 @@ std::optional<brains::PlayerSensor> toPlayerSensor(const std::string& name)
     if (name == "structure_awaiting_placement") return brains::PlayerSensor::STRUCTURE_AWAITING_PLACEMENT;
     if (name == "squad_size") return brains::PlayerSensor::SQUAD_SIZE;
     if (name == "idle_unit_count") return brains::PlayerSensor::IDLE_UNIT_COUNT;
+    if (name == "unassigned_unit_count") return brains::PlayerSensor::UNASSIGNED_UNIT_COUNT;
+    if (name == "can_assemble_squad") return brains::PlayerSensor::CAN_ASSEMBLE_SQUAD;
     if (name == "squad_has_target") return brains::PlayerSensor::SQUAD_HAS_TARGET;
     if (name == "enemy_detected") return brains::PlayerSensor::ENEMY_DETECTED;
     if (name == "squad_arrived") return brains::PlayerSensor::SQUAD_ARRIVED;
@@ -209,12 +211,14 @@ std::optional<brains::PlayerValue> toPlayerValue(brains::PlayerSensor sensor, co
         case PlayerSensor::SQUAD_COMPLETE:
         case PlayerSensor::SQUAD_MISSING_IDLE:
         case PlayerSensor::SQUAD_MISSING_TRAINING:
+        case PlayerSensor::CAN_ASSEMBLE_SQUAD:
             if (const std::optional<SquadComposition> composition = toComposition(names, argument)) {
                 return brains::PlayerValue{sensor, *composition};
             }
             break;
         case PlayerSensor::COUNT_UNIT:
         case PlayerSensor::IDLE_UNIT_COUNT:
+        case PlayerSensor::UNASSIGNED_UNIT_COUNT:
         case PlayerSensor::IS_TRAINING_UNIT:
             if (unit) return brains::PlayerValue{sensor, *unit};
             break;
@@ -248,8 +252,8 @@ std::string argumentError(const std::string& name)
     if (name == "spice_within_radius") return "spice_within_radius() needs a number of cells";
     if (name == "count_building" || name == "is_building_structure" || name == "lost_structure_count") return name + "() needs a structure";
     if (name == "squad_size" || name == "squad_has_target" || name == "squad_arrived") return name + "() needs the number or the template of a squad";
-    if (name == "squad_complete" || name == "squad_missing_idle" || name == "squad_missing_training") return name + "() needs the name of a squad template";
-    if (name == "count_unit" || name == "is_training_unit" || name == "idle_unit_count") return name + "() needs a unit";
+    if (name == "squad_complete" || name == "squad_missing_idle" || name == "squad_missing_training" || name == "can_assemble_squad") return name + "() needs the name of a squad template";
+    if (name == "count_unit" || name == "is_training_unit" || name == "idle_unit_count" || name == "unassigned_unit_count") return name + "() needs a unit";
     if (name == "factory_idle") return "factory_idle() needs BARRACKS, WOR, LIGHTFACTORY, HEAVYFACTORY or HIGHTECH";
     if (name == "can_afford_entity") return "can_afford_entity() needs a structure or a unit";
     return std::format("unknown value '{}()'", name);
