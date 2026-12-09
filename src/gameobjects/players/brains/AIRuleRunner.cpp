@@ -262,13 +262,13 @@ void AIRuleRunner::thinkGameRule(ScheduledRule &scheduled, const AIBlackboard &b
     }
     if (--*scheduled.ticksLeft > 0) return;
 
-    // the action is not done when another one took the channel: the rule is due again next tick
+    // the action is not done when another one took the channel, or when the commander could not do it: the rule
+    // is due again next tick and takes nothing from the others
     if (channelOf(scheduled.rule.action) == ActionChannel::CONSTRUCTION) {
         if (m_constructionUsed) {
             scheduled.ticksLeft = 1;
             return;
         }
-        m_constructionUsed = true;
     }
 
     scheduled.ticksLeft.reset();
@@ -277,13 +277,21 @@ void AIRuleRunner::thinkGameRule(ScheduledRule &scheduled, const AIBlackboard &b
             set(scheduled.rule.assignment->variable, scheduled.rule.assignment->value, blackboard, memory, noWorm);
             return;
         case RuleAction::TRAIN_UNIT:
-            commander.trainUnit(*scheduled.rule.unit);
+            if (!commander.trainUnit(*scheduled.rule.unit)) scheduled.ticksLeft = 1;
             return;
         case RuleAction::BUILD_STRUCTURE:
-            commander.buildStructure(*scheduled.rule.structure);
+            if (commander.buildStructure(*scheduled.rule.structure)) {
+                m_constructionUsed = true;
+            } else {
+                scheduled.ticksLeft = 1;
+            }
             return;
         case RuleAction::PLACE_STRUCTURE:
-            commander.placeStructure();
+            if (commander.placeStructure()) {
+                m_constructionUsed = true;
+            } else {
+                scheduled.ticksLeft = 1;
+            }
             return;
         default:
             break;

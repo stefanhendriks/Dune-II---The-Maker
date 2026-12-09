@@ -37,14 +37,17 @@ public:
 
     virtual void createSandworm(CellId /*cell*/) {}
 
+    // The three actions below return whether they did something: a rule whose action did nothing does not
+    // take its channel and is due again next tick.
+
     // puts the unit in the building queue of its factory. Nothing happens when it can not be built.
-    virtual void trainUnit(unitTypeID /*type*/) {}
+    virtual bool trainUnit(unitTypeID /*type*/) { return false; }
 
     // puts the structure in the building queue of the construction yard. Nothing happens when it can not be built.
-    virtual void buildStructure(structureID /*type*/) {}
+    virtual bool buildStructure(structureID /*type*/) { return false; }
 
     // places the structure that waits to be placed. Nothing happens when there is none, or no cell for it.
-    virtual void placeStructure() {}
+    virtual bool placeStructure() { return false; }
 };
 
 }

@@ -28,12 +28,12 @@ class PlayerAICommander : public AICommander {
 public:
     PlayerAICommander(cPlayer *player, cGameObjectContext *objects, const BasePlan &basePlan);
 
-    void trainUnit(unitTypeID type) override;
+    bool trainUnit(unitTypeID type) override;
 
-    void buildStructure(structureID type) override;
+    bool buildStructure(structureID type) override;
 
     // on the cell of the destroyed structure of its type that was lost first
-    void placeStructure() override;
+    bool placeStructure() override;
 
 private:
     cPlayer *m_player;
