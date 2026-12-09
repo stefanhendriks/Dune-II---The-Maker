@@ -26,6 +26,7 @@
 #include "gameobjects/structures/cAbstractStructure.h"
 #include "gameobjects/units/cUnit.h"
 #include "gameobjects/units/UnitTypeID.hpp"
+#include "sAiParameters.h"
 #include "sidebar/cBuildingList.h"
 #include "sidebar/cBuildingListItem.h"
 #include "sidebar/cSideBar.h"
@@ -68,10 +69,13 @@ bool isLineFree(const cPlayer &player, eListType listType, int subList)
 
 }
 
-PlayerAIBlackboard::PlayerAIBlackboard(cPlayer *player, cGameObjectContext *objects, const BasePlan &basePlan) :
+PlayerAIBlackboard::PlayerAIBlackboard(cPlayer *player, cGameObjectContext *objects, const BasePlan &basePlan,
+                                       const Squads &squads, const s_AiMissionParameters &missionParameters) :
     m_player(player),
     m_objects(objects),
-    m_basePlan(basePlan)
+    m_basePlan(basePlan),
+    m_squads(squads),
+    m_missionParameters(missionParameters)
 {
 }
 
@@ -183,6 +187,45 @@ int PlayerAIBlackboard::lostStructureCount(structureID type) const
 bool PlayerAIBlackboard::isStructureAwaitingPlacement() const
 {
     return m_player->isBuildingStructureAwaitingPlacement();
+}
+
+int PlayerAIBlackboard::squadSize(SquadId squad) const
+{
+    return m_squads.size(squad);
+}
+
+// as the campaign brain looks for a unit for a mission
+int PlayerAIBlackboard::idleUnitCount(unitTypeID type) const
+{
+    int count = 0;
+    for (int unitId : m_player->getAllMyUnitsForType(type)) {
+        cUnit *unit = m_objects->getUnit(unitId);
+        if (unit->isValid() && unit->isIdle() && !unit->isUnableToMove() && !unit->isAssignedAnyMission()) count++;
+    }
+    return count;
+}
+
+bool PlayerAIBlackboard::squadHasTarget(SquadId squad) const
+{
+    return m_squads.target(squad).has_value();
+}
+
+// a new target is picked when an idle unit is near enough, or a moving unit is nearly there
+bool PlayerAIBlackboard::squadArrived(SquadId squad) const
+{
+    const std::optional<CellId> target = m_squads.target(squad);
+    if (!target) return false;
+
+    for (UnitId member : m_squads.members(squad)) {
+        cUnit *unit = m_objects->getUnit(std::to_underlying(member));
+        if (!unit->isValid()) continue;
+
+        const double distance = m_objects->getMapGeometry()->distance(unit->getCell(), std::to_underlying(*target));
+        const int arrivedDistance = unit->isIdle() ? m_missionParameters.exploreArrivedDistanceIdle
+                                                    : m_missionParameters.exploreArrivedDistanceMoving;
+        if (distance < arrivedDistance) return true;
+    }
+    return false;
 }
 
 int PlayerAIBlackboard::randomNumberBelow(int number) const

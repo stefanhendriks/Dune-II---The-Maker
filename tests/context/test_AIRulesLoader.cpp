@@ -280,3 +280,34 @@ TEST_CASE("AIRulesLoader refuses build actions without a known thing, or about a
     CHECK_FALSE(loadRules("[Rule: a]\nWHEN idle()\nDO build_structure(REFINERY)" + tail).success);
     CHECK_FALSE(loadRules("[Rule: a]\nWHEN idle()\nDO place_structure()" + tail).success);
 }
+
+TEST_CASE("AIRulesLoader reads the actions and sensors about a squad", "[ai][rules]")
+{
+    const LoadResult result = loadRules(
+        "[Rule: a]\nWHEN squad_size(1) < 2 AND 0 < idle_unit_count(TRIKE)\nDO assign_unit(TRIKE)\nSQUAD 1\nPRIORITY 1\nCOOLDOWN 0\n"
+        "[Rule: b]\nWHEN NOT squad_has_target(1)\nDO select_squad_target(RANDOM_CELL)\nSQUAD 1\nPRIORITY 1\nCOOLDOWN 0\n"
+        "[Rule: c]\nWHEN squad_arrived(1)\nDO move_squad()\nSQUAD 1\nPRIORITY 1\nCOOLDOWN 0\n"
+        "[Rule: d]\nWHEN squad_arrived(1)\nDO release_squad()\nSQUAD 2\nPRIORITY 1\nCOOLDOWN 0\n");
+
+    REQUIRE(result.success);
+    CHECK(result.rules[0].action == RuleAction::ASSIGN_UNIT);
+    CHECK(result.rules[0].unit == unitTypeID::TRIKE);
+    CHECK(result.rules[0].squad == brains::SquadId{1});
+    CHECK(result.rules[1].squadTarget == brains::SquadTarget::RANDOM_CELL);
+    CHECK(result.rules[2].action == RuleAction::MOVE_SQUAD);
+    CHECK(result.rules[3].squad == brains::SquadId{2});
+    CHECK(result.rules[3].isGameRule());
+}
+
+TEST_CASE("AIRulesLoader refuses a squad action without SQUAD, or SQUAD without a squad action", "[ai][rules]")
+{
+    const std::string tail = "\nPRIORITY 1\nCOOLDOWN 0\n";
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN squad_arrived(1)\nDO move_squad()" + tail).success);
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN squad_arrived(1)\nDO move_squad()\nSQUAD x" + tail).success);
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN squad_arrived(1)\nDO place_structure()\nSQUAD 1" + tail).success);
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN idle()\nDO move_squad()\nSQUAD 1" + tail).success);
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN squad_arrived(1)\nDO select_squad_target(NOWHERE)\nSQUAD 1" + tail).success);
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN squad_arrived(1)\nDO assign_unit(REFINERY)\nSQUAD 1" + tail).success);
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN squad_size(TRIKE) < 1\nDO move_squad()\nSQUAD 1" + tail).success);
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN idle_unit_count(1) < 1\nDO move_squad()\nSQUAD 1" + tail).success);
+}

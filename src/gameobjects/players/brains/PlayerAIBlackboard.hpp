@@ -17,16 +17,20 @@
 
 #include "AIBlackboard.hpp"
 #include "BasePlan.hpp"
+#include "Squads.hpp"
 
 class cGameObjectContext;
 class cPlayer;
 
 namespace brains {
 
+struct s_AiMissionParameters;
+
 // what the brain of a player can see
 class PlayerAIBlackboard : public AIBlackboard {
 public:
-    PlayerAIBlackboard(cPlayer *player, cGameObjectContext *objects, const BasePlan &basePlan);
+    PlayerAIBlackboard(cPlayer *player, cGameObjectContext *objects, const BasePlan &basePlan, const Squads &squads,
+                       const s_AiMissionParameters &missionParameters);
 
     int money() const override;
 
@@ -58,12 +62,22 @@ public:
 
     bool isStructureAwaitingPlacement() const override;
 
+    int squadSize(SquadId squad) const override;
+
+    int idleUnitCount(unitTypeID type) const override;
+
+    bool squadHasTarget(SquadId squad) const override;
+
+    bool squadArrived(SquadId squad) const override;
+
     int randomNumberBelow(int number) const override;
 
 private:
     cPlayer *m_player;
     cGameObjectContext *m_objects;
     const BasePlan &m_basePlan;
+    const Squads &m_squads;
+    const s_AiMissionParameters &m_missionParameters;
 };
 
 }

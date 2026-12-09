@@ -19,6 +19,9 @@
 #include "AIRuleRunner.hpp"
 #include "BasePlan.hpp"
 #include "PlayerAICommander.hpp"
+#include "Squads.hpp"
+
+#include "include/sGameEvent.h"
 
 #include <memory>
 
@@ -37,10 +40,13 @@ public:
     void onNotifyGameEvent(const s_GameEvent &event) override;
 
 private:
+    void onUnitEvent(eGameEventType eventType, const CommonEvent &event);
+
     AIRuleRunner m_ruleRunner;
     ScriptMemory m_scriptMemory;
     std::unique_ptr<AIBlackboard> m_blackboard;
     BasePlan m_basePlan;
+    Squads m_squads;
     std::unique_ptr<PlayerAICommander> m_commander;
 };
 

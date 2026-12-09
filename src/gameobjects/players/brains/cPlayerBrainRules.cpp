@@ -19,6 +19,7 @@
 #include "context/cInfoContext.h"
 #include "gameobjects/players/cPlayer.h"
 #include "gameobjects/structures/cAbstractStructure.h"
+#include "gameobjects/units/cUnit.h"
 #include "include/sGameEvent.h"
 
 namespace brains {
@@ -34,8 +35,8 @@ cPlayerBrainRules::cPlayerBrainRules(cPlayer *player) : cPlayerBrain(player)
 void cPlayerBrainRules::serviceInit(sGameServices *services)
 {
     cPlayerBrain::serviceInit(services);
-    m_blackboard = std::make_unique<PlayerAIBlackboard>(player, m_objects, m_basePlan);
-    m_commander = std::make_unique<PlayerAICommander>(player, m_objects, m_basePlan);
+    m_blackboard = std::make_unique<PlayerAIBlackboard>(player, m_objects, m_basePlan, m_squads, m_aiParameters.missions);
+    m_commander = std::make_unique<PlayerAICommander>(player, m_objects, m_basePlan, m_squads, m_aiParameters.missions);
 }
 
 void cPlayerBrainRules::think()
@@ -43,11 +44,17 @@ void cPlayerBrainRules::think()
     m_ruleRunner.think(*m_blackboard, m_scriptMemory, *m_commander, true);
 }
 
-// the structures of the player that stand and fall, for rebuilding them
+// the structures of the player that stand and fall, for rebuilding them, and the units that leave a squad
 void cPlayerBrainRules::onNotifyGameEvent(const s_GameEvent &event)
 {
     const auto *commonEvent = std::get_if<CommonEvent>(&event.data);
-    if (!commonEvent || commonEvent->player != player || commonEvent->entityType != eBuildType::STRUCTURE) return;
+    if (!commonEvent) return;
+
+    if (commonEvent->entityType == eBuildType::UNIT) {
+        onUnitEvent(event.eventType, *commonEvent);
+        return;
+    }
+    if (commonEvent->player != player || commonEvent->entityType != eBuildType::STRUCTURE) return;
 
     if (event.eventType == eGameEventType::GAME_EVENT_CREATED) {
         cAbstractStructure *structure = m_objects->getStructure(commonEvent->entityID);
@@ -55,6 +62,21 @@ void cPlayerBrainRules::onNotifyGameEvent(const s_GameEvent &event)
         m_basePlan.structureCreated(structure->getCell(), structure->getType(), structure->getStructureId());
     } else if (event.eventType == eGameEventType::GAME_EVENT_DESTROYED) {
         m_basePlan.structureDestroyed(commonEvent->entityID);
+    }
+}
+
+// a unit that died, cannot find a path or is taken over by someone else is no longer in a squad
+void cPlayerBrainRules::onUnitEvent(eGameEventType eventType, const CommonEvent &event)
+{
+    const bool lostIt = (eventType == eGameEventType::GAME_EVENT_DESTROYED && event.player == player) ||
+                        (eventType == eGameEventType::GAME_EVENT_CANNOT_CREATE_PATH && event.player == player) ||
+                        (eventType == eGameEventType::GAME_EVENT_DEVIATED && m_objects->getUnit(event.entityID)->getPlayer() != player);
+    if (!lostIt) return;
+
+    const UnitId unit{event.entityID};
+    m_squads.remove(unit);
+    if (eventType != eGameEventType::GAME_EVENT_DESTROYED) {
+        m_objects->getUnit(event.entityID)->unAssignMission();
     }
 }
 
