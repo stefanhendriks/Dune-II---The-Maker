@@ -4,7 +4,11 @@
 ;    it stood, in the order they were destroyed (here: one rule per structure type, in the order of the file),
 ;  - places a finished structure at once,
 ;  - keeps two harvesters (in code a mission per campaign level, which asks for two to four).
-; Units for attack and explore missions are not here: those missions are not rules.
+;  - scouts while no enemy is detected (the explore mission, scout mission 99 in code): one trike goes to a
+;    random cell, and to another one when it arrives, until an enemy is seen. Then the scout is released.
+;    In code the trike is the quad (Harkonnen) or raider (Ordos), and the scout is part of the build order
+;    timers of the mission; here it is a plain trike, built when the light factory is idle.
+; Units for attack missions are not here yet.
 
 [Meta]
 name = "Campaign Rebuild"
@@ -126,5 +130,46 @@ COOLDOWN 0
 [Rule: Replace a harvester]
 WHEN count_unit(HARVESTER) < 2 AND NOT is_training_unit(HARVESTER) AND factory_idle(HEAVYFACTORY) AND can_afford_entity(HARVESTER)
 DO train_unit(HARVESTER)
+PRIORITY 1
+COOLDOWN 0
+
+[Rule: Build a scout]
+WHEN NOT enemy_detected() AND squad_size(1) < 1 AND idle_unit_count(TRIKE) < 1 AND NOT is_training_unit(TRIKE) AND factory_idle(LIGHTFACTORY) AND can_afford_entity(TRIKE)
+DO train_unit(TRIKE)
+PRIORITY 1
+COOLDOWN 0
+
+[Rule: Gather the scout]
+WHEN NOT enemy_detected() AND squad_size(1) < 1 AND 0 < idle_unit_count(TRIKE)
+DO assign_unit(TRIKE)
+SQUAD 1
+PRIORITY 1
+COOLDOWN 0
+
+[Rule: Pick a place to scout]
+WHEN NOT enemy_detected() AND 0 < squad_size(1) AND NOT squad_has_target(1)
+DO select_squad_target(RANDOM_CELL)
+SQUAD 1
+PRIORITY 2
+COOLDOWN 0
+
+[Rule: Scout another place]
+WHEN NOT enemy_detected() AND squad_arrived(1)
+DO select_squad_target(RANDOM_CELL)
+SQUAD 1
+PRIORITY 2
+COOLDOWN 0
+
+[Rule: Send the scout]
+WHEN NOT enemy_detected() AND squad_has_target(1)
+DO move_squad()
+SQUAD 1
+PRIORITY 1
+COOLDOWN 0
+
+[Rule: Call the scout back]
+WHEN enemy_detected() AND 0 < squad_size(1)
+DO release_squad()
+SQUAD 1
 PRIORITY 1
 COOLDOWN 0

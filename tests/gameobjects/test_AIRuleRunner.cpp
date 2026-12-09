@@ -839,3 +839,39 @@ TEST_CASE("Squad rules - a rule can wait for the enemy to be detected", "[ai][sq
     tick(runner, blackboard, commander, 1);
     CHECK(commander.moved_squads.size() == 1);
 }
+
+TEST_CASE("Shipped campaign rules - one scout is built, gathered and sent around until an enemy is detected", "[ai][squad]")
+{
+    FakeBlackboard blackboard;
+    blackboard.units = {{unitTypeID::HARVESTER, 2}};
+    blackboard.idleFactories = {structureID::LIGHTFACTORY};
+    blackboard.affordableUnits = {unitTypeID::TRIKE};
+    FakeCommander commander;
+    brains::AIRuleRunner runner(shippedRules("CampaignRules.brn"));
+
+    tick(runner, blackboard, commander, 1);
+    REQUIRE(commander.trained == std::vector<unitTypeID>{unitTypeID::TRIKE});
+
+    blackboard.idleUnits = {{unitTypeID::TRIKE, 1}};
+    tick(runner, blackboard, commander, 1);
+    REQUIRE(commander.assigned.size() == 1);
+
+    blackboard.squadSizes = {{brains::SquadId{1}, 1}};
+    blackboard.idleUnits.clear();
+    tick(runner, blackboard, commander, 1);
+    REQUIRE(commander.selected.size() == 1);
+
+    blackboard.squadTargets = {brains::SquadId{1}};
+    tick(runner, blackboard, commander, 1);
+    REQUIRE(commander.moved_squads.size() == 1);
+
+    blackboard.arrived = {brains::SquadId{1}};
+    tick(runner, blackboard, commander, 1);
+    REQUIRE(commander.selected.size() == 2);
+    REQUIRE(commander.moved_squads.size() == 2); // sent to the new place in the same tick
+
+    blackboard.enemyDetected = true;
+    tick(runner, blackboard, commander, 1);
+    REQUIRE(commander.released == std::vector<brains::SquadId>{brains::SquadId{1}});
+    REQUIRE(commander.moved_squads.size() == 2);
+}
