@@ -70,11 +70,13 @@ bool isLineFree(const cPlayer &player, eListType listType, int subList)
 }
 
 PlayerAIBlackboard::PlayerAIBlackboard(cPlayer *player, cGameObjectContext *objects, const BasePlan &basePlan,
-                                       const Squads &squads, const s_AiMissionParameters &missionParameters) :
+                                       const Squads &squads, const s_AiMissionParameters &missionParameters,
+                                       const bool &enemyDetected) :
     m_player(player),
     m_objects(objects),
     m_basePlan(basePlan),
     m_squads(squads),
+    m_enemyDetected(enemyDetected),
     m_missionParameters(missionParameters)
 {
 }
@@ -211,6 +213,11 @@ bool PlayerAIBlackboard::squadHasTarget(SquadId squad) const
 }
 
 // a new target is picked when an idle unit is near enough, or a moving unit is nearly there
+bool PlayerAIBlackboard::isEnemyDetected() const
+{
+    return m_enemyDetected;
+}
+
 bool PlayerAIBlackboard::squadArrived(SquadId squad) const
 {
     const std::optional<CellId> target = m_squads.target(squad);

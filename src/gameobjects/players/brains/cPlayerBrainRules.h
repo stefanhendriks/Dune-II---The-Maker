@@ -40,6 +40,7 @@ public:
     void onNotifyGameEvent(const s_GameEvent &event) override;
 
 private:
+    void onEntityDiscovered(const CommonEvent &event);
     void onUnitEvent(eGameEventType eventType, const CommonEvent &event);
 
     AIRuleRunner m_ruleRunner;
@@ -47,6 +48,7 @@ private:
     std::unique_ptr<AIBlackboard> m_blackboard;
     BasePlan m_basePlan;
     Squads m_squads;
+    bool m_enemyDetected = false;
     std::unique_ptr<PlayerAICommander> m_commander;
 };
 

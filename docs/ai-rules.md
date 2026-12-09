@@ -93,6 +93,7 @@ For the brain of a player (`cPlayerBrainRules`). They are numbers, so use them i
 | `structure_awaiting_placement()` | TRUE when the construction yard has finished a structure that is not placed yet. |
 | `squad_size(<number>)` | Units in the squad with that number. A squad is the group of units a rule gathers with `assign_unit()`; a unit is in one squad at most, and leaves it when it dies, is taken over or finds no path. |
 | `idle_unit_count(<unit>)` | Units of that type that stand idle, can move and are in no squad: the ones `assign_unit()` can take. |
+| `enemy_detected()` | TRUE once the player has seen an enemy unit or structure, or an enemy has seen something of the player (sandworms do not count). It stays TRUE. The campaign brain scouts only until this holds. |
 | `squad_has_target(<number>)` | TRUE when the squad has a target. |
 | `squad_arrived(<number>)` | TRUE when an idle unit of the squad is within 4 cells of its target, or a moving one within 2. |
 | `can_afford_entity(<structure or unit>)` | TRUE when the player has the credits for it and the tech tree offers it now. A busy queue does not matter. |
