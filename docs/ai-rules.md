@@ -1,6 +1,6 @@
 # AI rule files
 
-Words you can use in a rule file such as `resources/bin/SandwormRules.brn` (copied to `bin/` by `create_release`). `EmptyRules.brn` is the brain that does nothing. `CampaignRules.brn` is what the campaign computer player does with structures and harvesters (rebuild what was destroyed, on the same cell), as an example of the build actions; no brain reads it yet. The parser is `src/context/AIRulesLoader.cpp`: when you add a word there, add it here.
+Words you can use in a rule file such as `resources/bin/SandwormRules.brn` (copied to `bin/` by `create_release`). `EmptyRules.brn` is the brain that does nothing. `CampaignRules.brn` is what the campaign computer player does as rules: rebuild what was destroyed (on the same cell), keep two harvesters, scout until an enemy is detected, and attack with three tanks. `cPlayerBrainRules` can run it, but no game mode creates that brain yet. The parser is `src/context/AIRulesLoader.cpp`: when you add a word there, add it here.
 
 ## Layout
 
