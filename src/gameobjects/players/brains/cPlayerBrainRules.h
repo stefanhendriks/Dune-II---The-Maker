@@ -17,6 +17,7 @@
 
 #include "cPlayerBrain.h"
 #include "AIRuleRunner.hpp"
+#include "PlayerAICommander.hpp"
 
 #include <memory>
 
@@ -36,7 +37,7 @@ private:
     AIRuleRunner m_ruleRunner;
     ScriptMemory m_scriptMemory;
     std::unique_ptr<AIBlackboard> m_blackboard;
-    AICommander m_commander; // does nothing
+    PlayerAICommander m_commander;
 };
 
 }

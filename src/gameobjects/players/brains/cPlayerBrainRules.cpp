@@ -20,7 +20,7 @@
 
 namespace brains {
 
-cPlayerBrainRules::cPlayerBrainRules(cPlayer *player) : cPlayerBrain(player)
+cPlayerBrainRules::cPlayerBrainRules(cPlayer *player) : cPlayerBrain(player), m_commander(player)
 {
     // see cPlayerBrain: a player may not have its infos yet
     if (player->getInfos() != nullptr) {

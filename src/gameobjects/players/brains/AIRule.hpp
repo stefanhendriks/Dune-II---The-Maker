@@ -41,7 +41,10 @@ enum class RuleAction {
     DIE,
     ATTACK_UNIT, // the nearest unit within AIRule::unitRange
     CREATE_WORM,
-    SET // see AIRule::assignment
+    SET, // see AIRule::assignment
+    TRAIN_UNIT, // see AIRule::unit
+    BUILD_STRUCTURE, // see AIRule::structure
+    PLACE_STRUCTURE // the structure that waits to be placed, on the cell of its destroyed predecessor
 };
 
 // what an action occupies; rules on different channels do not block each other
@@ -59,6 +62,11 @@ constexpr std::optional<ActionChannel> channelOf(RuleAction action) {
         case RuleAction::DIE:
         case RuleAction::ATTACK_UNIT:
             return ActionChannel::TACTICAL;
+        case RuleAction::TRAIN_UNIT:
+            return ActionChannel::PRODUCTION;
+        case RuleAction::BUILD_STRUCTURE:
+        case RuleAction::PLACE_STRUCTURE:
+            return ActionChannel::CONSTRUCTION;
         case RuleAction::SET:
             return ActionChannel::BLACKBOARD;
         case RuleAction::CREATE_WORM:
@@ -155,10 +163,13 @@ struct AIRule {
     BrainTicks maxCooldown{}; // above cooldown: every wait is a random one in between
     std::optional<Cells> unitRange{};
     std::optional<Assignment> assignment{};
+    std::optional<unitTypeID> unit{}; // of TRAIN_UNIT
+    std::optional<structureID> structure{}; // of BUILD_STRUCTURE
 
     // a game rule runs once, not for every worm
     bool isGameRule() const {
-        if (action == RuleAction::CREATE_WORM) return true;
+        if (action == RuleAction::CREATE_WORM || action == RuleAction::TRAIN_UNIT ||
+                action == RuleAction::BUILD_STRUCTURE || action == RuleAction::PLACE_STRUCTURE) return true;
         if (action != RuleAction::SET || hasWormCondition(when)) return false;
         return !assignment || !std::holds_alternative<RuleCondition>(assignment->value);
     }

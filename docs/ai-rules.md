@@ -92,7 +92,7 @@ For the brain of a player (`cPlayerBrainRules`). They are numbers, so use them i
 
 Structures and units are named as in `structures.ini` and `units.ini`.
 
-Planned: `reserved_money()`, the budget already locked by a rule with a higher priority in the same tick. It comes with the first action that spends money; until then nothing locks money and the word does not exist.
+Planned: `reserved_money()`, the budget already locked by a rule with a higher priority in the same tick. The build actions below do not lock money yet (like the hardcoded brains, the game takes the credits while the item is being built), so the word does not exist.
 
 ## Actions
 
@@ -102,6 +102,8 @@ Planned: `reserved_money()`, the budget already locked by a rule with a higher p
 | `die()` | The worm disappears. |
 | `attack_unit()` | The worm attacks the nearest unit of `unit_within()`, which the rule must demand: `unit_within(16)` or `unit_within(16) IS TRUE`, not inside a `NOT` and not compared with a variable or function. |
 | `create_worm()` | A new sandworm appears on a random cell, up to two per wait while the conditions still hold. Only with comparisons in `WHEN`. |
+| `train_unit(<unit>)` | Puts the unit in the queue of its factory (not a starport order). Nothing happens when the player can not build it now (no factory, not offered, not enough credits). To train one at a time, the rule asks `factory_idle()` and `can_afford_entity()` itself. |
+| `build_structure(<structure>)` | Puts the structure in the queue of the construction yard. Nothing happens when the player can not build it now. A finished structure waits until `place_structure()`. |
 | `SET <variable> TO <value>` | Gives the variable a value: `TRUE`, `FALSE`, a whole number or a function. Another variable and arithmetic are not possible. |
 
 ## Action channels
@@ -110,8 +112,8 @@ Every action belongs to a channel: what it occupies. A rule file never names it.
 
 | Channel | Limit | Actions |
 |---|---|---|
-| construction | the one building queue | none yet (`build_structure()` is planned) |
-| production | the factories | none yet (`train_unit()` is planned) |
+| construction | the one building queue | `build_structure()`, `place_structure()`. One per tick: when several rules are due, the one with the highest `PRIORITY` goes first and the others wait for the next tick. |
+| production | the factories | `train_unit()` |
 | tactical | one order per tick for the same worm or squad | `move_to_random_sandworm_cell()`, `die()`, `attack_unit()` (`order_squad()` is planned) |
 | blackboard | none | `SET` |
 
@@ -124,7 +126,7 @@ So a `SET` rule about a worm does not take that worm's order away: every one tha
 
 ## Rules that are not about a worm
 
-A rule with `DO create_worm()`, or with `DO SET` and no function about a worm (neither in `WHEN` nor after `TO`), runs on its own instead of once per worm. Its `COOLDOWN` only counts while its conditions hold, and `PRIORITY` only decides the order among these rules. They also run when `DisableWormAi` is on; the rules about a worm do not.
+A rule with `DO create_worm()`, `train_unit()`, `build_structure()` or `place_structure()` (these three do not go with a condition about a worm), or with `DO SET` and no function about a worm (neither in `WHEN` nor after `TO`), runs on its own instead of once per worm. Its `COOLDOWN` only counts while its conditions hold, and `PRIORITY` only decides the order among these rules. They also run when `DisableWormAi` is on; the rules about a worm do not.
 
 ## Example
 

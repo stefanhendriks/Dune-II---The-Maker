@@ -94,6 +94,13 @@ struct FakeCommander : brains::AICommander {
     void attack(UnitId, UnitId target) override { attacked.push_back(target); }
     void endHunt(UnitId) override { huntsEnded++; }
     void createSandworm(CellId cell) override { created.push_back(cell); }
+    void trainUnit(unitTypeID type) override { trained.push_back(type); }
+    void buildStructure(structureID type) override { built.push_back(type); }
+    void placeStructure() override { placed++; }
+
+    std::vector<unitTypeID> trained;
+    std::vector<structureID> built;
+    int placed = 0;
 };
 
 brains::AIRuleSet shippedRules()
@@ -543,4 +550,55 @@ TEST_CASE("AI rules - setting a variable does not take the order of a worm", "[a
     CHECK(memory.getVar("seen") == brains::ScriptValue{1});
     CHECK(commander.moved.size() == 1);
     CHECK(commander.died.empty());
+}
+
+namespace {
+
+brains::AIRule buildRule(brains::RuleAction action, int priority, std::vector<brains::Condition> when = {})
+{
+    brains::AIRule rule{.name = "build", .when = std::move(when), .action = action,
+                        .priority = brains::RulePriority{priority}, .cooldown = brains::BrainTicks{1}};
+    rule.unit = unitTypeID::HARVESTER;
+    rule.structure = structureID::REFINERY;
+    return rule;
+}
+
+}
+
+TEST_CASE("Build rules - train_unit() trains the unit once a tick while its conditions hold", "[ai][build]")
+{
+    FakeBlackboard blackboard;
+    blackboard.affordableUnits = {unitTypeID::HARVESTER};
+    FakeCommander commander;
+    brains::AIRuleRunner runner(brains::AIRuleSet{.name = "test", .rules = {buildRule(
+        brains::RuleAction::TRAIN_UNIT, 1,
+        {brains::Condition{brains::Comparison{brains::PlayerValue{brains::PlayerSensor::CAN_AFFORD_ENTITY, unitTypeID::HARVESTER},
+                                              brains::CompareOp::EQUAL, brains::ScriptValue{1}}}})}});
+
+    tick(runner, blackboard, commander, 2);
+    REQUIRE(commander.trained == std::vector<unitTypeID>{unitTypeID::HARVESTER, unitTypeID::HARVESTER});
+
+    blackboard.affordableUnits.clear();
+    tick(runner, blackboard, commander, 3);
+    REQUIRE(commander.trained.size() == 2);
+}
+
+TEST_CASE("Build rules - the construction channel takes one action per tick, the highest priority first", "[ai][build]")
+{
+    FakeBlackboard blackboard;
+    FakeCommander commander;
+    brains::AIRuleRunner runner(brains::AIRuleSet{.name = "test", .rules = {
+        buildRule(brains::RuleAction::PLACE_STRUCTURE, 1),
+        buildRule(brains::RuleAction::BUILD_STRUCTURE, 2),
+        buildRule(brains::RuleAction::TRAIN_UNIT, 0),
+    }});
+
+    tick(runner, blackboard, commander, 1);
+    REQUIRE(commander.built == std::vector<structureID>{structureID::REFINERY});
+    REQUIRE(commander.placed == 0);
+    REQUIRE(commander.trained.size() == 1); // production is another channel
+
+    tick(runner, blackboard, commander, 1);
+    REQUIRE(commander.built.size() == 2);
+    REQUIRE(commander.placed == 0); // the same one wins again, as the rules do not change
 }

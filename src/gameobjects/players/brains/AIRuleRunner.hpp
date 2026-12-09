@@ -23,8 +23,9 @@ namespace brains {
 // Runs the rules of a brain.
 // A rule about a worm is checked once every COOLDOWN brain ticks, for all worms at once, highest PRIORITY first.
 // A worm gets at most one order (ActionChannel::TACTICAL) per tick; SET rules do not count, all of them run.
-// A game rule (create_worm(), or SET without functions about a worm) runs on its own: its COOLDOWN only counts
-// while its conditions hold.
+// A game rule (create_worm(), train_unit(), build_structure(), place_structure(), or SET without functions about a
+// worm) runs on its own: its COOLDOWN only counts while its conditions hold. The construction channel takes one
+// action per tick: of the rules that are due, the one with the highest PRIORITY goes first.
 class AIRuleRunner {
 public:
     AIRuleRunner() = default;
@@ -44,8 +45,10 @@ private:
     std::vector<ScheduledRule> m_rules; // highest priority first
     std::map<std::string, Operand> m_stateVariables; // start values
 
-    static void thinkGameRule(ScheduledRule &scheduled, const AIBlackboard &blackboard, ScriptMemory &memory,
-                              AICommander &commander);
+    bool m_constructionUsed = false; // this tick, the construction channel has one action at most
+
+    void thinkGameRule(ScheduledRule &scheduled, const AIBlackboard &blackboard, ScriptMemory &memory,
+                       AICommander &commander);
 
     void thinkWorms(const AIBlackboard &blackboard, ScriptMemory &memory, AICommander &commander);
 };
