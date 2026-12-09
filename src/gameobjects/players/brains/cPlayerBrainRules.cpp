@@ -51,6 +51,7 @@ void cPlayerBrainRules::onNotifyGameEvent(const s_GameEvent &event)
 
     if (event.eventType == eGameEventType::GAME_EVENT_CREATED) {
         cAbstractStructure *structure = m_objects->getStructure(commonEvent->entityID);
+        if (!structure) return;
         m_basePlan.structureCreated(structure->getCell(), structure->getType(), structure->getStructureId());
     } else if (event.eventType == eGameEventType::GAME_EVENT_DESTROYED) {
         m_basePlan.structureDestroyed(commonEvent->entityID);
