@@ -15,14 +15,24 @@
 
 #pragma once
 
+#include <variant>
+
 namespace brains {
+
+enum class UnitId : int {};
+enum class CellId : int {};
+enum class StructureId : int {};
 
 // the number a rule file gives a group of units: what the campaign brain calls the id of a mission
 enum class SquadId : int {};
 
 // where a squad goes
 enum class SquadTarget {
-    RANDOM_CELL // a cell of the map, not near its border
+    RANDOM_CELL, // a cell of the map, not near its border
+    ENEMY        // a visible enemy unit or structure, picked as the attack mission picks it
 };
+
+// what a squad has been sent to: a cell to go to, or an enemy to attack
+using SquadDestination = std::variant<CellId, UnitId, StructureId>;
 
 }

@@ -56,11 +56,25 @@ public:
         return static_cast<int>(members(squad).size());
     }
 
-    void setTarget(SquadId squad, CellId cell) {
-        m_squads[squad].target = cell;
+    void setTarget(SquadId squad, SquadDestination destination) {
+        m_squads[squad].target = destination;
     }
 
-    std::optional<CellId> target(SquadId squad) const {
+    // the target is gone (an enemy that was destroyed): the squad has none until it is given a new one
+    void clearTarget(SquadId squad) {
+        m_squads[squad].target.reset();
+    }
+
+    // the squads that were sent to attack this enemy
+    std::vector<SquadId> squadsTargeting(SquadDestination destination) const {
+        std::vector<SquadId> found;
+        for (const auto &[squad, data] : m_squads) {
+            if (data.target == destination) found.push_back(squad);
+        }
+        return found;
+    }
+
+    std::optional<SquadDestination> target(SquadId squad) const {
         const auto found = m_squads.find(squad);
         return found == m_squads.end() ? std::nullopt : found->second.target;
     }
@@ -68,7 +82,7 @@ public:
 private:
     struct Squad {
         std::vector<UnitId> units;
-        std::optional<CellId> target;
+        std::optional<SquadDestination> target;
     };
     std::map<SquadId, Squad> m_squads;
 };

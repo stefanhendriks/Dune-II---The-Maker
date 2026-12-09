@@ -296,6 +296,7 @@ TEST_CASE("AIRulesLoader reads the actions and sensors about a squad", "[ai][rul
     CHECK(result.rules[0].unit == unitTypeID::TRIKE);
     CHECK(result.rules[0].squad == brains::SquadId{1});
     CHECK(result.rules[1].squadTarget == brains::SquadTarget::RANDOM_CELL);
+    CHECK(loadRules("[Rule: a]\nWHEN squad_arrived(1)\nDO select_squad_target(ENEMY)\nSQUAD 1\nPRIORITY 1\nCOOLDOWN 0\n").rules[0].squadTarget == brains::SquadTarget::ENEMY);
     CHECK(result.rules[2].action == RuleAction::MOVE_SQUAD);
     CHECK(result.rules[3].squad == brains::SquadId{2});
     CHECK(result.rules[3].isGameRule());

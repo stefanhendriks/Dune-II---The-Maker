@@ -49,6 +49,10 @@ public:
     bool moveSquad(SquadId squad) override;
 
 private:
+    bool selectEnemyTarget(SquadId squad);
+    std::optional<StructureId> findEnemyStructure() const;
+    std::optional<UnitId> findEnemyUnit() const;
+
     cPlayer *m_player;
     cGameObjectContext *m_objects;
     const BasePlan &m_basePlan;

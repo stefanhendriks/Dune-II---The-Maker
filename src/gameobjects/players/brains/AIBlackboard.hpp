@@ -24,9 +24,6 @@
 
 namespace brains {
 
-enum class UnitId : int {};
-enum class CellId : int {};
-
 // What an AI brain can see of the game. Read only.
 // As it is, it sees nothing; a brain overrides what its rules need.
 class AIBlackboard {
