@@ -843,7 +843,7 @@ std::optional<std::vector<brains::SquadSlot>> readComposition(const std::string&
         const std::size_t colon = text.find(':');
         const std::string unitName = text.substr(0, colon);
         const std::optional<unitTypeID> unit = cIniUtils::findUnitType(unitName);
-        const std::optional<int> count = colon == std::string::npos ? std::nullopt : toNumber(text.substr(colon + 1));
+        const std::optional<int> count = toNumber(colon == std::string::npos ? "" : text.substr(colon + 1));
         if (!unit || !count || *count < 1) {
             errors.push_back(std::format("squad template [{}]: '{}' is not <unit>:<count>, with a unit as in units.ini and a count of at least 1", name, text));
             return std::nullopt;
