@@ -39,6 +39,8 @@ struct FakeBlackboard : brains::AIBlackboard {
     std::set<structureID> idleFactories;
     std::set<structureID> affordableStructures;
     std::set<unitTypeID> affordableUnits;
+    std::map<structureID, int> lost;
+    bool awaitingPlacement = false;
 
     int structureCount(structureID type) const override { return structures.contains(type) ? structures.at(type) : 0; }
     int unitCount(unitTypeID type) const override { return units.contains(type) ? units.at(type) : 0; }
@@ -46,6 +48,8 @@ struct FakeBlackboard : brains::AIBlackboard {
     bool isTrainingUnit(unitTypeID type) const override { return beingTrained.contains(type); }
     bool isConstructionYardIdle() const override { return yardIdle; }
     bool isFactoryIdle(structureID factory) const override { return idleFactories.contains(factory); }
+    int lostStructureCount(structureID type) const override { return lost.contains(type) ? lost.at(type) : 0; }
+    bool isStructureAwaitingPlacement() const override { return awaitingPlacement; }
     bool canAfford(structureID type) const override { return affordableStructures.contains(type); }
     bool canAfford(unitTypeID type) const override { return affordableUnits.contains(type); }
 
@@ -103,11 +107,11 @@ struct FakeCommander : brains::AICommander {
     int placed = 0;
 };
 
-brains::AIRuleSet shippedRules()
+brains::AIRuleSet shippedRules(const std::string &filename = "SandwormRules.brn")
 {
     brains::AIRuleSet rules;
     std::vector<std::string> errors;
-    REQUIRE(AIRulesLoader().load(std::string(D2TM_SOURCE_DIR) + "/resources/bin/SandwormRules.brn", rules, errors));
+    REQUIRE(AIRulesLoader().load(std::string(D2TM_SOURCE_DIR) + "/resources/bin/" + filename, rules, errors));
     return rules;
 }
 
@@ -499,6 +503,8 @@ TEST_CASE("AI rules - the functions about buildings and units", "[ai]")
     blackboard.idleFactories = {structureID::WOR};
     blackboard.affordableStructures = {structureID::SILO};
     blackboard.affordableUnits = {unitTypeID::QUAD};
+    blackboard.lost = {{structureID::WINDTRAP, 2}};
+    blackboard.awaitingPlacement = true;
 
     const std::vector<std::pair<PlayerValue, int>> expected = {
         {{PlayerSensor::COUNT_BUILDING, structureID::REFINERY}, 2},
@@ -510,6 +516,9 @@ TEST_CASE("AI rules - the functions about buildings and units", "[ai]")
         {{PlayerSensor::FACTORY_IDLE, structureID::BARRACKS}, 0},
         {{PlayerSensor::CAN_AFFORD_ENTITY, structureID::SILO}, 1},
         {{PlayerSensor::CAN_AFFORD_ENTITY, unitTypeID::QUAD}, 1},
+        {{PlayerSensor::LOST_STRUCTURE_COUNT, structureID::WINDTRAP}, 2},
+        {{PlayerSensor::LOST_STRUCTURE_COUNT, structureID::SILO}, 0},
+        {{PlayerSensor::STRUCTURE_AWAITING_PLACEMENT}, 1},
     };
     for (const auto &[function, value] : expected) {
         brains::AIRuleSet ruleSet;
@@ -601,4 +610,63 @@ TEST_CASE("Build rules - the construction channel takes one action per tick, the
     tick(runner, blackboard, commander, 1);
     REQUIRE(commander.built.size() == 2);
     REQUIRE(commander.placed == 0); // the same one wins again, as the rules do not change
+}
+
+TEST_CASE("Shipped campaign rules - a destroyed structure is rebuilt when the yard is idle and the credits are there", "[ai][build]")
+{
+    FakeBlackboard blackboard;
+    blackboard.lost = {{structureID::WINDTRAP, 1}};
+    blackboard.units = {{unitTypeID::HARVESTER, 2}};
+    FakeCommander commander;
+    brains::AIRuleRunner runner(shippedRules("CampaignRules.brn"));
+
+    tick(runner, blackboard, commander, 1);
+    REQUIRE(commander.built.empty()); // the yard is busy
+
+    blackboard.yardIdle = true;
+    tick(runner, blackboard, commander, 1);
+    REQUIRE(commander.built.empty()); // no credits
+
+    blackboard.affordableStructures = {structureID::WINDTRAP};
+    tick(runner, blackboard, commander, 1);
+    REQUIRE(commander.built == std::vector<structureID>{structureID::WINDTRAP});
+}
+
+TEST_CASE("Shipped campaign rules - a finished structure is placed, and goes before a new one is started", "[ai][build]")
+{
+    FakeBlackboard blackboard;
+    blackboard.lost = {{structureID::WINDTRAP, 1}};
+    blackboard.units = {{unitTypeID::HARVESTER, 2}};
+    blackboard.yardIdle = true;
+    blackboard.affordableStructures = {structureID::WINDTRAP};
+    blackboard.awaitingPlacement = true;
+    FakeCommander commander;
+    brains::AIRuleRunner runner(shippedRules("CampaignRules.brn"));
+
+    tick(runner, blackboard, commander, 1);
+
+    REQUIRE(commander.placed == 1);
+    REQUIRE(commander.built.empty());
+}
+
+TEST_CASE("Shipped campaign rules - harvesters are replaced up to two, one at a time", "[ai][build]")
+{
+    FakeBlackboard blackboard;
+    blackboard.units = {{unitTypeID::HARVESTER, 1}};
+    blackboard.idleFactories = {structureID::HEAVYFACTORY};
+    blackboard.affordableUnits = {unitTypeID::HARVESTER};
+    FakeCommander commander;
+    brains::AIRuleRunner runner(shippedRules("CampaignRules.brn"));
+
+    tick(runner, blackboard, commander, 1);
+    REQUIRE(commander.trained == std::vector<unitTypeID>{unitTypeID::HARVESTER});
+
+    blackboard.beingTrained = {unitTypeID::HARVESTER};
+    tick(runner, blackboard, commander, 1);
+    REQUIRE(commander.trained.size() == 1);
+
+    blackboard.beingTrained.clear();
+    blackboard.units = {{unitTypeID::HARVESTER, 2}};
+    tick(runner, blackboard, commander, 1);
+    REQUIRE(commander.trained.size() == 1);
 }

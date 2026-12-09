@@ -68,9 +68,10 @@ bool isLineFree(const cPlayer &player, eListType listType, int subList)
 
 }
 
-PlayerAIBlackboard::PlayerAIBlackboard(cPlayer *player, cGameObjectContext *objects) :
+PlayerAIBlackboard::PlayerAIBlackboard(cPlayer *player, cGameObjectContext *objects, const BasePlan &basePlan) :
     m_player(player),
-    m_objects(objects)
+    m_objects(objects),
+    m_basePlan(basePlan)
 {
 }
 
@@ -172,6 +173,16 @@ bool PlayerAIBlackboard::canAfford(unitTypeID type) const
     const eListType listType = m_player->getInfos()->getUnitInfo(type).listType;
     return m_player->hasEnoughCreditsForUnit(type) &&
            m_player->getSideBar()->getBuildingListItem(listType, std::to_underlying(type)) != nullptr;
+}
+
+int PlayerAIBlackboard::lostStructureCount(structureID type) const
+{
+    return m_basePlan.lostCount(type);
+}
+
+bool PlayerAIBlackboard::isStructureAwaitingPlacement() const
+{
+    return m_player->isBuildingStructureAwaitingPlacement();
 }
 
 int PlayerAIBlackboard::randomNumberBelow(int number) const

@@ -17,6 +17,7 @@
 
 #include "cPlayerBrain.h"
 #include "AIRuleRunner.hpp"
+#include "BasePlan.hpp"
 #include "PlayerAICommander.hpp"
 
 #include <memory>
@@ -33,11 +34,14 @@ public:
 
     void think() override;
 
+    void onNotifyGameEvent(const s_GameEvent &event) override;
+
 private:
     AIRuleRunner m_ruleRunner;
     ScriptMemory m_scriptMemory;
     std::unique_ptr<AIBlackboard> m_blackboard;
-    PlayerAICommander m_commander;
+    BasePlan m_basePlan;
+    std::unique_ptr<PlayerAICommander> m_commander;
 };
 
 }

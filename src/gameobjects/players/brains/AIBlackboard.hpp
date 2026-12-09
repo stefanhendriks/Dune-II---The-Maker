@@ -89,6 +89,12 @@ public:
     virtual bool canAfford(structureID /*type*/) const { return false; }
     virtual bool canAfford(unitTypeID /*type*/) const { return false; }
 
+    // structures of this type that were destroyed and are not rebuilt yet
+    virtual int lostStructureCount(structureID /*type*/) const { return 0; }
+
+    // a structure of the construction yard is finished and waits to be placed
+    virtual bool isStructureAwaitingPlacement() const { return false; }
+
     // from 0 up to, not including, the given number. Draws from the game RNG.
     virtual int randomNumberBelow(int /*number*/) const { return 0; }
 };

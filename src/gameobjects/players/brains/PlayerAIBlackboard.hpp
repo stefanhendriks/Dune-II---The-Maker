@@ -16,6 +16,7 @@
 #pragma once
 
 #include "AIBlackboard.hpp"
+#include "BasePlan.hpp"
 
 class cGameObjectContext;
 class cPlayer;
@@ -25,7 +26,7 @@ namespace brains {
 // what the brain of a player can see
 class PlayerAIBlackboard : public AIBlackboard {
 public:
-    PlayerAIBlackboard(cPlayer *player, cGameObjectContext *objects);
+    PlayerAIBlackboard(cPlayer *player, cGameObjectContext *objects, const BasePlan &basePlan);
 
     int money() const override;
 
@@ -53,11 +54,16 @@ public:
 
     bool canAfford(unitTypeID type) const override;
 
+    int lostStructureCount(structureID type) const override;
+
+    bool isStructureAwaitingPlacement() const override;
+
     int randomNumberBelow(int number) const override;
 
 private:
     cPlayer *m_player;
     cGameObjectContext *m_objects;
+    const BasePlan &m_basePlan;
 };
 
 }

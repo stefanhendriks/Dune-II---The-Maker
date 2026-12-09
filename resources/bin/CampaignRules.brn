@@ -1,0 +1,130 @@
+; The campaign computer player, as the rules brain plays it (cPlayerBrainCampaign does the same in code).
+; The campaign brain has no build order of its own: the base comes with the scenario. It
+;  - rebuilds a destroyed structure, as soon as the yard is free and the credits are there, on the cell where
+;    it stood, in the order they were destroyed (here: one rule per structure type, in the order of the file),
+;  - places a finished structure at once,
+;  - keeps two harvesters (in code a mission per campaign level, which asks for two to four).
+; Units for attack and explore missions are not here: those missions are not rules.
+
+[Meta]
+name = "Campaign Rebuild"
+
+[Rule: Place the rebuilt structure]
+WHEN structure_awaiting_placement()
+DO place_structure()
+PRIORITY 10
+COOLDOWN 0
+
+[Rule: Rebuild PALACE]
+WHEN 0 < lost_structure_count(PALACE) AND construction_yard_idle() AND can_afford_entity(PALACE)
+DO build_structure(PALACE)
+PRIORITY 1
+COOLDOWN 0
+
+[Rule: Rebuild WINDTRAP]
+WHEN 0 < lost_structure_count(WINDTRAP) AND construction_yard_idle() AND can_afford_entity(WINDTRAP)
+DO build_structure(WINDTRAP)
+PRIORITY 1
+COOLDOWN 0
+
+[Rule: Rebuild HEAVYFACTORY]
+WHEN 0 < lost_structure_count(HEAVYFACTORY) AND construction_yard_idle() AND can_afford_entity(HEAVYFACTORY)
+DO build_structure(HEAVYFACTORY)
+PRIORITY 1
+COOLDOWN 0
+
+[Rule: Rebuild LIGHTFACTORY]
+WHEN 0 < lost_structure_count(LIGHTFACTORY) AND construction_yard_idle() AND can_afford_entity(LIGHTFACTORY)
+DO build_structure(LIGHTFACTORY)
+PRIORITY 1
+COOLDOWN 0
+
+[Rule: Rebuild SILO]
+WHEN 0 < lost_structure_count(SILO) AND construction_yard_idle() AND can_afford_entity(SILO)
+DO build_structure(SILO)
+PRIORITY 1
+COOLDOWN 0
+
+[Rule: Rebuild HIGHTECH]
+WHEN 0 < lost_structure_count(HIGHTECH) AND construction_yard_idle() AND can_afford_entity(HIGHTECH)
+DO build_structure(HIGHTECH)
+PRIORITY 1
+COOLDOWN 0
+
+[Rule: Rebuild IX]
+WHEN 0 < lost_structure_count(IX) AND construction_yard_idle() AND can_afford_entity(IX)
+DO build_structure(IX)
+PRIORITY 1
+COOLDOWN 0
+
+[Rule: Rebuild REPAIR]
+WHEN 0 < lost_structure_count(REPAIR) AND construction_yard_idle() AND can_afford_entity(REPAIR)
+DO build_structure(REPAIR)
+PRIORITY 1
+COOLDOWN 0
+
+[Rule: Rebuild RADAR]
+WHEN 0 < lost_structure_count(RADAR) AND construction_yard_idle() AND can_afford_entity(RADAR)
+DO build_structure(RADAR)
+PRIORITY 1
+COOLDOWN 0
+
+[Rule: Rebuild REFINERY]
+WHEN 0 < lost_structure_count(REFINERY) AND construction_yard_idle() AND can_afford_entity(REFINERY)
+DO build_structure(REFINERY)
+PRIORITY 1
+COOLDOWN 0
+
+[Rule: Rebuild WOR]
+WHEN 0 < lost_structure_count(WOR) AND construction_yard_idle() AND can_afford_entity(WOR)
+DO build_structure(WOR)
+PRIORITY 1
+COOLDOWN 0
+
+[Rule: Rebuild BARRACKS]
+WHEN 0 < lost_structure_count(BARRACKS) AND construction_yard_idle() AND can_afford_entity(BARRACKS)
+DO build_structure(BARRACKS)
+PRIORITY 1
+COOLDOWN 0
+
+[Rule: Rebuild STARPORT]
+WHEN 0 < lost_structure_count(STARPORT) AND construction_yard_idle() AND can_afford_entity(STARPORT)
+DO build_structure(STARPORT)
+PRIORITY 1
+COOLDOWN 0
+
+[Rule: Rebuild TURRET]
+WHEN 0 < lost_structure_count(TURRET) AND construction_yard_idle() AND can_afford_entity(TURRET)
+DO build_structure(TURRET)
+PRIORITY 1
+COOLDOWN 0
+
+[Rule: Rebuild ROCKETTURRET]
+WHEN 0 < lost_structure_count(ROCKETTURRET) AND construction_yard_idle() AND can_afford_entity(ROCKETTURRET)
+DO build_structure(ROCKETTURRET)
+PRIORITY 1
+COOLDOWN 0
+
+[Rule: Rebuild SLAB]
+WHEN 0 < lost_structure_count(SLAB) AND construction_yard_idle() AND can_afford_entity(SLAB)
+DO build_structure(SLAB)
+PRIORITY 1
+COOLDOWN 0
+
+[Rule: Rebuild 4SLAB]
+WHEN 0 < lost_structure_count(4SLAB) AND construction_yard_idle() AND can_afford_entity(4SLAB)
+DO build_structure(4SLAB)
+PRIORITY 1
+COOLDOWN 0
+
+[Rule: Rebuild WALL]
+WHEN 0 < lost_structure_count(WALL) AND construction_yard_idle() AND can_afford_entity(WALL)
+DO build_structure(WALL)
+PRIORITY 1
+COOLDOWN 0
+
+[Rule: Replace a harvester]
+WHEN count_unit(HARVESTER) < 2 AND NOT is_training_unit(HARVESTER) AND factory_idle(HEAVYFACTORY) AND can_afford_entity(HARVESTER)
+DO train_unit(HARVESTER)
+PRIORITY 1
+COOLDOWN 0

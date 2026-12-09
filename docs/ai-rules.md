@@ -1,6 +1,6 @@
 # AI rule files
 
-Words you can use in a rule file such as `resources/bin/SandwormRules.brn` (copied to `bin/` by `create_release`). `EmptyRules.brn` is the brain that does nothing. The parser is `src/context/AIRulesLoader.cpp`: when you add a word there, add it here.
+Words you can use in a rule file such as `resources/bin/SandwormRules.brn` (copied to `bin/` by `create_release`). `EmptyRules.brn` is the brain that does nothing. `CampaignRules.brn` is what the campaign computer player does with structures and harvesters (rebuild what was destroyed, on the same cell), as an example of the build actions; no brain reads it yet. The parser is `src/context/AIRulesLoader.cpp`: when you add a word there, add it here.
 
 ## Layout
 
@@ -88,6 +88,8 @@ For the brain of a player (`cPlayerBrainRules`). They are numbers, so use them i
 | `is_building_structure(<structure>)` | TRUE when the construction yard is building it, or it waits to be placed. |
 | `factory_idle(<factory>)` | `BARRACKS`, `WOR`, `LIGHTFACTORY`, `HEAVYFACTORY` or `HIGHTECH`. TRUE when the player has one, and its production line is empty and not upgrading. The five lines produce side by side. |
 | `is_training_unit(<unit>)` | TRUE when a factory is producing it or has it queued. A starport order does not count. |
+| `lost_structure_count(<structure>)` | Structures of this type of the player that were destroyed and are not rebuilt yet. A structure counts as rebuilt when a new one stands on the cell of the destroyed one. Only structures placed while the brain was running are remembered. |
+| `structure_awaiting_placement()` | TRUE when the construction yard has finished a structure that is not placed yet. |
 | `can_afford_entity(<structure or unit>)` | TRUE when the player has the credits for it and the tech tree offers it now. A busy queue does not matter. |
 
 Structures and units are named as in `structures.ini` and `units.ini`.
@@ -104,6 +106,7 @@ Planned: `reserved_money()`, the budget already locked by a rule with a higher p
 | `create_worm()` | A new sandworm appears on a random cell, up to two per wait while the conditions still hold. Only with comparisons in `WHEN`. |
 | `train_unit(<unit>)` | Puts the unit in the queue of its factory (not a starport order). Nothing happens when the player can not build it now (no factory, not offered, not enough credits). To train one at a time, the rule asks `factory_idle()` and `can_afford_entity()` itself. |
 | `build_structure(<structure>)` | Puts the structure in the queue of the construction yard. Nothing happens when the player can not build it now. A finished structure waits until `place_structure()`. |
+| `place_structure()` | Places the structure that waits to be placed, on the cell of the destroyed structure of its type that was destroyed first (see `lost_structure_count()`). Nothing happens when there is no such cell, or when the game has no room for another structure; it is tried again next time. |
 | `SET <variable> TO <value>` | Gives the variable a value: `TRUE`, `FALSE`, a whole number or a function. Another variable and arithmetic are not possible. |
 
 ## Action channels
