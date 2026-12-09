@@ -93,12 +93,14 @@ For the brain of a player (`cPlayerBrainRules`). They are numbers, so use them i
 | `structure_awaiting_placement()` | TRUE when the construction yard has finished a structure that is not placed yet. |
 | `squad_size(<number or template>)` | Units in the squad with that number, or of that template. A squad is the group of units a rule gathers with `assign_unit()`; a unit is in one squad at most, and leaves it when it dies, is taken over or finds no path. |
 | `idle_unit_count(<unit>)` | Units of that type that stand idle, can move and are in no squad: the ones `assign_unit()` can take. |
+| `unassigned_unit_count(<unit>)` | Living units of that type that the player has and that are in no squad, whatever they are doing. Unlike `idle_unit_count()` it also counts units that are busy or can not move, so it is never smaller. |
 | `enemy_detected()` | TRUE once the player has seen an enemy unit or structure, or an enemy has seen something of the player (sandworms do not count). It stays TRUE. The campaign brain scouts only until this holds. |
 | `squad_has_target(<number or template>)` | TRUE when the squad has a target. |
 | `squad_arrived(<number or template>)` | TRUE when an idle unit of the squad is within 4 cells of its target, or a moving one within 2. |
 | `squad_complete(<template>)` | TRUE when the squad of the template has every unit of its composition. See [Squad templates](#squad-templates). |
 | `squad_missing_idle(<template>)` | TRUE when the squad lacks a unit, and an idle unit of the type that is missing next can join it (as `idle_unit_count()` counts them). |
 | `squad_missing_training(<template>)` | TRUE when the squad lacks a unit, and the type that is missing next is being produced or is queued (as `is_training_unit()` says). |
+| `can_assemble_squad(<template>)` | TRUE when the units that are in no squad (as `unassigned_unit_count()` counts them) cover every unit of the composition of the template. The units already in the squad are not counted. |
 | `can_afford_entity(<structure or unit>)` | TRUE when the player has the credits for it and the tech tree offers it now. A busy queue does not matter. |
 
 Structures and units are named as in `structures.ini` and `units.ini`.
