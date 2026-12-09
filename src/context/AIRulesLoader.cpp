@@ -877,6 +877,10 @@ void readSquadTemplate(const cSection& section, const std::string& name, Templat
         errors.push_back(std::format("squad template [{}]: the name is a letter followed by letters, digits or '_', and not {} or {}", name, THIS_SQUAD, EACH_TEMPLATE));
         return;
     }
+    if (templates.contains(name)) {
+        errors.push_back(std::format("squad template [{}] is given twice", name));
+        return;
+    }
     const std::vector<std::string> keys = section.getKeys();
     if (std::ranges::find(keys, "composition") == keys.end()) {
         errors.push_back(std::format("squad template [{}]: composition is missing", name));
