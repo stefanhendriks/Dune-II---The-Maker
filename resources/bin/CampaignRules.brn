@@ -8,7 +8,10 @@
 ;    random cell, and to another one when it arrives, until an enemy is seen. Then the scout is released.
 ;    In code the trike is the quad (Harkonnen) or raider (Ordos), and the scout is part of the build order
 ;    timers of the mission; here it is a plain trike, built when the light factory is idle.
-; Units for attack missions are not here yet.
+;  - attacks with three tanks (an attack mission in code): they are built one at a time when the heavy factory is
+;    idle, gathered in squad 2, and sent at a visible enemy once all three stand. A new enemy is picked when the
+;    target is destroyed. Squads that lose tanks are refilled and keep attacking. In code the units and their
+;    numbers differ per level and house (one to four tanks, launchers, infantry, quads) and are random.
 
 [Meta]
 name = "Campaign Rebuild"
@@ -171,5 +174,32 @@ COOLDOWN 0
 WHEN enemy_detected() AND 0 < squad_size(1)
 DO release_squad()
 SQUAD 1
+PRIORITY 1
+COOLDOWN 0
+
+[Rule: Build a tank for the attack]
+WHEN squad_size(2) < 3 AND idle_unit_count(TANK) < 1 AND NOT is_training_unit(TANK) AND factory_idle(HEAVYFACTORY) AND can_afford_entity(TANK)
+DO train_unit(TANK)
+PRIORITY 1
+COOLDOWN 0
+
+[Rule: Gather the tanks]
+WHEN squad_size(2) < 3 AND 0 < idle_unit_count(TANK)
+DO assign_unit(TANK)
+SQUAD 2
+PRIORITY 1
+COOLDOWN 0
+
+[Rule: Pick a target to attack]
+WHEN 0 < squad_size(2) AND NOT squad_has_target(2) AND NOT squad_size(2) < 3
+DO select_squad_target(ENEMY)
+SQUAD 2
+PRIORITY 2
+COOLDOWN 0
+
+[Rule: Attack the target]
+WHEN squad_has_target(2)
+DO move_squad()
+SQUAD 2
 PRIORITY 1
 COOLDOWN 0

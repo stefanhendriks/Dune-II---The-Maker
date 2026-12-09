@@ -875,3 +875,32 @@ TEST_CASE("Shipped campaign rules - one scout is built, gathered and sent around
     REQUIRE(commander.released == std::vector<brains::SquadId>{brains::SquadId{1}});
     REQUIRE(commander.moved_squads.size() == 2);
 }
+
+TEST_CASE("Shipped campaign rules - three tanks are built and gathered, then sent at an enemy", "[ai][squad]")
+{
+    FakeBlackboard blackboard;
+    blackboard.units = {{unitTypeID::HARVESTER, 2}};
+    blackboard.enemyDetected = true;
+    blackboard.idleFactories = {structureID::HEAVYFACTORY};
+    blackboard.affordableUnits = {unitTypeID::TANK};
+    FakeCommander commander;
+    brains::AIRuleRunner runner(shippedRules("CampaignRules.brn"));
+
+    tick(runner, blackboard, commander, 1);
+    REQUIRE(commander.trained == std::vector<unitTypeID>{unitTypeID::TANK});
+
+    blackboard.idleUnits = {{unitTypeID::TANK, 1}};
+    blackboard.squadSizes = {{brains::SquadId{2}, 2}};
+    tick(runner, blackboard, commander, 1);
+    REQUIRE(commander.assigned == std::vector<std::pair<brains::SquadId, unitTypeID>>{{brains::SquadId{2}, unitTypeID::TANK}});
+    REQUIRE(commander.selected.empty()); // not all three yet
+
+    blackboard.idleUnits.clear();
+    blackboard.squadSizes = {{brains::SquadId{2}, 3}};
+    tick(runner, blackboard, commander, 1);
+    REQUIRE(commander.selected == std::vector<brains::SquadId>{brains::SquadId{2}});
+
+    blackboard.squadTargets = {brains::SquadId{2}};
+    tick(runner, blackboard, commander, 1);
+    REQUIRE(commander.moved_squads == std::vector<brains::SquadId>{brains::SquadId{2}});
+}
