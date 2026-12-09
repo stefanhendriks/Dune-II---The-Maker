@@ -78,7 +78,7 @@ bool cPlayerBrainMissionKindDeathHand::think_SelectTarget()
             if (pUnit->getPlayer()->isSameTeamAs(player)) continue; // skip allies and self
             if (!player->getObjects()->getMap()->isVisible(pUnit->getCell(), player)) continue; // skip non visible targets
             // enemy unit
-            target = i;
+            target = pUnit->getCell();
             if (RNG::rnd(100) < mission->getAiParameters().missions.deathHandPickUnitChance) {
                 break; // this way we kind of have randomly another target...
             }
