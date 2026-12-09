@@ -115,7 +115,7 @@ Every action belongs to a channel: what it occupies. A rule file never names it.
 
 | Channel | Limit | Actions |
 |---|---|---|
-| construction | the one building queue | `build_structure()`, `place_structure()`. One per tick: when several rules are due, the one with the highest `PRIORITY` goes first and the others wait for the next tick. |
+| construction | the one building queue | `build_structure()`, `place_structure()`. One per tick: when several rules are due, the one with the highest `PRIORITY` goes first and the others wait for the next tick. A rule whose action does nothing (the player can not build it now, nothing to place) does not take the channel: the next rule goes, and the rule is due again next tick, without a new `COOLDOWN`. |
 | production | the factories | `train_unit()` |
 | tactical | one order per tick for the same worm or squad | `move_to_random_sandworm_cell()`, `die()`, `attack_unit()` (`order_squad()` is planned) |
 | blackboard | none | `SET` |

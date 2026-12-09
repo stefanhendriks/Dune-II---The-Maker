@@ -98,9 +98,27 @@ struct FakeCommander : brains::AICommander {
     void attack(UnitId, UnitId target) override { attacked.push_back(target); }
     void endHunt(UnitId) override { huntsEnded++; }
     void createSandworm(CellId cell) override { created.push_back(cell); }
-    void trainUnit(unitTypeID type) override { trained.push_back(type); }
-    void buildStructure(structureID type) override { built.push_back(type); }
-    void placeStructure() override { placed++; }
+    bool trainUnit(unitTypeID type) override
+    {
+        if (!canDo) return false;
+        trained.push_back(type);
+        return true;
+    }
+    bool buildStructure(structureID type) override
+    {
+        if (!canBuild) return false;
+        built.push_back(type);
+        return true;
+    }
+    bool placeStructure() override
+    {
+        if (!canDo) return false;
+        placed++;
+        return true;
+    }
+
+    bool canDo = true;    // false: train_unit() and place_structure() do nothing
+    bool canBuild = true; // false: build_structure() does nothing
 
     std::vector<unitTypeID> trained;
     std::vector<structureID> built;
@@ -610,6 +628,26 @@ TEST_CASE("Build rules - the construction channel takes one action per tick, the
     tick(runner, blackboard, commander, 1);
     REQUIRE(commander.built.size() == 2);
     REQUIRE(commander.placed == 0); // the same one wins again, as the rules do not change
+}
+
+TEST_CASE("Build rules - a rule whose action did nothing does not take the channel and is due again next tick", "[ai][build]")
+{
+    FakeBlackboard blackboard;
+    FakeCommander commander;
+    commander.canBuild = false;
+    brains::AIRuleRunner runner(brains::AIRuleSet{.name = "test", .rules = {
+        buildRule(brains::RuleAction::BUILD_STRUCTURE, 2),
+        buildRule(brains::RuleAction::PLACE_STRUCTURE, 1),
+    }});
+
+    tick(runner, blackboard, commander, 1);
+    REQUIRE(commander.built.empty());
+    REQUIRE(commander.placed == 1); // the lower one is not starved
+
+    commander.canBuild = true;
+    tick(runner, blackboard, commander, 1);
+    REQUIRE(commander.built == std::vector<structureID>{structureID::REFINERY}); // due at once, no new cooldown
+    REQUIRE(commander.placed == 1);
 }
 
 TEST_CASE("Shipped campaign rules - a destroyed structure is rebuilt when the yard is idle and the credits are there", "[ai][build]")
