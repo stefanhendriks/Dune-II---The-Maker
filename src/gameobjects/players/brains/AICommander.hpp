@@ -46,6 +46,19 @@ public:
     // puts the structure in the building queue of the construction yard. Nothing happens when it can not be built.
     virtual bool buildStructure(structureID /*type*/) { return false; }
 
+    // The four actions about a squad also return whether they did something.
+
+    // an idle unit of this type, that is in no squad, joins the squad
+    virtual bool assignUnit(SquadId /*squad*/, unitTypeID /*type*/) { return false; }
+
+    // the units of the squad are free again, the squad forgets its target
+    virtual bool releaseSquad(SquadId /*squad*/) { return false; }
+
+    virtual bool selectSquadTarget(SquadId /*squad*/, SquadTarget /*target*/) { return false; }
+
+    // the idle units of the squad go to its target
+    virtual bool moveSquad(SquadId /*squad*/) { return false; }
+
     // places the structure that waits to be placed. Nothing happens when there is none, or no cell for it.
     virtual bool placeStructure() { return false; }
 };

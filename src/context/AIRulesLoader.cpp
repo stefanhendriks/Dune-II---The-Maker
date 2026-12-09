@@ -72,6 +72,8 @@ std::optional<RuleAction> toAction(const std::string& word)
     if (word == "attack_unit") return RuleAction::ATTACK_UNIT;
     if (word == "create_worm") return RuleAction::CREATE_WORM;
     if (word == "place_structure") return RuleAction::PLACE_STRUCTURE;
+    if (word == "release_squad") return RuleAction::RELEASE_SQUAD;
+    if (word == "move_squad") return RuleAction::MOVE_SQUAD;
     return std::nullopt;
 }
 
@@ -98,6 +100,10 @@ std::optional<brains::PlayerSensor> toPlayerSensor(const std::string& name)
     if (name == "can_afford_entity") return brains::PlayerSensor::CAN_AFFORD_ENTITY;
     if (name == "lost_structure_count") return brains::PlayerSensor::LOST_STRUCTURE_COUNT;
     if (name == "structure_awaiting_placement") return brains::PlayerSensor::STRUCTURE_AWAITING_PLACEMENT;
+    if (name == "squad_size") return brains::PlayerSensor::SQUAD_SIZE;
+    if (name == "idle_unit_count") return brains::PlayerSensor::IDLE_UNIT_COUNT;
+    if (name == "squad_has_target") return brains::PlayerSensor::SQUAD_HAS_TARGET;
+    if (name == "squad_arrived") return brains::PlayerSensor::SQUAD_ARRIVED;
     return std::nullopt;
 }
 
@@ -156,7 +162,15 @@ std::optional<brains::PlayerValue> toPlayerValue(brains::PlayerSensor sensor, co
         case PlayerSensor::IS_BUILDING_STRUCTURE:
             if (structure) return brains::PlayerValue{sensor, *structure};
             break;
+        case PlayerSensor::SQUAD_SIZE:
+        case PlayerSensor::SQUAD_HAS_TARGET:
+        case PlayerSensor::SQUAD_ARRIVED:
+            if (const std::optional<int> squad = toNumber(argument); squad && *squad >= 0) {
+                return brains::PlayerValue{sensor, brains::SquadId{*squad}};
+            }
+            break;
         case PlayerSensor::COUNT_UNIT:
+        case PlayerSensor::IDLE_UNIT_COUNT:
         case PlayerSensor::IS_TRAINING_UNIT:
             if (unit) return brains::PlayerValue{sensor, *unit};
             break;
@@ -188,7 +202,8 @@ std::string argumentError(const std::string& name)
 {
     if (name == "spice_within_radius") return "spice_within_radius() needs a number of cells";
     if (name == "count_building" || name == "is_building_structure" || name == "lost_structure_count") return name + "() needs a structure";
-    if (name == "count_unit" || name == "is_training_unit") return name + "() needs a unit";
+    if (name == "squad_size" || name == "squad_has_target" || name == "squad_arrived") return name + "() needs the number of a squad";
+    if (name == "count_unit" || name == "is_training_unit" || name == "idle_unit_count") return name + "() needs a unit";
     if (name == "factory_idle") return "factory_idle() needs BARRACKS, WOR, LIGHTFACTORY, HEAVYFACTORY or HIGHTECH";
     if (name == "can_afford_entity") return "can_afford_entity() needs a structure or a unit";
     return std::format("unknown value '{}()'", name);
@@ -225,6 +240,7 @@ public:
         readDo(rule);
         rule.priority = brains::RulePriority{readNumber("PRIORITY")};
         readCooldown(rule);
+        readSquad(rule);
         checkSubject(rule);
         checkTarget(rule);
         return rule;
@@ -251,7 +267,7 @@ private:
             const std::string key = line.substr(0, keyEnd);
             if (line.contains('=')) {
                 fail(std::format("line '{}' uses '=', write KEY value", line));
-            } else if (key != "WHEN" && key != "DO" && key != "PRIORITY" && key != "COOLDOWN") {
+            } else if (key != "WHEN" && key != "DO" && key != "PRIORITY" && key != "COOLDOWN" && key != "SQUAD") {
                 fail(std::format("unknown line '{}'", line));
             } else if (keyEnd == std::string::npos) {
                 fail(std::format("{} has no value", key));
@@ -316,10 +332,17 @@ private:
         if (rule.action == RuleAction::CREATE_WORM && brains::hasWormCondition(rule.when)) {
             fail("create_worm() only goes with comparisons, not with conditions about a worm");
         }
+        const bool isAboutSquad = rule.action == RuleAction::ASSIGN_UNIT || rule.action == RuleAction::RELEASE_SQUAD ||
+                                  rule.action == RuleAction::SELECT_SQUAD_TARGET || rule.action == RuleAction::MOVE_SQUAD;
         const bool isBuild = rule.action == RuleAction::TRAIN_UNIT || rule.action == RuleAction::BUILD_STRUCTURE ||
                              rule.action == RuleAction::PLACE_STRUCTURE;
-        if (isBuild && brains::hasWormCondition(rule.when)) {
-            fail("train_unit(), build_structure() and place_structure() are not about a worm: no conditions about a worm in WHEN");
+        if ((isBuild || isAboutSquad) && brains::hasWormCondition(rule.when)) {
+            fail("train_unit(), build_structure(), place_structure() and the actions about a squad are not about a worm: no conditions about a worm in WHEN");
+        }
+        if (isAboutSquad && !rule.squad) {
+            fail("an action about a squad needs a line SQUAD <number>");
+        } else if (!isAboutSquad && rule.squad) {
+            fail("SQUAD only goes with assign_unit(), release_squad(), select_squad_target() and move_squad()");
         }
         if (!rule.isGameRule() && rule.maxCooldown != rule.cooldown) {
             fail("only a rule that is not about a worm can have a random COOLDOWN");
@@ -555,6 +578,10 @@ private:
             readSet(rule, words);
         } else if (words.front() == "train_unit" || words.front() == "build_structure") {
             readBuild(rule, words);
+        } else if (words.front() == "assign_unit") {
+            readAssignUnit(rule, words);
+        } else if (words.front() == "select_squad_target") {
+            readSelectSquadTarget(rule, words);
         } else if (const std::optional<RuleAction> action = toActionCall(words)) {
             rule.action = *action;
         } else {
@@ -575,6 +602,43 @@ private:
         } else {
             rule.structure = cIniUtils::findStructureType(words[2]);
             if (!rule.structure) fail(std::format("build_structure() needs a structure, '{}' is not one", words[2]));
+        }
+    }
+
+    // SQUAD <number>, the squad the actions of the rule are about
+    void readSquad(AIRule& rule)
+    {
+        const auto found = m_values.find("SQUAD");
+        if (found == m_values.end()) return;
+
+        const std::optional<int> number = toNumber(found->second);
+        if (!number || *number < 0) {
+            fail(std::format("SQUAD '{}' is not a whole number", found->second));
+        } else {
+            rule.squad = brains::SquadId{*number};
+        }
+    }
+
+    // assign_unit(<unit>)
+    void readAssignUnit(AIRule& rule, const std::vector<std::string>& words)
+    {
+        rule.action = RuleAction::ASSIGN_UNIT;
+        if (words.size() != 4 || words[1] != "(" || words[3] != ")") {
+            fail("assign_unit() needs a unit");
+        } else {
+            rule.unit = cIniUtils::findUnitType(words[2]);
+            if (!rule.unit) fail(std::format("assign_unit() needs a unit, '{}' is not one", words[2]));
+        }
+    }
+
+    // select_squad_target(RANDOM_CELL)
+    void readSelectSquadTarget(AIRule& rule, const std::vector<std::string>& words)
+    {
+        rule.action = RuleAction::SELECT_SQUAD_TARGET;
+        if (words.size() != 4 || words[1] != "(" || words[3] != ")" || words[2] != "RANDOM_CELL") {
+            fail("select_squad_target() needs RANDOM_CELL");
+        } else {
+            rule.squadTarget = brains::SquadTarget::RANDOM_CELL;
         }
     }
 

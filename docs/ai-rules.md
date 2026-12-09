@@ -29,6 +29,7 @@ One `<variable> = <value>` line per variable, the value being `TRUE`, `FALSE`, a
 | `WHEN` | One or more conditions, joined with `AND`. All of them must hold. `NOT` and parentheses: see below. |
 | `DO` | One action. |
 | `PRIORITY` | Whole number: higher goes first (equal numbers: file order). A worm gets one order per tick, from the first rule that matches. See [Action channels](#action-channels). |
+| `SQUAD` | Only for the actions about a squad (see below), where it is required: the number of the squad the action is about. |
 | `COOLDOWN` | `<ticks>`: the rule is checked once every this many brain ticks (a tick is about 100 ms; 0 and 1 mean every tick). `<ticks> TO <ticks>`: a random wait in that range, only for rules that are not about a worm. |
 
 ## NOT and parentheses
@@ -90,6 +91,10 @@ For the brain of a player (`cPlayerBrainRules`). They are numbers, so use them i
 | `is_training_unit(<unit>)` | TRUE when a factory is producing it or has it queued. A starport order does not count. |
 | `lost_structure_count(<structure>)` | Structures of this type of the player that were destroyed and are not rebuilt yet. A structure counts as rebuilt when a new one stands on the cell of the destroyed one. Only structures placed while the brain was running are remembered. |
 | `structure_awaiting_placement()` | TRUE when the construction yard has finished a structure that is not placed yet. |
+| `squad_size(<number>)` | Units in the squad with that number. A squad is the group of units a rule gathers with `assign_unit()`; a unit is in one squad at most, and leaves it when it dies, is taken over or finds no path. |
+| `idle_unit_count(<unit>)` | Units of that type that stand idle, can move and are in no squad: the ones `assign_unit()` can take. |
+| `squad_has_target(<number>)` | TRUE when the squad has a target. |
+| `squad_arrived(<number>)` | TRUE when an idle unit of the squad is within 4 cells of its target, or a moving one within 2. |
 | `can_afford_entity(<structure or unit>)` | TRUE when the player has the credits for it and the tech tree offers it now. A busy queue does not matter. |
 
 Structures and units are named as in `structures.ini` and `units.ini`.
@@ -107,6 +112,10 @@ Planned: `reserved_money()`, the budget already locked by a rule with a higher p
 | `train_unit(<unit>)` | Puts the unit in the queue of its factory (not a starport order). Nothing happens when the player can not build it now (no factory, not offered, not enough credits). To train one at a time, the rule asks `factory_idle()` and `can_afford_entity()` itself. |
 | `build_structure(<structure>)` | Puts the structure in the queue of the construction yard. Nothing happens when the player can not build it now. A finished structure waits until `place_structure()`. |
 | `place_structure()` | Places the structure that waits to be placed, on the cell of the destroyed structure of its type that was destroyed first (see `lost_structure_count()`). Nothing happens when there is no such cell, or when the game has no room for another structure; it is tried again next time. |
+| `assign_unit(<unit>)` | An idle unit of that type that can move and is in no squad joins the squad of the rule (`SQUAD`). Nothing happens when there is none. |
+| `release_squad()` | The units of the squad are free again, and the squad forgets its target. |
+| `select_squad_target(RANDOM_CELL)` | The squad gets a random cell of the map as its target, not near the border. |
+| `move_squad()` | The idle units of the squad go to its target. Nothing happens without a target, or when no unit is idle. |
 | `SET <variable> TO <value>` | Gives the variable a value: `TRUE`, `FALSE`, a whole number or a function. Another variable and arithmetic are not possible. |
 
 ## Action channels
@@ -117,7 +126,7 @@ Every action belongs to a channel: what it occupies. A rule file never names it.
 |---|---|---|
 | construction | the one building queue | `build_structure()`, `place_structure()`. One per tick: when several rules are due, the one with the highest `PRIORITY` goes first and the others wait for the next tick. A rule whose action does nothing (the player can not build it now, nothing to place) does not take the channel: the next rule goes, and the rule is due again next tick, without a new `COOLDOWN`. |
 | production | the factories | `train_unit()` |
-| tactical | one order per tick for the same worm or squad | `move_to_random_sandworm_cell()`, `die()`, `attack_unit()` (`order_squad()` is planned) |
+| tactical | one order per tick for the same worm or squad | `move_to_random_sandworm_cell()`, `die()`, `attack_unit()`, `move_squad()` (one order per tick for a squad) |
 | blackboard | none | `SET` |
 
 So a `SET` rule about a worm does not take that worm's order away: every one that matches runs. `create_worm()` has no channel.

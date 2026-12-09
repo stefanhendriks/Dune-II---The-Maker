@@ -16,6 +16,7 @@
 #pragma once
 
 #include "ScriptMemory.hpp"
+#include "Squad.hpp"
 #include "gameobjects/structures/StructureID.hpp"
 #include "gameobjects/units/UnitTypeID.hpp"
 
@@ -44,7 +45,11 @@ enum class RuleAction {
     SET, // see AIRule::assignment
     TRAIN_UNIT, // see AIRule::unit
     BUILD_STRUCTURE, // see AIRule::structure
-    PLACE_STRUCTURE // the structure that waits to be placed, on the cell of its destroyed predecessor
+    PLACE_STRUCTURE, // the structure that waits to be placed, on the cell of its destroyed predecessor
+    ASSIGN_UNIT, // an idle unit of AIRule::unit joins AIRule::squad
+    RELEASE_SQUAD, // the units of AIRule::squad are free again
+    SELECT_SQUAD_TARGET, // see AIRule::squadTarget
+    MOVE_SQUAD // the idle units of AIRule::squad go to its target
 };
 
 // what an action occupies; rules on different channels do not block each other
@@ -61,6 +66,7 @@ constexpr std::optional<ActionChannel> channelOf(RuleAction action) {
         case RuleAction::MOVE_TO_RANDOM_CELL:
         case RuleAction::DIE:
         case RuleAction::ATTACK_UNIT:
+        case RuleAction::MOVE_SQUAD:
             return ActionChannel::TACTICAL;
         case RuleAction::TRAIN_UNIT:
             return ActionChannel::PRODUCTION;
@@ -70,6 +76,9 @@ constexpr std::optional<ActionChannel> channelOf(RuleAction action) {
         case RuleAction::SET:
             return ActionChannel::BLACKBOARD;
         case RuleAction::CREATE_WORM:
+        case RuleAction::ASSIGN_UNIT:
+        case RuleAction::RELEASE_SQUAD:
+        case RuleAction::SELECT_SQUAD_TARGET:
             return std::nullopt;
     }
     return std::nullopt;
@@ -100,7 +109,11 @@ enum class PlayerSensor {
     FACTORY_IDLE,
     CAN_AFFORD_ENTITY,
     LOST_STRUCTURE_COUNT,
-    STRUCTURE_AWAITING_PLACEMENT
+    STRUCTURE_AWAITING_PLACEMENT,
+    SQUAD_SIZE,
+    IDLE_UNIT_COUNT,
+    SQUAD_HAS_TARGET,
+    SQUAD_ARRIVED
 };
 
 // whether the function answers TRUE or FALSE, so it can be a condition on its own
@@ -108,13 +121,14 @@ inline bool isYesNo(PlayerSensor sensor) {
     return sensor == PlayerSensor::IS_BUILDING_STRUCTURE || sensor == PlayerSensor::IS_TRAINING_UNIT ||
            sensor == PlayerSensor::CONSTRUCTION_YARD_IDLE || sensor == PlayerSensor::FACTORY_IDLE ||
            sensor == PlayerSensor::CAN_AFFORD_ENTITY ||
-           sensor == PlayerSensor::STRUCTURE_AWAITING_PLACEMENT;
+           sensor == PlayerSensor::STRUCTURE_AWAITING_PLACEMENT ||
+           sensor == PlayerSensor::SQUAD_HAS_TARGET || sensor == PlayerSensor::SQUAD_ARRIVED;
 }
 
 // a function about the player of the brain: a number
 struct PlayerValue {
     PlayerSensor sensor{};
-    std::variant<std::monostate, Cells, structureID, unitTypeID> argument{};
+    std::variant<std::monostate, Cells, structureID, unitTypeID, SquadId> argument{};
 };
 
 // a RuleCondition is a function about a worm: TRUE or FALSE
@@ -168,11 +182,15 @@ struct AIRule {
     std::optional<Assignment> assignment{};
     std::optional<unitTypeID> unit{}; // of TRAIN_UNIT
     std::optional<structureID> structure{}; // of BUILD_STRUCTURE
+    std::optional<SquadId> squad{}; // SQUAD of the rule, for the actions about a squad
+    std::optional<SquadTarget> squadTarget{}; // of SELECT_SQUAD_TARGET
 
     // a game rule runs once, not for every worm
     bool isGameRule() const {
         if (action == RuleAction::CREATE_WORM || action == RuleAction::TRAIN_UNIT ||
-                action == RuleAction::BUILD_STRUCTURE || action == RuleAction::PLACE_STRUCTURE) return true;
+                action == RuleAction::BUILD_STRUCTURE || action == RuleAction::PLACE_STRUCTURE ||
+                action == RuleAction::ASSIGN_UNIT || action == RuleAction::RELEASE_SQUAD ||
+                action == RuleAction::SELECT_SQUAD_TARGET || action == RuleAction::MOVE_SQUAD) return true;
         if (action != RuleAction::SET || hasWormCondition(when)) return false;
         return !assignment || !std::holds_alternative<RuleCondition>(assignment->value);
     }

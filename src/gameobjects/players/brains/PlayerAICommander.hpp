@@ -17,16 +17,20 @@
 
 #include "AICommander.hpp"
 #include "BasePlan.hpp"
+#include "Squads.hpp"
 
 class cGameObjectContext;
 class cPlayer;
 
 namespace brains {
 
+struct s_AiMissionParameters;
+
 // what the brain of a player can do
 class PlayerAICommander : public AICommander {
 public:
-    PlayerAICommander(cPlayer *player, cGameObjectContext *objects, const BasePlan &basePlan);
+    PlayerAICommander(cPlayer *player, cGameObjectContext *objects, const BasePlan &basePlan, Squads &squads,
+                      const s_AiMissionParameters &missionParameters);
 
     bool trainUnit(unitTypeID type) override;
 
@@ -35,10 +39,21 @@ public:
     // on the cell of the destroyed structure of its type that was lost first
     bool placeStructure() override;
 
+    // as a mission of the campaign brain claims a unit: idle, able to move, in no mission
+    bool assignUnit(SquadId squad, unitTypeID type) override;
+
+    bool releaseSquad(SquadId squad) override;
+
+    bool selectSquadTarget(SquadId squad, SquadTarget target) override;
+
+    bool moveSquad(SquadId squad) override;
+
 private:
     cPlayer *m_player;
     cGameObjectContext *m_objects;
     const BasePlan &m_basePlan;
+    Squads &m_squads;
+    const s_AiMissionParameters &m_missionParameters;
 };
 
 }

@@ -41,6 +41,10 @@ struct FakeBlackboard : brains::AIBlackboard {
     std::set<unitTypeID> affordableUnits;
     std::map<structureID, int> lost;
     bool awaitingPlacement = false;
+    std::map<brains::SquadId, int> squadSizes;
+    std::map<unitTypeID, int> idleUnits;
+    std::set<brains::SquadId> squadTargets;
+    std::set<brains::SquadId> arrived;
 
     int structureCount(structureID type) const override { return structures.contains(type) ? structures.at(type) : 0; }
     int unitCount(unitTypeID type) const override { return units.contains(type) ? units.at(type) : 0; }
@@ -50,6 +54,10 @@ struct FakeBlackboard : brains::AIBlackboard {
     bool isFactoryIdle(structureID factory) const override { return idleFactories.contains(factory); }
     int lostStructureCount(structureID type) const override { return lost.contains(type) ? lost.at(type) : 0; }
     bool isStructureAwaitingPlacement() const override { return awaitingPlacement; }
+    int squadSize(brains::SquadId squad) const override { return squadSizes.contains(squad) ? squadSizes.at(squad) : 0; }
+    int idleUnitCount(unitTypeID type) const override { return idleUnits.contains(type) ? idleUnits.at(type) : 0; }
+    bool squadHasTarget(brains::SquadId squad) const override { return squadTargets.contains(squad); }
+    bool squadArrived(brains::SquadId squad) const override { return arrived.contains(squad); }
     bool canAfford(structureID type) const override { return affordableStructures.contains(type); }
     bool canAfford(unitTypeID type) const override { return affordableUnits.contains(type); }
 
@@ -116,6 +124,34 @@ struct FakeCommander : brains::AICommander {
         placed++;
         return true;
     }
+
+    bool assignUnit(brains::SquadId squad, unitTypeID type) override
+    {
+        if (!canDo) return false;
+        assigned.emplace_back(squad, type);
+        return true;
+    }
+    bool releaseSquad(brains::SquadId squad) override
+    {
+        released.push_back(squad);
+        return true;
+    }
+    bool selectSquadTarget(brains::SquadId squad, brains::SquadTarget) override
+    {
+        selected.push_back(squad);
+        return true;
+    }
+    bool moveSquad(brains::SquadId squad) override
+    {
+        if (!canDo) return false;
+        moved_squads.push_back(squad);
+        return true;
+    }
+
+    std::vector<std::pair<brains::SquadId, unitTypeID>> assigned;
+    std::vector<brains::SquadId> released;
+    std::vector<brains::SquadId> selected;
+    std::vector<brains::SquadId> moved_squads;
 
     bool canDo = true;    // false: train_unit() and place_structure() do nothing
     bool canBuild = true; // false: build_structure() does nothing
@@ -707,4 +743,81 @@ TEST_CASE("Shipped campaign rules - harvesters are replaced up to two, one at a 
     blackboard.units = {{unitTypeID::HARVESTER, 2}};
     tick(runner, blackboard, commander, 1);
     REQUIRE(commander.trained.size() == 1);
+}
+
+namespace {
+
+brains::AIRule squadRule(brains::RuleAction action, int squad, int priority = 1)
+{
+    brains::AIRule rule = buildRule(action, priority);
+    rule.squad = brains::SquadId{squad};
+    rule.squadTarget = brains::SquadTarget::RANDOM_CELL;
+    return rule;
+}
+
+brains::Condition isTrue(brains::PlayerSensor sensor, std::variant<std::monostate, brains::Cells, structureID, unitTypeID, brains::SquadId> argument)
+{
+    return brains::Condition{brains::Comparison{brains::PlayerValue{sensor, argument}, brains::CompareOp::EQUAL, brains::ScriptValue{1}}};
+}
+
+}
+
+TEST_CASE("Squad rules - the actions reach the commander with their squad", "[ai][squad]")
+{
+    FakeBlackboard blackboard;
+    FakeCommander commander;
+    brains::AIRuleRunner runner(brains::AIRuleSet{.name = "test", .rules = {
+        squadRule(brains::RuleAction::ASSIGN_UNIT, 3),
+        squadRule(brains::RuleAction::SELECT_SQUAD_TARGET, 3),
+        squadRule(brains::RuleAction::RELEASE_SQUAD, 4),
+    }});
+
+    tick(runner, blackboard, commander, 1);
+
+    CHECK(commander.assigned == std::vector<std::pair<brains::SquadId, unitTypeID>>{{brains::SquadId{3}, unitTypeID::HARVESTER}});
+    CHECK(commander.selected == std::vector<brains::SquadId>{brains::SquadId{3}});
+    CHECK(commander.released == std::vector<brains::SquadId>{brains::SquadId{4}});
+}
+
+TEST_CASE("Squad rules - a squad gets one order per tick, and a move that did nothing does not take it", "[ai][squad]")
+{
+    FakeBlackboard blackboard;
+    FakeCommander commander;
+    brains::AIRuleRunner runner(brains::AIRuleSet{.name = "test", .rules = {
+        squadRule(brains::RuleAction::MOVE_SQUAD, 1, 2),
+        squadRule(brains::RuleAction::MOVE_SQUAD, 1, 1),
+        squadRule(brains::RuleAction::MOVE_SQUAD, 2, 0),
+    }});
+
+    tick(runner, blackboard, commander, 1);
+    CHECK(commander.moved_squads == std::vector<brains::SquadId>{brains::SquadId{1}, brains::SquadId{2}});
+
+    commander.canDo = false;
+    commander.moved_squads.clear();
+    tick(runner, blackboard, commander, 1);
+    CHECK(commander.moved_squads.empty());
+}
+
+TEST_CASE("Squad rules - the sensors ask the blackboard about the squad", "[ai][squad]")
+{
+    FakeBlackboard blackboard;
+    FakeCommander commander;
+    brains::AIRule rule = squadRule(brains::RuleAction::MOVE_SQUAD, 1);
+    rule.when = {isTrue(brains::PlayerSensor::SQUAD_HAS_TARGET, brains::SquadId{1}),
+                 isTrue(brains::PlayerSensor::SQUAD_ARRIVED, brains::SquadId{1}),
+                 brains::Condition{brains::Comparison{brains::PlayerValue{brains::PlayerSensor::SQUAD_SIZE, brains::SquadId{1}},
+                                                      brains::CompareOp::EQUAL, brains::ScriptValue{2}}},
+                 brains::Condition{brains::Comparison{brains::PlayerValue{brains::PlayerSensor::IDLE_UNIT_COUNT, unitTypeID::TRIKE},
+                                                      brains::CompareOp::EQUAL, brains::ScriptValue{1}}}};
+    brains::AIRuleRunner runner(brains::AIRuleSet{.name = "test", .rules = {rule}});
+
+    tick(runner, blackboard, commander, 1);
+    CHECK(commander.moved_squads.empty());
+
+    blackboard.squadTargets = {brains::SquadId{1}};
+    blackboard.arrived = {brains::SquadId{1}};
+    blackboard.squadSizes = {{brains::SquadId{1}, 2}};
+    blackboard.idleUnits = {{unitTypeID::TRIKE, 1}};
+    tick(runner, blackboard, commander, 1);
+    CHECK(commander.moved_squads.size() == 1);
 }

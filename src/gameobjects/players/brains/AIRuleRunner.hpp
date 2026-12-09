@@ -18,6 +18,8 @@
 #include "AICommander.hpp"
 #include "AIRule.hpp"
 
+#include <set>
+
 namespace brains {
 
 // Runs the rules of a brain.
@@ -46,6 +48,7 @@ private:
     std::map<std::string, Operand> m_stateVariables; // start values
 
     bool m_constructionUsed = false; // this tick, the construction channel has one action at most
+    std::set<SquadId> m_squadsOrdered; // this tick, a squad gets one order at most
 
     void thinkGameRule(ScheduledRule &scheduled, const AIBlackboard &blackboard, ScriptMemory &memory,
                        AICommander &commander);

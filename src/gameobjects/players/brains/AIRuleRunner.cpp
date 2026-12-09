@@ -77,6 +77,14 @@ ScriptValue playerValue(const PlayerValue &value, const AIBlackboard &blackboard
             return ScriptValue{blackboard.lostStructureCount(std::get<structureID>(value.argument))};
         case PlayerSensor::STRUCTURE_AWAITING_PLACEMENT:
             return ScriptValue{blackboard.isStructureAwaitingPlacement()};
+        case PlayerSensor::SQUAD_SIZE:
+            return ScriptValue{blackboard.squadSize(std::get<SquadId>(value.argument))};
+        case PlayerSensor::IDLE_UNIT_COUNT:
+            return ScriptValue{blackboard.idleUnitCount(std::get<unitTypeID>(value.argument))};
+        case PlayerSensor::SQUAD_HAS_TARGET:
+            return ScriptValue{blackboard.squadHasTarget(std::get<SquadId>(value.argument))};
+        case PlayerSensor::SQUAD_ARRIVED:
+            return ScriptValue{blackboard.squadArrived(std::get<SquadId>(value.argument))};
         case PlayerSensor::CAN_AFFORD_ENTITY:
             if (const auto *structure = std::get_if<structureID>(&value.argument)) {
                 return ScriptValue{blackboard.canAfford(*structure)};
@@ -209,6 +217,10 @@ void perform(const AIRule &rule, UnitId worm, const AIBlackboard &blackboard, Sc
         case RuleAction::TRAIN_UNIT:
         case RuleAction::BUILD_STRUCTURE:
         case RuleAction::PLACE_STRUCTURE:
+        case RuleAction::ASSIGN_UNIT:
+        case RuleAction::RELEASE_SQUAD:
+        case RuleAction::SELECT_SQUAD_TARGET:
+        case RuleAction::MOVE_SQUAD:
             break; // not an action of a worm, see thinkGameRule
     }
     std::unreachable();
@@ -237,6 +249,7 @@ void AIRuleRunner::think(const AIBlackboard &blackboard, ScriptMemory &memory, A
         }
     }
     m_constructionUsed = false;
+    m_squadsOrdered.clear();
     for (ScheduledRule &scheduled : m_rules) {
         if (scheduled.rule.isGameRule()) {
             thinkGameRule(scheduled, blackboard, memory, commander);
@@ -271,6 +284,11 @@ void AIRuleRunner::thinkGameRule(ScheduledRule &scheduled, const AIBlackboard &b
         }
     }
 
+    if (scheduled.rule.action == RuleAction::MOVE_SQUAD && m_squadsOrdered.contains(*scheduled.rule.squad)) {
+        scheduled.ticksLeft = 1;
+        return;
+    }
+
     scheduled.ticksLeft.reset();
     switch (scheduled.rule.action) {
         case RuleAction::SET:
@@ -289,6 +307,22 @@ void AIRuleRunner::thinkGameRule(ScheduledRule &scheduled, const AIBlackboard &b
         case RuleAction::PLACE_STRUCTURE:
             if (commander.placeStructure()) {
                 m_constructionUsed = true;
+            } else {
+                scheduled.ticksLeft = 1;
+            }
+            return;
+        case RuleAction::ASSIGN_UNIT:
+            if (!commander.assignUnit(*scheduled.rule.squad, *scheduled.rule.unit)) scheduled.ticksLeft = 1;
+            return;
+        case RuleAction::RELEASE_SQUAD:
+            if (!commander.releaseSquad(*scheduled.rule.squad)) scheduled.ticksLeft = 1;
+            return;
+        case RuleAction::SELECT_SQUAD_TARGET:
+            if (!commander.selectSquadTarget(*scheduled.rule.squad, *scheduled.rule.squadTarget)) scheduled.ticksLeft = 1;
+            return;
+        case RuleAction::MOVE_SQUAD:
+            if (commander.moveSquad(*scheduled.rule.squad)) {
+                m_squadsOrdered.insert(*scheduled.rule.squad);
             } else {
                 scheduled.ticksLeft = 1;
             }

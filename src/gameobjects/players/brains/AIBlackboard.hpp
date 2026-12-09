@@ -15,6 +15,7 @@
 
 #pragma once
 
+#include "Squad.hpp"
 #include "gameobjects/structures/StructureID.hpp"
 #include "gameobjects/units/UnitTypeID.hpp"
 
@@ -94,6 +95,17 @@ public:
 
     // a structure of the construction yard is finished and waits to be placed
     virtual bool isStructureAwaitingPlacement() const { return false; }
+
+    // units in the squad
+    virtual int squadSize(SquadId /*squad*/) const { return 0; }
+
+    // idle units of this type that can move and are in no squad
+    virtual int idleUnitCount(unitTypeID /*type*/) const { return 0; }
+
+    virtual bool squadHasTarget(SquadId /*squad*/) const { return false; }
+
+    // a unit of the squad is at, or nearly at, the target of the squad
+    virtual bool squadArrived(SquadId /*squad*/) const { return false; }
 
     // from 0 up to, not including, the given number. Draws from the game RNG.
     virtual int randomNumberBelow(int /*number*/) const { return 0; }
