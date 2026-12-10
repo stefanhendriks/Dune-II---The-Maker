@@ -14,6 +14,7 @@
  */
 
 #include "cPlayerBrainSkirmish.h"
+#include "PlayerAIBlackboard.hpp"
 #include "gameobjects/structures/StructureID.hpp"
 #include "context/cInfoContext.h"
 #include "context/cGameObjectContext.h"
@@ -29,9 +30,6 @@
 #include "gameobjects/map/cMap.h"
 #include "gameobjects/players/cPlayer.h"
 #include "gameobjects/players/cPlayers.h"
-#include "gameobjects/structures/cOrderProcesser.h"
-#include "sidebar/cBuildingList.h"
-#include "sidebar/cSideBar.h"
 #include "utils/common.h"
 #include "utils/RNG.hpp"
 #include "utils/Log.h"
@@ -78,6 +76,11 @@ cPlayerBrainSkirmish::cPlayerBrainSkirmish(cPlayer *player) :
     m_economyState = ePlayerBrainSkirmishEconomyState::PLAYERBRAIN_ECONOMY_STATE_NORMAL;
     m_economyScore = m_aiParameters.skirmish.initialEconomyScore;
     m_centerOfBaseCell = 0;
+
+    // see cPlayerBrain: a player may not have its infos yet
+    if (player->getInfos() != nullptr) {
+        m_ruleRunner = AIRuleRunner(player->getInfos()->getSkirmishRules());
+    }
 }
 
 void cPlayerBrainSkirmish::serviceInit(sGameServices* services)
@@ -86,6 +89,8 @@ void cPlayerBrainSkirmish::serviceInit(sGameServices* services)
     if (m_settings->isNoAiRest()) {
         m_TIMER_rest = m_aiParameters.shared.restTimeWhenNoAiRest;
     }
+    m_blackboard = std::make_unique<PlayerAIBlackboard>(player, m_objects, m_basePlan, m_squads, m_aiParameters.missions, m_enemyDetected);
+    m_commander = std::make_unique<PlayerAICommander>(player, m_objects, m_basePlan, m_squads, m_aiParameters.missions);
 }
 
 cPlayerBrainSkirmish::~cPlayerBrainSkirmish()
@@ -100,6 +105,11 @@ void cPlayerBrainSkirmish::think()
 {
     thinkUnitsEjectedFromRepair();
     m_TIMER_ai++;
+    // in the end game (no construction yard left) only the code below plays
+    if (m_thinkState != ePlayerBrainSkirmishThinkState::PLAYERBRAIN_SKIRMISH_STATE_ENDGAME) {
+        m_enemyDetected = m_state == ePlayerBrainState::PLAYERBRAIN_ENEMY_DETECTED;
+        m_ruleRunner.think(*m_blackboard, m_scriptMemory, *m_commander, false);
+    }
     // for now use a switch statement for this state machine. If we need anything
     // more sophisticated we can always use the State Pattern.
     switch (m_thinkState) {
@@ -547,31 +557,7 @@ void cPlayerBrainSkirmish::thinkState_Missions()
         }
     }
 
-    orderUnitFromStarportIfWanted();
-
     changeThinkStateTo(ePlayerBrainSkirmishThinkState::PLAYERBRAIN_SKIRMISH_STATE_PROCESS_BUILDORDERS);
-}
-
-void cPlayerBrainSkirmish::orderUnitFromStarportIfWanted()
-{
-    cOrderProcesser *orderProcesser = player->getOrderProcesser();
-    // no Starport, or an order is still being delivered
-    if (!orderProcesser->acceptsOrders()) return;
-    if (!m_aiParameters.skirmish.orderFromStarport(player->getCredits(), RNG::rnd(100))) return;
-
-    cBuildingList *list = player->getSideBar()->getList(eListType::LIST_STARPORT);
-    for (unitTypeID unitType : {unitTypeID::SIEGETANK, unitTypeID::LAUNCHER, unitTypeID::TANK, unitTypeID::QUAD}) {
-        cBuildingListItem *item = list->getItemByBuildId(std::to_underlying(unitType));
-        if (item == nullptr || !player->hasEnoughCreditsFor(item->getBuildCost())) continue;
-
-        // the same steps as a human order (cSideBar::onMouseClickedLeft, then the order button in cOrderDrawer)
-        item->increaseTimesOrdered();
-        orderProcesser->addOrder(item);
-        player->substractCredits(item->getBuildCost());
-        orderProcesser->placeOrder();
-        log(std::format("orderUnitFromStarportIfWanted(): ordered unit type [{}] for [{}] credits", unitType, item->getBuildCost()));
-        return;
-    }
 }
 
 void cPlayerBrainSkirmish::logMissions()
