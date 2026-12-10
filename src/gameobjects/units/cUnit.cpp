@@ -936,8 +936,8 @@ std::optional<QueuedOrder> cUnit::moveOrder(int iCll, int iStructureIdToEnter, e
         return std::nullopt;
     }
 
-    // halfway into the structure we are entering: finish entering, else we get stuck between two cells
-    // (the structure cell would block us, while we only pick a new next cell once fully on a cell)
+    // halfway into the structure we are entering: finish entering, the unit completes its step onto the structure
+    // cell anyway and must not end up standing on it without entering
     if (isMovingBetweenCells() && structureToEnterId() > -1 &&
             m_map->getCellIdStructuresLayer(movement.iNextCell) == structureToEnterId()) {
         cAbstractStructure *pStructure = m_objects->getStructure(structureToEnterId());
@@ -1157,11 +1157,6 @@ void cUnit::carryOutMoveOrder(int goalCell, int structureToEnter)
         if (!pStructure->hasUnitHeadingTowards() && !pStructure->hasUnitWithin()) {
             pStructure->unitHeadsTowardsStructure(iID);
         }
-    }
-
-    // only when not moving (half on tile) reset nextcell
-    if (!isMovingBetweenCells()) {
-        movement.iNextCell = -1;
     }
 
     startDriving();
