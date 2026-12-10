@@ -48,6 +48,8 @@ public:
 
     bool moveSquad(SquadId squad) override;
 
+    bool orderFromStarport(unitTypeID type) override;
+
 private:
     bool selectEnemyTarget(SquadId squad);
     std::optional<StructureId> findEnemyStructure() const;

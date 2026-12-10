@@ -113,6 +113,8 @@ std::optional<brains::PlayerSensor> toPlayerSensor(const std::string& name)
     if (name == "squad_complete") return brains::PlayerSensor::SQUAD_COMPLETE;
     if (name == "squad_missing_idle") return brains::PlayerSensor::SQUAD_MISSING_IDLE;
     if (name == "squad_missing_training") return brains::PlayerSensor::SQUAD_MISSING_TRAINING;
+    if (name == "chance") return brains::PlayerSensor::CHANCE;
+    if (name == "starport_accepts_orders") return brains::PlayerSensor::STARPORT_ACCEPTS_ORDERS;
     return std::nullopt;
 }
 
@@ -184,6 +186,21 @@ std::optional<SquadComposition> toComposition(const SquadNames& names, const std
     return std::nullopt;
 }
 
+// "<least>, <most>": two whole numbers, the first not above the second
+std::optional<brains::NumberRange> toNumberRange(const std::string& argument)
+{
+    const std::size_t comma = argument.find(',');
+    if (comma == std::string::npos) return std::nullopt;
+    const auto trimmed = [](const std::string& text) {
+        const std::size_t start = text.find_first_not_of(" \t");
+        return start == std::string::npos ? std::string{} : text.substr(start, text.find_last_not_of(" \t") + 1 - start);
+    };
+    const std::optional<int> least = toNumber(trimmed(argument.substr(0, comma)));
+    const std::optional<int> most = toNumber(trimmed(argument.substr(comma + 1)));
+    if (!least || !most || *least > *most) return std::nullopt;
+    return brains::NumberRange{*least, *most};
+}
+
 // a structure or unit is named as in structures.ini and units.ini
 std::optional<brains::PlayerValue> toPlayerValue(brains::PlayerSensor sensor, const std::string& argument, const SquadNames& names)
 {
@@ -233,6 +250,11 @@ std::optional<brains::PlayerValue> toPlayerValue(brains::PlayerSensor sensor, co
             if (structure) return brains::PlayerValue{sensor, *structure};
             if (unit) return brains::PlayerValue{sensor, *unit};
             break;
+        case PlayerSensor::CHANCE:
+            if (const std::optional<brains::NumberRange> range = toNumberRange(argument)) {
+                return brains::PlayerValue{sensor, *range};
+            }
+            break;
         case PlayerSensor::MONEY:
         case PlayerSensor::POWER_BALANCE:
         case PlayerSensor::IDLE_HARVESTER_COUNT:
@@ -240,6 +262,7 @@ std::optional<brains::PlayerValue> toPlayerValue(brains::PlayerSensor sensor, co
         case PlayerSensor::CONSTRUCTION_YARD_IDLE:
         case PlayerSensor::STRUCTURE_AWAITING_PLACEMENT:
         case PlayerSensor::ENEMY_DETECTED:
+        case PlayerSensor::STARPORT_ACCEPTS_ORDERS:
             if (argument.empty()) return brains::PlayerValue{sensor};
             break;
     }
@@ -256,6 +279,7 @@ std::string argumentError(const std::string& name)
     if (name == "count_unit" || name == "is_training_unit" || name == "idle_unit_count" || name == "unassigned_unit_count") return name + "() needs a unit";
     if (name == "factory_idle") return "factory_idle() needs BARRACKS, WOR, LIGHTFACTORY, HEAVYFACTORY or HIGHTECH";
     if (name == "can_afford_entity") return "can_afford_entity() needs a structure or a unit";
+    if (name == "chance") return "chance() needs two whole numbers, the first not above the second: chance(1, 100)";
     return std::format("unknown value '{}()'", name);
 }
 
@@ -392,9 +416,9 @@ private:
         const bool isAboutSquad = isAboutTemplate || rule.action == RuleAction::ASSIGN_UNIT || rule.action == RuleAction::RELEASE_SQUAD ||
                                   rule.action == RuleAction::SELECT_SQUAD_TARGET || rule.action == RuleAction::MOVE_SQUAD;
         const bool isBuild = rule.action == RuleAction::TRAIN_UNIT || rule.action == RuleAction::BUILD_STRUCTURE ||
-                             rule.action == RuleAction::PLACE_STRUCTURE;
+                             rule.action == RuleAction::PLACE_STRUCTURE || rule.action == RuleAction::ORDER_FROM_STARPORT;
         if ((isBuild || isAboutSquad) && brains::hasWormCondition(rule.when)) {
-            fail("train_unit(), build_structure(), place_structure() and the actions about a squad are not about a worm: no conditions about a worm in WHEN");
+            fail("train_unit(), build_structure(), place_structure(), order_from_starport() and the actions about a squad are not about a worm: no conditions about a worm in WHEN");
         }
         if (isAboutSquad && !rule.squad) {
             fail("an action about a squad needs a line SQUAD <number or template>");
@@ -615,7 +639,10 @@ private:
         }
         const std::string word = take();
         if (accept("(")) {
-            const std::string argument = peek() == ")" ? "" : take();
+            std::string argument;
+            while (!peek().empty() && peek() != ")") {
+                argument += (argument.empty() ? "" : " ") + take();
+            }
             const std::optional<Operand> function = toGameFunction(word, argument, m_names);
             if (function && accept(")")) return function;
             fail(argumentError(word));
@@ -635,7 +662,7 @@ private:
         const std::vector<std::string> words = splitWords(value);
         if (words.front() == "SET") {
             readSet(rule, words);
-        } else if (words.front() == "train_unit" || words.front() == "build_structure") {
+        } else if (words.front() == "train_unit" || words.front() == "build_structure" || words.front() == "order_from_starport") {
             readBuild(rule, words);
         } else if (words.front() == "assign_unit") {
             readAssignUnit(rule, words);
@@ -648,16 +675,23 @@ private:
         }
     }
 
-    // train_unit(<unit>) or build_structure(<structure>), named as in units.ini and structures.ini
+    // train_unit(<unit>), order_from_starport(<unit>) or build_structure(<structure>), named as in units.ini and
+    // structures.ini
     void readBuild(AIRule& rule, const std::vector<std::string>& words)
     {
-        const bool isUnit = words.front() == "train_unit";
-        rule.action = isUnit ? RuleAction::TRAIN_UNIT : RuleAction::BUILD_STRUCTURE;
+        const bool isUnit = words.front() != "build_structure";
+        if (!isUnit) {
+            rule.action = RuleAction::BUILD_STRUCTURE;
+        } else if (words.front() == "train_unit") {
+            rule.action = RuleAction::TRAIN_UNIT;
+        } else {
+            rule.action = RuleAction::ORDER_FROM_STARPORT;
+        }
         if (words.size() != 4 || words[1] != "(" || words[3] != ")") {
             fail(std::format("{}() needs {}", words.front(), isUnit ? "a unit" : "a structure"));
         } else if (isUnit) {
             rule.unit = cIniUtils::findUnitType(words[2]);
-            if (!rule.unit) fail(std::format("train_unit() needs a unit, '{}' is not one", words[2]));
+            if (!rule.unit) fail(std::format("{}() needs a unit, '{}' is not one", words.front(), words[2]));
         } else {
             rule.structure = cIniUtils::findStructureType(words[2]);
             if (!rule.structure) fail(std::format("build_structure() needs a structure, '{}' is not one", words[2]));

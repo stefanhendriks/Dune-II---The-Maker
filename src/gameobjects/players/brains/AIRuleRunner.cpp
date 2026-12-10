@@ -110,6 +110,12 @@ ScriptValue playerValue(const PlayerValue &value, const AIBlackboard &blackboard
                 return ScriptValue{blackboard.isTrainingUnit(*missing)};
             }
             return ScriptValue{false};
+        case PlayerSensor::STARPORT_ACCEPTS_ORDERS:
+            return ScriptValue{blackboard.starportAcceptsOrders()};
+        case PlayerSensor::CHANCE: {
+            const auto [least, most] = std::get<NumberRange>(value.argument);
+            return ScriptValue{least + blackboard.randomNumberBelow(most - least + 1)};
+        }
         case PlayerSensor::CAN_AFFORD_ENTITY:
             if (const auto *structure = std::get_if<structureID>(&value.argument)) {
                 return ScriptValue{blackboard.canAfford(*structure)};
@@ -248,6 +254,7 @@ void perform(const AIRule &rule, UnitId worm, const AIBlackboard &blackboard, Sc
         case RuleAction::MOVE_SQUAD:
         case RuleAction::TRAIN_MISSING_UNIT:
         case RuleAction::ASSIGN_MISSING_UNIT:
+        case RuleAction::ORDER_FROM_STARPORT:
             break; // not an action of a worm, see thinkGameRule
     }
     std::unreachable();
@@ -276,6 +283,7 @@ void AIRuleRunner::think(const AIBlackboard &blackboard, ScriptMemory &memory, A
         }
     }
     m_constructionUsed = false;
+    m_starportUsed = false;
     m_squadsOrdered.clear();
     for (ScheduledRule &scheduled : m_rules) {
         if (scheduled.rule.isGameRule()) {
@@ -310,6 +318,10 @@ void AIRuleRunner::thinkGameRule(ScheduledRule &scheduled, const AIBlackboard &b
             return;
         }
     }
+    if (channelOf(scheduled.rule.action) == ActionChannel::STARPORT && m_starportUsed) {
+        scheduled.ticksLeft = 1;
+        return;
+    }
 
     if (scheduled.rule.action == RuleAction::MOVE_SQUAD && m_squadsOrdered.contains(*scheduled.rule.squad)) {
         scheduled.ticksLeft = 1;
@@ -334,6 +346,13 @@ void AIRuleRunner::thinkGameRule(ScheduledRule &scheduled, const AIBlackboard &b
         case RuleAction::PLACE_STRUCTURE:
             if (commander.placeStructure()) {
                 m_constructionUsed = true;
+            } else {
+                scheduled.ticksLeft = 1;
+            }
+            return;
+        case RuleAction::ORDER_FROM_STARPORT:
+            if (commander.orderFromStarport(*scheduled.rule.unit)) {
+                m_starportUsed = true;
             } else {
                 scheduled.ticksLeft = 1;
             }

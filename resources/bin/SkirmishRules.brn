@@ -1,0 +1,60 @@
+;
+; The skirmish computer player. The skirmish brain (cPlayerBrainSkirmish) runs these rules next to its own code:
+; what is here, the code no longer does. They do not run in the end game (no construction yard left).
+; Every [Rule: <name>] section is one rule, its lines are "KEY value" (no "=").
+; All words are listed in docs/ai-rules.md of the source repository.
+;
+;   WHEN      conditions, joined with AND; NOT turns around the one condition after it
+;   DO        one action, or SET <variable> TO <value>
+;   PRIORITY  rules run highest priority first (equal priorities: the order of this file)
+;   COOLDOWN  the rule runs once its conditions have held for this many brain ticks (a tick is about 100 ms)
+;
+; Starport: every 15 ticks that the starport takes an order, the brain rolls a number from 1 to 100. With a roll
+; below 36 (a chance of 35 in 100) and at least 1500 credits it orders the first of SIEGETANK, LAUNCHER, TANK and
+; QUAD that the starport offers and it can pay for. The starport channel takes one order per tick: the rule with
+; the highest PRIORITY that orders something wins, a rule that can not order leaves it to the next one.
+; The roll counts for one tick only, so a roll gives one try, whatever the credits are later.
+;
+
+[Meta]
+name = "Skirmish"
+
+; every variable of the rules, with the value it starts with
+[StateVariables]
+starport_roll = 100
+
+[Rule: Starport_Roll]
+WHEN starport_accepts_orders()
+DO SET starport_roll TO chance(1, 100)
+PRIORITY 5
+COOLDOWN 15
+
+[Rule: Starport_SiegeTank]
+WHEN starport_roll < 36 AND NOT money() < 1500
+DO order_from_starport(SIEGETANK)
+PRIORITY 4
+COOLDOWN 0
+
+[Rule: Starport_Launcher]
+WHEN starport_roll < 36 AND NOT money() < 1500
+DO order_from_starport(LAUNCHER)
+PRIORITY 3
+COOLDOWN 0
+
+[Rule: Starport_Tank]
+WHEN starport_roll < 36 AND NOT money() < 1500
+DO order_from_starport(TANK)
+PRIORITY 2
+COOLDOWN 0
+
+[Rule: Starport_Quad]
+WHEN starport_roll < 36 AND NOT money() < 1500
+DO order_from_starport(QUAD)
+PRIORITY 1
+COOLDOWN 0
+
+[Rule: Starport_Forget_Roll]
+WHEN starport_roll < 100
+DO SET starport_roll TO 100
+PRIORITY 0
+COOLDOWN 0

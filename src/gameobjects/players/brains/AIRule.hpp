@@ -52,7 +52,8 @@ enum class RuleAction {
     SELECT_SQUAD_TARGET, // see AIRule::squadTarget
     MOVE_SQUAD, // the idle units of AIRule::squad go to its target
     TRAIN_MISSING_UNIT, // the next unit that the template AIRule::composition lacks is trained
-    ASSIGN_MISSING_UNIT // an idle unit of the type that the template AIRule::composition lacks joins AIRule::squad
+    ASSIGN_MISSING_UNIT, // an idle unit of the type that the template AIRule::composition lacks joins AIRule::squad
+    ORDER_FROM_STARPORT // see AIRule::unit
 };
 
 // what an action occupies; rules on different channels do not block each other
@@ -60,6 +61,7 @@ enum class ActionChannel {
     CONSTRUCTION, // the building queue
     PRODUCTION, // the factories
     TACTICAL, // one order at a time for the same unit or squad
+    STARPORT, // one order per tick
     BLACKBOARD // script variables, no limit
 };
 
@@ -77,6 +79,8 @@ constexpr std::optional<ActionChannel> channelOf(RuleAction action) {
         case RuleAction::BUILD_STRUCTURE:
         case RuleAction::PLACE_STRUCTURE:
             return ActionChannel::CONSTRUCTION;
+        case RuleAction::ORDER_FROM_STARPORT:
+            return ActionChannel::STARPORT;
         case RuleAction::SET:
             return ActionChannel::BLACKBOARD;
         case RuleAction::CREATE_WORM:
@@ -124,7 +128,9 @@ enum class PlayerSensor {
     SQUAD_COMPLETE, // the squad of a template has all its units
     SQUAD_MISSING_IDLE, // an idle unit of the next missing type of a template squad exists
     SQUAD_MISSING_TRAINING, // the next missing type of a template squad is in production
-    CAN_ASSEMBLE_SQUAD // the units that are in no squad cover the composition of a template
+    CAN_ASSEMBLE_SQUAD, // the units that are in no squad cover the composition of a template
+    CHANCE, // a random whole number in a NumberRange
+    STARPORT_ACCEPTS_ORDERS
 };
 
 // whether the function answers TRUE or FALSE, so it can be a condition on its own
@@ -136,13 +142,19 @@ inline bool isYesNo(PlayerSensor sensor) {
            sensor == PlayerSensor::SQUAD_HAS_TARGET || sensor == PlayerSensor::SQUAD_ARRIVED ||
            sensor == PlayerSensor::ENEMY_DETECTED || sensor == PlayerSensor::SQUAD_COMPLETE ||
            sensor == PlayerSensor::SQUAD_MISSING_IDLE || sensor == PlayerSensor::SQUAD_MISSING_TRAINING ||
-           sensor == PlayerSensor::CAN_ASSEMBLE_SQUAD;
+           sensor == PlayerSensor::CAN_ASSEMBLE_SQUAD || sensor == PlayerSensor::STARPORT_ACCEPTS_ORDERS;
 }
+
+// from least up to and including most
+struct NumberRange {
+    int least = 0;
+    int most = 0;
+};
 
 // a function about the player of the brain: a number
 struct PlayerValue {
     PlayerSensor sensor{};
-    std::variant<std::monostate, Cells, structureID, unitTypeID, SquadId, SquadComposition> argument{};
+    std::variant<std::monostate, Cells, structureID, unitTypeID, SquadId, SquadComposition, NumberRange> argument{};
 };
 
 // a RuleCondition is a function about a worm: TRUE or FALSE
@@ -194,7 +206,7 @@ struct AIRule {
     BrainTicks maxCooldown{}; // above cooldown: every wait is a random one in between
     std::optional<Cells> unitRange{};
     std::optional<Assignment> assignment{};
-    std::optional<unitTypeID> unit{}; // of TRAIN_UNIT
+    std::optional<unitTypeID> unit{}; // of TRAIN_UNIT, ASSIGN_UNIT and ORDER_FROM_STARPORT
     std::optional<structureID> structure{}; // of BUILD_STRUCTURE
     std::optional<SquadId> squad{}; // SQUAD of the rule, for the actions about a squad
     std::optional<SquadComposition> composition{}; // of the squad when it is a template
@@ -206,7 +218,8 @@ struct AIRule {
                 action == RuleAction::BUILD_STRUCTURE || action == RuleAction::PLACE_STRUCTURE ||
                 action == RuleAction::ASSIGN_UNIT || action == RuleAction::RELEASE_SQUAD ||
                 action == RuleAction::SELECT_SQUAD_TARGET || action == RuleAction::MOVE_SQUAD ||
-                action == RuleAction::TRAIN_MISSING_UNIT || action == RuleAction::ASSIGN_MISSING_UNIT) return true;
+                action == RuleAction::TRAIN_MISSING_UNIT || action == RuleAction::ASSIGN_MISSING_UNIT ||
+                action == RuleAction::ORDER_FROM_STARPORT) return true;
         if (action != RuleAction::SET || hasWormCondition(when)) return false;
         return !assignment || !std::holds_alternative<RuleCondition>(assignment->value);
     }

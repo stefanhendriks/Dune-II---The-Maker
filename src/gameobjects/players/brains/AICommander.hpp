@@ -61,6 +61,10 @@ public:
 
     // places the structure that waits to be placed. Nothing happens when there is none, or no cell for it.
     virtual bool placeStructure() { return false; }
+
+    // orders the unit from the starport and pays for it, as a human order does. Nothing happens when the starport
+    // does not accept orders, does not offer the unit, or the player can not pay its price.
+    virtual bool orderFromStarport(unitTypeID /*type*/) { return false; }
 };
 
 }
