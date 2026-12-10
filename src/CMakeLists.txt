@@ -74,6 +74,7 @@ set(D2TM_SOURCES
     gameobjects/map/SeedMapLoader.cpp
     gameobjects/map/MapGeometry.cpp
     gameobjects/map/BoxedInCells.cpp
+    gameobjects/map/ExitCell.cpp
     gameobjects/map/ConcreteFootprint.cpp
     gameobjects/mentat/AbstractMentat.cpp
     gameobjects/mentat/AtreidesMentat.cpp
