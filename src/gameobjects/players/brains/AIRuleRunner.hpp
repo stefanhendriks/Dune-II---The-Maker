@@ -29,6 +29,7 @@ namespace brains {
 // worm) runs on its own: its COOLDOWN only counts while its conditions hold. The construction channel takes one
 // action per tick: of the rules that are due, the one with the highest PRIORITY goes first. So does the starport
 // channel (order_from_starport()). An action that does nothing does not take its channel.
+// pause() stops the rules from the next tick on: none is checked, no cooldown counts, until the pause is over.
 class AIRuleRunner {
 public:
     AIRuleRunner() = default;
@@ -51,6 +52,7 @@ private:
     bool m_constructionUsed = false; // this tick, the construction channel has one action at most
     bool m_starportUsed = false; // this tick, the starport channel has one order at most
     std::set<SquadId> m_squadsOrdered; // this tick, a squad gets one order at most
+    int m_pausedTicks = 0; // the brain ticks in which no rule is checked, see pause()
 
     void thinkGameRule(ScheduledRule &scheduled, const AIBlackboard &blackboard, ScriptMemory &memory,
                        AICommander &commander);

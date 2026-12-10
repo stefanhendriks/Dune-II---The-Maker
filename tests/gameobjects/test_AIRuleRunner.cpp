@@ -1148,3 +1148,42 @@ TEST_CASE("Shipped skirmish rules - no roll and no order while the starport does
     REQUIRE(rules.commander.ordered.empty());
     REQUIRE(rules.blackboard.randomBelow == 0);
 }
+
+TEST_CASE("AI rules - pause() checks no rule and counts no cooldown from the next tick on", "[ai][player]")
+{
+    FakeBlackboard blackboard;
+    FakeCommander commander;
+    brains::ScriptMemory memory;
+    brains::AIRuleRunner runner(rulesFrom(
+        "[StateVariables]\nstarted = 0\n"
+        "[Rule: pause]\nWHEN started IS 0\nDO pause(3)\nPRIORITY 2\nCOOLDOWN 0\n"
+        "[Rule: start]\nWHEN started IS 0\nDO SET started TO 1\nPRIORITY 1\nCOOLDOWN 0\n"
+        "[Rule: train]\nWHEN started IS 1\nDO train_unit(TANK)\nPRIORITY 0\nCOOLDOWN 2\n"));
+
+    // tick 1 still runs to the end; ticks 2, 3 and 4 are the pause
+    tick(runner, blackboard, commander, 4, false, &memory);
+    REQUIRE(memory.getVar("started") == brains::ScriptValue{1});
+    REQUIRE(commander.trained.empty());
+
+    tick(runner, blackboard, commander, 1, false, &memory);
+    REQUIRE(commander.trained == std::vector<unitTypeID>{unitTypeID::TANK});
+}
+
+TEST_CASE("AI rules - pause(chance()) pauses a random number of ticks", "[ai][player]")
+{
+    FakeBlackboard blackboard;
+    blackboard.randomResult = 1;
+    FakeCommander commander;
+    brains::ScriptMemory memory;
+    brains::AIRuleRunner runner(rulesFrom(
+        "[StateVariables]\nstarted = 0\n"
+        "[Rule: pause]\nWHEN started IS 0\nDO pause(chance(2, 5))\nPRIORITY 2\nCOOLDOWN 0\n"
+        "[Rule: start]\nWHEN started IS 0\nDO SET started TO 1\nPRIORITY 1\nCOOLDOWN 0\n"
+        "[Rule: train]\nWHEN started IS 1\nDO train_unit(TANK)\nPRIORITY 0\nCOOLDOWN 2\n"));
+
+    tick(runner, blackboard, commander, 4, false, &memory); // a pause of 2 + 1 = 3
+    REQUIRE(blackboard.randomBelow == 4);
+    REQUIRE(commander.trained.empty());
+    tick(runner, blackboard, commander, 1, false, &memory);
+    REQUIRE(commander.trained.size() == 1);
+}
