@@ -255,6 +255,7 @@ void perform(const AIRule &rule, UnitId worm, const AIBlackboard &blackboard, Sc
         case RuleAction::TRAIN_MISSING_UNIT:
         case RuleAction::ASSIGN_MISSING_UNIT:
         case RuleAction::ORDER_FROM_STARPORT:
+        case RuleAction::PAUSE:
             break; // not an action of a worm, see thinkGameRule
     }
     std::unreachable();
@@ -281,6 +282,10 @@ void AIRuleRunner::think(const AIBlackboard &blackboard, ScriptMemory &memory, A
         if (!memory.getVar(name)) {
             set(name, value, blackboard, memory, noWorm);
         }
+    }
+    if (m_pausedTicks > 0) {
+        m_pausedTicks--;
+        return;
     }
     m_constructionUsed = false;
     m_starportUsed = false;
@@ -356,6 +361,10 @@ void AIRuleRunner::thinkGameRule(ScheduledRule &scheduled, const AIBlackboard &b
             } else {
                 scheduled.ticksLeft = 1;
             }
+            return;
+        case RuleAction::PAUSE:
+            // the loader allows a whole number of at least 0 or chance() from at least 0, which is never empty
+            m_pausedTicks = std::to_underlying(*valueOf(*scheduled.rule.pauseTicks, blackboard, memory, noWorm));
             return;
         case RuleAction::ASSIGN_UNIT:
             if (!commander.assignUnit(*scheduled.rule.squad, *scheduled.rule.unit)) scheduled.ticksLeft = 1;

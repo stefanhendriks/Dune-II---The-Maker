@@ -53,7 +53,8 @@ enum class RuleAction {
     MOVE_SQUAD, // the idle units of AIRule::squad go to its target
     TRAIN_MISSING_UNIT, // the next unit that the template AIRule::composition lacks is trained
     ASSIGN_MISSING_UNIT, // an idle unit of the type that the template AIRule::composition lacks joins AIRule::squad
-    ORDER_FROM_STARPORT // see AIRule::unit
+    ORDER_FROM_STARPORT, // see AIRule::unit
+    PAUSE // no rule is checked for AIRule::pauseTicks brain ticks
 };
 
 // what an action occupies; rules on different channels do not block each other
@@ -88,6 +89,7 @@ constexpr std::optional<ActionChannel> channelOf(RuleAction action) {
         case RuleAction::ASSIGN_MISSING_UNIT:
         case RuleAction::RELEASE_SQUAD:
         case RuleAction::SELECT_SQUAD_TARGET:
+        case RuleAction::PAUSE:
             return std::nullopt;
     }
     return std::nullopt;
@@ -211,6 +213,7 @@ struct AIRule {
     std::optional<SquadId> squad{}; // SQUAD of the rule, for the actions about a squad
     std::optional<SquadComposition> composition{}; // of the squad when it is a template
     std::optional<SquadTarget> squadTarget{}; // of SELECT_SQUAD_TARGET
+    std::optional<Operand> pauseTicks{}; // of PAUSE: a whole number or chance()
 
     // a game rule runs once, not for every worm
     bool isGameRule() const {
@@ -219,7 +222,7 @@ struct AIRule {
                 action == RuleAction::ASSIGN_UNIT || action == RuleAction::RELEASE_SQUAD ||
                 action == RuleAction::SELECT_SQUAD_TARGET || action == RuleAction::MOVE_SQUAD ||
                 action == RuleAction::TRAIN_MISSING_UNIT || action == RuleAction::ASSIGN_MISSING_UNIT ||
-                action == RuleAction::ORDER_FROM_STARPORT) return true;
+                action == RuleAction::ORDER_FROM_STARPORT || action == RuleAction::PAUSE) return true;
         if (action != RuleAction::SET || hasWormCondition(when)) return false;
         return !assignment || !std::holds_alternative<RuleCondition>(assignment->value);
     }

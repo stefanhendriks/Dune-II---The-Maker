@@ -416,9 +416,10 @@ private:
         const bool isAboutSquad = isAboutTemplate || rule.action == RuleAction::ASSIGN_UNIT || rule.action == RuleAction::RELEASE_SQUAD ||
                                   rule.action == RuleAction::SELECT_SQUAD_TARGET || rule.action == RuleAction::MOVE_SQUAD;
         const bool isBuild = rule.action == RuleAction::TRAIN_UNIT || rule.action == RuleAction::BUILD_STRUCTURE ||
-                             rule.action == RuleAction::PLACE_STRUCTURE || rule.action == RuleAction::ORDER_FROM_STARPORT;
+                             rule.action == RuleAction::PLACE_STRUCTURE || rule.action == RuleAction::ORDER_FROM_STARPORT ||
+                             rule.action == RuleAction::PAUSE;
         if ((isBuild || isAboutSquad) && brains::hasWormCondition(rule.when)) {
-            fail("train_unit(), build_structure(), place_structure(), order_from_starport() and the actions about a squad are not about a worm: no conditions about a worm in WHEN");
+            fail("train_unit(), build_structure(), place_structure(), order_from_starport(), pause() and the actions about a squad are not about a worm: no conditions about a worm in WHEN");
         }
         if (isAboutSquad && !rule.squad) {
             fail("an action about a squad needs a line SQUAD <number or template>");
@@ -664,6 +665,8 @@ private:
             readSet(rule, words);
         } else if (words.front() == "train_unit" || words.front() == "build_structure" || words.front() == "order_from_starport") {
             readBuild(rule, words);
+        } else if (words.front() == "pause") {
+            readPause(rule, words);
         } else if (words.front() == "assign_unit") {
             readAssignUnit(rule, words);
         } else if (words.front() == "select_squad_target") {
@@ -739,6 +742,32 @@ private:
         } else {
             rule.squadTarget = words[2] == "ENEMY" ? brains::SquadTarget::ENEMY : brains::SquadTarget::RANDOM_CELL;
         }
+    }
+
+    // pause(<ticks>) or pause(chance(<least>, <most>)), not below 0
+    void readPause(AIRule& rule, const std::vector<std::string>& words)
+    {
+        rule.action = RuleAction::PAUSE;
+        const std::string error = "pause() needs a whole number of brain ticks, 0 or more, or chance(<least>, <most>) with least 0 or more";
+        if (words.size() < 4 || words[1] != "(" || words.back() != ")") {
+            fail(error);
+            return;
+        }
+        m_words = words;
+        m_at = 2;
+        const std::optional<Operand> ticks = readOperand(rule);
+        if (!ticks) return;
+
+        const auto* number = std::get_if<ScriptValue>(&*ticks);
+        const auto* function = std::get_if<brains::PlayerValue>(&*ticks);
+        const bool isNumber = number && std::to_underlying(*number) >= 0;
+        const bool isChance = function && function->sensor == brains::PlayerSensor::CHANCE &&
+                              std::get<brains::NumberRange>(function->argument).least >= 0;
+        if ((!isNumber && !isChance) || m_at != m_words.size() - 1) {
+            fail(error);
+            return;
+        }
+        rule.pauseTicks = *ticks;
     }
 
     // SET <variable> TO <value>

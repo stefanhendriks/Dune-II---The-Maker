@@ -489,3 +489,27 @@ TEST_CASE("AIRulesLoader reads the shipped SkirmishRules.brn without errors", "[
     CHECK(AIRulesLoader().load(std::string(D2TM_SOURCE_DIR) + "/resources/bin/SkirmishRules.brn", rules, errors));
     CHECK(errors.empty());
 }
+
+TEST_CASE("AIRulesLoader reads pause() with a whole number of ticks or chance(), never below 0", "[ai][rules]")
+{
+    const std::string tail = "\nPRIORITY 1\nCOOLDOWN 0\n";
+    const LoadResult result = loadRules("[Rule: a]\nWHEN money() < 5\nDO pause(10)" + tail);
+
+    REQUIRE(result.success);
+    CHECK(result.rules[0].action == RuleAction::PAUSE);
+    CHECK(result.rules[0].isGameRule());
+    CHECK(std::get<brains::ScriptValue>(*result.rules[0].pauseTicks) == brains::ScriptValue{10});
+
+    const LoadResult random = loadRules("[Rule: a]\nWHEN money() < 5\nDO pause(chance(0, 24))" + tail);
+    REQUIRE(random.success);
+    CHECK(std::get<brains::PlayerValue>(*random.rules[0].pauseTicks).sensor == brains::PlayerSensor::CHANCE);
+
+    CHECK(loadRules("[Rule: a]\nWHEN money() < 5\nDO pause(0)" + tail).success);
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN money() < 5\nDO pause(-1)" + tail).success);
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN money() < 5\nDO pause()" + tail).success);
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN money() < 5\nDO pause(5 5)" + tail).success);
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN money() < 5\nDO pause(chance(-1, 3))" + tail).success);
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN money() < 5\nDO pause(money())" + tail).success);
+    CHECK_FALSE(loadRules("[StateVariables]\nx = 3\n[Rule: a]\nWHEN money() < 5\nDO pause(x)" + tail).success);
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN idle()\nDO pause(5)" + tail).success);
+}
