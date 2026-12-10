@@ -2758,12 +2758,19 @@ void cUnit::thinkFast_move()
         return;
     }
 
+    // a unit between two cells first completes its step onto its next cell (#1885): a wait, a new goal or a blocked
+    // next cell are only looked at once it stands on a whole cell, so it never stops between two cells
+    if (isMovingBetweenCells()) {
+        stepTowardsNextCell();
+        return;
+    }
+
     if (isWaiting()) {
         return;
     }
 
     // a carry-all is on its way to pick us up; it can only do so when we stand still on a cell
-    if (m_carry.isAwaitingCarryAll() && !isMovingBetweenCells()) return;
+    if (m_carry.isAwaitingCarryAll()) return;
 
     // when there is a valid goal cell (differs), then we go further
     if (goalCell() == position.iCell) {
@@ -2772,14 +2779,12 @@ void cUnit::thinkFast_move()
         return;
     }
 
-    // not moving between cells, check if there is a new cell to move to
-    if (!isMovingBetweenCells()) {
-        movement.iNextCell = getNextCellToMoveTo();
-        if (movement.iNextCell < 0) {
-            forgetAboutCurrentPathAndPrepareToCreateNewOne(0);
-            createPathToGoal();
-            return;
-        }
+    // on a whole cell: pick the next cell to move to
+    movement.iNextCell = getNextCellToMoveTo();
+    if (movement.iNextCell < 0) {
+        forgetAboutCurrentPathAndPrepareToCreateNewOne(0);
+        createPathToGoal();
+        return;
     }
 
     // Update the 'should' facing (ideal facing) of body and head.
@@ -2807,6 +2812,12 @@ void cUnit::thinkFast_move()
         return;
     }
 
+    stepTowardsNextCell();
+}
+
+void cUnit::stepTowardsNextCell()
+{
+    rendering.iBodyShouldFace = getFaceAngleToCell(movement.iNextCell);
     updateCellXAndY();
 
     if (rendering.iBodyShouldFace != rendering.iBodyFacing) return;

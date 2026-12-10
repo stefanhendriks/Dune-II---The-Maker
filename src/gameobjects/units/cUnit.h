@@ -645,6 +645,7 @@ private:
 
 
 
+    void stepTowardsNextCell(); // one pixel step onto the next cell, entering a structure on arrival
     eUnitMoveToCellResult moveToNextCellLogic();
     void createPathToGoal();
     bool findAlternativeForUnreachableGoal(); // true when the unit has a new goal (or none), path failures stay as they are
