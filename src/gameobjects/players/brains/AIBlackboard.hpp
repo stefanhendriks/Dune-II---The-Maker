@@ -113,6 +113,9 @@ public:
 
     virtual bool squadArrived(SquadId /*squad*/) const { return false; }
 
+    // the player has a starport, and it takes a new order (none is being delivered)
+    virtual bool starportAcceptsOrders() const { return false; }
+
     // from 0 up to, not including, the given number. Draws from the game RNG.
     virtual int randomNumberBelow(int /*number*/) const { return 0; }
 };

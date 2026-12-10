@@ -27,7 +27,8 @@ namespace brains {
 // A worm gets at most one order (ActionChannel::TACTICAL) per tick; SET rules do not count, all of them run.
 // A game rule (create_worm(), train_unit(), build_structure(), place_structure(), or SET without functions about a
 // worm) runs on its own: its COOLDOWN only counts while its conditions hold. The construction channel takes one
-// action per tick: of the rules that are due, the one with the highest PRIORITY goes first.
+// action per tick: of the rules that are due, the one with the highest PRIORITY goes first. So does the starport
+// channel (order_from_starport()). An action that does nothing does not take its channel.
 class AIRuleRunner {
 public:
     AIRuleRunner() = default;
@@ -48,6 +49,7 @@ private:
     std::map<std::string, Operand> m_stateVariables; // start values
 
     bool m_constructionUsed = false; // this tick, the construction channel has one action at most
+    bool m_starportUsed = false; // this tick, the starport channel has one order at most
     std::set<SquadId> m_squadsOrdered; // this tick, a squad gets one order at most
 
     void thinkGameRule(ScheduledRule &scheduled, const AIBlackboard &blackboard, ScriptMemory &memory,

@@ -1,6 +1,6 @@
 # AI rule files
 
-Words you can use in a rule file such as `resources/bin/SandwormRules.brn` (copied to `bin/` by `create_release`). `EmptyRules.brn` is the brain that does nothing. `CampaignRules.brn` is what the campaign computer player does as rules: rebuild what was destroyed (on the same cell), keep two harvesters, scout until an enemy is detected, and attack with three tanks. `cPlayerBrainRules` can run it, but no game mode creates that brain yet. The parser is `src/context/AIRulesLoader.cpp`: when you add a word there, add it here.
+Words you can use in a rule file such as `resources/bin/SandwormRules.brn` (copied to `bin/` by `create_release`). `EmptyRules.brn` is the brain that does nothing. `CampaignRules.brn` is what the campaign computer player does as rules: rebuild what was destroyed (on the same cell), keep two harvesters, scout until an enemy is detected, and attack with three tanks. `cPlayerBrainRules` can run it, but no game mode creates that brain yet. `SkirmishRules.brn` runs in the skirmish brain (`cPlayerBrainSkirmish`), next to its own code, except in the end game (no construction yard left): what it does, the code no longer does. So far that is ordering units from the starport. The parser is `src/context/AIRulesLoader.cpp`: when you add a word there, add it here.
 
 ## Layout
 
@@ -74,7 +74,7 @@ The functions about a worm above are also values (`TRUE` or `FALSE`): `idle() IS
 
 ## Functions about the player
 
-For the brain of a player (`cPlayerBrainRules`). They are numbers, so use them in a comparison or after `SET <variable> TO`. The TRUE or FALSE ones can also be a condition on their own, with or without `NOT`. In the sandworm rules they are all 0.
+For the brain of a player (`cPlayerBrainRules`, and the skirmish brain for `SkirmishRules.brn`). They are numbers, so use them in a comparison or after `SET <variable> TO`. The TRUE or FALSE ones can also be a condition on their own, with or without `NOT`. In the sandworm rules they are all 0.
 
 | Function | Meaning |
 |---|---|
@@ -102,6 +102,8 @@ For the brain of a player (`cPlayerBrainRules`). They are numbers, so use them i
 | `squad_missing_training(<template>)` | TRUE when the squad lacks a unit, and the type that is missing next is being produced or is queued (as `is_training_unit()` says). |
 | `can_assemble_squad(<template>)` | TRUE when the units that are in no squad (as `unassigned_unit_count()` counts them) cover every unit of the composition of the template. The units already in the squad are not counted. |
 | `can_afford_entity(<structure or unit>)` | TRUE when the player has the credits for it and the tech tree offers it now. A busy queue does not matter. |
+| `starport_accepts_orders()` | TRUE when the player has a starport and it takes a new order: no order is being delivered. |
+| `chance(<least>, <most>)` | A random whole number from the first number to the second, both included: `chance(1, 100)`. The first may not be above the second. A new number every time it is asked, so keep it in a variable (`SET roll TO chance(1, 100)`) when several rules must share one roll. Also works in the sandworm rules. |
 
 Structures and units are named as in `structures.ini` and `units.ini`. The structures are `CONSTYARD` (the construction yard), `WINDTRAP`, `REFINERY`, `SILO`, `RADAR`, `BARRACKS`, `WOR`, `LIGHTFACTORY`, `HEAVYFACTORY`, `HIGHTECH`, `REPAIR`, `IX`, `PALACE`, `STARPORT`, `TURRET`, `ROCKETTURRET`, `SLAB`, `4SLAB` and `WALL`.
 
@@ -124,6 +126,7 @@ Planned: `reserved_money()`, the budget already locked by a rule with a higher p
 | `select_squad_target(ENEMY)` | The squad gets a visible enemy unit or structure as its target (no allies, no sandworms or aircraft). Whether a unit or a structure is looked for first, and which one of them is picked, is random, with the chances of the campaign brain's attack mission. Nothing happens when no enemy is visible. The target is dropped when that enemy is destroyed or taken over, so `squad_has_target()` turns FALSE and the rule picks a new one. |
 | `train_missing_unit()` | Like `train_unit()` for the type that the squad of the template lacks next. Only with a `SQUAD` that is a template. Nothing happens when the squad is complete, or when the unit can not be trained now. |
 | `assign_missing_unit()` | Like `assign_unit()` for the type that the squad of the template lacks next. Only with a `SQUAD` that is a template. Nothing happens when the squad is complete, or when no such unit is idle. |
+| `order_from_starport(<unit>)` | Orders the unit from the starport and pays its starport price, as a human order does; a frigate delivers it. Nothing happens when the starport does not accept orders, does not offer the unit, or the player can not pay for it. |
 | `move_squad()` | The idle units of the squad go to its target, or attack it when it is an enemy. Nothing happens without a target, or when no unit is idle. |
 | `SET <variable> TO <value>` | Gives the variable a value: `TRUE`, `FALSE`, a whole number or a function. Another variable and arithmetic are not possible. |
 
@@ -135,6 +138,7 @@ Every action belongs to a channel: what it occupies. A rule file never names it.
 |---|---|---|
 | construction | the one building queue | `build_structure()`, `place_structure()`. One per tick: when several rules are due, the one with the highest `PRIORITY` goes first and the others wait for the next tick. A rule whose action does nothing (the player can not build it now, nothing to place) does not take the channel: the next rule goes, and the rule is due again next tick, without a new `COOLDOWN`. |
 | production | the factories | `train_unit()`, `train_missing_unit()` |
+| starport | one order per tick | `order_from_starport()`. As construction: the rule with the highest `PRIORITY` goes first, and one whose action does nothing does not take the channel. So rules for several units with falling priorities order the first one that can be ordered. |
 | tactical | one order per tick for the same worm or squad | `move_to_random_sandworm_cell()`, `die()`, `attack_unit()`, `move_squad()` (one order per tick for a squad) |
 | blackboard | none | `SET` |
 
@@ -180,7 +184,7 @@ COOLDOWN 0
 
 ## Rules that are not about a worm
 
-A rule with `DO create_worm()`, `train_unit()`, `build_structure()` or `place_structure()` (these three do not go with a condition about a worm), or with `DO SET` and no function about a worm (neither in `WHEN` nor after `TO`), runs on its own instead of once per worm. Its `COOLDOWN` only counts while its conditions hold, and `PRIORITY` only decides the order among these rules. They also run when `DisableWormAi` is on; the rules about a worm do not.
+A rule with `DO create_worm()`, `train_unit()`, `build_structure()`, `place_structure()` or `order_from_starport()` (these four do not go with a condition about a worm), or with `DO SET` and no function about a worm (neither in `WHEN` nor after `TO`), runs on its own instead of once per worm. Its `COOLDOWN` only counts while its conditions hold, and `PRIORITY` only decides the order among these rules. They also run when `DisableWormAi` is on; the rules about a worm do not.
 
 ## Example
 

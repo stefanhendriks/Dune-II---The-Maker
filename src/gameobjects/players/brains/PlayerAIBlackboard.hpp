@@ -74,6 +74,8 @@ public:
 
     bool squadArrived(SquadId squad) const override;
 
+    bool starportAcceptsOrders() const override;
+
     int randomNumberBelow(int number) const override;
 
 private:

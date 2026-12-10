@@ -48,7 +48,10 @@ struct FakeBlackboard : brains::AIBlackboard {
     std::map<std::pair<brains::SquadId, unitTypeID>, int> squadUnits;
     std::set<brains::SquadId> squadTargets;
     std::set<brains::SquadId> arrived;
+    bool starportOpen = false;
+    mutable int randomBelow = 0; // the number randomNumberBelow() was last asked for
 
+    bool starportAcceptsOrders() const override { return starportOpen; }
     int structureCount(structureID type) const override { return structures.contains(type) ? structures.at(type) : 0; }
     int unitCount(unitTypeID type) const override { return units.contains(type) ? units.at(type) : 0; }
     bool isBuildingStructure(structureID type) const override { return beingBuilt.contains(type); }
@@ -88,7 +91,11 @@ struct FakeBlackboard : brains::AIBlackboard {
     }
     int desiredSandworms() const override { return desired; }
     std::optional<CellId> randomSandwormSpawnCell() const override { return spawnCell; }
-    int randomNumberBelow(int) const override { return randomResult; }
+    int randomNumberBelow(int number) const override
+    {
+        randomBelow = number;
+        return randomResult;
+    }
     int money() const override { return credits; }
     int powerBalance() const override { return power; }
     int spiceCellsNearRefineries(int cells) const override
@@ -153,6 +160,15 @@ struct FakeCommander : brains::AICommander {
         moved_squads.push_back(squad);
         return true;
     }
+    bool orderFromStarport(unitTypeID type) override
+    {
+        if (!starportOffers.contains(type)) return false;
+        ordered.push_back(type);
+        return true;
+    }
+
+    std::set<unitTypeID> starportOffers; // what orderFromStarport() can order
+    std::vector<unitTypeID> ordered;
 
     std::vector<std::pair<brains::SquadId, unitTypeID>> assigned;
     std::vector<brains::SquadId> released;
@@ -1023,4 +1039,112 @@ TEST_CASE("Squad templates - the units that are in no squad can be counted and c
     tick(runner, blackboard, commander, 1, true, &memory);
     CHECK(memory.getVar("free_tanks") == brains::ScriptValue{3});
     CHECK(commander.trained.size() == 1);
+}
+
+TEST_CASE("AI rules - chance() is a random whole number from the first to the second number", "[ai][player]")
+{
+    FakeBlackboard blackboard;
+    blackboard.randomResult = 3;
+    FakeCommander commander;
+    brains::ScriptMemory memory;
+    brains::AIRuleRunner runner(rulesFrom(
+        "[StateVariables]\nroll = 0\n"
+        "[Rule: a]\nWHEN roll IS 0\nDO SET roll TO chance(5, 10)\nPRIORITY 1\nCOOLDOWN 0\n"));
+
+    tick(runner, blackboard, commander, 1, false, &memory);
+
+    REQUIRE(blackboard.randomBelow == 6); // 5, 6, 7, 8, 9 or 10
+    REQUIRE(memory.getVar("roll") == brains::ScriptValue{8});
+}
+
+TEST_CASE("Starport rules - the starport channel takes one order per tick, the highest priority first", "[ai][starport]")
+{
+    FakeBlackboard blackboard;
+    FakeCommander commander;
+    commander.starportOffers = {unitTypeID::TANK, unitTypeID::QUAD};
+    brains::AIRuleRunner runner(rulesFrom(
+        "[Rule: siege tank]\nWHEN starport_accepts_orders()\nDO order_from_starport(SIEGETANK)\nPRIORITY 3\nCOOLDOWN 0\n"
+        "[Rule: tank]\nWHEN starport_accepts_orders()\nDO order_from_starport(TANK)\nPRIORITY 2\nCOOLDOWN 0\n"
+        "[Rule: quad]\nWHEN starport_accepts_orders()\nDO order_from_starport(QUAD)\nPRIORITY 1\nCOOLDOWN 0\n"));
+
+    tick(runner, blackboard, commander, 1);
+    REQUIRE(commander.ordered.empty());
+
+    blackboard.starportOpen = true;
+    tick(runner, blackboard, commander, 1);
+    // the siege tank is not offered: that rule does not take the channel, the tank goes, the quad waits
+    REQUIRE(commander.ordered == std::vector<unitTypeID>{unitTypeID::TANK});
+}
+
+namespace {
+
+// the starport is open, the brain has the credits and every roll is the lowest: 1
+struct ShippedSkirmishRules {
+    FakeBlackboard blackboard;
+    FakeCommander commander;
+    brains::ScriptMemory memory;
+    brains::AIRuleRunner runner{shippedRules("SkirmishRules.brn")};
+
+    ShippedSkirmishRules()
+    {
+        blackboard.starportOpen = true;
+        blackboard.credits = 1500;
+        commander.starportOffers = {unitTypeID::SIEGETANK, unitTypeID::LAUNCHER, unitTypeID::TANK, unitTypeID::QUAD};
+    }
+
+    void ticks(int times) { tick(runner, blackboard, commander, times, false, &memory); }
+};
+
+}
+
+TEST_CASE("Shipped skirmish rules - a lucky roll every 15 ticks orders the first unit the starport offers", "[ai][starport]")
+{
+    ShippedSkirmishRules rules;
+    rules.commander.starportOffers = {unitTypeID::LAUNCHER, unitTypeID::QUAD};
+
+    rules.ticks(14);
+    REQUIRE(rules.commander.ordered.empty());
+
+    rules.ticks(1);
+    REQUIRE(rules.blackboard.randomBelow == 100);
+    REQUIRE(rules.commander.ordered == std::vector<unitTypeID>{unitTypeID::LAUNCHER});
+
+    rules.ticks(15);
+    REQUIRE(rules.commander.ordered.size() == 2);
+}
+
+TEST_CASE("Shipped skirmish rules - a roll of 35 or less orders, 36 or more does not", "[ai][starport]")
+{
+    ShippedSkirmishRules rules;
+    rules.blackboard.randomResult = 35; // a roll of 36
+    rules.ticks(15);
+    REQUIRE(rules.commander.ordered.empty());
+
+    rules.blackboard.randomResult = 34; // a roll of 35
+    rules.ticks(15);
+    REQUIRE(rules.commander.ordered == std::vector<unitTypeID>{unitTypeID::SIEGETANK});
+}
+
+TEST_CASE("Shipped skirmish rules - no order below 1500 credits, and a roll gives one try only", "[ai][starport]")
+{
+    ShippedSkirmishRules rules;
+    rules.blackboard.credits = 1499;
+    rules.ticks(15);
+    REQUIRE(rules.commander.ordered.empty());
+
+    // the credits come in after the roll: no order until the next roll
+    rules.blackboard.credits = 5000;
+    rules.ticks(14);
+    REQUIRE(rules.commander.ordered.empty());
+    rules.ticks(1);
+    REQUIRE(rules.commander.ordered.size() == 1);
+}
+
+TEST_CASE("Shipped skirmish rules - no roll and no order while the starport does not accept orders", "[ai][starport]")
+{
+    ShippedSkirmishRules rules;
+    rules.blackboard.starportOpen = false;
+    rules.ticks(30);
+    REQUIRE(rules.commander.ordered.empty());
+    REQUIRE(rules.blackboard.randomBelow == 0);
 }

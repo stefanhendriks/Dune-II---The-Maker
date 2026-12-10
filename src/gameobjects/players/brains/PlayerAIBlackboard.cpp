@@ -24,6 +24,7 @@
 #include "gameobjects/map/TerrainTypes.hpp"
 #include "gameobjects/players/cPlayer.h"
 #include "gameobjects/structures/cAbstractStructure.h"
+#include "gameobjects/structures/cOrderProcesser.h"
 #include "gameobjects/units/cUnit.h"
 #include "gameobjects/units/UnitTypeID.hpp"
 #include "sAiParameters.h"
@@ -238,6 +239,11 @@ bool PlayerAIBlackboard::isEnemyDetected() const
 }
 
 // a new target is picked when an idle unit is near enough, or a moving unit is nearly there
+bool PlayerAIBlackboard::starportAcceptsOrders() const
+{
+    return m_player->getOrderProcesser()->acceptsOrders();
+}
+
 bool PlayerAIBlackboard::squadArrived(SquadId squad) const
 {
     const std::optional<SquadDestination> destination = m_squads.target(squad);

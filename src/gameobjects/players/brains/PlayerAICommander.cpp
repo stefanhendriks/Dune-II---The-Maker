@@ -21,9 +21,14 @@
 #include "gameobjects/structures/cStructureFactory.h"
 #include "gameobjects/units/cUnit.h"
 #include "gameobjects/structures/cAbstractStructure.h"
+#include "gameobjects/structures/cOrderProcesser.h"
+#include "sidebar/cBuildingList.h"
+#include "sidebar/cBuildingListItem.h"
+#include "sidebar/cSideBar.h"
 #include "sAiParameters.h"
 #include "utils/RNG.hpp"
 
+#include <format>
 #include <utility>
 
 namespace brains {
@@ -66,6 +71,23 @@ bool PlayerAICommander::placeStructure()
     if (m_objects->getStructureFactory()->isStructureLimitReached() && !cStructureFactory::isModifyingTerrain(type)) return false;
 
     m_player->placeItem(*cell, m_player->getStructureBuildingListItemBeingBuilt());
+    return true;
+}
+
+bool PlayerAICommander::orderFromStarport(unitTypeID type)
+{
+    cOrderProcesser *orderProcesser = m_player->getOrderProcesser();
+    if (!orderProcesser->acceptsOrders()) return false;
+
+    cBuildingListItem *item = m_player->getSideBar()->getList(eListType::LIST_STARPORT)->getItemByBuildId(std::to_underlying(type));
+    if (item == nullptr || !m_player->hasEnoughCreditsFor(item->getBuildCost())) return false;
+
+    // the same steps as a human order (cSideBar::onMouseClickedLeft, then the order button in cOrderDrawer)
+    item->increaseTimesOrdered();
+    orderProcesser->addOrder(item);
+    m_player->substractCredits(item->getBuildCost());
+    orderProcesser->placeOrder();
+    m_player->log(std::format("PlayerAICommander::orderFromStarport(): ordered unit type [{}] for [{}] credits", type, item->getBuildCost()));
     return true;
 }
 

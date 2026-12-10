@@ -443,3 +443,49 @@ TEST_CASE("AIRulesLoader refuses the unit and squad functions with the wrong arg
     CHECK_FALSE(loadRules(TEMPLATES + "[Rule: a]\nWHEN 1 < unassigned_unit_count(Raiders)\nDO place_structure()" + TAIL).success);
     CHECK_FALSE(loadRules(TEMPLATES + "[Rule: a]\nWHEN 1 < unassigned_unit_count(REFINERY)\nDO place_structure()" + TAIL).success);
 }
+
+TEST_CASE("AIRulesLoader reads chance() with two whole numbers, the first not above the second", "[ai][rules]")
+{
+    const std::string tail = "\nPRIORITY 1\nCOOLDOWN 0\n";
+    const LoadResult result = loadRules("[StateVariables]\nroll = 0\n[Rule: a]\nWHEN roll IS 0\nDO SET roll TO chance(1, 100)" + tail);
+
+    REQUIRE(result.success);
+    const auto& value = std::get<brains::PlayerValue>(result.rules[0].assignment->value);
+    CHECK(value.sensor == brains::PlayerSensor::CHANCE);
+    CHECK(std::get<brains::NumberRange>(value.argument).least == 1);
+    CHECK(std::get<brains::NumberRange>(value.argument).most == 100);
+
+    CHECK(loadRules("[Rule: a]\nWHEN chance(3, 3) < 5\nDO place_structure()" + tail).success);
+    CHECK(loadRules("[Rule: a]\nWHEN chance(-5,5) < 5\nDO place_structure()" + tail).success);
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN chance(5, 1) < 5\nDO place_structure()" + tail).success);
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN chance(a, 3) < 5\nDO place_structure()" + tail).success);
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN chance(1) < 5\nDO place_structure()" + tail).success);
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN chance() < 5\nDO place_structure()" + tail).success);
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN chance(1, 2, 3) < 5\nDO place_structure()" + tail).success);
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN chance(1, 2)\nDO place_structure()" + tail).success);
+}
+
+TEST_CASE("AIRulesLoader reads starport_accepts_orders() and order_from_starport()", "[ai][rules]")
+{
+    const std::string tail = "\nPRIORITY 1\nCOOLDOWN 0\n";
+    const LoadResult result = loadRules("[Rule: a]\nWHEN starport_accepts_orders()\nDO order_from_starport(SIEGETANK)" + tail);
+
+    REQUIRE(result.success);
+    CHECK(result.rules[0].action == RuleAction::ORDER_FROM_STARPORT);
+    CHECK(result.rules[0].unit == unitTypeID::SIEGETANK);
+    CHECK(result.rules[0].isGameRule());
+
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN starport_accepts_orders()\nDO order_from_starport(FOO)" + tail).success);
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN starport_accepts_orders()\nDO order_from_starport(REFINERY)" + tail).success);
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN starport_accepts_orders()\nDO order_from_starport()" + tail).success);
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN idle()\nDO order_from_starport(TANK)" + tail).success);
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN starport_accepts_orders(TANK)\nDO place_structure()" + tail).success);
+}
+
+TEST_CASE("AIRulesLoader reads the shipped SkirmishRules.brn without errors", "[ai][rules]")
+{
+    brains::AIRuleSet rules;
+    std::vector<std::string> errors;
+    CHECK(AIRulesLoader().load(std::string(D2TM_SOURCE_DIR) + "/resources/bin/SkirmishRules.brn", rules, errors));
+    CHECK(errors.empty());
+}
