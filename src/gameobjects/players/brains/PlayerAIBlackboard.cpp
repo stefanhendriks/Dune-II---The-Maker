@@ -206,6 +206,16 @@ int PlayerAIBlackboard::squadUnitCount(SquadId squad, unitTypeID type) const
     return count;
 }
 
+int PlayerAIBlackboard::unassignedUnitCount(unitTypeID type) const
+{
+    int count = 0;
+    for (int unitId : m_player->getAllMyUnitsForType(type)) {
+        cUnit *unit = m_objects->getUnit(unitId);
+        if (unit->isValid() && !unit->isAssignedAnyMission()) count++;
+    }
+    return count;
+}
+
 // as the campaign brain looks for a unit for a mission
 int PlayerAIBlackboard::idleUnitCount(unitTypeID type) const
 {

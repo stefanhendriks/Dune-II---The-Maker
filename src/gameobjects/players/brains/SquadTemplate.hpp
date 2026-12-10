@@ -18,6 +18,7 @@
 #include "Squad.hpp"
 #include "gameobjects/units/UnitTypeID.hpp"
 
+#include <algorithm>
 #include <optional>
 #include <string>
 #include <vector>
@@ -49,6 +50,15 @@ struct SquadComposition {
             if (unitsOf(slot.unit) < static_cast<int>(slot.count)) return slot.unit;
         }
         return std::nullopt;
+    }
+
+    // whether unitsOf(type), the units available of a type, are enough for every slot
+    template <typename UnitsOf>
+    bool isCoveredBy(const UnitsOf &unitsOf) const
+    {
+        return std::ranges::all_of(slots, [&](const SquadSlot &slot) {
+            return unitsOf(slot.unit) >= static_cast<int>(slot.count);
+        });
     }
 };
 
