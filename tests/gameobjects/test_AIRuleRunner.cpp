@@ -1116,8 +1116,9 @@ TEST_CASE("Shipped skirmish rules - a lucky roll every 15 ticks orders the first
 TEST_CASE("Shipped skirmish rules - a roll of 35 or less orders, 36 or more does not", "[ai][starport]")
 {
     ShippedSkirmishRules rules;
+    rules.ticks(1); // a start pause of 0
     rules.blackboard.randomResult = 35; // a roll of 36
-    rules.ticks(15);
+    rules.ticks(14);
     REQUIRE(rules.commander.ordered.empty());
 
     rules.blackboard.randomResult = 34; // a roll of 35
@@ -1146,7 +1147,7 @@ TEST_CASE("Shipped skirmish rules - no roll and no order while the starport does
     rules.blackboard.starportOpen = false;
     rules.ticks(30);
     REQUIRE(rules.commander.ordered.empty());
-    REQUIRE(rules.blackboard.randomBelow == 0);
+    REQUIRE(rules.memory.getVar("starport_roll") == brains::ScriptValue{100});
 }
 
 TEST_CASE("AI rules - pause() checks no rule and counts no cooldown from the next tick on", "[ai][player]")
@@ -1186,4 +1187,16 @@ TEST_CASE("AI rules - pause(chance()) pauses a random number of ticks", "[ai][pl
     REQUIRE(commander.trained.empty());
     tick(runner, blackboard, commander, 1, false, &memory);
     REQUIRE(commander.trained.size() == 1);
+}
+
+TEST_CASE("Shipped skirmish rules - the first starport roll waits for the start pause", "[ai][starport]")
+{
+    ShippedSkirmishRules rules;
+    rules.blackboard.randomResult = 24; // a start pause of 24 ticks, and a roll of 25
+
+    // tick 1 counts for the roll, the next 24 are the pause, then 14 more
+    rules.ticks(38);
+    REQUIRE(rules.commander.ordered.empty());
+    rules.ticks(1);
+    REQUIRE(rules.commander.ordered == std::vector<unitTypeID>{unitTypeID::SIEGETANK});
 }

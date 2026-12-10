@@ -9,6 +9,10 @@
 ;   PRIORITY  rules run highest priority first (equal priorities: the order of this file)
 ;   COOLDOWN  the rule runs once its conditions have held for this many brain ticks (a tick is about 100 ms)
 ;
+; Start: like the brain's own code, the rules first rest a random 0 to 24 ticks (the code rests on its own, with
+; AI.ini InitialRestRandom=25). pause() takes effect from the next tick, so Start_Done still runs and marks the
+; start as done.
+;
 ; Starport: every 15 ticks that the starport takes an order, the brain rolls a number from 1 to 100. With a roll
 ; below 36 (a chance of 35 in 100) and at least 1500 credits it orders the first of SIEGETANK, LAUNCHER, TANK and
 ; QUAD that the starport offers and it can pay for. The starport channel takes one order per tick: the rule with
@@ -21,7 +25,20 @@ name = "Skirmish"
 
 ; every variable of the rules, with the value it starts with
 [StateVariables]
+started = 0
 starport_roll = 100
+
+[Rule: Start_Pause]
+WHEN started IS 0
+DO pause(chance(0, 24))
+PRIORITY 100
+COOLDOWN 0
+
+[Rule: Start_Done]
+WHEN started IS 0
+DO SET started TO 1
+PRIORITY 99
+COOLDOWN 0
 
 [Rule: Starport_Roll]
 WHEN starport_accepts_orders()
