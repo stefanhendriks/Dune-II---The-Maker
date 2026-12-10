@@ -33,6 +33,7 @@
 #include "gameobjects/units/cUnits.h"
 #include "gameobjects/map/cMapEditor.h"
 #include "gameobjects/map/MapGeometry.hpp"
+#include "gameobjects/map/ExitCell.hpp"
 #include "gameobjects/players/cPlayer.h"
 #include "gameobjects/players/cPlayers.h"
 #include "utils/cSoundPlayer.h"
@@ -364,8 +365,9 @@ std::vector<int> cAbstractStructure::getCellsOfStructure()
 }
 
 /**
- * Searches around the border of a structure (from top left to bottom right) for a cell where a unit of this type
- * can be put. If found, returns it. If fails, it returns -1
+ * Searches around the border of a structure for a cell where a unit of this type can be put. Of those cells it
+ * returns the one facing the rally point of a human player, otherwise the one facing the map centre.
+ * If there is no such cell, it returns -1
  * @return
  */
 int cAbstractStructure::getNonOccupiedCellAroundStructure(unitTypeID unitType)
@@ -373,15 +375,21 @@ int cAbstractStructure::getNonOccupiedCellAroundStructure(unitTypeID unitType)
     cMap *map = m_objects->getMap();
     const bool airborn = m_info->getUnitInfo(unitType).airborn;
 
+    std::vector<int> freeCells;
     for (int cell : getCellsAroundStructure()) {
         // a flying unit only needs free air, any other unit needs ground it can stand on
         const bool isFree = airborn ? !map->occupiedInDimension(cell, MAPID_AIR) : map->canDeployUnitTypeAtCell(cell, unitType);
         if (isFree) {
-            return cell;
+            freeCells.push_back(cell);
         }
     }
 
-    return -1; // fail
+    const MapGeometry &geometry = *m_objects->getMapGeometry();
+    int targetCell = geometry.makeCell(geometry.getWidth() / 2, geometry.getHeight() / 2);
+    if (getPlayer()->isHuman() && getRallyPoint() > -1) {
+        targetCell = getRallyPoint();
+    }
+    return ExitCell::choose(geometry, freeCells, targetCell);
 }
 
 void cAbstractStructure::think_guard()
