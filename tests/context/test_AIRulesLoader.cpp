@@ -1,8 +1,10 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <chrono>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <string>
 
 #include "context/AIRulesLoader.hpp"
@@ -512,4 +514,77 @@ TEST_CASE("AIRulesLoader reads pause() with a whole number of ticks or chance(),
     CHECK_FALSE(loadRules("[Rule: a]\nWHEN money() < 5\nDO pause(money())" + tail).success);
     CHECK_FALSE(loadRules("[StateVariables]\nx = 3\n[Rule: a]\nWHEN money() < 5\nDO pause(x)" + tail).success);
     CHECK_FALSE(loadRules("[Rule: a]\nWHEN idle()\nDO pause(5)" + tail).success);
+}
+
+namespace {
+
+// the shipped SkirmishRules.brn with one piece of it replaced
+LoadResult loadSkirmishRulesWith(const std::string& from, const std::string& to)
+{
+    std::ifstream file(std::string(D2TM_SOURCE_DIR) + "/resources/bin/SkirmishRules.brn");
+    std::string contents((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+    const std::size_t at = contents.find(from);
+    REQUIRE(at != std::string::npos);
+    contents.replace(at, from.size(), to);
+    return loadFile(contents);
+}
+
+bool mentions(const std::vector<std::string>& errors, const std::string& text)
+{
+    return std::ranges::any_of(errors, [&text](const std::string& error) {
+        return error.find(text) != std::string::npos;
+    });
+}
+
+}
+
+TEST_CASE("AIRulesLoader reads the shipped SkirmishRules.brn as the rules the skirmish brain needs", "[ai][rules]")
+{
+    const LoadResult result = loadSkirmishRulesWith("", "");
+    REQUIRE(result.success);
+    CHECK(result.ruleSet.name == "Skirmish");
+    CHECK(result.ruleSet.stateVariables.contains("started"));
+    CHECK(result.ruleSet.stateVariables.contains("starport_roll"));
+    for (const AIRule& rule : result.rules) {
+        CHECK(rule.isGameRule());
+    }
+}
+
+TEST_CASE("AIRulesLoader names the rule of a mistake in SkirmishRules.brn", "[ai][rules]")
+{
+    const LoadResult backwards = loadSkirmishRulesWith("pause(chance(0, 24))", "pause(chance(24, 0))");
+    CHECK_FALSE(backwards.success);
+    CHECK(mentions(backwards.errors, "Start_Pause"));
+
+    const LoadResult negative = loadSkirmishRulesWith("pause(chance(0, 24))", "pause(chance(-1, 24))");
+    CHECK_FALSE(negative.success);
+    CHECK(mentions(negative.errors, "Start_Pause"));
+
+    const LoadResult unknownUnit = loadSkirmishRulesWith("order_from_starport(QUAD)", "order_from_starport(QAUD)");
+    CHECK_FALSE(unknownUnit.success);
+    CHECK(mentions(unknownUnit.errors, "QAUD"));
+
+    const LoadResult unlistedVariable = loadSkirmishRulesWith("starport_roll = 100", "starport_dice = 100");
+    CHECK_FALSE(unlistedVariable.success);
+    CHECK(mentions(unlistedVariable.errors, "starport_roll"));
+
+    const LoadResult noCooldown = loadSkirmishRulesWith("PRIORITY 5\nCOOLDOWN 15", "PRIORITY 5");
+    CHECK_FALSE(noCooldown.success);
+    CHECK(mentions(noCooldown.errors, "Starport_Roll"));
+}
+
+TEST_CASE("AIRulesLoader reads chance() with equal numbers, and with spaces anywhere", "[ai][rules]")
+{
+    const std::string tail = "\nPRIORITY 1\nCOOLDOWN 0\n";
+    const LoadResult result = loadRules("[Rule: a]\nWHEN chance(7, 7) < 8\nDO place_structure()" + tail);
+    REQUIRE(result.success);
+    const auto& comparison = std::get<brains::Comparison>(result.rules[0].when[0].term);
+    const auto& value = std::get<brains::PlayerValue>(comparison.left);
+    CHECK(std::get<brains::NumberRange>(value.argument).least == 7);
+    CHECK(std::get<brains::NumberRange>(value.argument).most == 7);
+
+    CHECK(loadRules("[Rule: a]\nWHEN chance( 1 ,2 ) < 8\nDO place_structure()" + tail).success);
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN chance(1,) < 8\nDO place_structure()" + tail).success);
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN chance(, 2) < 8\nDO place_structure()" + tail).success);
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN chance(1.5, 2) < 8\nDO place_structure()" + tail).success);
 }

@@ -1200,3 +1200,240 @@ TEST_CASE("Shipped skirmish rules - the first starport roll waits for the start 
     rules.ticks(1);
     REQUIRE(rules.commander.ordered == std::vector<unitTypeID>{unitTypeID::SIEGETANK});
 }
+
+namespace {
+
+// SET roll TO <function> once, and what it gave
+std::optional<brains::ScriptValue> rollOnce(const std::string &function, int randomResult, int *askedBelow = nullptr)
+{
+    FakeBlackboard blackboard;
+    blackboard.randomResult = randomResult;
+    FakeCommander commander;
+    brains::ScriptMemory memory;
+    brains::AIRuleRunner runner(rulesFrom(
+        "[StateVariables]\nroll = -100\n"
+        "[Rule: a]\nWHEN roll IS -100\nDO SET roll TO " + function + "\nPRIORITY 1\nCOOLDOWN 0\n"));
+    tick(runner, blackboard, commander, 1, false, &memory);
+    if (askedBelow) *askedBelow = blackboard.randomBelow;
+    return memory.getVar("roll");
+}
+
+// a pause of pauseTicks on the first tick, and a rule that trains a tank on every tick the rules are checked
+struct PausedTraining {
+    FakeBlackboard blackboard;
+    FakeCommander commander;
+    brains::ScriptMemory memory;
+    brains::AIRuleRunner runner;
+
+    explicit PausedTraining(const std::string &pauseTicks) :
+        runner(rulesFrom(
+            "[StateVariables]\nstarted = 0\n"
+            "[Rule: pause]\nWHEN started IS 0\nDO pause(" + pauseTicks + ")\nPRIORITY 3\nCOOLDOWN 0\n"
+            "[Rule: start]\nWHEN started IS 0\nDO SET started TO 1\nPRIORITY 2\nCOOLDOWN 0\n"
+            "[Rule: train]\nWHEN money() < 100\nDO train_unit(TANK)\nPRIORITY 1\nCOOLDOWN 0\n"))
+    {
+    }
+
+    // how many tanks were trained after each of these ticks
+    std::vector<std::size_t> trainedPerTick(int times)
+    {
+        std::vector<std::size_t> counts;
+        for (int i = 0; i < times; i++) {
+            tick(runner, blackboard, commander, 1, false, &memory);
+            counts.push_back(commander.trained.size());
+        }
+        return counts;
+    }
+};
+
+}
+
+TEST_CASE("AI rules - chance() with equal numbers is always that number", "[ai][player]")
+{
+    int askedBelow = 0;
+    REQUIRE(rollOnce("chance(7, 7)", 0, &askedBelow) == brains::ScriptValue{7});
+    REQUIRE(askedBelow == 1);
+}
+
+TEST_CASE("AI rules - chance() reaches both of its numbers", "[ai][player]")
+{
+    REQUIRE(rollOnce("chance(1, 100)", 0) == brains::ScriptValue{1});
+    REQUIRE(rollOnce("chance(1, 100)", 99) == brains::ScriptValue{100});
+    REQUIRE(rollOnce("chance(0, 24)", 24) == brains::ScriptValue{24});
+}
+
+TEST_CASE("AI rules - chance() works below zero", "[ai][player]")
+{
+    int askedBelow = 0;
+    REQUIRE(rollOnce("chance(-5, 5)", 0, &askedBelow) == brains::ScriptValue{-5});
+    REQUIRE(askedBelow == 11);
+    REQUIRE(rollOnce("chance(-5, 5)", 10) == brains::ScriptValue{5});
+}
+
+TEST_CASE("AI rules - chance() rolls anew every time it is asked", "[ai][player]")
+{
+    FakeBlackboard blackboard;
+    FakeCommander commander;
+    brains::ScriptMemory memory;
+    brains::AIRuleRunner runner(rulesFrom(
+        "[StateVariables]\nroll = 0\n"
+        "[Rule: a]\nWHEN money() < 100\nDO SET roll TO chance(1, 10)\nPRIORITY 1\nCOOLDOWN 0\n"));
+
+    blackboard.randomResult = 2;
+    tick(runner, blackboard, commander, 1, false, &memory);
+    REQUIRE(memory.getVar("roll") == brains::ScriptValue{3});
+    blackboard.randomResult = 6;
+    tick(runner, blackboard, commander, 1, false, &memory);
+    REQUIRE(memory.getVar("roll") == brains::ScriptValue{7});
+}
+
+TEST_CASE("Starport rules - while the highest rule can order, it takes the channel every tick", "[ai][starport]")
+{
+    FakeBlackboard blackboard;
+    FakeCommander commander;
+    commander.starportOffers = {unitTypeID::SIEGETANK, unitTypeID::QUAD};
+    brains::AIRuleRunner runner(rulesFrom(
+        "[Rule: quad]\nWHEN money() < 100\nDO order_from_starport(QUAD)\nPRIORITY 1\nCOOLDOWN 0\n"
+        "[Rule: siege tank]\nWHEN money() < 100\nDO order_from_starport(SIEGETANK)\nPRIORITY 2\nCOOLDOWN 0\n"));
+
+    tick(runner, blackboard, commander, 3);
+    REQUIRE(commander.ordered == std::vector<unitTypeID>(3, unitTypeID::SIEGETANK));
+
+    // the siege tank is no longer offered (or can not be paid): the quad gets the channel
+    commander.starportOffers = {unitTypeID::QUAD};
+    tick(runner, blackboard, commander, 1);
+    REQUIRE(commander.ordered.back() == unitTypeID::QUAD);
+}
+
+TEST_CASE("Starport rules - when nothing can be ordered, no rule takes the channel and none waits a new cooldown", "[ai][starport]")
+{
+    FakeBlackboard blackboard;
+    FakeCommander commander;
+    brains::AIRuleRunner runner(rulesFrom(
+        "[Rule: tank]\nWHEN money() < 100\nDO order_from_starport(TANK)\nPRIORITY 2\nCOOLDOWN 5\n"
+        "[Rule: quad]\nWHEN money() < 100\nDO order_from_starport(QUAD)\nPRIORITY 1\nCOOLDOWN 5\n"));
+
+    tick(runner, blackboard, commander, 10);
+    REQUIRE(commander.ordered.empty());
+
+    // both are due again on the very next tick: the tank, the higher one, goes
+    commander.starportOffers = {unitTypeID::TANK, unitTypeID::QUAD};
+    tick(runner, blackboard, commander, 1);
+    REQUIRE(commander.ordered == std::vector<unitTypeID>{unitTypeID::TANK});
+    tick(runner, blackboard, commander, 1);
+    REQUIRE(commander.ordered == std::vector<unitTypeID>{unitTypeID::TANK, unitTypeID::QUAD});
+}
+
+TEST_CASE("Starport rules - the starport and construction channels do not block each other", "[ai][starport]")
+{
+    FakeBlackboard blackboard;
+    FakeCommander commander;
+    commander.canBuild = true;
+    commander.starportOffers = {unitTypeID::TANK};
+    brains::AIRuleRunner runner(rulesFrom(
+        "[Rule: build]\nWHEN money() < 100\nDO build_structure(WINDTRAP)\nPRIORITY 2\nCOOLDOWN 0\n"
+        "[Rule: order]\nWHEN money() < 100\nDO order_from_starport(TANK)\nPRIORITY 1\nCOOLDOWN 0\n"));
+
+    tick(runner, blackboard, commander, 1);
+    REQUIRE(commander.built == std::vector<structureID>{structureID::WINDTRAP});
+    REQUIRE(commander.ordered == std::vector<unitTypeID>{unitTypeID::TANK});
+}
+
+TEST_CASE("Shipped skirmish rules - a roll on which nothing can be ordered is not tried again until the next roll", "[ai][starport]")
+{
+    ShippedSkirmishRules rules;
+    rules.commander.starportOffers = {};
+    rules.ticks(15); // the lucky roll finds nothing offered
+    REQUIRE(rules.commander.ordered.empty());
+    REQUIRE(rules.memory.getVar("starport_roll") == brains::ScriptValue{100});
+
+    rules.commander.starportOffers = {unitTypeID::QUAD};
+    rules.ticks(14);
+    REQUIRE(rules.commander.ordered.empty());
+    rules.ticks(1);
+    REQUIRE(rules.commander.ordered == std::vector<unitTypeID>{unitTypeID::QUAD});
+}
+
+TEST_CASE("Shipped skirmish rules - an order costs the roll even when the credits would allow more", "[ai][starport]")
+{
+    ShippedSkirmishRules rules;
+    rules.blackboard.credits = 100000;
+    rules.ticks(15);
+    REQUIRE(rules.commander.ordered.size() == 1);
+    rules.ticks(14);
+    REQUIRE(rules.commander.ordered.size() == 1);
+}
+
+TEST_CASE("Shipped skirmish rules - the roll counts only while the starport accepts orders", "[ai][starport]")
+{
+    ShippedSkirmishRules rules;
+    rules.ticks(10);
+    rules.blackboard.starportOpen = false; // a frigate is on its way
+    rules.ticks(20);
+    rules.blackboard.starportOpen = true;
+    rules.ticks(14); // a new wait of 15 ticks
+    REQUIRE(rules.commander.ordered.empty());
+    rules.ticks(1);
+    REQUIRE(rules.commander.ordered.size() == 1);
+}
+
+TEST_CASE("AI rules - pause(N) skips exactly the next N ticks, then the rules go on as before", "[ai][player]")
+{
+    PausedTraining rules("3");
+    // tick 1 runs to the end, ticks 2 to 4 are the pause
+    REQUIRE(rules.trainedPerTick(6) == std::vector<std::size_t>{1, 1, 1, 1, 2, 3});
+}
+
+TEST_CASE("AI rules - pause(0) skips no tick", "[ai][player]")
+{
+    PausedTraining rules("0");
+    REQUIRE(rules.trainedPerTick(3) == std::vector<std::size_t>{1, 2, 3});
+}
+
+TEST_CASE("AI rules - pause(chance()) skips as many ticks as it rolled", "[ai][player]")
+{
+    PausedTraining lowest("chance(0, 24)");
+    lowest.blackboard.randomResult = 0;
+    REQUIRE(lowest.trainedPerTick(2) == std::vector<std::size_t>{1, 2});
+
+    PausedTraining highest("chance(0, 24)");
+    highest.blackboard.randomResult = 24;
+    const std::vector<std::size_t> counts = highest.trainedPerTick(26);
+    REQUIRE(counts[24] == 1); // tick 25, the last of the pause
+    REQUIRE(counts[25] == 2);
+}
+
+TEST_CASE("AI rules - a pause also stops the rules about a worm", "[ai][sandworm]")
+{
+    FakeBlackboard blackboard;
+    blackboard.worms = {UnitId{1}};
+    blackboard.cell = CellId{42};
+    FakeCommander commander;
+    brains::ScriptMemory memory;
+    brains::AIRuleRunner runner(rulesFrom(
+        "[StateVariables]\nstarted = 0\n"
+        "[Rule: pause]\nWHEN started IS 0\nDO pause(2)\nPRIORITY 3\nCOOLDOWN 0\n"
+        "[Rule: start]\nWHEN started IS 0\nDO SET started TO 1\nPRIORITY 2\nCOOLDOWN 0\n"
+        "[Rule: wander]\nWHEN idle()\nDO move_to_random_sandworm_cell()\nPRIORITY 1\nCOOLDOWN 1\n"));
+
+    tick(runner, blackboard, commander, 1, true, &memory);
+    const std::size_t afterFirstTick = commander.moved.size();
+    tick(runner, blackboard, commander, 2, true, &memory);
+    REQUIRE(commander.moved.size() == afterFirstTick);
+    tick(runner, blackboard, commander, 1, true, &memory);
+    REQUIRE(commander.moved.size() == afterFirstTick + 1);
+}
+
+TEST_CASE("AI rules - a new pause() is only possible once the pause is over", "[ai][player]")
+{
+    FakeBlackboard blackboard;
+    FakeCommander commander;
+    brains::ScriptMemory memory;
+    brains::AIRuleRunner runner(rulesFrom(
+        "[Rule: pause]\nWHEN money() < 100\nDO pause(2)\nPRIORITY 2\nCOOLDOWN 0\n"
+        "[Rule: train]\nWHEN money() < 100\nDO train_unit(TANK)\nPRIORITY 1\nCOOLDOWN 0\n"));
+
+    // a pause that holds every tick: one tick of rules, two of pause, and so on
+    tick(runner, blackboard, commander, 9, false, &memory);
+    REQUIRE(commander.trained.size() == 3);
+}
