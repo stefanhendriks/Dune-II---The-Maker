@@ -19,8 +19,13 @@
 #include "gameobjects/structures/StructureID.hpp"
 #include "gameobjects/players/brains/cPlayerBrain.h"
 #include "gameobjects/players/brains/cPlayerBrainData.h"
+#include "gameobjects/players/brains/AIRuleRunner.hpp"
+#include "gameobjects/players/brains/BasePlan.hpp"
+#include "gameobjects/players/brains/PlayerAICommander.hpp"
+#include "gameobjects/players/brains/Squads.hpp"
 #include "gameobjects/players/brains/missions/cPlayerBrainMission.h"
 
+#include <memory>
 #include <set>
 #include "gameobjects/units/UnitTypeID.hpp"
 
@@ -114,6 +119,15 @@ private:
     std::vector<cPlayerBrainMission> m_missions;
     std::vector<s_structurePosition> m_myBase;
     std::vector<s_buildOrder> m_buildOrders;
+
+    // SkirmishRules.brn, run next to the code of this brain: what the rules do, this code no longer does
+    AIRuleRunner m_ruleRunner;
+    ScriptMemory m_scriptMemory;
+    std::unique_ptr<AIBlackboard> m_blackboard;
+    BasePlan m_basePlan;
+    Squads m_squads;
+    bool m_enemyDetected = false; // follows m_state
+    std::unique_ptr<PlayerAICommander> m_commander;
 
     void onMyStructureDestroyed(const CommonEvent &event);
 
@@ -230,8 +244,6 @@ private:
     void addBuildOrderForUnit(unitTypeID type);
 
     void buildUnitIfICanAndNotAlreadyQueued(unitTypeID type);
-
-    void orderUnitFromStarportIfWanted();
 
     void logMissions();
 

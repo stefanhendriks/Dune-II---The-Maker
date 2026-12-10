@@ -64,6 +64,7 @@ cp resources/bin/AI.ini bin
 cp resources/bin/SandwormRules.brn bin
 cp resources/bin/EmptyRules.brn bin
 cp resources/bin/CampaignRules.brn bin
+cp resources/bin/SkirmishRules.brn bin
 echo "13. Copy txt files"
 cp resources/doc/versionhistory.txt bin
 cp resources/doc/controls.txt bin

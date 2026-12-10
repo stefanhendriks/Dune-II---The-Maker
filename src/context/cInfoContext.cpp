@@ -197,3 +197,11 @@ void cInfoContext::setCampaignRules(brains::AIRuleSet rules) {
 const brains::AIRuleSet& cInfoContext::getCampaignRules() const {
     return m_campaignRules;
 }
+
+void cInfoContext::setSkirmishRules(brains::AIRuleSet rules) {
+    m_skirmishRules = std::move(rules);
+}
+
+const brains::AIRuleSet& cInfoContext::getSkirmishRules() const {
+    return m_skirmishRules;
+}

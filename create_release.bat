@@ -63,6 +63,7 @@ copy resources\bin\AI.ini bin || exit /b 1
 copy resources\bin\SandwormRules.brn bin || exit /b 1
 copy resources\bin\EmptyRules.brn bin || exit /b 1
 copy resources\bin\CampaignRules.brn bin || exit /b 1
+copy resources\bin\SkirmishRules.brn bin || exit /b 1
 echo 13. Copy txt files
 copy resources\doc\versionhistory.txt bin || exit /b 1
 copy resources\doc\controls.txt bin || exit /b 1

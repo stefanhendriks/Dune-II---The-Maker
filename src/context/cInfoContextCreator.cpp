@@ -169,6 +169,7 @@ void cInfoContextCreator::installAIRules(cInfoContext& infoContext) {
     infoContext.setSandwormRules(loadRules("SandwormRules.brn"));
     infoContext.setEmptyRules(loadRules("EmptyRules.brn"));
     infoContext.setCampaignRules(loadRules("CampaignRules.brn"));
+    infoContext.setSkirmishRules(loadRules("SkirmishRules.brn"));
 }
 
 /********************************
