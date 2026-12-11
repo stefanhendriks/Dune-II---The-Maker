@@ -2942,7 +2942,7 @@ bool cUnit::isBlockedByUnit(int unitId)
     // an enemy infantry unit does not block me when I can squish it
     if (!canSquishInfantry()) return true;
     cUnit *unitAtCell = m_objects->getUnit(unitId);
-    return !(unitAtCell->isValid() && unitAtCell->iPlayer != iPlayer && unitAtCell->isInfantryUnit());
+    return !(unitAtCell->isValid() && !unitAtCell->getPlayer()->isSameTeamAs(getPlayer()) && unitAtCell->isInfantryUnit());
 }
 
 bool cUnit::isBlockedByTerrain(int cell)
