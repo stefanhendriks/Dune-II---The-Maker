@@ -1214,7 +1214,9 @@ std::optional<brains::ScriptValue> rollOnce(const std::string &function, int ran
         "[StateVariables]\nroll = -100\n"
         "[Rule: a]\nWHEN roll IS -100\nDO SET roll TO " + function + "\nPRIORITY 1\nCOOLDOWN 0\n"));
     tick(runner, blackboard, commander, 1, false, &memory);
-    if (askedBelow) *askedBelow = blackboard.randomBelow;
+    if (askedBelow) {
+        *askedBelow = blackboard.randomBelow;
+    }
     return memory.getVar("roll");
 }
 
