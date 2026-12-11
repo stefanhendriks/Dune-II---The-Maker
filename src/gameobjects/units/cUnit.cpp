@@ -1254,8 +1254,8 @@ void cUnit::thinkFast_guard()
 
         // TODO: move this code somewhere else?
         if (!getPlayer()->isHuman()) {
-            if (unitToAttack->isInfantryUnit() && canSquishInfantry()) {
-                // AI will try to squish infantry units
+            if (wantsToRunOver(*unitToAttack)) {
+                // AI will try to squish infantry units (only units without a weapon do)
                 move_to(unitToAttack->position.iCell);
             }
             else {
@@ -2296,7 +2296,8 @@ void cUnit::attackUnitUnlessAirborn(const cUnit &unit)
 
 bool cUnit::wantsToRunOver(const cUnit &unit)
 {
-    return canSquishInfantry() && unit.isInfantryUnit();
+    // only units without a weapon (harvester, MCV) attack infantry by squishing it, all others shoot it
+    return canSquishInfantry() && !getUnitInfo().canAttackUnits && unit.isInfantryUnit();
 }
 
 void cUnit::aiReactToBeingShotByUnit(cUnit &unitWhoShotMe)
