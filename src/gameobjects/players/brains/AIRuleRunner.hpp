@@ -30,6 +30,7 @@ namespace brains {
 // action per tick: of the rules that are due, the one with the highest PRIORITY goes first. So does the starport
 // channel (order_from_starport()). An action that does nothing does not take its channel.
 // pause() stops the rules from the next tick on: none is checked, no cooldown counts, until the pause is over.
+// Variables with a start value still get it during a pause.
 class AIRuleRunner {
 public:
     AIRuleRunner() = default;
