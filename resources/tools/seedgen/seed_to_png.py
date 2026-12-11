@@ -38,8 +38,11 @@ def default_seed2map():
 
 def generate_map(seed2map, seed):
     # seed2map prints the map and also writes it to the file named by its second argument
-    result = subprocess.run([seed2map, str(seed), os.devnull], capture_output=True, text=True, check=True)
-    return [line for line in result.stdout.splitlines() if line]
+    result = subprocess.run([seed2map, str(seed), os.devnull], capture_output=True, text=True)
+    rows = [line for line in result.stdout.splitlines() if line]
+    if result.returncode != 0 or not rows or any(cell not in COLOURS for row in rows for cell in row):
+        sys.exit(f'seed2map failed for seed {seed} (exit code {result.returncode}):\n{result.stdout}{result.stderr}')
+    return rows
 
 
 def png_chunk(kind, data):
@@ -74,6 +77,8 @@ def main():
     if not os.path.isfile(args.seed2map):
         sys.exit(f'{args.seed2map} not found: run make in {os.path.dirname(default_seed2map())} first')
     last = args.first if args.last is None else args.last
+    if last < args.first:
+        parser.error('last seed is lower than the first seed')
     os.makedirs(args.output, exist_ok=True)
 
     for seed in range(args.first, last + 1):
