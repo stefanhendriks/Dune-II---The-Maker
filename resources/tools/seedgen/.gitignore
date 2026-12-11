@@ -1,0 +1,4 @@
+*.o
+seed2map
+seed2map.exe
+png/
