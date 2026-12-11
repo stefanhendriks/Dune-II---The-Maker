@@ -238,12 +238,12 @@ bool PlayerAIBlackboard::isEnemyDetected() const
     return m_enemyDetected;
 }
 
-// a new target is picked when an idle unit is near enough, or a moving unit is nearly there
 bool PlayerAIBlackboard::starportAcceptsOrders() const
 {
     return m_player->getOrderProcesser()->acceptsOrders();
 }
 
+// a new target is picked when an idle unit is near enough, or a moving unit is nearly there
 bool PlayerAIBlackboard::squadArrived(SquadId squad) const
 {
     const std::optional<SquadDestination> destination = m_squads.target(squad);
