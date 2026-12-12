@@ -79,6 +79,8 @@ class LogViewer:
         self.stream_status = queue.Queue()
         if source is not None and os.path.isfile(source):
             self.load_file(source)
+        elif source is not None and looks_like_path(source):
+            self.root.title(f"Log viewer - file not found: {source}")
         else:
             self.watch_game(source or "")
 
