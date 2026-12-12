@@ -25,7 +25,6 @@
 #include "network/GetLogCommand.hpp"
 #include "network/GetMapsCommand.hpp"
 #include "network/SubscribeCommand.hpp"
-#include <map>
 #include "network/TcpNetworkServer.hpp"
 #include "game/GameStateMachine.hpp"
 #include "game/GameStateTransition.hpp"
@@ -106,6 +105,7 @@
 
 #include <format>
 #include <algorithm>
+#include <map>
 #include <random>
 #include <vector>
 #include <iostream>
@@ -1325,7 +1325,6 @@ std::optional<PositionsSnapshot> cGame::collectPositions()
     }
 
     PositionsSnapshot snapshot;
-    snapshot.tick = ++m_positionsTick;
     for (auto &entry : blocks) {
         snapshot.players.push_back(std::move(entry.second));
     }
