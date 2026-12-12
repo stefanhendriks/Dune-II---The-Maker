@@ -32,7 +32,7 @@ Read [the wiki](https://github.com/stefanhendriks/Dune-II---The-Maker/wiki) for 
 ## Prerequisites
 - `CMake` version 3.21 or higher
 - `GCC` version 14 or higher
-- `SDL3` with `SDL3_image`, `SDL3_ttf` and `SDL3_mixer`
+- `SDL3` with `SDL3_image`, `SDL3_ttf`, `SDL3_mixer` and `SDL3_net`
 - `Catch2` version 3 (for the unit tests)
 
 The `install_dependencies_*.sh` scripts (and the MSYS2 package list for Windows, see below) install the libraries.
