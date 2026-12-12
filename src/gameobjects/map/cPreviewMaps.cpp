@@ -17,6 +17,7 @@
 #include "gameobjects/map/TerrainTypes.hpp"
 #include "drawers/SDLDrawer.hpp"
 #include "gameobjects/map/MapGeometry.hpp"
+#include "gameobjects/map/SkirmishMapText.hpp"
 #include "include/Texture.hpp"
 #include "utils/common.h"
 #include "utils/Log.h"
@@ -317,51 +318,17 @@ static std::string normalizeStringForFileName(const std::string& input)
     return output;
 }
 
-static std::optional<char> terrainToMapChar(int terrain)
-{
-    switch (terrain) {
-        case TERRAIN_SAND:
-            return ')';
-        case TERRAIN_ROCK:
-            return '^';
-        case TERRAIN_MOUNTAIN:
-            return 'R';
-        case TERRAIN_SPICEHILL:
-            return '+';
-        case TERRAIN_SPICE:
-            return '-';
-        case TERRAIN_HILL:
-            return 'h';
-        default:
-            return std::nullopt;
-    }
-}
-
 bool cPreviewMaps::saveSkirmishMap(const s_PreviewMap &map, bool backup)
 {
     const std::string fileName = backup
         ? "skirmish/backup.ini"
         : "skirmish/" + normalizeStringForFileName(map.name) + ".ini";
 
-    const size_t requiredTerrainCells = static_cast<size_t>(map.width) * static_cast<size_t>(map.height);
-    if (map.width < 3 || map.height < 3 || map.terrainType.size() < requiredTerrainCells) {
-        Logger::error(COMP_MAP, "cPreviewMaps", "Map terrain data is incomplete: {}", fileName);
+    std::string error;
+    const std::optional<std::string> text = skirmishMapToText(map, error);
+    if (!text) {
+        Logger::error(COMP_MAP, "cPreviewMaps", "{}: {}", error, fileName);
         return false;
-    }
-
-    std::string mapRows;
-    for (int y = 1; y < map.height - 1; y++) {
-        for (int x = 1; x < map.width - 1; x++) {
-            const size_t index = static_cast<size_t>(y) * static_cast<size_t>(map.width) + static_cast<size_t>(x);
-
-            const auto terrainChar = terrainToMapChar(map.terrainType[index]);
-            if (!terrainChar) {
-                Logger::error(COMP_MAP, "cPreviewMaps", "Unknown terrain value {} in map {}", map.terrainType[index], fileName);
-                return false;
-            }
-            mapRows += *terrainChar;
-        }
-        mapRows += '\n';
     }
 
     std::ofstream saveFile(fileName);
@@ -370,34 +337,7 @@ bool cPreviewMaps::saveSkirmishMap(const s_PreviewMap &map, bool backup)
         return false;
     }
 
-    saveFile << "[SKIRMISH]\n";
-    saveFile << "Title = " << map.name << "\n";
-    saveFile << "Author = " << map.author << "\n";
-    saveFile << "Description = " << map.description << "\n\n";
-    saveFile << "Width = " << map.width - 2 << "\nHeight = " << map.height - 2 << "\n";
-    saveFile << "StartCell=";
-    bool firstStartCell = true;
-    for (size_t i = 0; i < map.iStartCell.size(); i++) {
-        if (map.iStartCell[i] != -1) {
-            if (!firstStartCell) {
-                saveFile << ",";
-            }
-            saveFile << map.iStartCell[i];
-            firstStartCell = false;
-        }
-    }
-    saveFile << "\n";
-    const auto writeCells = [&saveFile](const char *key, const std::vector<int> &cells) {
-        if (cells.empty()) return;
-        saveFile << key << "=";
-        for (size_t i = 0; i < cells.size(); i++) {
-            saveFile << (i > 0 ? "," : "") << cells[i];
-        }
-        saveFile << "\n";
-    };
-    writeCells("Bloom", map.blooms);
-    writeCells("Field", map.fields);
-    saveFile << "\n\n[MAP]\n" << mapRows;
+    saveFile << *text;
 
     saveFile.close();
     if (!saveFile) {
