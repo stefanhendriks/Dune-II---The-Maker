@@ -207,6 +207,7 @@ set(D2TM_SOURCES
     utils/texture_utils.cpp
     network/CommandTable.cpp
     network/GetLogCommand.cpp
+    network/GetMapsCommand.cpp
     network/LineBuffer.cpp
     network/LogStream.cpp
     network/TcpNetworkServer.cpp

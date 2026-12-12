@@ -37,6 +37,11 @@ struct Client {
     std::ifstream backlog;
     std::uint64_t backlogLeft = 0;
 
+    // what a command wants sent after its answer (GET_MAPS), and whether the connection closes when all of it is sent
+    std::string payload;
+    std::size_t payloadSent = 0;
+    bool closeAfterPayload = false;
+
     // set when the connection is to be closed: it stays until its last bytes are sent, or the deadline passed
     bool closing = false;
     Uint64 closeDeadline = 0;
@@ -47,6 +52,7 @@ constexpr Uint32 POLL_INTERVAL_MS = 5;
 constexpr std::size_t MAX_CLIENTS = 8;
 constexpr Uint64 IDLE_TIMEOUT_MS = 10000; // a client that sends nothing for this long is dropped (not when it watches the log)
 constexpr int MAX_PENDING_WRITE_BYTES = 256 * 1024; // a log viewer gets more data only when it has received most of what it was sent
+constexpr std::size_t PAYLOAD_CHUNK_BYTES = 16 * 1024;
 constexpr std::size_t BACKLOG_CHUNK_BYTES = 16 * 1024;
 constexpr std::size_t MAX_LOG_LINES_PER_ROUND = 200; // keeps what a slow viewer buffers in its socket small
 
@@ -68,6 +74,19 @@ void startLogStream(Client &client, LogStreamStart stream)
             send(client, "# the log file could not be opened, no backlog");
         }
     }
+}
+
+// Sends the next part of a command's payload. Returns false when the connection is lost.
+bool feedPayload(Client &client)
+{
+    int pending = NET_GetStreamSocketPendingWrites(client.socket);
+    while (pending >= 0 && pending < MAX_PENDING_WRITE_BYTES && client.payloadSent < client.payload.size()) {
+        const std::size_t size = std::min(PAYLOAD_CHUNK_BYTES, client.payload.size() - client.payloadSent);
+        NET_WriteToStreamSocket(client.socket, client.payload.data() + client.payloadSent, static_cast<int>(size));
+        client.payloadSent += size;
+        pending = NET_GetStreamSocketPendingWrites(client.socket);
+    }
+    return pending >= 0;
 }
 
 // Sends the next part of the log to a viewer. Returns false when the connection is lost.
@@ -187,6 +206,12 @@ void TcpNetworkServer::networkThread()
                 if (!feedLogViewer(client)) {
                     close(client);
                 }
+            } else if (client.payloadSent < client.payload.size()) { // receiving a payload is not being idle
+                if (!feedPayload(client)) {
+                    close(client);
+                } else if (client.closeAfterPayload && client.payloadSent == client.payload.size()) {
+                    close(client);
+                }
             } else if (SDL_GetTicks() - client.lastReceivedAt > IDLE_TIMEOUT_MS) {
                 close(client); // sent nothing for too long
             } else if (client.buffer.overflowed()) {
@@ -204,7 +229,11 @@ void TcpNetworkServer::networkThread()
             if (toSend.reply.logStream) {
                 startLogStream(*found, std::move(*toSend.reply.logStream));
             }
-            if (toSend.reply.closeConnection) {
+            if (!toSend.reply.payload.empty()) {
+                found->payload = std::move(toSend.reply.payload);
+                found->payloadSent = 0;
+                found->closeAfterPayload = toSend.reply.closeConnection;
+            } else if (toSend.reply.closeConnection) {
                 close(*found);
             }
         }
