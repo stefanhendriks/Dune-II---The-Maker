@@ -1,5 +1,5 @@
 /**
- * @file NetworkServer.cpp
+ * @file TcpNetworkServer.cpp
  *
  * Dune 2 - The Maker
  *
@@ -13,7 +13,7 @@
  * This is a non-commercial educational project.
  */
 
-#include "network/NetworkServer.hpp"
+#include "network/TcpNetworkServer.hpp"
 
 #include "network/LineBuffer.hpp"
 
@@ -26,7 +26,7 @@
 namespace {
 // everything we know about one connected client
 struct Client {
-    NetworkServer::ClientId id;
+    TcpNetworkServer::ClientId id;
     NET_StreamSocket *socket;
     LineBuffer buffer;
     Uint64 lastReceivedAt; // SDL_GetTicks() of the last bytes we got
@@ -38,17 +38,17 @@ constexpr std::size_t MAX_CLIENTS = 8;
 constexpr Uint64 IDLE_TIMEOUT_MS = 10000; // a client that sends nothing for this long is dropped
 }
 
-NetworkServer::NetworkServer(CommandTable commands, std::uint16_t port)
+TcpNetworkServer::TcpNetworkServer(CommandTable commands, std::uint16_t port)
     : m_commands(std::move(commands)), m_port(port)
 {
 }
 
-NetworkServer::~NetworkServer()
+TcpNetworkServer::~TcpNetworkServer()
 {
     stop();
 }
 
-bool NetworkServer::start(std::string &error)
+bool TcpNetworkServer::start(std::string &error)
 {
     if (m_thread.joinable()) {
         return true;
@@ -64,11 +64,11 @@ bool NetworkServer::start(std::string &error)
         return false;
     }
     m_stopRequested = false;
-    m_thread = std::thread(&NetworkServer::networkThread, this);
+    m_thread = std::thread(&TcpNetworkServer::networkThread, this);
     return true;
 }
 
-void NetworkServer::stop()
+void TcpNetworkServer::stop()
 {
     if (!m_thread.joinable()) {
         return;
@@ -80,14 +80,14 @@ void NetworkServer::stop()
     NET_Quit();
 }
 
-void NetworkServer::processCommands()
+void TcpNetworkServer::processCommands()
 {
     for (const Received &received : m_inbox.drain()) {
         m_outbox.push({received.client, m_commands.execute(received.line)});
     }
 }
 
-void NetworkServer::networkThread()
+void TcpNetworkServer::networkThread()
 {
     auto *server = static_cast<NET_Server *>(m_server);
     std::vector<Client> clients;
