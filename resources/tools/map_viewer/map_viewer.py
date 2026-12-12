@@ -1,0 +1,253 @@
+"""Map viewer for D2TM: draws the map of the running game on screen.
+
+  map_viewer.py                    window with a GET_MAP button; it asks 127.0.0.1:5700 for the map
+  map_viewer.py host[:port]        the same for a game on another machine (default port 5700)
+  map_viewer.py --file map.txt     draw a saved sample (a skirmish map .ini or a saved GET_MAPS answer), no network
+
+The game only listens when it is started with -network (or useNetwork = True in settings.ini).
+After GET_MAP the viewer sends the line GET_MAPS and reads until the game closes the connection.
+
+The text is the format cPreviewMaps::saveSkirmishMap writes: a [SKIRMISH] section with
+Width, Height, StartCell=, Bloom=, Field= (cell numbers, comma separated, in a grid that has a
+one cell border around the map, so cell = y * (Width + 2) + x) and a [MAP] section with one
+row of terrain characters per line. Several such blocks after each other are drawn below each other.
+"""
+import argparse
+import queue
+import socket
+import threading
+import tkinter as tk
+
+DEFAULT_HOST = "127.0.0.1"
+DEFAULT_PORT = 5700
+POLL_INTERVAL_MS = 100
+MAX_CANVAS_WIDTH = 1000  # the cell size shrinks for wide maps so they fit on screen
+MAX_CELL_SIZE = 8
+
+# characters written by cPreviewMaps::terrainToMapChar, colours as in seedgen/seed_to_png.py
+COLOURS = {
+    ')': (216, 172, 104),  # sand
+    'h': (184, 136, 72),   # hill (dunes)
+    '^': (112, 96, 80),    # rock
+    'R': (64, 52, 44),     # mountains
+    '-': (224, 112, 32),   # spice
+    '+': (168, 56, 16),    # spice hill (thick spice)
+}
+UNKNOWN_COLOUR = (255, 0, 255)
+START_COLOUR = "#ffffff"
+BLOOM_COLOUR = "#00c8ff"
+FIELD_COLOUR = "#ffe000"
+
+
+def parse_cells(text):
+    """'1,2,x,3' to [1, 2, 3]: values that are not a number are skipped."""
+    cells = []
+    for part in text.split(","):
+        try:
+            cells.append(int(part))
+        except ValueError:
+            continue
+    return cells
+
+
+def parse_maps(text):
+    """Text in the saveSkirmishMap format to a list of maps.
+
+    A map is a dict: title, width, height, start_cells, blooms, fields (cell numbers, see the module
+    docstring) and rows (the [MAP] lines). A new [SKIRMISH] section starts a new map. Text without a
+    map gives an empty list."""
+    maps = []
+    section = None
+    for line in text.splitlines():
+        stripped = line.strip()
+        if stripped.upper() == "[SKIRMISH]":
+            section = "SKIRMISH"
+            maps.append({"title": "", "width": 0, "height": 0, "start_cells": [], "blooms": [], "fields": [], "rows": []})
+        elif stripped.upper() == "[MAP]":
+            section = "MAP"
+            if not maps:  # a map section without a header: still drawable
+                maps.append({"title": "", "width": 0, "height": 0, "start_cells": [], "blooms": [], "fields": [], "rows": []})
+        elif stripped.startswith("["):
+            section = None
+        elif section == "MAP":
+            if stripped:
+                maps[-1]["rows"].append(stripped)
+        elif section == "SKIRMISH" and "=" in stripped:
+            key, _, value = stripped.partition("=")
+            key, value = key.strip().lower(), value.strip()
+            current = maps[-1]
+            if key == "title":
+                current["title"] = value
+            elif key in ("width", "height"):
+                current[key] = int(value) if value.lstrip("-").isdigit() else 0
+            elif key == "startcell":
+                current["start_cells"] = parse_cells(value)
+            elif key == "bloom":
+                current["blooms"] = parse_cells(value)
+            elif key == "field":
+                current["fields"] = parse_cells(value)
+    for current in maps:
+        # the rows are what is drawn; the file's Width only locates the cell numbers
+        current["cell_width"] = current["width"]  # the stride of the cell numbers, as the file says
+        current["width"] = max([len(row) for row in current["rows"]] or [current["width"]])
+        current["height"] = len(current["rows"])
+    return maps
+
+
+def cell_to_xy(cell, cell_width):
+    """Cell number to (x, y) in the drawn map: the cell numbers include a one cell border."""
+    return cell % (cell_width + 2) - 1, cell // (cell_width + 2) - 1
+
+
+def rgb_hex(rgb):
+    return "#%02x%02x%02x" % rgb
+
+
+def fetch_maps_text(host, port):
+    """Connect, send GET_MAPS and return everything the game sends until it closes the connection."""
+    with socket.create_connection((host, port), timeout=5) as connection:
+        connection.sendall(b"GET_MAPS\n")
+        connection.settimeout(30)
+        chunks = []
+        while True:
+            chunk = connection.recv(65536)
+            if not chunk:
+                break
+            chunks.append(chunk)
+    return b"".join(chunks).decode("utf-8", errors="replace")
+
+
+def parse_address(text):
+    """'host', 'host:port' or '' to (host, port)."""
+    if not text:
+        return DEFAULT_HOST, DEFAULT_PORT
+    host, separator, port = text.rpartition(":")
+    if not separator:
+        return text, DEFAULT_PORT
+    return host or DEFAULT_HOST, int(port)
+
+
+def network_worker(host, port, results):
+    """Thread: put ('ok', text) or ('error', message) on the queue."""
+    try:
+        results.put(("ok", fetch_maps_text(host, port)))
+    except (OSError, ValueError) as error:
+        results.put(("error", f"Could not read the map from {host}:{port}: {error}"))
+
+
+class MapViewer:
+    def __init__(self, root, address, source_file=None):
+        self.root = root
+        self.host, self.port = parse_address(address)
+        self.results = queue.Queue()
+        root.title("D2TM map viewer")
+
+        bar = tk.Frame(root)
+        bar.pack(fill=tk.X)
+        self.button = tk.Button(bar, text="GET_MAP", command=self.get_map)
+        self.button.pack(side=tk.LEFT, padx=4, pady=4)
+        self.status = tk.Label(bar, anchor="w", text=f"{self.host}:{self.port}")
+        self.status.pack(side=tk.LEFT, fill=tk.X, expand=True)
+
+        frame = tk.Frame(root)
+        frame.pack(fill=tk.BOTH, expand=True)
+        self.canvas = tk.Canvas(frame, width=640, height=480, bg="#202020")
+        scroll_y = tk.Scrollbar(frame, orient=tk.VERTICAL, command=self.canvas.yview)
+        scroll_x = tk.Scrollbar(frame, orient=tk.HORIZONTAL, command=self.canvas.xview)
+        self.canvas.configure(yscrollcommand=scroll_y.set, xscrollcommand=scroll_x.set)
+        scroll_y.pack(side=tk.RIGHT, fill=tk.Y)
+        scroll_x.pack(side=tk.BOTTOM, fill=tk.X)
+        self.canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+
+        self.images = []  # tkinter drops an image that nothing references
+        root.after(POLL_INTERVAL_MS, self.poll)
+        if source_file:
+            self.show_text_from_file(source_file)
+
+    def get_map(self):
+        self.button.config(state=tk.DISABLED)
+        self.status.config(text=f"Connecting to {self.host}:{self.port} ...")
+        threading.Thread(target=network_worker, args=(self.host, self.port, self.results), daemon=True).start()
+
+    def poll(self):
+        try:
+            kind, payload = self.results.get_nowait()
+        except queue.Empty:
+            self.root.after(POLL_INTERVAL_MS, self.poll)
+            return
+        self.button.config(state=tk.NORMAL)
+        if kind == "ok":
+            self.show_text(payload, f"{self.host}:{self.port}")
+        else:
+            self.status.config(text=payload)
+        self.root.after(POLL_INTERVAL_MS, self.poll)
+
+    def show_text_from_file(self, path):
+        try:
+            with open(path, encoding="utf-8", errors="replace") as f:
+                self.show_text(f.read(), path)
+        except OSError as error:
+            self.status.config(text=f"Could not read {path}: {error}")
+
+    def show_text(self, text, source=None):
+        maps = parse_maps(text)
+        if not maps or not any(m["rows"] for m in maps):
+            self.status.config(text="The answer holds no map")
+            return
+        self.draw(maps)
+        self.status.config(text=f"{len(maps)} map(s) from {source}" if len(maps) > 1
+                           else f"{maps[0]['title'] or 'Map'}: {maps[0]['width']}x{maps[0]['height']}")
+
+    def draw(self, maps):
+        self.canvas.delete("all")
+        self.images = []
+        widest = max(m["width"] for m in maps)
+        size = max(1, min(MAX_CELL_SIZE, MAX_CANVAS_WIDTH // max(1, widest)))
+        top = 0
+        for current in maps:
+            top = self.draw_map(current, size, top) + 10
+        self.canvas.configure(scrollregion=(0, 0, widest * size, top))
+
+    def draw_map(self, current, size, top):
+        """Draws one map with its top edge at y=top; returns the y of its bottom edge."""
+        width, height = current["width"], current["height"]
+        image = tk.PhotoImage(width=width, height=height)
+        for y, row in enumerate(current["rows"]):
+            image.put("{" + " ".join(rgb_hex(COLOURS.get(c, UNKNOWN_COLOUR)) for c in row.ljust(width, ")")) + "}", to=(0, y))
+        image = image.zoom(size, size)
+        self.images.append(image)
+        self.canvas.create_image(0, top, anchor="nw", image=image)
+
+        def mark(cells, colour, shape):
+            for cell in cells:
+                x, y = cell_to_xy(cell, current["cell_width"] or width)
+                if not (0 <= x < width and 0 <= y < height):
+                    continue  # also skips the random cell (-1)
+                box = (x * size, top + y * size, (x + 1) * size, top + (y + 1) * size)
+                if shape == "oval":
+                    self.canvas.create_oval(*box, outline=colour, width=2)
+                else:
+                    self.canvas.create_rectangle(*box, outline=colour, width=1)
+
+        mark(current["fields"], FIELD_COLOUR, "rect")
+        mark(current["blooms"], BLOOM_COLOUR, "oval")
+        mark(current["start_cells"], START_COLOUR, "oval")
+        return top + height * size
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Draw the D2TM map from the game's TCP server.")
+    parser.add_argument("address", nargs="?", default="", help="host or host:port (default 127.0.0.1:5700)")
+    parser.add_argument("--file", help="draw a saved sample instead of asking the game")
+    args = parser.parse_args()
+    try:
+        parse_address(args.address)
+    except ValueError:
+        parser.error(f"not a host[:port]: {args.address}")
+    root = tk.Tk()
+    MapViewer(root, args.address, args.file)
+    root.mainloop()
+
+
+if __name__ == "__main__":
+    main()
