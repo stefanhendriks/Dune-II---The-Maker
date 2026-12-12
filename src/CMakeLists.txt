@@ -210,6 +210,9 @@ set(D2TM_SOURCES
     network/GetMapsCommand.cpp
     network/LineBuffer.cpp
     network/LogStream.cpp
+    network/PositionsFeed.cpp
+    network/PositionsMessage.cpp
+    network/SubscribeCommand.cpp
     network/TcpNetworkServer.cpp
 )
 
