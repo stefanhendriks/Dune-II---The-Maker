@@ -39,7 +39,7 @@ std::vector<std::string> LogViewerQueue::drain(std::size_t maxLines)
     std::lock_guard<std::mutex> lock(m_mutex);
     std::vector<std::string> lines;
     if (m_dropped > 0) {
-        lines.push_back(std::format("# {} log lines dropped, the viewer was too slow", m_dropped));
+        lines.push_back(std::format("# {} lines dropped, the viewer was too slow", m_dropped));
         m_dropped = 0;
     }
     while (!m_lines.empty() && lines.size() < maxLines) {
@@ -49,12 +49,19 @@ std::vector<std::string> LogViewerQueue::drain(std::size_t maxLines)
     return lines;
 }
 
-std::shared_ptr<LogViewerQueue> LogBroadcaster::subscribe()
+std::shared_ptr<LogViewerQueue> LogBroadcaster::subscribe(std::size_t maxLines)
 {
-    auto viewer = std::make_shared<LogViewerQueue>();
+    auto viewer = std::make_shared<LogViewerQueue>(maxLines);
     std::lock_guard<std::mutex> lock(m_mutex);
     m_viewers.push_back(viewer);
     return viewer;
+}
+
+bool LogBroadcaster::hasSubscribers()
+{
+    std::lock_guard<std::mutex> lock(m_mutex);
+    std::erase_if(m_viewers, [](const std::weak_ptr<LogViewerQueue> &viewer) { return viewer.expired(); });
+    return !m_viewers.empty();
 }
 
 void LogBroadcaster::publish(const std::string &line)
