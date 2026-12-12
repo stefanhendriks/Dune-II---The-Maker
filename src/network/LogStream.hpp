@@ -23,8 +23,8 @@
 #include <string>
 #include <vector>
 
-// The log lines one GET_LOG viewer still has to receive. Bounded: when the viewer is too slow the oldest lines
-// are dropped, so logging never waits for a viewer. Safe to use from several threads.
+// The lines one viewer (GET_LOG, SUBSCRIBE) still has to receive. Bounded: when the viewer is too slow the oldest lines
+// are dropped, so the sender never waits for a viewer. Safe to use from several threads.
 class LogViewerQueue {
 public:
     static constexpr std::size_t DEFAULT_MAX_LINES = 10000;
@@ -33,7 +33,7 @@ public:
 
     void push(std::string line);
 
-    // Takes up to maxLines waiting lines, oldest first. When lines were dropped since the last call, a "# N log lines dropped" line comes first.
+    // Takes up to maxLines waiting lines, oldest first. When lines were dropped since the last call, a "# N lines dropped" line comes first.
     std::vector<std::string> drain(std::size_t maxLines = std::numeric_limits<std::size_t>::max());
 
 private:
@@ -48,7 +48,10 @@ private:
 class LogBroadcaster {
 public:
     // The returned queue receives every line published from now on.
-    std::shared_ptr<LogViewerQueue> subscribe();
+    std::shared_ptr<LogViewerQueue> subscribe(std::size_t maxLines = LogViewerQueue::DEFAULT_MAX_LINES);
+
+    // Whether any viewer is still connected (publishing to nobody can then be skipped).
+    bool hasSubscribers();
 
     void publish(const std::string &line);
 

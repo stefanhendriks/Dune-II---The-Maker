@@ -49,7 +49,7 @@ TEST_CASE("a full viewer queue drops the oldest lines and says so", "[network]")
     const std::vector<std::string> lines = queue.drain();
 
     REQUIRE(lines.size() == 3);
-    REQUIRE(lines[0] == "# 2 log lines dropped, the viewer was too slow");
+    REQUIRE(lines[0] == "# 2 lines dropped, the viewer was too slow");
     REQUIRE(lines[1] == "c");
     REQUIRE(lines[2] == "d");
     REQUIRE(queue.drain().empty());
@@ -78,4 +78,26 @@ TEST_CASE("the broadcaster forgets a viewer nobody holds anymore", "[network]")
     broadcaster.publish("line");
 
     REQUIRE(watcher.expired());
+}
+
+TEST_CASE("a viewer can ask for its own queue size", "[network]")
+{
+    LogBroadcaster broadcaster;
+    const auto small = broadcaster.subscribe(1);
+    broadcaster.publish("a");
+    broadcaster.publish("b");
+
+    REQUIRE(small->drain() == std::vector<std::string>{"# 1 lines dropped, the viewer was too slow", "b"});
+}
+
+TEST_CASE("the broadcaster knows whether anybody is subscribed", "[network]")
+{
+    LogBroadcaster broadcaster;
+    REQUIRE_FALSE(broadcaster.hasSubscribers());
+
+    auto viewer = broadcaster.subscribe();
+    REQUIRE(broadcaster.hasSubscribers());
+
+    viewer.reset();
+    REQUIRE_FALSE(broadcaster.hasSubscribers());
 }
