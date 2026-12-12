@@ -69,7 +69,7 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 ## Project Overview
 
 D2TM (Dune II - The Maker) is a C++23 remake of the classic RTS game Dune II. 
-It uses SDL3 (+ SDL3_image, SDL3_ttf, SDL3_mixer) for rendering, audio, and input. 
+It uses SDL3 (+ SDL3_image, SDL3_ttf, SDL3_mixer, SDL3_net) for rendering, audio, and input. 
 
 Unit tests use Catch2 (v3) and live in `tests/` (registered in `tests/CMakeLists.txt`). They build into `d2tm_tests` alongside the game and run via `ctest`; CI runs them on every platform. The tests cover pure logic only (utils, map geometry); there are no tests that need a running game or SDL window. See also `.claude/rules/build-workflow.md`.
 
