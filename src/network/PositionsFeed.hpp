@@ -18,6 +18,7 @@
 #include "network/LogStream.hpp"
 #include "network/PositionsMessage.hpp"
 
+#include <cstdint>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -37,7 +38,8 @@ public:
     void tick() override {}
 };
 
-// Asks the source for a snapshot (nullopt: nothing to send now) and gives it as one line to every SUBSCRIBE client.
+// Asks the source for a snapshot (nullopt: nothing to send now), numbers it (the tick: 1, 2, 3, ... restarting when
+// the source has nothing or nobody is subscribed) and gives it as one line to every SUBSCRIBE client.
 // Nothing is collected while nobody is subscribed. The source can be the running game, or a recorded game later.
 class BroadcastPositionsFeed : public PositionsFeed {
 public:
@@ -53,4 +55,5 @@ public:
 private:
     std::shared_ptr<LogBroadcaster> m_broadcaster;
     Source m_source;
+    std::uint64_t m_tick = 0;
 };

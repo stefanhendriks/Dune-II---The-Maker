@@ -24,8 +24,15 @@ BroadcastPositionsFeed::BroadcastPositionsFeed(std::shared_ptr<LogBroadcaster> b
 
 void BroadcastPositionsFeed::tick()
 {
-    if (!m_broadcaster->hasSubscribers()) return;
-    if (const auto snapshot = m_source()) {
-        m_broadcaster->publish(positionsToLine(*snapshot));
+    if (!m_broadcaster->hasSubscribers()) {
+        m_tick = 0;
+        return;
     }
+    auto snapshot = m_source();
+    if (!snapshot) {
+        m_tick = 0; // the game is not being played: the next game starts counting again
+        return;
+    }
+    snapshot->tick = ++m_tick;
+    m_broadcaster->publish(positionsToLine(*snapshot));
 }

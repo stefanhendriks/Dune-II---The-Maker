@@ -111,6 +111,25 @@ TEST_CASE("the feed asks the source only while somebody is subscribed", "[networ
     REQUIRE(viewer->drain() == std::vector<std::string>{"POS 1", "POS 2"});
 }
 
+TEST_CASE("the feed numbers the frames and starts again after a pause of the source", "[network]")
+{
+    auto broadcaster = std::make_shared<LogBroadcaster>();
+    bool playing = true;
+    BroadcastPositionsFeed feed(broadcaster, [&playing] {
+        return playing ? std::optional<PositionsSnapshot>(PositionsSnapshot{}) : std::nullopt;
+    });
+    const auto viewer = broadcaster->subscribe();
+
+    feed.tick();
+    feed.tick();
+    playing = false;
+    feed.tick();
+    playing = true;
+    feed.tick();
+
+    REQUIRE(viewer->drain() == std::vector<std::string>{"POS 1", "POS 2", "POS 1"});
+}
+
 TEST_CASE("the feed sends nothing when the source has no snapshot", "[network]")
 {
     auto broadcaster = std::make_shared<LogBroadcaster>();

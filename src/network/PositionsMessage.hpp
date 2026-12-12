@@ -33,7 +33,7 @@ struct PlayerPositions {
 };
 
 struct PositionsSnapshot {
-    std::uint64_t tick = 0; // counts the snapshots of one game, starting at 1
+    std::uint64_t tick = 0; // set by the feed: counts the frames since the game started streaming, from 1
     std::vector<PlayerPositions> players;
 };
 

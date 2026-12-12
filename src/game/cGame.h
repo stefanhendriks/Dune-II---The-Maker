@@ -224,7 +224,6 @@ private:
     std::unique_ptr<Gamepad> m_gamepad;
     std::unique_ptr<NetworkServer> m_networkServer = std::make_unique<NullNetworkServer>(); // a TcpNetworkServer when useNetwork is set
     std::unique_ptr<PositionsFeed> m_positionsFeed = std::make_unique<NullPositionsFeed>(); // a BroadcastPositionsFeed when useNetwork is set
-    std::uint64_t m_positionsTick = 0;
     GamepadCursor m_gamepadCursor;
     GamepadKeys m_gamepadKeys;
     SDL_Window *window;
