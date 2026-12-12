@@ -87,15 +87,16 @@ def parse_maps(text):
             elif key == "field":
                 current["fields"] = parse_cells(value)
     for current in maps:
-        # the rows are what is drawn; Width and Height only locate the cell numbers
+        # the rows are what is drawn; the file's Width only locates the cell numbers
+        current["cell_width"] = current["width"]  # the stride of the cell numbers, as the file says
         current["width"] = max([len(row) for row in current["rows"]] or [current["width"]])
         current["height"] = len(current["rows"])
     return maps
 
 
-def cell_to_xy(cell, width):
+def cell_to_xy(cell, cell_width):
     """Cell number to (x, y) in the drawn map: the cell numbers include a one cell border."""
-    return cell % (width + 2) - 1, cell // (width + 2) - 1
+    return cell % (cell_width + 2) - 1, cell // (cell_width + 2) - 1
 
 
 def rgb_hex(rgb):
@@ -176,7 +177,7 @@ class MapViewer:
             return
         self.button.config(state=tk.NORMAL)
         if kind == "ok":
-            self.show_text(payload)
+            self.show_text(payload, f"{self.host}:{self.port}")
         else:
             self.status.config(text=payload)
         self.root.after(POLL_INTERVAL_MS, self.poll)
@@ -184,17 +185,17 @@ class MapViewer:
     def show_text_from_file(self, path):
         try:
             with open(path, encoding="utf-8", errors="replace") as f:
-                self.show_text(f.read())
+                self.show_text(f.read(), path)
         except OSError as error:
             self.status.config(text=f"Could not read {path}: {error}")
 
-    def show_text(self, text):
+    def show_text(self, text, source=None):
         maps = parse_maps(text)
         if not maps or not any(m["rows"] for m in maps):
             self.status.config(text="The answer holds no map")
             return
         self.draw(maps)
-        self.status.config(text=f"{len(maps)} map(s) from {self.host}:{self.port}" if len(maps) > 1
+        self.status.config(text=f"{len(maps)} map(s) from {source}" if len(maps) > 1
                            else f"{maps[0]['title'] or 'Map'}: {maps[0]['width']}x{maps[0]['height']}")
 
     def draw(self, maps):
@@ -219,7 +220,7 @@ class MapViewer:
 
         def mark(cells, colour, shape):
             for cell in cells:
-                x, y = cell_to_xy(cell, width)
+                x, y = cell_to_xy(cell, current["cell_width"] or width)
                 if not (0 <= x < width and 0 <= y < height):
                     continue  # also skips the random cell (-1)
                 box = (x * size, top + y * size, (x + 1) * size, top + (y + 1) * size)
