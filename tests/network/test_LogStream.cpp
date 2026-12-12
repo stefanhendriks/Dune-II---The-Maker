@@ -27,6 +27,17 @@ TEST_CASE("a viewer queue hands out its lines oldest first, once", "[network]")
     REQUIRE(queue.drain().empty());
 }
 
+TEST_CASE("a viewer queue can be drained a few lines at a time", "[network]")
+{
+    LogViewerQueue queue;
+    queue.push("a");
+    queue.push("b");
+    queue.push("c");
+
+    REQUIRE(queue.drain(2) == std::vector<std::string>{"a", "b"});
+    REQUIRE(queue.drain(2) == std::vector<std::string>{"c"});
+}
+
 TEST_CASE("a full viewer queue drops the oldest lines and says so", "[network]")
 {
     LogViewerQueue queue(2);

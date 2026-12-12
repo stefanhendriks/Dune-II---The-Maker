@@ -17,6 +17,7 @@
 
 #include <cstddef>
 #include <deque>
+#include <limits>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -32,8 +33,8 @@ public:
 
     void push(std::string line);
 
-    // Takes all waiting lines, oldest first. When lines were dropped since the last call, a "# N log lines dropped" line comes first.
-    std::vector<std::string> drain();
+    // Takes up to maxLines waiting lines, oldest first. When lines were dropped since the last call, a "# N log lines dropped" line comes first.
+    std::vector<std::string> drain(std::size_t maxLines = std::numeric_limits<std::size_t>::max());
 
 private:
     std::mutex m_mutex;

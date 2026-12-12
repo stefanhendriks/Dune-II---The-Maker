@@ -77,7 +77,7 @@ public:
 
     void setDebug(bool debug);
 
-    /** Called with every line (without line ending) at the moment it is written to the file. May be called from any thread that logs, so it must not block. */
+    /** Called with every line (without line ending) at the moment it is written to the file. Called on the thread that logs (the game thread), so it must not block. Set it before other threads can log. */
     using LineSink = std::function<void(const std::string &)>;
     void setLineSink(LineSink sink);
 
