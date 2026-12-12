@@ -29,10 +29,13 @@ struct Client {
     NetworkServer::ClientId id;
     NET_StreamSocket *socket;
     LineBuffer buffer;
+    Uint64 lastReceivedAt; // SDL_GetTicks() of the last bytes we got
 };
 
 constexpr Sint32 DRAIN_TIMEOUT_MS = 200; // how long a closing client may take to receive its last reply
 constexpr Uint32 POLL_INTERVAL_MS = 5;
+constexpr std::size_t MAX_CLIENTS = 8;
+constexpr Uint64 IDLE_TIMEOUT_MS = 10000; // a client that sends nothing for this long is dropped
 }
 
 NetworkServer::NetworkServer(CommandTable commands, std::uint16_t port)
@@ -105,7 +108,11 @@ void NetworkServer::networkThread()
     while (!m_stopRequested) {
         NET_StreamSocket *accepted = nullptr;
         while (NET_AcceptClient(server, &accepted) && accepted) {
-            clients.push_back({nextId++, accepted, {}});
+            if (clients.size() >= MAX_CLIENTS) {
+                NET_DestroyStreamSocket(accepted); // too many clients: refuse
+            } else {
+                clients.push_back({nextId++, accepted, {}, SDL_GetTicks()});
+            }
             accepted = nullptr;
         }
 
@@ -114,12 +121,15 @@ void NetworkServer::networkThread()
             char bytes[512];
             int count = 0;
             while ((count = NET_ReadFromStreamSocket(client.socket, bytes, sizeof(bytes))) > 0) {
+                client.lastReceivedAt = SDL_GetTicks();
                 for (std::string &line : client.buffer.append(std::string_view(bytes, static_cast<std::size_t>(count)))) {
                     m_inbox.push({client.id, std::move(line)});
                 }
             }
             if (count < 0) {
                 gone.push_back(client.id); // connection lost
+            } else if (SDL_GetTicks() - client.lastReceivedAt > IDLE_TIMEOUT_MS) {
+                gone.push_back(client.id); // sent nothing for too long
             } else if (client.buffer.overflowed()) {
                 send(client, "ERROR line too long");
                 gone.push_back(client.id);
