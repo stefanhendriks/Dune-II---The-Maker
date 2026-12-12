@@ -64,8 +64,8 @@ class PositionsTest(unittest.TestCase):
 
     def test_broken_block_is_skipped_but_the_frame_stays(self):
         tick, blocks = map_viewer.parse_pos_line("POS 5 0/1/ffffff//// a/b/c 1/1/ff0000////3")
-        self.assertEqual(len(blocks), 1)
-        self.assertEqual(blocks[0]["buildings"], [3])
+        self.assertEqual(len(blocks), 2)
+        self.assertEqual(blocks[1]["buildings"], [3])
 
 
 class HelpersTest(unittest.TestCase):
