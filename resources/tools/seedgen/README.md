@@ -14,7 +14,7 @@ The Dune II map generator (reverse engineered, in C): turns a seed into a map, o
 
 ## Build seed2map
 
-- Windows, in an MSYS2 MINGW64 shell: `mingw32-make` (builds `seed2map.exe`)
+- Windows, in an MSYS2 UCRT64 shell: `mingw32-make` (builds `seed2map.exe`)
 - macOS / Linux: `make`
 
 Run it with `seed2map <seed> <file>`: it prints the map and writes the same text to `<file>`.
