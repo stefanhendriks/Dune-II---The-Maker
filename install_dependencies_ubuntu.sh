@@ -62,4 +62,10 @@ cmake -S "$BUILD_DIR/SDL3_mixer" -B "$BUILD_DIR/SDL3_mixer/build" $CMAKE_FLAGS \
   -DSDLMIXER_SAMPLES=OFF
 sudo cmake --build "$BUILD_DIR/SDL3_mixer/build" --target install -j4
 
+# SDL3_net
+git clone --depth 1 --branch release-3.2.0 https://github.com/libsdl-org/SDL_net.git "$BUILD_DIR/SDL3_net"
+cmake -S "$BUILD_DIR/SDL3_net" -B "$BUILD_DIR/SDL3_net/build" $CMAKE_FLAGS \
+  -DSDLNET_SAMPLES=OFF
+sudo cmake --build "$BUILD_DIR/SDL3_net/build" --target install -j4
+
 sudo ldconfig
