@@ -58,6 +58,7 @@ if(APPLE)
     pkg_check_modules(SDL3_IMAGE REQUIRED sdl3-image)
     pkg_check_modules(SDL3_TTF   REQUIRED sdl3-ttf)
     pkg_check_modules(SDL3_MIXER REQUIRED sdl3-mixer)
+    pkg_check_modules(SDL3_NET   REQUIRED sdl3-net)
 
     if(EXISTS "/opt/homebrew/bin/brew")
         set(HOMEBREW_PREFIX "/opt/homebrew")
@@ -76,6 +77,7 @@ if(APPLE)
         ${SDL3_IMAGE_INCLUDE_DIRS}
         ${SDL3_TTF_INCLUDE_DIRS}
         ${SDL3_MIXER_INCLUDE_DIRS}
+        ${SDL3_NET_INCLUDE_DIRS}
     )
 
     link_directories(
@@ -83,6 +85,7 @@ if(APPLE)
         ${SDL3_IMAGE_LIBRARY_DIRS}
         ${SDL3_TTF_LIBRARY_DIRS}
         ${SDL3_MIXER_LIBRARY_DIRS}
+        ${SDL3_NET_LIBRARY_DIRS}
     )
 
 else()
@@ -92,6 +95,7 @@ else()
     find_package(SDL3_ttf   REQUIRED)
     find_package(SDL3_image REQUIRED)
     find_package(SDL3_mixer REQUIRED)
+    find_package(SDL3_net   REQUIRED)
 
     link_libraries(SDL3 SDL3_ttf SDL3_mixer SDL3_image)
 endif()
@@ -147,7 +151,7 @@ endif()
 if(APPLE)
     target_compile_definitions(${PROJECT_NAME} PRIVATE D2TM_CLANG=1)
 
-    set(ALL_SDL_LIBS ${SDL3_LIBRARIES} ${SDL3_IMAGE_LIBRARIES} ${SDL3_TTF_LIBRARIES} ${SDL3_MIXER_LIBRARIES})
+    set(ALL_SDL_LIBS ${SDL3_LIBRARIES} ${SDL3_IMAGE_LIBRARIES} ${SDL3_TTF_LIBRARIES} ${SDL3_MIXER_LIBRARIES} ${SDL3_NET_LIBRARIES})
     list(REMOVE_DUPLICATES ALL_SDL_LIBS)
     target_link_libraries(${PROJECT_NAME} PRIVATE ${ALL_SDL_LIBS})
 
@@ -213,5 +217,10 @@ else()
 endif()
 
 target_link_libraries(${PROJECT_NAME} PRIVATE cpp_stacktrace)
+
+# SDL3_net is only used by the game (the unit tests do not link it). On macOS it is part of ALL_SDL_LIBS above.
+if(NOT APPLE)
+    target_link_libraries(${PROJECT_NAME} PRIVATE SDL3_net::SDL3_net)
+endif()
 
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
