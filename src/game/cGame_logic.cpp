@@ -23,6 +23,7 @@
 #include "context/cGameObjectContextCreator.h"
 #include "game/cGame.h"
 #include "network/GetLogCommand.hpp"
+#include "network/GetMapsCommand.hpp"
 #include "network/TcpNetworkServer.hpp"
 #include "game/GameStateMachine.hpp"
 #include "game/GameStateTransition.hpp"
@@ -1237,6 +1238,20 @@ void cGame::startNetworkIfRequested()
             log->filename()
         });
     }
+
+    addGetMapsCommand(commands, {
+        [this] { return m_stateMachine->getState() == eGameState::PLAYING; },
+        [this] {
+            std::vector<const s_PreviewMap *> maps;
+            cPreviewMaps *previewMaps = m_gameObjectsContext->getPreviewMaps();
+            for (int i = 1; i <= previewMaps->getMapCount(); i++) { // index 0 is the random map, which has no cells
+                if (previewMaps->isValidMap(i)) {
+                    maps.push_back(previewMaps->getMap(i));
+                }
+            }
+            return maps;
+        }
+    });
 
     auto server = std::make_unique<TcpNetworkServer>(std::move(commands));
     std::string error;
