@@ -15,16 +15,31 @@
 
 #pragma once
 
+#include "network/LogStream.hpp"
+
+#include <cstdint>
 #include <functional>
 #include <map>
+#include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
 
-// What a command answers: one line of text (without line ending), and whether the connection closes after it.
+// A command that turns the connection into a log stream (GET_LOG): first the first backlogBytes of the log file
+// (none when 0), then every line that arrives on the viewer queue.
+struct LogStreamStart {
+    std::shared_ptr<LogViewerQueue> viewer;
+    std::string backlogPath;
+    std::uint64_t backlogBytes = 0;
+};
+
+// What a command answers: one line of text (without line ending, nothing is sent when it is empty), whether the
+// connection closes after it, and whether the connection becomes a log stream.
 struct CommandReply {
     std::string text;
     bool closeConnection = true;
+    std::optional<LogStreamStart> logStream = std::nullopt;
 };
 
 // Command name (upper case) -> handler. Handlers run on the game thread only, so they may read and change game state.
