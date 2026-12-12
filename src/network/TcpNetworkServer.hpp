@@ -17,6 +17,7 @@
 
 #include "network/CommandTable.hpp"
 #include "network/MessageQueue.hpp"
+#include "network/NetworkServer.hpp"
 
 #include <atomic>
 #include <cstdint>
@@ -28,14 +29,14 @@
 // Threads: a network thread accepts clients, cuts the received bytes into lines and puts them on the inbox.
 // The game thread calls processCommands() (every tick), which runs the commands (so game state is only ever
 // touched on the game thread) and puts the replies on the outbox, which the network thread writes to the clients.
-class TcpNetworkServer {
+class TcpNetworkServer : public NetworkServer {
 public:
     static constexpr std::uint16_t DEFAULT_PORT = 5700;
 
     using ClientId = std::uint32_t;
 
     TcpNetworkServer(CommandTable commands, std::uint16_t port = DEFAULT_PORT);
-    ~TcpNetworkServer();
+    ~TcpNetworkServer() override;
 
     TcpNetworkServer(const TcpNetworkServer &) = delete;
     TcpNetworkServer &operator=(const TcpNetworkServer &) = delete;
@@ -44,8 +45,7 @@ public:
     bool start(std::string &error);
     void stop();
 
-    // Game thread only: runs the commands that were received since the last call.
-    void processCommands();
+    void processCommands() override;
 
 private:
     struct Received {

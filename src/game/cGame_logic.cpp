@@ -661,7 +661,7 @@ void cGame::run()
 */
 void cGame::shutdown()
 {
-    m_networkServer.reset();
+    m_networkServer = std::make_unique<NullNetworkServer>(); // stops the network thread, thinkFast stays safe to call
     m_gameObjectsContext->getParticles().reset();
     Logger::info(COMP_NONE, "cGame::shutdown", "=== SHUTDOWN ===");
 
@@ -1222,21 +1222,19 @@ void cGame::startNetworkIfRequested()
 {
     if (!m_initialGameSettings->useNetwork) return;
 
-    m_networkServer = std::make_unique<TcpNetworkServer>(makeDefaultCommandTable(D2TM_VERSION, __DATE__));
+    auto server = std::make_unique<TcpNetworkServer>(makeDefaultCommandTable(D2TM_VERSION, __DATE__));
     std::string error;
-    if (m_networkServer->start(error)) {
+    if (server->start(error)) {
         Logger::info(COMP_NONE, "Network", "Listening for commands on TCP port {}", TcpNetworkServer::DEFAULT_PORT);
+        m_networkServer = std::move(server);
     } else {
         Logger::error(COMP_NONE, "Network", "Could not listen on TCP port {}: {}", TcpNetworkServer::DEFAULT_PORT, error);
-        m_networkServer.reset();
     }
 }
 
 void cGame::thinkFast()
 {
-    if (m_networkServer) {
-        m_networkServer->processCommands();
-    }
+    m_networkServer->processCommands();
     thinkFast_fading();
     thinkFast_audio();
     m_notificationArea->thinkFast();
