@@ -2581,6 +2581,30 @@ std::vector<int> cPlayer::getSelectedUnits() const
     return ids;
 }
 
+void cPlayer::deploySelectedUnits()
+{
+    for (int id : getSelectedUnits()) {
+        cUnit *pUnit = m_objects->getUnit(id);
+        if (!pUnit->canGive(eUnitOrder::Deploy)) continue;
+        if (!canPlaceStructureAt(pUnit->getCell(), structureID::CONSTYARD, pUnit->iID).success) continue;
+
+        // at the structure cap the Construction Yard can't be created; keep the unit (and any other selected ones)
+        if (m_objects->getStructureFactory()->isStructureLimitReached()) {
+            m_eventEmitter->emit(s_GameEvent{
+                .eventType = eGameEventType::GAME_EVENT_NOTIFICATION,
+                .data = NotificationEvent{
+                    .message = "Cannot deploy: maximum number of structures reached.",
+                    .type = eNotificationType::BAD,
+                }
+            });
+            break;
+        }
+        int cell = pUnit->getCell();
+        pUnit->die(false, false);
+        placeStructure(cell, structureID::CONSTYARD, 100);
+    }
+}
+
 void cPlayer::deselectAllUnits()
 {
     const std::vector<int> &ids = getAllMyUnits();

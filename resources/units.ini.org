@@ -24,6 +24,7 @@
 ; -----------------
 [SANDWORM]
 Name=Sandworm
+SpecialOrders=None
 Width=48
 Height=48
 Bitmap=UNIT_SANDWORM
@@ -46,6 +47,7 @@ Appetite=3
 ; -----------------
 [ORNITHOPTER]
 Name=Ornithopter
+SpecialOrders=None
 Width=48
 Height=48
 Bitmap=UNIT_ORNITHOPTER
@@ -83,6 +85,7 @@ Cost=500
 ; -----------------
 [CARRYALL]
 Name=Carry-All
+SpecialOrders=None
 Width=48
 Height=48
 Bitmap=UNIT_CARRYALL
@@ -113,6 +116,7 @@ Cost=800
 ; -----------------
 [HARVESTER]
 Name=Harvester
+SpecialOrders=Harvest
 Width=80
 Height=52
 Bitmap=UNIT_HARVESTER
@@ -150,6 +154,7 @@ HarvestAmount=10
 ; -----------------
 [LAUNCHER]
 Name=Launcher
+SpecialOrders=None
 Width=32
 Height=32
 Bitmap=UNIT_LAUNCHER
@@ -184,6 +189,7 @@ Cost=400
 ; -----------------
 [DEVIATOR]
 Name=Deviator
+SpecialOrders=None
 Width=32
 Height=32
 Bitmap=UNIT_DEVIATOR
@@ -217,6 +223,7 @@ Cost=700
 ; -----------------
 [DEVASTATOR]
 Name=Devastator
+SpecialOrders=SelfDestruct
 Width=38
 Height=46
 Bitmap=UNIT_DEVASTATOR
@@ -249,6 +256,7 @@ Cost=900
 ; -----------------
 [SIEGETANK]
 Name=Siege Tank
+SpecialOrders=None
 Width=36
 Height=36
 Bitmap=UNIT_SIEGEBASE
@@ -283,6 +291,7 @@ Cost=600
 ; -----------------
 [COMBATTANK]
 Name=Tank
+SpecialOrders=None
 Width=32
 Height=32
 Bitmap=UNIT_TANKBASE
@@ -316,6 +325,7 @@ Cost=300
 ; -----------------
 [SONICTANK]
 Name=Sonic Tank
+SpecialOrders=None
 Width=32
 Height=32
 Bitmap=UNIT_SONICTANK
@@ -348,6 +358,7 @@ Cost=600
 ; -----------------
 [QUAD]
 Name=Quad
+SpecialOrders=None
 Width=32
 Height=32
 Bitmap=UNIT_QUAD
@@ -379,6 +390,7 @@ Cost=200
 ; -----------------
 [TRIKE]
 Name=Trike
+SpecialOrders=None
 Width=28
 Height=26
 Bitmap=UNIT_TRIKE
@@ -411,6 +423,7 @@ BuildTime=28
 ; -----------------
 [RAIDER]
 Name=Raider Trike
+SpecialOrders=None
 Width=28
 Height=28
 Bitmap=UNIT_TRIKE
@@ -448,6 +461,7 @@ Cost=125
 ; -----------------
 [SOLDIER]
 Name=Soldier
+SpecialOrders=None
 Width=32
 Height=32
 Bitmap=UNIT_SOLDIER
@@ -486,6 +500,7 @@ DamageOnEnterStructure=10
 ; -----------------
 [INFANTRY]
 Name=Light Infantry
+SpecialOrders=None
 Width=32
 Height=32
 Bitmap=UNIT_SOLDIERS
@@ -522,6 +537,7 @@ DamageOnEnterStructure=25
 ; -----------------
 [TROOPER]
 Name=Trooper
+SpecialOrders=None
 Width=32
 Height=32
 Bitmap=UNIT_TROOPER
@@ -561,6 +577,7 @@ DamageOnEnterStructure=12
 ; -----------------
 [TROOPERS]
 Name=Trooper Squad
+SpecialOrders=None
 Width=32
 Height=32
 Bitmap=UNIT_TROOPERS
@@ -600,6 +617,7 @@ DamageOnEnterStructure=35
 ; -----------------
 [SARDAUKAR]
 Name=Sardaukar
+SpecialOrders=None
 Bitmap=UNIT_SARDAUKAR
 Icon=ICON_UNIT_SARDAUKAR
 Width=32
@@ -635,6 +653,7 @@ Cost=120
 ; -----------------
 [SARDAUKARS]
 Name=Sardaukar Squad
+SpecialOrders=None
 Bitmap=UNIT_SARDAUKARS
 Icon=ICON_UNIT_SARDAUKARS
 Width=32
@@ -671,6 +690,7 @@ Cost=350
 ; -----------------
 [MCV]
 Name=MCV
+SpecialOrders=Deploy
 Width=48
 Height=50
 Bitmap=UNIT_MCV
@@ -706,6 +726,7 @@ BuildTime=100
 ; -----------------
 [FREMENTROOPER]
 Name=Fremen
+SpecialOrders=None
 Width=32
 Height=32
 Bitmap=UNIT_SINGLEFREMEN
@@ -742,6 +763,7 @@ Cost=0
 ; -----------------
 [FREMENTROOPERS]
 Name=Fremen Squad
+SpecialOrders=None
 Width=32
 Height=32
 Bitmap=UNIT_TRIPLEFREMEN
@@ -776,6 +798,7 @@ Cost=0
 ; -----------------
 [SABOTEUR]
 Name=Saboteur
+SpecialOrders=None
 Width=32
 Height=32
 Bitmap=UNIT_SABOTEUR
@@ -824,3 +847,4 @@ CanSquishInfantry=false
 FreeRoam=true
 HitPoints=9999
 Name=Frigate
+SpecialOrders=None

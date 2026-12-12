@@ -16,6 +16,7 @@
 #pragma once
 
 #include <memory>
+#include <optional>
 
 // this class holds the game controls context. This means, the updateMouseAndKeyboardStateAndGamePlaying() method
 // will check how the mouse is positioned in this particular frame. It then updates any ids, or other relevant data.
@@ -27,6 +28,7 @@
 
 #include "controls/mousestates/eMouseStates.h"
 #include "controls/cMouse.h"
+#include "controls/eMouseTile.h"
 #include "observers/cInputObserver.h"
 #include "observers/cScenarioObserver.h"
 
@@ -119,6 +121,12 @@ public:
 
     void toPreviousState();
 
+    // orders for the selected units. The move and attack cursor stay while the mouse is off the battlefield
+    void showMoveCursor();
+    void orderAttack();
+    void orderRepair();
+    void orderSelfDestruct();
+
     bool isState(eMouseState other) const;
 
     void onFocusMouseStateEvent();
@@ -131,6 +139,7 @@ private:
     int m_mouseHoveringOverStructureId;
     int m_mouseHoveringOverUnitId; // the unit marked as hovered at the last mouse move
     bool m_mouseOnBattleField;
+    std::optional<eMouseTile> m_orderCursor; // shown while off the battlefield
 
     // on what cell is the mouse hovering
     int m_mouseCell;

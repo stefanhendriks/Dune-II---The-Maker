@@ -55,6 +55,13 @@ constexpr auto LISTS = std::to_array<std::pair<std::string_view, eListType>>({
     {"LIST_UPGRADES", eListType::LIST_UPGRADES},
 });
 
+constexpr auto SPECIAL_ORDERS = std::to_array<std::pair<std::string_view, eUnitOrder>>({
+    {"None", eUnitOrder::None},
+    {"Harvest", eUnitOrder::Harvest},
+    {"SelfDestruct", eUnitOrder::SelfDestruct},
+    {"Deploy", eUnitOrder::Deploy},
+});
+
 void readInt(const cSection& section, const char* key, int& target)
 {
     if (section.hasValue(key)) target = ToInt(section.getStringValue(key));
@@ -102,6 +109,46 @@ void readBullet(const cSection& section, const char* key, int& target)
     if (section.hasValue(key)) target = cIniUtils::getBulletTypeFromString(section.getStringValue(key));
 }
 
+// used when units.ini has no SpecialOrders for the unit, so an older units.ini behaves the same
+eUnitOrder defaultSpecialOrder(unitTypeID unitType)
+{
+    switch (unitType) {
+        case unitTypeID::DEVASTATOR: return eUnitOrder::SelfDestruct;
+        case unitTypeID::MCV: return eUnitOrder::Deploy;
+        case unitTypeID::HARVESTER: return eUnitOrder::Harvest;
+        default: return eUnitOrder::None;
+    }
+}
+
+void readSpecialOrder(const cSection& section, eUnitOrder& target)
+{
+    if (!section.hasValue("SpecialOrders")) return;
+    const std::string value = section.getStringValue("SpecialOrders");
+    for (const auto& [name, order] : SPECIAL_ORDERS) {
+        if (cIniUtils::caseInsCompare(value, std::string(name))) {
+            target = order;
+            return;
+        }
+    }
+    Logger::error(COMP_GAMERULES, "UnitInfosLoader::load", "Unknown SpecialOrders [{}], keeping the default", value);
+}
+
+// Move, Attack and Repair follow from the other unit properties
+eUnitOrder commonOrders(const s_UnitInfo& info)
+{
+    eUnitOrder orders = eUnitOrder::None;
+    if (!info.airborn) {
+        orders |= eUnitOrder::Move;
+        if (!info.infantry) {
+            orders |= eUnitOrder::Repair;
+        }
+    }
+    if (info.canAttackUnits || info.canAttackAirUnits || info.attackIsEnterStructure) {
+        orders |= eUnitOrder::Attack;
+    }
+    return orders;
+}
+
 } // namespace
 
 UnitInfosLoader::UnitInfosLoader(SurfaceLookup surfaceLookup, TextureLookup textureLookup, IconLookup iconLookup, SoundLookup soundLookup)
@@ -135,6 +182,7 @@ bool UnitInfosLoader::load(const std::string& filename, cUnitInfos& unitInfos) c
         info.eatSound = audioID::invalid;
         info.listType = eListType::LIST_NONE;
         info.canDamageStructures = true;
+        info.orders = defaultSpecialOrder(toUnitTypeID(static_cast<int>(i)));
     }
 
     Logger::info(COMP_GAMERULES, "UnitInfosLoader::load", "Opening unit rules from : {}", filename);
@@ -165,6 +213,7 @@ bool UnitInfosLoader::load(const std::string& filename, cUnitInfos& unitInfos) c
         readBullet(section, "BulletSecondary", info.bulletTypeSecondary);
         readInt(section, "FireSecondaryWithinRange", info.fireSecondaryWithinRange);
         readList(section, info.listType);
+        readSpecialOrder(section, info.orders);
         readSubList(section, info.subListId);
         readBool(section, "CanGuard", info.canGuard);
         readBool(section, "CanSquishInfantry", info.squish);
@@ -223,6 +272,9 @@ bool UnitInfosLoader::load(const std::string& filename, cUnitInfos& unitInfos) c
         if (section.hasValue("EatSound")) {
             info.eatSound = m_soundLookup(section.getStringValue("EatSound"));
         }
+    }
+    for (auto& info : unitInfos) {
+        info.orders |= commonOrders(info);
     }
     Logger::info(COMP_GAMERULES, "UnitInfosLoader::load", "[{}] Done", filename);
     return true;

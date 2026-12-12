@@ -322,11 +322,20 @@ void cGamePlaying::onNotifyMouseEvent(const s_MouseEvent &event)
     cGameControlsContext *pContext = m_controlledPlayer->getGameControlsContext();
     pContext->onNotifyMouseEvent(event); // must be first because other classes rely on this context
 
-    m_controlledPlayer->getSideBar()->onNotifyMouseEvent(event);
+    // a click on a panel icon must not also reach what the panel covers
+    const bool clickOnPanelIcon = event.eventType != eMouseEventType::MOUSE_MOVED_TO &&
+                                  m_drawManager->isOverPanelIcon(event.coords);
+
+    if (!clickOnPanelIcon) {
+        m_controlledPlayer->getSideBar()->onNotifyMouseEvent(event);
+    }
     m_mapCamera->onNotifyMouseEvent(event);
 
     m_drawManager->getMiniMapDrawer()->onNotifyMouseEvent(event);
-    m_drawManager->getOrderDrawer()->onNotify(event);
+    if (!clickOnPanelIcon) {
+        m_drawManager->getOrderDrawer()->onNotify(event);
+    }
+    m_drawManager->onNotifyMouseEvent(event);
 
     cItemBuilder *pBuilder = m_controlledPlayer->getItemBuilder();
     if (pBuilder) {
@@ -619,28 +628,7 @@ void cGamePlaying::onKeyPressedGamePlaying(const cKeyboardEvent &event)
     }
 
     if (event.isAction(eKeyAction::DEPLOY_UNIT)) {
-        for (int i = 0; i < m_objects->getUnitsSize(); i++) {
-            cUnit *u = m_objects->getUnit(i);
-            if (u->isSelected() && u->iType == unitTypeID::MCV && u->getPlayer()->isHuman()) {
-                bool canPlace = u->getPlayer()->canPlaceStructureAt(u->getCell(), structureID::CONSTYARD, u->iID).success;
-                if (canPlace) {
-                    // at the structure cap the Construction Yard can't be created; keep the MCV (and any other selected ones)
-                    if (m_structureFactory->isStructureLimitReached()) {
-                        m_eventEmitter->emit(s_GameEvent{
-                            .eventType = eGameEventType::GAME_EVENT_NOTIFICATION,
-                            .data = NotificationEvent{
-                                .message = "Cannot deploy: maximum number of structures reached.",
-                                .type = eNotificationType::BAD,
-                            }
-                        });
-                        break;
-                    }
-                    int iLocation = u->getCell();
-                    u->die(false, false);
-                    humanPlayer->placeStructure(iLocation, structureID::CONSTYARD, 100);
-                }
-            }
-        }
+        humanPlayer->deploySelectedUnits();
     }
 
     if (event.isAction(eKeyAction::CENTER_ON_HOME)) {

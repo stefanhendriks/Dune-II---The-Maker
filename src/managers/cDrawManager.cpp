@@ -453,6 +453,11 @@ bool cDrawManager::hasMessage()
     return m_messageDrawer->hasMessage();
 }
 
+bool cDrawManager::isOverPanelIcon(const cPoint &point) const
+{
+    return m_sidebarDrawer->isOverPanelIcon(point);
+}
+
 cBuildingListDrawer *cDrawManager::getBuildingListDrawer() {
     return m_sidebarDrawer->getBuildingListDrawer();
 }
