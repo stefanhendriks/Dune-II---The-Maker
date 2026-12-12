@@ -151,6 +151,9 @@ void readSettings(const cSection &section, InitialGameSettings &settings)
     if (section.hasValue("fogOfWarEnabled")) {
         settings.fogOfWarEnabled = section.getBoolean("fogOfWarEnabled");
     }
+    if (section.hasValue("useNetwork")) {
+        settings.useNetwork = section.getBoolean("useNetwork");
+    }
 }
 
 bool load(const std::filesystem::path &file, InitialGameSettings &settings, std::string &error)

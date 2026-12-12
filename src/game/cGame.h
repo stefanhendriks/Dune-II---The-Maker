@@ -66,6 +66,7 @@ class cMissionStatsCollector;
 class cScreenFader;
 class SDLDrawer;
 class cMapCamera;
+class NetworkServer;
 class cDrawManager;
 class cTimeManager;
 class cStructureUtils;
@@ -172,6 +173,7 @@ public:
     void prepareMentatToTellAboutHouse(houseID house);
 
     void thinkFast();
+    void startNetworkIfRequested();
     void thinkNormal();
     void thinkSlow();
     void thinkCache();
@@ -217,6 +219,7 @@ private:
     std::unique_ptr<cMouse> m_mouse;
     std::unique_ptr<cKeyboard> m_keyboard;
     std::unique_ptr<Gamepad> m_gamepad;
+    std::unique_ptr<NetworkServer> m_networkServer; // only when useNetwork is set
     GamepadCursor m_gamepadCursor;
     GamepadKeys m_gamepadKeys;
     SDL_Window *window;

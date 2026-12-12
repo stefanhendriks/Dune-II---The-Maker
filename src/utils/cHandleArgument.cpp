@@ -39,6 +39,7 @@ const std::map<std::string, cHandleArgument::Options> cHandleArgument::optionStr
     {"-autopause",              Options::PAUSE_WHEN_LOSING_FOCUS},
     {"-fogofwar",               Options::FOG_OF_WAR},
     {"-prefs",                  Options::PREFERENCES},
+    {"-network",                Options::NETWORK},
     {"--help",                  Options::HELP},
     {"-help",                   Options::HELP},
     {"-h",                      Options::HELP}
@@ -135,6 +136,9 @@ int cHandleArgument::handleArguments(int argc, char *argv[], InitialGameSettings
             case Options::FOG_OF_WAR:
                 settings->fogOfWarEnabled = true;
                 break;
+            case Options::NETWORK:
+                settings->useNetwork = true;
+                break;
             case Options::PREFERENCES:
                 // main loads the preferences before it handles the other arguments, so those win
                 break;
@@ -169,6 +173,7 @@ void cHandleArgument::printInstructions() const
     std::cout << "---------\n\n";
     std::cout << "-autopause             - Pauses game when losing focus\n";
     std::cout << "-fogofwar              - Enable fog of war\n";
+    std::cout << "-network               - Listen for commands on TCP port 5700 (HELLO), for tools running next to the game\n";
     std::cout << "-prefs                 - Start with the options saved when the game was last closed (other arguments win)\n";
     std::cout << "\n\n";
     std::cout << "Debugging\n";

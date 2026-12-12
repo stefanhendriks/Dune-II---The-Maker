@@ -45,6 +45,7 @@ std::vector<std::string> changedFields(const InitialGameSettings &s)
     check("drawUsages", s.drawUsages != d.drawUsages);
     check("fogOfWarEnabled", s.fogOfWarEnabled != d.fogOfWarEnabled);
     check("pauseWhenLosingFocus", s.pauseWhenLosingFocus != d.pauseWhenLosingFocus);
+    check("useNetwork", s.useNetwork != d.useNetwork);
     check("rulesDirectory", s.rulesDirectory != d.rulesDirectory);
     return changed;
 }
@@ -127,6 +128,11 @@ TEST_CASE("cHandleArgument - each boolean flag sets its own setting and nothing 
         run({"-fogofwar"}, settings);
         REQUIRE(settings.fogOfWarEnabled);
         REQUIRE(changedFields(settings) == std::vector<std::string>{"fogOfWarEnabled"});
+    }
+    SECTION("-network") {
+        run({"-network"}, settings);
+        REQUIRE(settings.useNetwork);
+        REQUIRE(changedFields(settings) == std::vector<std::string>{"useNetwork"});
     }
     SECTION("-windowed") {
         run({"-windowed"}, settings);
