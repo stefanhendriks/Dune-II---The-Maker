@@ -18,6 +18,7 @@ from tkinter import ttk, filedialog, messagebox
 DEFAULT_HOST = "localhost"
 DEFAULT_PORT = 5700
 POLL_INTERVAL_MS = 100
+MAX_ROWS = 100000  # a long live session drops the oldest rows past this
 
 
 def parse_line(line):
@@ -30,6 +31,11 @@ def parse_line(line):
         return ["", "WARN", "NETWORK", "", line.lstrip("# "), "", "", ""]
     parts = line.split('|')
     return (parts + [""] * 8)[:8]
+
+
+def looks_like_path(text):
+    """A mistyped file name should be reported as a missing file, not tried as a host name."""
+    return any(c in text for c in "/\\") or text.lower().endswith((".txt", ".log"))
 
 
 def parse_address(text):
@@ -74,10 +80,7 @@ class LogViewer:
         if source is not None and os.path.isfile(source):
             self.load_file(source)
         else:
-            host, port = parse_address(source or "")
-            self.root.title(f"Log viewer - {host}:{port}")
-            threading.Thread(target=read_log_stream, args=(host, port, self.stream_lines, self.stream_status), daemon=True).start()
-            self.poll_stream()
+            self.watch_game(source or "")
 
     def setup_ui(self):
         # Top Toolbar for Filters
@@ -148,6 +151,16 @@ class LogViewer:
         if not file_path: return
         self.load_file(file_path)
 
+    def watch_game(self, address):
+        try:
+            host, port = parse_address(address)
+        except ValueError:
+            self.root.title(f"Log viewer - not a host[:port] or an existing file: {address}")
+            return
+        self.root.title(f"Log viewer - {host}:{port}")
+        threading.Thread(target=read_log_stream, args=(host, port, self.stream_lines, self.stream_status), daemon=True).start()
+        self.poll_stream()
+
     def load_file(self, file_path):
         try:
             with open(file_path, "r", encoding="utf-8") as f:
@@ -188,6 +201,11 @@ class LogViewer:
         shown = [row for row in rows if self.row_matches(row)]
         for row in shown:
             self.tree.insert("", tk.END, values=row, tags=(row[1],))
+        if scroll_to_end and len(self.all_logs) > MAX_ROWS:
+            del self.all_logs[:len(self.all_logs) - MAX_ROWS]
+            children = self.tree.get_children()
+            if len(children) > MAX_ROWS:
+                self.tree.delete(*children[:len(children) - MAX_ROWS])
         if scroll_to_end and shown:
             self.tree.yview_moveto(1.0)
 
