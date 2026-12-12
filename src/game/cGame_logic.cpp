@@ -22,6 +22,7 @@
 #include "context/GameContext.hpp"
 #include "context/cGameObjectContextCreator.h"
 #include "game/cGame.h"
+#include "network/GetLogCommand.hpp"
 #include "network/TcpNetworkServer.hpp"
 #include "game/GameStateMachine.hpp"
 #include "game/GameStateTransition.hpp"
@@ -661,6 +662,9 @@ void cGame::run()
 */
 void cGame::shutdown()
 {
+    if (Logger::g_loggerInstance) {
+        Logger::g_loggerInstance->setLineSink({});
+    }
     m_networkServer = std::make_unique<NullNetworkServer>(); // stops the network thread, thinkFast stays safe to call
     m_gameObjectsContext->getParticles().reset();
     Logger::info(COMP_NONE, "cGame::shutdown", "=== SHUTDOWN ===");
@@ -1222,9 +1226,24 @@ void cGame::startNetworkIfRequested()
 {
     if (!m_initialGameSettings->useNetwork) return;
 
-    auto server = std::make_unique<TcpNetworkServer>(makeDefaultCommandTable(D2TM_VERSION, __DATE__));
+    CommandTable commands = makeDefaultCommandTable(D2TM_VERSION, __DATE__);
+    auto logBroadcaster = std::make_shared<LogBroadcaster>();
+    cLog *log = Logger::g_loggerInstance;
+    if (log) {
+        addGetLogCommand(commands, {
+            logBroadcaster,
+            [this] { return m_stateMachine->getState() == eGameState::MENU; },
+            [log] { return log->flushAndGetSize(); },
+            log->filename()
+        });
+    }
+
+    auto server = std::make_unique<TcpNetworkServer>(std::move(commands));
     std::string error;
     if (server->start(error)) {
+        if (log) {
+            log->setLineSink([logBroadcaster](const std::string &line) { logBroadcaster->publish(line); });
+        }
         Logger::info(COMP_NONE, "Network", "Listening for commands on TCP port {}", TcpNetworkServer::DEFAULT_PORT);
         m_networkServer = std::move(server);
     } else {
