@@ -35,11 +35,13 @@ struct LogStreamStart {
 };
 
 // What a command answers: one line of text (without line ending, nothing is sent when it is empty), whether the
-// connection closes after it, and whether the connection becomes a log stream.
+// connection closes after it, whether the connection becomes a log stream, and a payload: more text, sent as it is
+// after the line, in parts, as fast as the client takes it. The connection closes after the last part of it.
 struct CommandReply {
     std::string text;
     bool closeConnection = true;
     std::optional<LogStreamStart> logStream = std::nullopt;
+    std::string payload = {};
 };
 
 // Command name (upper case) -> handler. Handlers run on the game thread only, so they may read and change game state.
