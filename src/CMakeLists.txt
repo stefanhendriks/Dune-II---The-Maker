@@ -68,6 +68,7 @@ set(D2TM_SOURCES
     gameobjects/map/cMapCamera.cpp
     gameobjects/map/cMapEditor.cpp
     gameobjects/map/cPreviewMaps.cpp
+    gameobjects/map/SkirmishMapText.cpp
     gameobjects/map/cRandomMapGenerator.cpp
     gameobjects/map/cSeedMap.cpp
     gameobjects/map/cSeedMapGenerator.cpp
