@@ -1,5 +1,5 @@
 /**
- * @file NetworkServer.hpp
+ * @file TcpNetworkServer.hpp
  *
  * Dune 2 - The Maker
  *
@@ -28,17 +28,17 @@
 // Threads: a network thread accepts clients, cuts the received bytes into lines and puts them on the inbox.
 // The game thread calls processCommands() (every tick), which runs the commands (so game state is only ever
 // touched on the game thread) and puts the replies on the outbox, which the network thread writes to the clients.
-class NetworkServer {
+class TcpNetworkServer {
 public:
     static constexpr std::uint16_t DEFAULT_PORT = 5700;
 
     using ClientId = std::uint32_t;
 
-    NetworkServer(CommandTable commands, std::uint16_t port = DEFAULT_PORT);
-    ~NetworkServer();
+    TcpNetworkServer(CommandTable commands, std::uint16_t port = DEFAULT_PORT);
+    ~TcpNetworkServer();
 
-    NetworkServer(const NetworkServer &) = delete;
-    NetworkServer &operator=(const NetworkServer &) = delete;
+    TcpNetworkServer(const TcpNetworkServer &) = delete;
+    TcpNetworkServer &operator=(const TcpNetworkServer &) = delete;
 
     // Starts listening on all network interfaces and starts the network thread. Returns false (with the reason in error) when that fails.
     bool start(std::string &error);
@@ -61,7 +61,7 @@ private:
 
     CommandTable m_commands;
     std::uint16_t m_port;
-    void *m_server = nullptr; // NET_Server, kept out of this header so only NetworkServer.cpp needs SDL3_net
+    void *m_server = nullptr; // NET_Server, kept out of this header so only TcpNetworkServer.cpp needs SDL3_net
     std::thread m_thread;
     std::atomic<bool> m_stopRequested{false};
     MessageQueue<Received> m_inbox;

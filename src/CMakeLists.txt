@@ -206,7 +206,7 @@ set(D2TM_SOURCES
     utils/texture_utils.cpp
     network/CommandTable.cpp
     network/LineBuffer.cpp
-    network/NetworkServer.cpp
+    network/TcpNetworkServer.cpp
 )
 
 list(TRANSFORM D2TM_SOURCES PREPEND ${CMAKE_CURRENT_SOURCE_DIR}/)

@@ -22,7 +22,7 @@
 #include "context/GameContext.hpp"
 #include "context/cGameObjectContextCreator.h"
 #include "game/cGame.h"
-#include "network/NetworkServer.hpp"
+#include "network/TcpNetworkServer.hpp"
 #include "game/GameStateMachine.hpp"
 #include "game/GameStateTransition.hpp"
 #include "game/MentatFlow.hpp"
@@ -1222,12 +1222,12 @@ void cGame::startNetworkIfRequested()
 {
     if (!m_initialGameSettings->useNetwork) return;
 
-    m_networkServer = std::make_unique<NetworkServer>(makeDefaultCommandTable(D2TM_VERSION, __DATE__));
+    m_networkServer = std::make_unique<TcpNetworkServer>(makeDefaultCommandTable(D2TM_VERSION, __DATE__));
     std::string error;
     if (m_networkServer->start(error)) {
-        Logger::info(COMP_NONE, "Network", "Listening for commands on TCP port {}", NetworkServer::DEFAULT_PORT);
+        Logger::info(COMP_NONE, "Network", "Listening for commands on TCP port {}", TcpNetworkServer::DEFAULT_PORT);
     } else {
-        Logger::error(COMP_NONE, "Network", "Could not listen on TCP port {}: {}", NetworkServer::DEFAULT_PORT, error);
+        Logger::error(COMP_NONE, "Network", "Could not listen on TCP port {}: {}", TcpNetworkServer::DEFAULT_PORT, error);
         m_networkServer.reset();
     }
 }

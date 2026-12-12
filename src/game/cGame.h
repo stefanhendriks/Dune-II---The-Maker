@@ -66,7 +66,7 @@ class cMissionStatsCollector;
 class cScreenFader;
 class SDLDrawer;
 class cMapCamera;
-class NetworkServer;
+class TcpNetworkServer;
 class cDrawManager;
 class cTimeManager;
 class cStructureUtils;
@@ -219,7 +219,7 @@ private:
     std::unique_ptr<cMouse> m_mouse;
     std::unique_ptr<cKeyboard> m_keyboard;
     std::unique_ptr<Gamepad> m_gamepad;
-    std::unique_ptr<NetworkServer> m_networkServer; // only when useNetwork is set
+    std::unique_ptr<TcpNetworkServer> m_networkServer; // only when useNetwork is set
     GamepadCursor m_gamepadCursor;
     GamepadKeys m_gamepadKeys;
     SDL_Window *window;
