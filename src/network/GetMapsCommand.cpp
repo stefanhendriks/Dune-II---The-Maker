@@ -25,8 +25,12 @@ void addGetMapsCommand(CommandTable &table, MapsAccess access)
         if (!access.isPlaying()) {
             return CommandReply{"ERROR GET_MAPS only works while a game is being played"};
         }
+        const std::vector<const s_PreviewMap *> maps = access.maps();
+        if (maps.empty()) {
+            return CommandReply{"ERROR GET_MAPS has no map: the game being played is not a skirmish on a map file"};
+        }
         CommandReply reply;
-        for (const s_PreviewMap *map : access.maps()) {
+        for (const s_PreviewMap *map : maps) {
             std::string error;
             if (const auto text = skirmishMapToText(*map, error)) {
                 reply.payload += *text;

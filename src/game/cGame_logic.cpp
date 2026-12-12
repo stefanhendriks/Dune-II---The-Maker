@@ -1243,11 +1243,9 @@ void cGame::startNetworkIfRequested()
         [this] { return m_stateMachine->getState() == eGameState::PLAYING; },
         [this] {
             std::vector<const s_PreviewMap *> maps;
-            cPreviewMaps *previewMaps = m_gameObjectsContext->getPreviewMaps();
-            for (int i = 1; i <= previewMaps->getMapCount(); i++) { // index 0 is the random map, which has no cells
-                if (previewMaps->isValidMap(i)) {
-                    maps.push_back(previewMaps->getMap(i));
-                }
+            const s_PreviewMap *played = m_gameObjectsContext->getPreviewMaps()->getPlayedMap();
+            if (m_gameSettings->isSkirmish() && played != nullptr) { // a campaign mission or a random map has none
+                maps.push_back(played);
             }
             return maps;
         }

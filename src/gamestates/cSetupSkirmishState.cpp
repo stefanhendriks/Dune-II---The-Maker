@@ -705,6 +705,7 @@ std::vector<unitTypeID> cSetupSkirmishState::getEligibleStartingUnitTypes(int fo
 void cSetupSkirmishState::prepareSkirmishGameToPlayAndTransitionToCombatState(int iSkirmishMap)
 {
     s_PreviewMap *selectedMap = m_previewMaps->getMap(iSkirmishMap);
+    m_previewMaps->setPlayedMap(iSkirmishMap > 0 ? selectedMap : nullptr); // index 0 is the random map
 
     // this needs to be before setupPlayers :/
     m_dataCampaign->mission = techLevel;
