@@ -48,6 +48,7 @@ constexpr std::size_t MAX_CLIENTS = 8;
 constexpr Uint64 IDLE_TIMEOUT_MS = 10000; // a client that sends nothing for this long is dropped (not when it watches the log)
 constexpr int MAX_PENDING_WRITE_BYTES = 256 * 1024; // a log viewer gets more data only when it has received most of what it was sent
 constexpr std::size_t BACKLOG_CHUNK_BYTES = 16 * 1024;
+constexpr std::size_t MAX_LOG_LINES_PER_ROUND = 200; // keeps what a slow viewer buffers in its socket small
 
 void send(Client &client, const std::string &text)
 {
@@ -87,7 +88,7 @@ bool feedLogViewer(Client &client)
         pending = NET_GetStreamSocketPendingWrites(client.socket);
     }
     if (pending >= 0 && pending < MAX_PENDING_WRITE_BYTES && client.backlogLeft == 0) {
-        for (const std::string &line : client.logViewer->drain()) {
+        for (const std::string &line : client.logViewer->drain(MAX_LOG_LINES_PER_ROUND)) {
             send(client, line);
         }
     }

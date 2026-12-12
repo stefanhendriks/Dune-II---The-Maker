@@ -34,19 +34,18 @@ void LogViewerQueue::push(std::string line)
     m_lines.push_back(std::move(line));
 }
 
-std::vector<std::string> LogViewerQueue::drain()
+std::vector<std::string> LogViewerQueue::drain(std::size_t maxLines)
 {
     std::lock_guard<std::mutex> lock(m_mutex);
     std::vector<std::string> lines;
-    lines.reserve(m_lines.size() + 1);
     if (m_dropped > 0) {
         lines.push_back(std::format("# {} log lines dropped, the viewer was too slow", m_dropped));
         m_dropped = 0;
     }
-    for (std::string &line : m_lines) {
-        lines.push_back(std::move(line));
+    while (!m_lines.empty() && lines.size() < maxLines) {
+        lines.push_back(std::move(m_lines.front()));
+        m_lines.pop_front();
     }
-    m_lines.clear();
     return lines;
 }
 
