@@ -35,6 +35,8 @@ set(TEST_FILES
     ${CMAKE_CURRENT_SOURCE_DIR}/gameobjects/test_FlyCapability.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/gameobjects/test_HarvestCapability.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/map/test_MapGeometry.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/network/test_CommandTable.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/network/test_LineBuffer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/map/test_BoxedInCells.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/map/test_ExitCell.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/map/test_ConcreteFootprint.cpp
@@ -99,6 +101,8 @@ set(TEST_SOURCES
     ${CMAKE_SOURCE_DIR}/src/utils/techtree/TechTreeLoader.cpp
     ${CMAKE_SOURCE_DIR}/src/utils/cHandleArgument.cpp
     ${CMAKE_SOURCE_DIR}/src/gameobjects/map/MapGeometry.cpp
+    ${CMAKE_SOURCE_DIR}/src/network/CommandTable.cpp
+    ${CMAKE_SOURCE_DIR}/src/network/LineBuffer.cpp
     ${CMAKE_SOURCE_DIR}/src/gameobjects/map/BoxedInCells.cpp
     ${CMAKE_SOURCE_DIR}/src/gameobjects/map/ExitCell.cpp
     ${CMAKE_SOURCE_DIR}/src/gameobjects/map/ConcreteFootprint.cpp
