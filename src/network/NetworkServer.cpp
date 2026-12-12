@@ -96,6 +96,7 @@ void NetworkServer::networkThread()
     const auto closeClient = [&clients](ClientId id) {
         const auto found = std::find_if(clients.begin(), clients.end(), [id](const Client &c) { return c.id == id; });
         if (found == clients.end()) return;
+        // TODO(#1471) - drain/close behaviour needs a real fix when GET_LOG streaming arrives
         NET_WaitUntilStreamSocketDrained(found->socket, DRAIN_TIMEOUT_MS);
         NET_DestroyStreamSocket(found->socket);
         clients.erase(found);
