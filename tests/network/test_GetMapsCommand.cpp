@@ -87,6 +87,35 @@ TEST_CASE("GET_MAPS outside the playing state is refused with one line", "[netwo
     REQUIRE(reply.payload.empty());
 }
 
+TEST_CASE("GET_MAPS without a map to send is refused with one line", "[network]")
+{
+    FakeGame game;
+
+    const CommandReply reply = game.table.execute("GET_MAPS");
+
+    REQUIRE(reply.text.starts_with("ERROR GET_MAPS has no map"));
+    REQUIRE(reply.payload.empty());
+}
+
+TEST_CASE("GET_MAPS sends a map larger than 4 KB complete and once", "[network]")
+{
+    FakeGame game;
+    s_PreviewMap big = makeMap("Big");
+    big.width = 70;
+    big.height = 70;
+    big.terrainType.assign(70 * 70, TERRAIN_SAND);
+    big.terrainType[68 * 70 + 68] = TERRAIN_HILL; // the last cell that is written (the outer ring is not)
+    game.maps = {big};
+
+    const CommandReply reply = game.table.execute("GET_MAPS");
+
+    REQUIRE(reply.payload.size() > 4096);
+    REQUIRE(count(reply.payload, "[SKIRMISH]\n") == 1);
+    REQUIRE(count(reply.payload, "[MAP]\n") == 1);
+    REQUIRE(reply.payload.ends_with("h\n"));
+    REQUIRE(count(reply.payload, "\n") > 68);
+}
+
 TEST_CASE("GET_MAPS names a map it cannot write instead of dropping it silently", "[network]")
 {
     FakeGame game;

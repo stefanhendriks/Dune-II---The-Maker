@@ -61,6 +61,20 @@ PreviewMapView *cPreviewMaps::getView(int i)
     return m_PreviewMap[i].get();
 }
 
+void cPreviewMaps::setPlayedMap(const s_PreviewMap *map)
+{
+    if (map == nullptr) {
+        m_playedMap.reset();
+        return;
+    }
+    m_playedMap = *map;
+}
+
+const s_PreviewMap *cPreviewMaps::getPlayedMap() const
+{
+    return m_playedMap ? &*m_playedMap : nullptr;
+}
+
 bool cPreviewMaps::isValidMap(int i) const
 {
     if (i < 0 || i >= static_cast<int>(m_PreviewMap.size()) || m_PreviewMap[i] == nullptr) {
