@@ -1,8 +1,63 @@
+"""Log viewer for the nlog.txt of D2TM.
+
+  log_viewer.py                    watch the running game: connect to localhost:5700, send GET_LOG, show the lines as they arrive
+  log_viewer.py host[:port]        the same for a game on another machine (default port 5700)
+  log_viewer.py path/to/nlog.txt   read a log file, no network
+
+The game only listens when it is started with -network (or useNetwork = True in settings.ini).
+The network connection is receive-only: after GET_LOG this tool sends nothing.
+"""
+import os
+import queue
+import socket
+import sys
+import threading
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 
+DEFAULT_HOST = "localhost"
+DEFAULT_PORT = 5700
+POLL_INTERVAL_MS = 100
+
+
+def parse_line(line):
+    """One log line (timestamp|level|component|event|message|player|house|x) as a table row, or None to skip it."""
+    line = line.strip()
+    if not line or line.startswith("\\\\"):
+        return None
+    if line.startswith("#"):
+        # a notice of the game itself, e.g. that lines were dropped because this viewer was too slow
+        return ["", "WARN", "NETWORK", "", line.lstrip("# "), "", "", ""]
+    parts = line.split('|')
+    return (parts + [""] * 8)[:8]
+
+
+def parse_address(text):
+    """'host', 'host:port' or '' to (host, port)."""
+    if not text:
+        return DEFAULT_HOST, DEFAULT_PORT
+    host, separator, port = text.rpartition(":")
+    if not separator:
+        return text, DEFAULT_PORT
+    return host or DEFAULT_HOST, int(port)
+
+
+def read_log_stream(host, port, lines, status):
+    """Thread: connect, send GET_LOG, and put every received line on the queue. Sends nothing else."""
+    try:
+        with socket.create_connection((host, port), timeout=5) as connection:
+            connection.sendall(b"GET_LOG\n")
+            connection.settimeout(None)
+            status.put(f"Connected to {host}:{port}")
+            for line in connection.makefile("r", encoding="utf-8", errors="replace", newline="\n"):
+                lines.put(line)
+        status.put(f"Disconnected from {host}:{port}")
+    except OSError as error:
+        status.put(f"Could not read the log from {host}:{port}: {error}")
+
+
 class LogViewer:
-    def __init__(self, root):
+    def __init__(self, root, source=None):
         self.root = root
         self.root.title("C++20 Log Analyzer - Professional Edition")
         self.root.geometry("1400x800")
@@ -13,6 +68,16 @@ class LogViewer:
         
         self.setup_ui()
         self.setup_styles()
+
+        self.stream_lines = queue.Queue()
+        self.stream_status = queue.Queue()
+        if source is not None and os.path.isfile(source):
+            self.load_file(source)
+        else:
+            host, port = parse_address(source or "")
+            self.root.title(f"Log viewer - {host}:{port}")
+            threading.Thread(target=read_log_stream, args=(host, port, self.stream_lines, self.stream_status), daemon=True).start()
+            self.poll_stream()
 
     def setup_ui(self):
         # Top Toolbar for Filters
@@ -81,43 +146,67 @@ class LogViewer:
     def open_file(self):
         file_path = filedialog.askopenfilename(filetypes=[("Log files", "*.txt *.log"), ("All files", "*.*")])
         if not file_path: return
+        self.load_file(file_path)
 
+    def load_file(self, file_path):
         try:
             with open(file_path, "r", encoding="utf-8") as f:
                 lines = f.readlines()
-            
+
             self.all_logs = []
-            comps = set()
-            for line in lines:
-                if not line.strip() or line.startswith("\\\\"): continue
-                parts = line.strip().split('|')
-                row = (parts + [""] * len(self.columns))[:len(self.columns)]
-                self.all_logs.append(row)
-                comps.add(row[2])
-            
-            self.components_list = ["ALL"] + sorted(list(comps))
-            self.comp_combo['values'] = self.components_list
-            self.apply_filter()
+            self.add_rows([row for row in map(parse_line, lines) if row])
+            self.root.title(f"Log viewer - {file_path}")
         except Exception as e:
             messagebox.showerror("Error", f"Could not read file: {e}")
 
-    def apply_filter(self):
+    def poll_stream(self):
+        """Moves what the network thread received into the table (the table is only touched from this thread)."""
+        rows = []
+        while True:
+            try:
+                row = parse_line(self.stream_lines.get_nowait())
+            except queue.Empty:
+                break
+            if row:
+                rows.append(row)
+        if rows:
+            self.add_rows(rows, scroll_to_end=True)
+        while True:
+            try:
+                self.root.title(f"Log viewer - {self.stream_status.get_nowait()}")
+            except queue.Empty:
+                break
+        self.root.after(POLL_INTERVAL_MS, self.poll_stream)
+
+    def add_rows(self, rows, scroll_to_end=False):
+        """Adds rows to the log, and to the table when they pass the filters."""
+        new_components = {row[2] for row in rows} - set(self.components_list)
+        self.all_logs.extend(rows)
+        if new_components:
+            self.components_list = ["ALL"] + sorted(set(self.components_list[1:]) | new_components)
+            self.comp_combo['values'] = self.components_list
+        shown = [row for row in rows if self.row_matches(row)]
+        for row in shown:
+            self.tree.insert("", tk.END, values=row, tags=(row[1],))
+        if scroll_to_end and shown:
+            self.tree.yview_moveto(1.0)
+
+    def row_matches(self, row):
         event_q = self.event_search_var.get().lower()
         msg_q = self.msg_search_var.get().lower()
-        sel_level = self.level_var.get()
-        sel_comp = self.comp_var.get()
-        
+        level_match = (self.level_var.get() == "ALL" or row[1] == self.level_var.get())
+        comp_match = (self.comp_var.get() == "ALL" or row[2] == self.comp_var.get())
+
+        # Focused search on Event (index 3) AND Message (index 4)
+        event_match = (event_q == "" or event_q in str(row[3]).lower())
+        msg_match = (msg_q == "" or msg_q in str(row[4]).lower())
+        return level_match and comp_match and event_match and msg_match
+
+    def apply_filter(self):
         self.tree.delete(*self.tree.get_children())
-        
+
         for row in self.all_logs:
-            level_match = (sel_level == "ALL" or row[1] == sel_level)
-            comp_match = (sel_comp == "ALL" or row[2] == sel_comp)
-            
-            # Focused search on Event (index 3) AND Message (index 4)
-            event_match = (event_q == "" or event_q in str(row[3]).lower())
-            msg_match = (msg_q == "" or msg_q in str(row[4]).lower())
-            
-            if level_match and comp_match and event_match and msg_match:
+            if self.row_matches(row):
                 self.tree.insert("", tk.END, values=row, tags=(row[1],))
 
     def sort_by(self, col, reverse):
@@ -129,5 +218,5 @@ class LogViewer:
 
 if __name__ == "__main__":
     root = tk.Tk()
-    app = LogViewer(root)
+    app = LogViewer(root, sys.argv[1] if len(sys.argv) > 1 else None)
     root.mainloop()
