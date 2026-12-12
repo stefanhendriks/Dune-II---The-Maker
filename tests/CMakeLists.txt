@@ -41,6 +41,8 @@ set(TEST_FILES
     ${CMAKE_CURRENT_SOURCE_DIR}/map/test_SkirmishMapText.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/network/test_LineBuffer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/network/test_LogStream.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/network/test_PositionsMessage.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/network/test_SubscribeCommand.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/map/test_BoxedInCells.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/map/test_ExitCell.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/map/test_ConcreteFootprint.cpp
@@ -112,6 +114,9 @@ set(TEST_SOURCES
     ${CMAKE_SOURCE_DIR}/src/gameobjects/map/SkirmishMapText.cpp
     ${CMAKE_SOURCE_DIR}/src/network/LineBuffer.cpp
     ${CMAKE_SOURCE_DIR}/src/network/LogStream.cpp
+    ${CMAKE_SOURCE_DIR}/src/network/PositionsFeed.cpp
+    ${CMAKE_SOURCE_DIR}/src/network/PositionsMessage.cpp
+    ${CMAKE_SOURCE_DIR}/src/network/SubscribeCommand.cpp
     ${CMAKE_SOURCE_DIR}/src/gameobjects/map/BoxedInCells.cpp
     ${CMAKE_SOURCE_DIR}/src/gameobjects/map/ExitCell.cpp
     ${CMAKE_SOURCE_DIR}/src/gameobjects/map/ConcreteFootprint.cpp
