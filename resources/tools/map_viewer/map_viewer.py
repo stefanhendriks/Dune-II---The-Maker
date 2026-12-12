@@ -7,6 +7,14 @@
 The game only listens when it is started with -network (or useNetwork = True in settings.ini).
 After GET_MAP the viewer sends the line GET_MAPS and reads until the game closes the connection.
 
+The LIVE button keeps a connection open: it sends SUBSCRIBE POSITIONS and the game answers with
+  OK SUBSCRIBE POSITIONS version=1 width=<w> height=<h>   (the engine map with border: x = cell % w, y = cell / w)
+and then about 10 times a second
+  POS <tick> <block> <block> ...     block = player/house/rrggbb/infantry/mechanical/flying/buildings
+(four comma separated cell lists). Lines starting with # are notices and ignored. Units and buildings are
+drawn on top of the map in the colour of their house. When the connection drops the viewer reconnects.
+  map_viewer.py --replay positions.txt   plays a saved stream (OK line + POS lines) at 10 frames a second
+
 The text is the format cPreviewMaps::saveSkirmishMap writes: a [SKIRMISH] section with
 Width, Height, StartCell=, Bloom=, Field= (cell numbers, comma separated, in a grid that has a
 one cell border around the map, so cell = y * (Width + 2) + x) and a [MAP] section with one
@@ -16,11 +24,14 @@ import argparse
 import queue
 import socket
 import threading
+import time
 import tkinter as tk
 
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 5700
-POLL_INTERVAL_MS = 100
+POLL_INTERVAL_MS = 50
+FRAME_INTERVAL_S = 0.1  # replay speed, the same as the game's stream
+RECONNECT_DELAY_S = 2
 MAX_CANVAS_WIDTH = 1000  # the cell size shrinks for wide maps so they fit on screen
 MAX_CELL_SIZE = 8
 
@@ -103,6 +114,44 @@ def rgb_hex(rgb):
     return "#%02x%02x%02x" % rgb
 
 
+def parse_subscribe_answer(line):
+    """'OK SUBSCRIBE POSITIONS version=1 width=70 height=70' to (70, 70); None for anything else."""
+    parts = line.split()
+    if parts[:3] != ["OK", "SUBSCRIBE", "POSITIONS"]:
+        return None
+    values = dict(part.partition("=")[::2] for part in parts[3:])
+    try:
+        return int(values["width"]), int(values["height"])
+    except (KeyError, ValueError):
+        return None
+
+
+def parse_pos_line(line):
+    """'POS <tick> <block> ...' to (tick, blocks); None for notices (#), other lines and broken frames.
+
+    A block is a dict: player, house, colour ('#rrggbb') and infantry, mechanical, flying, buildings
+    (lists of cell numbers). A broken block is skipped, the rest of the frame is kept."""
+    parts = line.split()
+    if len(parts) < 2 or parts[0] != "POS":
+        return None
+    try:
+        tick = int(parts[1])
+    except ValueError:
+        return None
+    blocks = []
+    for text in parts[2:]:
+        fields = text.split("/")
+        if len(fields) != 7:
+            continue
+        try:
+            blocks.append({"player": int(fields[0]), "house": int(fields[1]), "colour": "#" + fields[2],
+                           "infantry": parse_cells(fields[3]), "mechanical": parse_cells(fields[4]),
+                           "flying": parse_cells(fields[5]), "buildings": parse_cells(fields[6])})
+        except ValueError:
+            continue
+    return tick, blocks
+
+
 def fetch_maps_text(host, port):
     """Connect, send GET_MAPS and return everything the game sends until it closes the connection."""
     with socket.create_connection((host, port), timeout=5) as connection:
@@ -135,17 +184,66 @@ def network_worker(host, port, results):
         results.put(("error", f"Could not read the map from {host}:{port}: {error}"))
 
 
+def stream_worker(host, port, lines, stop):
+    """Thread: SUBSCRIBE POSITIONS and put every line on the queue as ('line', text); errors as ('status', text).
+    Reconnects until stop is set."""
+    while not stop.is_set():
+        try:
+            with socket.create_connection((host, port), timeout=5) as connection:
+                connection.sendall(b"SUBSCRIBE POSITIONS\n")
+                connection.settimeout(1)
+                lines.put(("status", f"Live from {host}:{port}"))
+                buffer = b""
+                while not stop.is_set():
+                    try:
+                        chunk = connection.recv(65536)
+                    except socket.timeout:
+                        continue
+                    if not chunk:
+                        break
+                    buffer += chunk
+                    *complete, buffer = buffer.split(b"\n")
+                    for line in complete:
+                        lines.put(("line", line.decode("utf-8", errors="replace").strip()))
+            lines.put(("status", f"Connection to {host}:{port} closed, reconnecting"))
+        except OSError as error:
+            lines.put(("status", f"Live: {host}:{port}: {error}, retrying"))
+        stop.wait(RECONNECT_DELAY_S)
+
+
+def replay_worker(path, lines, stop):
+    """Thread: play a saved stream over and over, one POS line per frame interval."""
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            saved = [line.strip() for line in f if line.strip()]
+    except OSError as error:
+        lines.put(("status", f"Could not read {path}: {error}"))
+        return
+    lines.put(("status", f"Replay of {path}"))
+    while not stop.is_set():
+        for line in saved:
+            lines.put(("line", line))
+            if line.startswith("POS "):
+                stop.wait(FRAME_INTERVAL_S)
+
+
 class MapViewer:
-    def __init__(self, root, address, source_file=None):
+    def __init__(self, root, address, source_file=None, replay_file=None):
         self.root = root
         self.host, self.port = parse_address(address)
         self.results = queue.Queue()
+        self.stream = queue.Queue()
+        self.stream_stop = None
+        self.engine_size = None  # (width, height) of the engine map, from the subscribe answer
+        self.size = MAX_CELL_SIZE  # canvas pixels per cell of the drawn map
         root.title("D2TM map viewer")
 
         bar = tk.Frame(root)
         bar.pack(fill=tk.X)
         self.button = tk.Button(bar, text="GET_MAP", command=self.get_map)
         self.button.pack(side=tk.LEFT, padx=4, pady=4)
+        self.live_button = tk.Button(bar, text="LIVE", command=self.toggle_live)
+        self.live_button.pack(side=tk.LEFT, padx=4, pady=4)
         self.status = tk.Label(bar, anchor="w", text=f"{self.host}:{self.port}")
         self.status.pack(side=tk.LEFT, fill=tk.X, expand=True)
 
@@ -161,13 +259,88 @@ class MapViewer:
 
         self.images = []  # tkinter drops an image that nothing references
         root.after(POLL_INTERVAL_MS, self.poll)
+        root.after(POLL_INTERVAL_MS, self.poll_stream)
         if source_file:
             self.show_text_from_file(source_file)
+        if replay_file:
+            self.start_stream(replay_worker, (replay_file,))
 
     def get_map(self):
         self.button.config(state=tk.DISABLED)
         self.status.config(text=f"Connecting to {self.host}:{self.port} ...")
         threading.Thread(target=network_worker, args=(self.host, self.port, self.results), daemon=True).start()
+
+    def toggle_live(self):
+        if self.stream_stop is not None:
+            self.stream_stop.set()
+            self.stream_stop = None
+            self.live_button.config(relief=tk.RAISED)
+            self.canvas.delete("units")
+            self.status.config(text="Live stopped")
+        else:
+            self.start_stream(stream_worker, (self.host, self.port))
+
+    def start_stream(self, worker, args):
+        self.stream_stop = threading.Event()
+        self.live_button.config(relief=tk.SUNKEN)
+        threading.Thread(target=worker, args=(*args, self.stream, self.stream_stop), daemon=True).start()
+
+    def poll_stream(self):
+        """Handles everything that arrived; only the newest frame is drawn."""
+        newest = None
+        try:
+            while True:
+                kind, text = self.stream.get_nowait()
+                if kind == "status":
+                    self.status.config(text=text)
+                elif text.startswith("OK "):
+                    self.engine_size = parse_subscribe_answer(text)
+                    self.prepare_canvas_without_map()
+                elif text.startswith("ERROR"):
+                    self.status.config(text=text)
+                else:
+                    frame = parse_pos_line(text)
+                    if frame is not None:
+                        newest = frame
+        except queue.Empty:
+            pass
+        if newest is not None and self.engine_size is not None:
+            self.draw_units(newest[1])
+        self.root.after(POLL_INTERVAL_MS, self.poll_stream)
+
+    def prepare_canvas_without_map(self):
+        """Live without GET_MAP first: size the canvas for the engine map (the map drawing is optional)."""
+        if self.engine_size is None or self.images:
+            return
+        width, height = self.engine_size
+        self.size = max(1, min(MAX_CELL_SIZE, MAX_CANVAS_WIDTH // max(1, width)))
+        self.canvas.configure(scrollregion=(0, 0, width * self.size, height * self.size))
+
+    def draw_units(self, blocks):
+        """Redraws all units and buildings; a cell of the engine map is one cell of the drawn map plus the border."""
+        self.canvas.delete("units")
+        width = self.engine_size[0]
+        size = self.size
+
+        def centre(cell):
+            return (cell % width - 0.5) * size, (cell // width - 0.5) * size
+
+        def square(cell, half, fill, outline):
+            cx, cy = centre(cell)
+            self.canvas.create_rectangle(cx - half, cy - half, cx + half, cy + half, fill=fill, outline=outline, tags="units")
+
+        for block in blocks:
+            colour = block["colour"]
+            for cell in block["buildings"]:
+                square(cell, 4, colour, colour)
+                cx, cy = centre(cell)
+                self.canvas.create_line(cx - 4, cy + 4, cx + 4, cy - 4, fill="black", tags="units")
+            for cell in block["infantry"]:
+                square(cell, 2, colour, colour)
+            for cell in block["mechanical"]:
+                square(cell, 3, colour, "black")
+            for cell in block["flying"]:
+                square(cell, 3, colour, colour)
 
     def poll(self):
         try:
@@ -203,6 +376,7 @@ class MapViewer:
         self.images = []
         widest = max(m["width"] for m in maps)
         size = max(1, min(MAX_CELL_SIZE, MAX_CANVAS_WIDTH // max(1, widest)))
+        self.size = size
         top = 0
         for current in maps:
             top = self.draw_map(current, size, top) + 10
@@ -239,13 +413,14 @@ def main():
     parser = argparse.ArgumentParser(description="Draw the D2TM map from the game's TCP server.")
     parser.add_argument("address", nargs="?", default="", help="host or host:port (default 127.0.0.1:5700)")
     parser.add_argument("--file", help="draw a saved sample instead of asking the game")
+    parser.add_argument("--replay", help="play a saved SUBSCRIBE POSITIONS stream instead of asking the game")
     args = parser.parse_args()
     try:
         parse_address(args.address)
     except ValueError:
         parser.error(f"not a host[:port]: {args.address}")
     root = tk.Tk()
-    MapViewer(root, args.address, args.file)
+    MapViewer(root, args.address, args.file, args.replay)
     root.mainloop()
 
 

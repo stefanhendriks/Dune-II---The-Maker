@@ -1,0 +1,5 @@
+OK SUBSCRIBE POSITIONS version=1 width=10 height=7
+# 1 lines dropped, the viewer was too slow
+POS 1 0/2/054015/12,13/22/16/34,35,44,45 1/1/ff0000////54,55
+POS 2 0/2/054015/13,14/23/17/34,35,44,45 1/1/ff0000////54,55
+POS 3 0/2/054015/14,15/24/18/34,35,44,45 1/1/ff0000//62//54,55
