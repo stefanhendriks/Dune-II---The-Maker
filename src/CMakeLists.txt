@@ -205,6 +205,7 @@ set(D2TM_SOURCES
     utils/SfxTrackAllocator.cpp
     utils/texture_utils.cpp
     network/CommandTable.cpp
+    network/GetLogCommand.cpp
     network/LineBuffer.cpp
     network/LogStream.cpp
     network/TcpNetworkServer.cpp
