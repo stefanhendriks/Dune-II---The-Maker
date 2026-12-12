@@ -26,6 +26,10 @@ class ParseMapsTest(unittest.TestCase):
         self.assertEqual([m["title"] for m in maps], ["a", "b"])
         self.assertEqual(maps[1]["height"], 2)
 
+    def test_cell_stride_is_the_file_width_not_the_longest_row(self):
+        maps = map_viewer.parse_maps("[SKIRMISH]\nWidth=4\n[MAP]\n))))))\n))\n")
+        self.assertEqual((maps[0]["cell_width"], maps[0]["width"]), (4, 6))
+
     def test_no_map(self):
         self.assertEqual(map_viewer.parse_maps("hello\n"), [])
 
