@@ -202,10 +202,14 @@ jobs:
         run: |
           cd "${{ github.workspace }}/build"
           ctest --output-on-failure
+  # Disabled: Homebrew no longer builds Intel bottles, so all dependencies compile from source
+  # and the job fails after ~2h40m, blocking every PR.
+  # TODO: re-enable (restore the condition below) once a working Intel setup exists, e.g. MacPorts.
+  # Original condition: needs.changes.outputs.relevant == 'true'
   MACOSX_INTEL:
     name: Mac OS X (Intel)
     needs: [changes]
-    if: needs.changes.outputs.relevant == 'true'
+    if: false
     runs-on: [ macos-15-intel ]
     steps:
       - name: Checkout
