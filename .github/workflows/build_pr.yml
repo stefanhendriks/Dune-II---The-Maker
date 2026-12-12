@@ -18,6 +18,8 @@ jobs:
               - 'src/**'
               - 'tests/**'
               - 'resources/tools/seedgen/**'
+              - '!resources/tools/seedgen/**/*.py'
+              - '!resources/tools/seedgen/**/*.md'
               - 'resources/bin/**'
               - 'resources/dll/**'
               - 'resources/houses.ini'
