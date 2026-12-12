@@ -24,6 +24,8 @@
 #include "game/cGame.h"
 #include "network/GetLogCommand.hpp"
 #include "network/GetMapsCommand.hpp"
+#include "network/SubscribeCommand.hpp"
+#include <map>
 #include "network/TcpNetworkServer.hpp"
 #include "game/GameStateMachine.hpp"
 #include "game/GameStateTransition.hpp"
@@ -667,6 +669,7 @@ void cGame::shutdown()
         Logger::g_loggerInstance->setLineSink({});
     }
     m_networkServer = std::make_unique<NullNetworkServer>(); // stops the network thread, thinkFast stays safe to call
+    m_positionsFeed = std::make_unique<NullPositionsFeed>();
     m_gameObjectsContext->getParticles().reset();
     Logger::info(COMP_NONE, "cGame::shutdown", "=== SHUTDOWN ===");
 
@@ -1251,6 +1254,15 @@ void cGame::startNetworkIfRequested()
         }
     });
 
+    auto positions = std::make_shared<LogBroadcaster>();
+    addSubscribeCommand(commands, {
+        positions,
+        BroadcastPositionsFeed::MAX_QUEUED_LINES,
+        [this] { return m_stateMachine->getState() == eGameState::PLAYING; },
+        [this] { return m_gameObjectsContext->getMapGeometry()->getWidth(); },
+        [this] { return m_gameObjectsContext->getMapGeometry()->getHeight(); }
+    });
+
     auto server = std::make_unique<TcpNetworkServer>(std::move(commands));
     std::string error;
     if (server->start(error)) {
@@ -1259,9 +1271,65 @@ void cGame::startNetworkIfRequested()
         }
         Logger::info(COMP_NONE, "Network", "Listening for commands on TCP port {}", TcpNetworkServer::DEFAULT_PORT);
         m_networkServer = std::move(server);
+        m_positionsFeed = std::make_unique<BroadcastPositionsFeed>(positions, [this] { return collectPositions(); });
     } else {
         Logger::error(COMP_NONE, "Network", "Could not listen on TCP port {}: {}", TcpNetworkServer::DEFAULT_PORT, error);
     }
+}
+
+std::optional<PositionsSnapshot> cGame::collectPositions()
+{
+    if (m_stateMachine->getState() != eGameState::PLAYING) {
+        return std::nullopt;
+    }
+
+    // one block per player that owns something (sorted by player), made when it is first needed
+    std::map<int, PlayerPositions> blocks;
+    const auto blockOf = [&](int player) -> PlayerPositions & {
+        auto [found, isNew] = blocks.try_emplace(player);
+        if (isNew) {
+            PlayerPositions &block = found->second;
+            block.player = player;
+            if (const cPlayer *owner = m_players->getPlayer(player)) {
+                const Color color = owner->getMinimapColor();
+                block.house = static_cast<int>(owner->getHouse());
+                block.color = (static_cast<std::uint32_t>(color.r) << 16) | (static_cast<std::uint32_t>(color.g) << 8) | color.b;
+            }
+        }
+        return found->second;
+    };
+
+    // only units and structures that are alive and on the map: no free pool slots, no dead ones, no unit that is carried
+    // or inside a structure. Fog of war is not applied: this is the whole battlefield, as a spectator sees it.
+    cUnits *units = m_gameObjectsContext->getUnits();
+    for (int i = 0; i < cUnits::capacity(); i++) {
+        cUnit *unit = units->getUnit(i);
+        if (unit == nullptr || !unit->isAlive()) continue;
+
+        PlayerPositions &block = blockOf(unit->getPlayerId());
+        if (unit->isAirbornUnit()) {
+            block.flying.push_back(unit->getCell());
+        } else if (unit->isInfantryUnit()) {
+            block.infantry.push_back(unit->getCell());
+        } else {
+            block.mechanical.push_back(unit->getCell());
+        }
+    }
+
+    for (auto &structure : m_gameObjectsContext->getStructures()) {
+        if (!structure || !structure->isValid()) continue;
+        PlayerPositions &block = blockOf(structure->getPlayerId());
+        for (const int cell : structure->getCellsOfStructure()) {
+            block.buildings.push_back(cell);
+        }
+    }
+
+    PositionsSnapshot snapshot;
+    snapshot.tick = ++m_positionsTick;
+    for (auto &entry : blocks) {
+        snapshot.players.push_back(std::move(entry.second));
+    }
+    return snapshot;
 }
 
 void cGame::thinkFast()
@@ -1501,6 +1569,7 @@ int cGame::getMaxVolume()
 
 void cGame::thinkNormal()
 {
+    m_positionsFeed->tick();
     if (m_stateMachine->getCurrentState()) {
         m_stateMachine->getCurrentState()->thinkNormal();
     }
