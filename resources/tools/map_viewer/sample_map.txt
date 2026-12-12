@@ -1,0 +1,17 @@
+[SKIRMISH]
+Title = Sample
+Author = test
+Description = sample
+
+Width = 8
+Height = 5
+StartCell=11,38
+Bloom=14
+Field=24,25
+
+[MAP]
+))))))))
+)--^^))R
+)-+^^)hR
+))))))))
+))^))--)
