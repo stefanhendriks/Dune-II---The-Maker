@@ -102,7 +102,7 @@ std::string_view getLogHouseString(houseID houseId)
 
 
 cLog::cLog(std::string_view filename)
-    : m_startTime(std::chrono::steady_clock::now())
+    : m_filename(filename), m_startTime(std::chrono::steady_clock::now())
 {
     std::filesystem::path logPath(filename);
     if (std::filesystem::exists(logPath)) {
@@ -124,6 +124,18 @@ void cLog::setDebug(bool debug)
     m_debugMode = debug;
 }
 
+void cLog::setLineSink(LineSink sink)
+{
+    m_lineSink = std::move(sink);
+}
+
+std::uint64_t cLog::flushAndGetSize()
+{
+    flushPendingLine(true);
+    m_file.flush();
+    return static_cast<std::uint64_t>(m_file.tellp());
+}
+
 void cLog::log(eLogLevel level, eLogComponent component, std::string_view event, std::string_view message, int playerId, houseID houseId)
 {
     doLog(level, component, event, message, playerId, houseId);
@@ -135,10 +147,12 @@ void cLog::flushPendingLine(bool forceFlush)
         return;
     }
 
-    if (m_pendingCount > 1) {
-        m_file << std::format("{}|{}|{}", m_pendingTimestampMs, m_pendingPayload, m_pendingCount) << '\n';
-    } else {
-        m_file << std::format("{}|{}", m_pendingTimestampMs, m_pendingPayload) << '\n';
+    const std::string line = m_pendingCount > 1
+        ? std::format("{}|{}|{}", m_pendingTimestampMs, m_pendingPayload, m_pendingCount)
+        : std::format("{}|{}", m_pendingTimestampMs, m_pendingPayload);
+    m_file << line << '\n';
+    if (m_lineSink) {
+        m_lineSink(line);
     }
 
     if (forceFlush) {

@@ -58,7 +58,10 @@ enum eLogComponent {
 #include <format>
 #include "gameobjects/players/HouseID.hpp"
 #include <cstddef>
+#include <cstdint>
 #include <fstream>
+#include <functional>
+#include <string>
 #include <string_view>
 #include <chrono>
 
@@ -73,6 +76,15 @@ public:
     cLog &operator=(cLog &&) = delete;
 
     void setDebug(bool debug);
+
+    /** Called with every line (without line ending) at the moment it is written to the file. May be called from any thread that logs, so it must not block. */
+    using LineSink = std::function<void(const std::string &)>;
+    void setLineSink(LineSink sink);
+
+    /** Writes the pending line, flushes the file and returns the size of the file in bytes */
+    std::uint64_t flushAndGetSize();
+
+    const std::string &filename() const { return m_filename; }
 
     void log(eLogLevel level, eLogComponent component, std::string_view event, std::string_view message, int playerId = -1, houseID houseId = houseID::INVALID);
 
@@ -106,7 +118,9 @@ private:
     void doLog(eLogLevel level, eLogComponent comp, std::string_view event, std::string_view message, int playerId = -1, houseID houseId = houseID::INVALID, bool echoToStdout = true);
     void flushPendingLine(bool forceFlush);
 
+    std::string m_filename;
     std::ofstream m_file;
+    LineSink m_lineSink;
     std::chrono::steady_clock::time_point m_startTime;
     std::string m_pendingPayload;
     long long m_pendingTimestampMs = 0;
