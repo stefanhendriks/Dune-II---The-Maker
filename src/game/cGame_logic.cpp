@@ -22,6 +22,7 @@
 #include "context/GameContext.hpp"
 #include "context/cGameObjectContextCreator.h"
 #include "game/cGame.h"
+#include "network/NetworkServer.hpp"
 #include "game/GameStateMachine.hpp"
 #include "game/GameStateTransition.hpp"
 #include "game/MentatFlow.hpp"
@@ -584,6 +585,7 @@ void cGame::run()
     actualRenderer = m_sdlDrawer->createRenderTargetTexture(m_gameSettings->m_screenW, m_gameSettings->m_screenH);
     screenTexture = m_sdlDrawer->createRenderTargetTexture(m_gameSettings->m_screenW, m_gameSettings->m_screenH);
     m_services->screenTexture = screenTexture;
+    startNetworkIfRequested();
     SDL_Event event;
     while (m_gameSettings->m_playing) {
         if (m_focusManager->isGameWindowActive()) {
@@ -659,6 +661,7 @@ void cGame::run()
 */
 void cGame::shutdown()
 {
+    m_networkServer.reset();
     m_gameObjectsContext->getParticles().reset();
     Logger::info(COMP_NONE, "cGame::shutdown", "=== SHUTDOWN ===");
 
@@ -1215,8 +1218,25 @@ void cGame::changeStateFromMentat()
     }
 }
 
+void cGame::startNetworkIfRequested()
+{
+    if (!m_initialGameSettings->useNetwork) return;
+
+    m_networkServer = std::make_unique<NetworkServer>(makeDefaultCommandTable(D2TM_VERSION, __DATE__));
+    std::string error;
+    if (m_networkServer->start(error)) {
+        Logger::info(COMP_NONE, "Network", "Listening for commands on TCP port {}", NetworkServer::DEFAULT_PORT);
+    } else {
+        Logger::error(COMP_NONE, "Network", "Could not listen on TCP port {}: {}", NetworkServer::DEFAULT_PORT, error);
+        m_networkServer.reset();
+    }
+}
+
 void cGame::thinkFast()
 {
+    if (m_networkServer) {
+        m_networkServer->processCommands();
+    }
     thinkFast_fading();
     thinkFast_audio();
     m_notificationArea->thinkFast();

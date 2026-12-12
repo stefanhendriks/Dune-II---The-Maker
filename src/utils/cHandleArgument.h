@@ -49,6 +49,7 @@ private:
         PAUSE_WHEN_LOSING_FOCUS,
         FOG_OF_WAR,
         PREFERENCES,
+        NETWORK,
         SCREENX,
         SCREENY,
         HELP
