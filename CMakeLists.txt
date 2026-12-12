@@ -39,6 +39,10 @@ configure_file(
 
 add_library(cpp_stacktrace INTERFACE)
 
+# The game needs SDL3_ttf, the unit tests do not. `-DD2TM_BUILD_GAME=OFF` configures without SDL3_ttf and leaves
+# the game out of the default build target, so only d2tm_tests (and the seedgen tests) are built.
+option(D2TM_BUILD_GAME "Build the game executable (needs SDL3_ttf)" ON)
+
 # --- SDL3 detection -----------------------------------------------------------
 
 if(APPLE)
@@ -56,7 +60,9 @@ if(APPLE)
 
     pkg_check_modules(SDL3       REQUIRED sdl3)
     pkg_check_modules(SDL3_IMAGE REQUIRED sdl3-image)
-    pkg_check_modules(SDL3_TTF   REQUIRED sdl3-ttf)
+    if(D2TM_BUILD_GAME)
+        pkg_check_modules(SDL3_TTF REQUIRED sdl3-ttf)
+    endif()
     pkg_check_modules(SDL3_MIXER REQUIRED sdl3-mixer)
 
     if(EXISTS "/opt/homebrew/bin/brew")
@@ -89,11 +95,14 @@ else()
     message(STATUS "Using CMake's find_package to locate SDL3 libraries")
 
     find_package(SDL3       REQUIRED)
-    find_package(SDL3_ttf   REQUIRED)
     find_package(SDL3_image REQUIRED)
     find_package(SDL3_mixer REQUIRED)
+    if(D2TM_BUILD_GAME)
+        find_package(SDL3_ttf REQUIRED)
+        set(D2TM_TTF_LIBS SDL3_ttf)
+    endif()
 
-    link_libraries(SDL3 SDL3_ttf SDL3_mixer SDL3_image)
+    link_libraries(SDL3 ${D2TM_TTF_LIBS} SDL3_mixer SDL3_image)
 endif()
 
 # --- Sources & tests ----------------------------------------------------------
@@ -109,7 +118,12 @@ if(WIN32)
     set(D2TM_PLATFORM_SOURCES Script.rc)
 endif()
 
-add_executable(${PROJECT_NAME} ${D2TM_SRC} ${D2TM_PLATFORM_SOURCES})
+if(D2TM_BUILD_GAME)
+    add_executable(${PROJECT_NAME} ${D2TM_SRC} ${D2TM_PLATFORM_SOURCES})
+else()
+    # still defined (the platform settings below configure it and cpp_stacktrace), but never built by default
+    add_executable(${PROJECT_NAME} EXCLUDE_FROM_ALL ${D2TM_SRC} ${D2TM_PLATFORM_SOURCES})
+endif()
 
 # Coverage report (see tests/CMakeLists.txt): compile the game with --coverage too, so lcov can build a zero
 # baseline over all of src/ and the percentage is not limited to the files the unit tests happen to compile.
