@@ -3,6 +3,10 @@ name: Build PR's
 on:
   pull_request: {}
 
+concurrency:
+  group: build-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   changes:
     runs-on: ubuntu-latest
