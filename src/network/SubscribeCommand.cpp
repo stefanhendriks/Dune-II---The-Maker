@@ -16,7 +16,6 @@
 #include "network/SubscribeCommand.hpp"
 
 #include <cctype>
-#include <format>
 #include <utility>
 
 namespace {
@@ -43,7 +42,7 @@ void addSubscribeCommand(CommandTable &table, SubscribeAccess access)
         LogStreamStart stream;
         stream.viewer = access.positions->subscribe(access.maxQueuedLines);
         return CommandReply{
-            std::format("OK SUBSCRIBE POSITIONS version=1 width={} height={}", access.mapWidth(), access.mapHeight()),
+            "OK SUBSCRIBE POSITIONS version=1 width=" + std::to_string(access.mapWidth()) + " height=" + std::to_string(access.mapHeight()),
             false, std::move(stream)};
     });
 }
