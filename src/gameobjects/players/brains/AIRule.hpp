@@ -204,6 +204,7 @@ struct AIRule {
     std::vector<Condition> when; // all of them must hold
     RuleAction action{};
     RulePriority priority{};
+    int weight = 1; // WEIGHT 1..100: among due rules of the same priority, the chance to go first, in proportion to the weights
     BrainTicks cooldown{};
     BrainTicks maxCooldown{}; // above cooldown: every wait is a random one in between
     std::optional<Cells> unitRange{};

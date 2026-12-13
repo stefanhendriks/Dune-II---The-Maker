@@ -1439,3 +1439,122 @@ TEST_CASE("AI rules - a new pause() is only possible once the pause is over", "[
     tick(runner, blackboard, commander, 9, false, &memory);
     REQUIRE(commander.trained.size() == 3);
 }
+
+namespace {
+
+// the dice give the prepared numbers in turn, then 0
+struct DiceBlackboard : FakeBlackboard {
+    mutable std::vector<int> rolls;
+    mutable std::vector<int> asked; // the totals randomNumberBelow() was asked for
+
+    int randomNumberBelow(int number) const override
+    {
+        asked.push_back(number);
+        if (rolls.empty()) return 0;
+        const int roll = rolls.front();
+        rolls.erase(rolls.begin());
+        return roll;
+    }
+};
+
+brains::AIRule weightedRule(structureID structure, int priority, int weight, bool due = true)
+{
+    std::vector<brains::Condition> when;
+    if (!due) {
+        when.push_back(brains::Condition{brains::Comparison{brains::PlayerValue{brains::PlayerSensor::MONEY, {}},
+                                                            brains::CompareOp::EQUAL, brains::ScriptValue{5}}});
+    }
+    brains::AIRule rule = buildRule(brains::RuleAction::BUILD_STRUCTURE, priority, std::move(when));
+    rule.structure = structure;
+    rule.weight = weight;
+    return rule;
+}
+
+// the structure built in the first tick, with the dice giving the roll
+std::optional<structureID> builtWithRoll(std::vector<brains::AIRule> rules, int roll)
+{
+    DiceBlackboard blackboard;
+    blackboard.rolls = {roll};
+    FakeCommander commander;
+    brains::AIRuleRunner runner(brains::AIRuleSet{.name = "test", .rules = std::move(rules)});
+    tick(runner, blackboard, commander, 1);
+    if (commander.built.empty()) return std::nullopt;
+    return commander.built.front();
+}
+
+}
+
+TEST_CASE("Weight rules - among rules of one priority the roll picks in proportion to the weights", "[ai][weight]")
+{
+    // A=50, B=10, C=20: a roll of 0..49 is A, 50..59 is B, 60..79 is C
+    const auto rules = [] {
+        return std::vector<brains::AIRule>{weightedRule(structureID::REFINERY, 1, 50), weightedRule(structureID::WINDTRAP, 1, 10),
+                                           weightedRule(structureID::SILO, 1, 20)};
+    };
+    CHECK(builtWithRoll(rules(), 0) == structureID::REFINERY);
+    CHECK(builtWithRoll(rules(), 49) == structureID::REFINERY);
+    CHECK(builtWithRoll(rules(), 50) == structureID::WINDTRAP);
+    CHECK(builtWithRoll(rules(), 59) == structureID::WINDTRAP);
+    CHECK(builtWithRoll(rules(), 60) == structureID::SILO);
+    CHECK(builtWithRoll(rules(), 79) == structureID::SILO);
+
+    DiceBlackboard blackboard;
+    FakeCommander commander;
+    brains::AIRuleRunner runner(brains::AIRuleSet{.name = "test", .rules = rules()});
+    tick(runner, blackboard, commander, 1);
+    REQUIRE_FALSE(blackboard.asked.empty());
+    CHECK(blackboard.asked.front() == 80);
+}
+
+TEST_CASE("Weight rules - a rule that is not due takes no part in the roll", "[ai][weight]")
+{
+    // A is not due: whatever the roll, B goes
+    for (const int roll : {0, 49, 50, 59}) {
+        CHECK(builtWithRoll({weightedRule(structureID::REFINERY, 1, 50, false), weightedRule(structureID::WINDTRAP, 1, 10)}, roll) ==
+              structureID::WINDTRAP);
+    }
+}
+
+TEST_CASE("Weight rules - equal weights give every due rule the same chance", "[ai][weight]")
+{
+    // total 3: a roll of 0 is the first, 1 the second, 2 the third
+    const auto rules = [] {
+        return std::vector<brains::AIRule>{weightedRule(structureID::SILO, 1, 1), weightedRule(structureID::WINDTRAP, 1, 1),
+                                           weightedRule(structureID::REFINERY, 1, 1)};
+    };
+    CHECK(builtWithRoll(rules(), 0) == structureID::SILO);
+    CHECK(builtWithRoll(rules(), 1) == structureID::WINDTRAP);
+    CHECK(builtWithRoll(rules(), 2) == structureID::REFINERY);
+}
+
+TEST_CASE("Weight rules - a single rule of its priority throws no dice", "[ai][weight]")
+{
+    DiceBlackboard blackboard;
+    FakeCommander commander;
+    brains::AIRuleRunner runner(brains::AIRuleSet{.name = "test", .rules = {weightedRule(structureID::SILO, 1, 1)}});
+    tick(runner, blackboard, commander, 2);
+    CHECK(commander.built == std::vector<structureID>{structureID::SILO, structureID::SILO});
+    CHECK(blackboard.asked.empty());
+}
+
+TEST_CASE("Weight rules - the priority goes before the weight", "[ai][weight]")
+{
+    CHECK(builtWithRoll({weightedRule(structureID::SILO, 1, 100), weightedRule(structureID::WINDTRAP, 2, 1)}, 0) == structureID::WINDTRAP);
+    CHECK(builtWithRoll({weightedRule(structureID::SILO, 1, 100), weightedRule(structureID::WINDTRAP, 2, 1, false)}, 0) == structureID::SILO);
+}
+
+TEST_CASE("Weight rules - a weighted rule that can not act hands the channel to the next one", "[ai][weight]")
+{
+    DiceBlackboard blackboard;
+    blackboard.rolls = {0};
+    FakeCommander commander;
+    brains::AIRuleRunner runner(brains::AIRuleSet{.name = "test", .rules = {
+        weightedRule(structureID::SILO, 1, 5), weightedRule(structureID::WINDTRAP, 1, 1)}});
+    tick(runner, blackboard, commander, 1);
+    CHECK(commander.built == std::vector<structureID>{structureID::SILO}); // the roll goes to SILO, which acts
+
+    commander.canBuild = false;
+    commander.built.clear();
+    tick(runner, blackboard, commander, 1);
+    CHECK(commander.built.empty()); // both tried, neither can build
+}

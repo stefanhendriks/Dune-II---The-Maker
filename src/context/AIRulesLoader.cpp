@@ -319,6 +319,7 @@ public:
         readDo(rule);
         rule.priority = brains::RulePriority{readNumber("PRIORITY")};
         readCooldown(rule);
+        readWeight(rule);
         checkSubject(rule);
         checkTarget(rule);
         return rule;
@@ -347,7 +348,7 @@ private:
             const std::string key = line.substr(0, keyEnd);
             if (line.contains('=')) {
                 fail(std::format("line '{}' uses '=', write KEY value", line));
-            } else if (key != "WHEN" && key != "DO" && key != "PRIORITY" && key != "COOLDOWN" && key != "SQUAD") {
+            } else if (key != "WHEN" && key != "DO" && key != "PRIORITY" && key != "COOLDOWN" && key != "SQUAD" && key != "WEIGHT") {
                 fail(std::format("unknown line '{}'", line));
             } else if (keyEnd == std::string::npos) {
                 fail(std::format("{} has no value", key));
@@ -382,6 +383,13 @@ private:
             fail(std::format("{} '{}' is not a whole number", key, value));
         }
         return number.value_or(0);
+    }
+
+    // WEIGHT <number>, optional, 1 when left out. Counts as 1 to 100
+    void readWeight(AIRule& rule)
+    {
+        if (!m_values.contains("WEIGHT")) return;
+        rule.weight = std::clamp(readNumber("WEIGHT"), 1, 100);
     }
 
     // COOLDOWN <ticks> or COOLDOWN <least ticks> TO <most ticks>
@@ -427,6 +435,9 @@ private:
             fail("SQUAD only goes with the actions about a squad: assign_unit(), release_squad(), select_squad_target(), move_squad(), train_missing_unit() and assign_missing_unit()");
         } else if (isAboutTemplate && !rule.composition) {
             fail("train_missing_unit() and assign_missing_unit() need a SQUAD that is the name of a squad template");
+        }
+        if (!rule.isGameRule() && m_values.contains("WEIGHT")) {
+            fail("WEIGHT only goes with a rule that is not about a worm");
         }
         if (!rule.isGameRule() && rule.maxCooldown != rule.cooldown) {
             fail("only a rule that is not about a worm can have a random COOLDOWN");

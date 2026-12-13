@@ -7,7 +7,7 @@ Words you can use in a rule file such as `resources/bin/SandwormRules.brn` (copi
 - The file has the sections `[Meta]`, `[StateVariables]`, one `[SquadTemplate: <name>]` per squad template and one `[Rule: <name>]` per rule (a file may have none of the last two). Any other section is an error. Rule names must be unique.
 - In a rule, one `KEY value` line per key, without `=`. Only `[Meta]` and `[StateVariables]` have `name = value` lines.
 - A line starting with `;` or `#` is a comment (only on its own line).
-- Words in capitals belong to the language: `WHEN`, `DO`, `PRIORITY`, `COOLDOWN`, `SQUAD`, `AND`, `NOT`, `SET`, `TO`, `IS`, `TRUE`, `FALSE`, `RANDOM_CELL`, `ENEMY`, `EACH_TEMPLATE`, `THIS_SQUAD`.
+- Words in capitals belong to the language: `WHEN`, `DO`, `PRIORITY`, `WEIGHT`, `COOLDOWN`, `SQUAD`, `AND`, `NOT`, `SET`, `TO`, `IS`, `TRUE`, `FALSE`, `RANDOM_CELL`, `ENEMY`, `EACH_TEMPLATE`, `THIS_SQUAD`.
 - Lower case with `()` is a function, also without an argument; the `(` follows the name directly (`idle ()` is an error). Lower case without `()` is a variable.
 - All words are case sensitive.
 - The game does not start when a rule has an unknown word, a missing or double key, or uses a variable that is not in `[StateVariables]`.
@@ -28,9 +28,25 @@ One `<variable> = <value>` line per variable, the value being `TRUE`, `FALSE`, a
 |---|---|
 | `WHEN` | One or more conditions, joined with `AND`. All of them must hold. `NOT` and parentheses: see below. |
 | `DO` | One action. |
-| `PRIORITY` | Whole number: higher goes first (equal numbers: file order). A worm gets one order per tick, from the first rule that matches. See [Action channels](#action-channels). |
+| `PRIORITY` | Whole number, fixed for the rule: higher goes first. Among rules that are not about a worm, rules of the same `PRIORITY` are rolled by `WEIGHT`, see below. A worm gets one order per tick, from the first rule that matches (equal numbers: file order). See [Action channels](#action-channels). |
+| `WEIGHT` | Optional, only for rules that are not about a worm: a whole number from 1 to 100 (1 when left out; below 1 counts as 1, above 100 as 100). Among the due rules of the same `PRIORITY` each goes first with a chance of its `WEIGHT` out of the total of the weights of those rules. See [Choosing between rules](#choosing-between-rules). |
 | `SQUAD` | Only for the actions about a squad, where it is required: `assign_unit()`, `release_squad()`, `select_squad_target()`, `move_squad()`, `train_missing_unit()` and `assign_missing_unit()`. The value is the number of the squad the action is about, or the name of a squad template. `SQUAD EACH_TEMPLATE` is explained under [Squad templates](#squad-templates). |
 | `COOLDOWN` | `<ticks>`: the rule is checked once every this many brain ticks (a tick is about 100 ms; 0 and 1 mean every tick). `<ticks> TO <ticks>`: a random wait in that range, only for rules that are not about a worm. |
+
+## Choosing between rules
+
+For the rules that are not about a worm, the highest `PRIORITY` goes first. Rules of the same `PRIORITY` are not taken in file order: they are rolled every brain tick, and a rule's chance to go first is its `WEIGHT` out of the total. The first rule of that order that is due and can act takes the channel, so among the rules that are due the chance is proportional to the `WEIGHT` as well: with three due rules of weight 50, 10 and 20 they go first in 62.5%, 12.5% and 25% of the ticks (a rule that is not due takes no part). A rule that is alone on its `PRIORITY` needs no roll.
+
+```ini
+[Rule: Windtrap]
+WHEN construction_yard_idle()
+DO build_structure(WINDTRAP)
+PRIORITY 1
+WEIGHT 30
+COOLDOWN 0
+```
+
+When rules of one `PRIORITY` must go in a fixed order, give them different priorities.
 
 ## NOT and parentheses
 
@@ -185,7 +201,7 @@ COOLDOWN 0
 
 ## Rules that are not about a worm
 
-A rule with `DO create_worm()`, `train_unit()`, `build_structure()`, `place_structure()`, `order_from_starport()` or `pause()` (these five do not go with a condition about a worm), or with `DO SET` and no function about a worm (neither in `WHEN` nor after `TO`), runs on its own instead of once per worm. Its `COOLDOWN` only counts while its conditions hold, and `PRIORITY` only decides the order among these rules. They also run when `DisableWormAi` is on; the rules about a worm do not.
+A rule with `DO create_worm()`, `train_unit()`, `build_structure()`, `place_structure()`, `order_from_starport()` or `pause()` (these five do not go with a condition about a worm), or with `DO SET` and no function about a worm (neither in `WHEN` nor after `TO`), runs on its own instead of once per worm. Its `COOLDOWN` only counts while its conditions hold, and `PRIORITY` decides the order among these rules, and `WEIGHT` the chance within one `PRIORITY`. They also run when `DisableWormAi` is on; the rules about a worm do not.
 
 ## Example
 

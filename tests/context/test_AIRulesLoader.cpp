@@ -588,3 +588,27 @@ TEST_CASE("AIRulesLoader reads chance() with equal numbers, and with spaces anyw
     CHECK_FALSE(loadRules("[Rule: a]\nWHEN chance(, 2) < 8\nDO place_structure()" + tail).success);
     CHECK_FALSE(loadRules("[Rule: a]\nWHEN chance(1.5, 2) < 8\nDO place_structure()" + tail).success);
 }
+
+TEST_CASE("AIRulesLoader reads WEIGHT, which is 1 when left out and stays within 1 to 100", "[ai][rules]")
+{
+    const std::string tail = "WHEN construction_yard_idle()\nDO build_structure(SILO)\nPRIORITY 1\nCOOLDOWN 0\n";
+    const LoadResult result = loadRules("[Rule: a]\n" + tail + "WEIGHT 7\n[Rule: b]\n" + tail + "[Rule: c]\n" + tail + "WEIGHT -3\n[Rule: d]\n" + tail + "WEIGHT 500\n");
+    const std::string firstError = result.errors.empty() ? std::string() : result.errors[0];
+    INFO(firstError);
+    REQUIRE(result.success);
+    CHECK(result.rules[0].weight == 7);
+    CHECK(result.rules[1].weight == 1);
+    CHECK(result.rules[2].weight == 1);
+    CHECK(result.rules[3].weight == 100);
+
+    const LoadResult notNumber = loadRules("[Rule: a]\n" + tail + "WEIGHT heavy\n");
+    CHECK_FALSE(notNumber.success);
+    CHECK(mentions(notNumber.errors, "WEIGHT"));
+
+    const LoadResult twice = loadRules("[Rule: a]\n" + tail + "WEIGHT 1\nWEIGHT 2\n");
+    CHECK_FALSE(twice.success);
+
+    const LoadResult aboutWorm = loadRules("[Rule: a]\nWHEN idle()\nDO die()\nPRIORITY 1\nCOOLDOWN 0\nWEIGHT 1\n");
+    CHECK_FALSE(aboutWorm.success);
+    CHECK(mentions(aboutWorm.errors, "WEIGHT"));
+}

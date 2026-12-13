@@ -290,14 +290,48 @@ void AIRuleRunner::think(const AIBlackboard &blackboard, ScriptMemory &memory, A
     m_constructionUsed = false;
     m_starportUsed = false;
     m_squadsOrdered.clear();
-    for (ScheduledRule &scheduled : m_rules) {
-        if (scheduled.rule.isGameRule()) {
-            thinkGameRule(scheduled, blackboard, memory, commander);
-        }
+    for (ScheduledRule *scheduled : gameRulesInOrder(blackboard)) {
+        thinkGameRule(*scheduled, blackboard, memory, commander);
     }
     if (controlsWorms) {
         thinkWorms(blackboard, memory, commander);
     }
+}
+
+std::vector<AIRuleRunner::ScheduledRule *> AIRuleRunner::gameRulesInOrder(const AIBlackboard &blackboard)
+{
+    std::vector<ScheduledRule *> order;
+    for (auto tier = m_rules.begin(); tier != m_rules.end();) {
+        const auto tierEnd = std::find_if(tier, m_rules.end(), [&](const ScheduledRule &scheduled) {
+            return scheduled.rule.priority != tier->rule.priority;
+        });
+        std::vector<ScheduledRule *> weighted;
+        for (auto it = tier; it != tierEnd; ++it) {
+            if (!it->rule.isGameRule()) continue;
+            weighted.push_back(&*it);
+        }
+        if (weighted.size() == 1) {
+            order.push_back(weighted.front()); // nothing to roll
+            weighted.clear();
+        }
+        // roll without putting back: the first one of the order that is due has a chance of weight / total
+        while (!weighted.empty()) {
+            int total = 0;
+            for (const ScheduledRule *scheduled : weighted) {
+                total += scheduled->rule.weight;
+            }
+            int roll = blackboard.randomNumberBelow(total);
+            auto picked = weighted.begin();
+            while (roll >= (*picked)->rule.weight) {
+                roll -= (*picked)->rule.weight;
+                ++picked;
+            }
+            order.push_back(*picked);
+            weighted.erase(picked);
+        }
+        tier = tierEnd;
+    }
+    return order;
 }
 
 void AIRuleRunner::thinkGameRule(ScheduledRule &scheduled, const AIBlackboard &blackboard, ScriptMemory &memory,
