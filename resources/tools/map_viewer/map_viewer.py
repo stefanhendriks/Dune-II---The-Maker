@@ -340,6 +340,9 @@ class MapViewer:
     def get_map(self):
         if not self.update_host_port_from_inputs():
             return
+        self.maps = []
+        self.map_image_cache.clear()
+        self.images = []
         self.button.config(state=tk.DISABLED)
         self.status.config(text=f"Connecting to {self.host}:{self.port} ...")
         threading.Thread(target=network_worker, args=(self.host, self.port, self.results), daemon=True).start()
@@ -513,6 +516,8 @@ class MapViewer:
     def show_text(self, text, source=None):
         maps = parse_maps(text)
         if not maps or not any(m["rows"] for m in maps):
+            self.maps = []
+            self.map_image_cache.clear()
             self.status.config(text="The answer holds no map")
             return
         self.map_image_cache.clear()
