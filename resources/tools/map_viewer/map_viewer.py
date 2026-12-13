@@ -32,6 +32,7 @@ DEFAULT_PORT = 5700
 POLL_INTERVAL_MS = 50
 FRAME_INTERVAL_S = 0.1  # replay speed, the same as the game's stream
 RECONNECT_DELAY_S = 2
+ZOOM_REDRAW_DEBOUNCE_MS = 120
 MAX_CANVAS_WIDTH = 1000  # the cell size shrinks for wide maps so they fit on screen
 MAX_CELL_SIZE = 8
 
@@ -241,6 +242,8 @@ class MapViewer:
         self.host_var = tk.StringVar(value=self.host)
         self.port_var = tk.StringVar(value=str(self.port))
         self.size = MAX_CELL_SIZE  # canvas pixels per cell of the drawn map
+        self.map_image_cache = {}
+        self.zoom_redraw_after_id = None
         root.title("D2TM map viewer")
         root.geometry("1280x800")
 
@@ -277,6 +280,7 @@ class MapViewer:
                      variable=self.max_cell_size, label="Cell size", command=self.on_cell_size_change,
                      bg="#ffffff", fg="#202020", highlightthickness=0)
         self.zoom.pack(fill=tk.X, pady=(10, 0))
+        self.zoom.bind("<ButtonRelease-1>", self.on_zoom_release)
 
         players_box = tk.Frame(menu, bg="#eef3ff", bd=2, relief=tk.GROOVE, padx=8, pady=8)
         players_box.pack(fill=tk.X, pady=(14, 0))
@@ -417,6 +421,18 @@ class MapViewer:
         self.players_table.config(text="\n".join(lines))
 
     def on_cell_size_change(self, _value):
+        if self.zoom_redraw_after_id is not None:
+            self.root.after_cancel(self.zoom_redraw_after_id)
+        self.zoom_redraw_after_id = self.root.after(ZOOM_REDRAW_DEBOUNCE_MS, self.redraw_for_zoom_change)
+
+    def on_zoom_release(self, _event):
+        if self.zoom_redraw_after_id is not None:
+            self.root.after_cancel(self.zoom_redraw_after_id)
+            self.zoom_redraw_after_id = None
+        self.redraw_for_zoom_change()
+
+    def redraw_for_zoom_change(self):
+        self.zoom_redraw_after_id = None
         if self.maps:
             self.draw(self.maps)
             if self.latest_blocks is not None and self.engine_size is not None:
@@ -500,6 +516,7 @@ class MapViewer:
         if not maps or not any(m["rows"] for m in maps):
             self.status.config(text="The answer holds no map")
             return
+        self.map_image_cache.clear()
         self.maps = maps
         self.draw(maps)
         self.status.config(text=f"{len(maps)} map(s) from {source}" if len(maps) > 1
@@ -519,10 +536,14 @@ class MapViewer:
     def draw_map(self, current, size, top):
         """Draws one map with its top edge at y=top; returns the y of its bottom edge."""
         width, height = current["width"], current["height"]
-        image = tk.PhotoImage(width=width, height=height)
-        for y, row in enumerate(current["rows"]):
-            image.put("{" + " ".join(rgb_hex(COLOURS.get(c, UNKNOWN_COLOUR)) for c in row.ljust(width, ")")) + "}", to=(0, y))
-        image = image.zoom(size, size)
+        cache_key = (size, width, height, tuple(current["rows"]))
+        image = self.map_image_cache.get(cache_key)
+        if image is None:
+            image = tk.PhotoImage(width=width, height=height)
+            for y, row in enumerate(current["rows"]):
+                image.put("{" + " ".join(rgb_hex(COLOURS.get(c, UNKNOWN_COLOUR)) for c in row.ljust(width, ")")) + "}", to=(0, y))
+            image = image.zoom(size, size)
+            self.map_image_cache[cache_key] = image
         self.images.append(image)
         self.canvas.create_image(0, top, anchor="nw", image=image)
 
