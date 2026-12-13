@@ -75,13 +75,14 @@ bool PlayerAICommander::placeStructure()
         m_basePlan.relocateRebuild(type, otherCell);
         cell = otherCell;
     }
+
+    // no structure slot free: it keeps waiting, so placing is tried again once a slot frees up
+    if (m_objects->getStructureFactory()->isStructureLimitReached() && !cStructureFactory::isModifyingTerrain(type)) return false;
+
     if (placementStateAt(m_player, m_objects, *cell, type) == PlacementState::OWN_UNITS_IN_THE_WAY) {
         moveOwnIdleUnitsAside(*cell, type);
         return false;
     }
-
-    // no structure slot free: it keeps waiting, so placing is tried again once a slot frees up
-    if (m_objects->getStructureFactory()->isStructureLimitReached() && !cStructureFactory::isModifyingTerrain(type)) return false;
 
     m_player->placeItem(*cell, m_player->getStructureBuildingListItemBeingBuilt());
     return true;
