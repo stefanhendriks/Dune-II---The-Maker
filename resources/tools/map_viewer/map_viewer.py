@@ -439,6 +439,8 @@ class MapViewer:
         self.canvas.delete("units")
         width = self.engine_size[0]
         size = self.size
+        infantry_radius = max(1, size // 4 - 1)
+        unit_half = max(1, infantry_radius + 1)
 
         def centre(cell):
             return (cell % width - 0.5) * size, (cell // width - 0.5) * size
@@ -467,11 +469,11 @@ class MapViewer:
                 cx, cy = centre(cell)
                 self.canvas.create_line(cx - building_half, cy + building_half, cx + building_half, cy - building_half, fill="black", tags="units")
             for cell in block["infantry"]:
-                disk(cell, 3, colour, colour)
+                disk(cell, infantry_radius, colour, colour)
             for cell in block["mechanical"]:
-                square(cell, 3, colour, "black")
+                square(cell, unit_half, colour, "black")
             for cell in block["flying"]:
-                triangle(cell, 3, colour, colour)
+                triangle(cell, unit_half, colour, colour)
 
     def poll(self):
         try:
