@@ -66,6 +66,8 @@ private:
     cPlayer *m_player;
     cGameObjectContext *m_objects;
     BasePlan &m_basePlan;
+    int m_newStructureCell = -1; // the cell place_new_structure() works on, see placeNewStructure()
+    structureID m_newStructureType = structureID::CONSTYARD;
     Squads &m_squads;
     const s_AiMissionParameters &m_missionParameters;
 };
