@@ -408,10 +408,12 @@ class MapViewer:
             current["f"] += len(block["flying"])
             current["b"] += len(block["buildings"])
 
-        lines = ["P   i   u   f   b", "-----------------"]
+        row_format = "{player:>2} {i:>3} {u:>3} {f:>3} {b:>3}"
+        header = row_format.format(player="P", i="i", u="u", f="f", b="b")
+        lines = [header, "-" * len(header)]
         for player in sorted(per_player):
             counts = per_player[player]
-            lines.append(f"{player:>1} {counts['i']:>3} {counts['u']:>3} {counts['f']:>3} {counts['b']:>3}")
+            lines.append(row_format.format(player=player, i=counts["i"], u=counts["u"], f=counts["f"], b=counts["b"]))
         self.players_table.config(text="\n".join(lines))
 
     def on_cell_size_change(self, _value):
