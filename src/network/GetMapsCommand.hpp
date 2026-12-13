@@ -18,17 +18,15 @@
 #include "network/CommandTable.hpp"
 
 #include <functional>
-#include <vector>
-
-struct s_PreviewMap;
+#include <optional>
+#include <string>
 
 // What GET_MAPS needs from the game. The functions run on the game thread.
 struct MapsAccess {
-    std::function<bool()> isPlaying;                       // maps are only sent while a game is being played
-    std::function<std::vector<const s_PreviewMap *>()> maps; // the maps to send, in order; none: there is no map to send
+    std::function<bool()> isPlaying;                          // the map is only sent while a game is being played
+    std::function<std::optional<std::string>()> playedMapText; // the text preview the game built when it started; none: there is none
 };
 
-// GET_MAPS: sends the maps of `access` (the game gives the map being played) as text in the skirmish .ini format (a [SKIRMISH] and a [MAP] section each, one map
-// after the other), then the connection closes. A map that cannot be written is replaced by a line
-// "# skipped map <name>: <reason>". Outside the playing state, or without a map, the answer is one "ERROR ..." line.
+// GET_MAPS: sends the text preview of the map being played (skirmish .ini format: a [SKIRMISH] and a [MAP] section, in every game mode),
+// then the connection closes. Outside the playing state, or without a preview, the answer is one "ERROR ..." line.
 void addGetMapsCommand(CommandTable &table, MapsAccess access);

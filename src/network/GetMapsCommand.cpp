@@ -15,8 +15,6 @@
 
 #include "network/GetMapsCommand.hpp"
 
-#include "gameobjects/map/SkirmishMapText.hpp"
-
 #include <utility>
 
 void addGetMapsCommand(CommandTable &table, MapsAccess access)
@@ -25,19 +23,12 @@ void addGetMapsCommand(CommandTable &table, MapsAccess access)
         if (!access.isPlaying()) {
             return CommandReply{"ERROR GET_MAPS only works while a game is being played"};
         }
-        const std::vector<const s_PreviewMap *> maps = access.maps();
-        if (maps.empty()) {
-            return CommandReply{"ERROR GET_MAPS has no map: the game being played is not a skirmish on a map file"};
+        const std::optional<std::string> text = access.playedMapText();
+        if (!text) {
+            return CommandReply{"ERROR GET_MAPS has no map preview for the game being played"};
         }
         CommandReply reply;
-        for (const s_PreviewMap *map : maps) {
-            std::string error;
-            if (const auto text = skirmishMapToText(*map, error)) {
-                reply.payload += *text;
-            } else {
-                reply.payload += "# skipped map " + map->name + ": " + error + "\n";
-            }
-        }
+        reply.payload = *text;
         return reply;
     });
 }

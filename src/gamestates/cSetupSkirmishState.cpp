@@ -27,6 +27,7 @@
 #include "gameobjects/map/cMapEditor.h"
 #include "gameobjects/map/cRandomMapGenerator.h"
 #include "gameobjects/map/cPreviewMaps.h"
+#include "gameobjects/map/SkirmishMapText.hpp"
 #include "gameobjects/players/brains/cPlayerBrainSandworm.h"
 #include "gameobjects/players/brains/cPlayerBrainSkirmish.h"
 #include "gameobjects/players/brains/superweapon/cPlayerBrainFremenSuperWeapon.h"
@@ -705,7 +706,11 @@ std::vector<unitTypeID> cSetupSkirmishState::getEligibleStartingUnitTypes(int fo
 void cSetupSkirmishState::prepareSkirmishGameToPlayAndTransitionToCombatState(int iSkirmishMap)
 {
     s_PreviewMap *selectedMap = m_previewMaps->getMap(iSkirmishMap);
-    m_previewMaps->setPlayedMap(iSkirmishMap > 0 ? selectedMap : nullptr); // index 0 is the random map
+    std::string previewError;
+    m_previewMaps->setPlayedMapText(skirmishMapToText(*selectedMap, previewError));
+    if (!previewError.empty()) {
+        Logger::warn(COMP_SKIRMISHSETUP, "cSetupSkirmishState", "No map preview for GET_MAPS: {}", previewError);
+    }
 
     // this needs to be before setupPlayers :/
     m_dataCampaign->mission = techLevel;

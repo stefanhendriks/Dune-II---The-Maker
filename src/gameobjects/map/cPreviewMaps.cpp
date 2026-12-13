@@ -61,18 +61,14 @@ PreviewMapView *cPreviewMaps::getView(int i)
     return m_PreviewMap[i].get();
 }
 
-void cPreviewMaps::setPlayedMap(const s_PreviewMap *map)
+void cPreviewMaps::setPlayedMapText(std::optional<std::string> text)
 {
-    if (map == nullptr) {
-        m_playedMap.reset();
-        return;
-    }
-    m_playedMap = *map;
+    m_playedMapText = std::move(text);
 }
 
-const s_PreviewMap *cPreviewMaps::getPlayedMap() const
+const std::optional<std::string> &cPreviewMaps::getPlayedMapText() const
 {
-    return m_playedMap ? &*m_playedMap : nullptr;
+    return m_playedMapText;
 }
 
 bool cPreviewMaps::isValidMap(int i) const
