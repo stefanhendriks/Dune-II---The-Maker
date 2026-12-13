@@ -363,10 +363,10 @@ class MapViewer:
         try:
             port = int(self.port_var.get().strip())
         except ValueError:
-            self.status.config(text="Port invalide")
+            self.status.config(text="Invalid port")
             return False
         if port < 1 or port > 65535:
-            self.status.config(text="Port invalide (1-65535)")
+            self.status.config(text="Invalid port (1-65535)")
             return False
         self.host, self.port = host, port
         return True
