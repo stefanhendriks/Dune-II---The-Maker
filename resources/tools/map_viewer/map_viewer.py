@@ -344,9 +344,9 @@ class MapViewer:
         for block in blocks:
             colour = block["colour"]
             for cell in block["buildings"]:
-                square(cell, 4, colour, colour)
+                square(cell, MAX_CELL_SIZE//2, colour, colour)
                 cx, cy = centre(cell)
-                self.canvas.create_line(cx - 4, cy + 4, cx + 4, cy - 4, fill="black", tags="units")
+                self.canvas.create_line(cx - MAX_CELL_SIZE//2, cy + MAX_CELL_SIZE//2, cx + MAX_CELL_SIZE//2, cy - MAX_CELL_SIZE//2, fill="black", tags="units")
             for cell in block["infantry"]:
                 disk(cell, 3, colour, colour)
             for cell in block["mechanical"]:
