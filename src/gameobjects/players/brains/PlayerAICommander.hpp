@@ -29,15 +29,17 @@ struct s_AiMissionParameters;
 // what the brain of a player can do
 class PlayerAICommander : public AICommander {
 public:
-    PlayerAICommander(cPlayer *player, cGameObjectContext *objects, const BasePlan &basePlan, Squads &squads,
+    PlayerAICommander(cPlayer *player, cGameObjectContext *objects, BasePlan &basePlan, Squads &squads,
                       const s_AiMissionParameters &missionParameters);
 
     bool trainUnit(unitTypeID type) override;
 
     bool buildStructure(structureID type) override;
 
-    // on the cell of the destroyed structure of its type that was lost first
+    // on the cell of the destroyed structure of its type that was lost first; see AICommander::placeStructure()
     bool placeStructure() override;
+
+    bool cancelStructure() override;
 
     // as a mission of the campaign brain claims a unit: idle, able to move, in no mission
     bool assignUnit(SquadId squad, unitTypeID type) override;
@@ -51,13 +53,16 @@ public:
     bool orderFromStarport(unitTypeID type) override;
 
 private:
+    static constexpr int MOVE_ASIDE_DISTANCE = 3; // as moveAsideDistance of the skirmish brain
+
+    void moveOwnIdleUnitsAside(int cell, structureID type);
     bool selectEnemyTarget(SquadId squad);
     std::optional<StructureId> findEnemyStructure() const;
     std::optional<UnitId> findEnemyUnit() const;
 
     cPlayer *m_player;
     cGameObjectContext *m_objects;
-    const BasePlan &m_basePlan;
+    BasePlan &m_basePlan;
     Squads &m_squads;
     const s_AiMissionParameters &m_missionParameters;
 };

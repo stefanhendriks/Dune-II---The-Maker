@@ -72,6 +72,18 @@ public:
         return first->cell;
     }
 
+    // the structure of this type that was destroyed first is rebuilt on another cell, because its own cell is no good
+    void relocateRebuild(structureID type, int newCell)
+    {
+        Entry *first = nullptr;
+        for (Entry &entry : m_structures) {
+            if (entry.isDestroyed && entry.type == type && (!first || entry.destroyedAt < first->destroyedAt)) {
+                first = &entry;
+            }
+        }
+        if (first) first->cell = newCell;
+    }
+
 private:
     struct Entry {
         int cell;

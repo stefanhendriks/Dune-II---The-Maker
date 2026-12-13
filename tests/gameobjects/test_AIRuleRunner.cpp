@@ -41,6 +41,7 @@ struct FakeBlackboard : brains::AIBlackboard {
     std::set<unitTypeID> affordableUnits;
     std::map<structureID, int> lost;
     bool awaitingPlacement = false;
+    bool placementBlocked = false;
     bool enemyDetected = false;
     std::map<brains::SquadId, int> squadSizes;
     std::map<unitTypeID, int> idleUnits;
@@ -60,6 +61,7 @@ struct FakeBlackboard : brains::AIBlackboard {
     bool isFactoryIdle(structureID factory) const override { return idleFactories.contains(factory); }
     int lostStructureCount(structureID type) const override { return lost.contains(type) ? lost.at(type) : 0; }
     bool isStructureAwaitingPlacement() const override { return awaitingPlacement; }
+    bool isPlacementBlocked() const override { return placementBlocked; }
     bool isEnemyDetected() const override { return enemyDetected; }
     int squadSize(brains::SquadId squad) const override { return squadSizes.contains(squad) ? squadSizes.at(squad) : 0; }
     int squadUnitCount(brains::SquadId squad, unitTypeID type) const override { return squadUnits.contains({squad, type}) ? squadUnits.at({squad, type}) : 0; }
@@ -135,6 +137,13 @@ struct FakeCommander : brains::AICommander {
     {
         if (!canDo) return false;
         placed++;
+        return true;
+    }
+    int cancelled = 0;
+    bool cancelStructure() override
+    {
+        if (!canDo) return false;
+        cancelled++;
         return true;
     }
 
@@ -1601,4 +1610,23 @@ TEST_CASE("Weight rules - a WEIGHT is limited to 1 up to and including 100", "[a
     CHECK(totalOf(sumOf({{false, {brains::ScriptValue{1}}}, {true, {brains::ScriptValue{50}}}})) == 11); // below 1: 1
     CHECK(totalOf(brains::Weight{0}) == 11);
     CHECK(totalOf(sumOf({{false, {brains::ScriptValue{60}}}, {false, {brains::ScriptValue{60}}}})) == 110); // above 100: 100
+}
+
+TEST_CASE("Build rules - cancel_structure() goes when the placement is blocked and takes the construction channel", "[ai][build]")
+{
+    FakeBlackboard blackboard;
+    blackboard.placementBlocked = true;
+    FakeCommander commander;
+    brains::AIRule cancel = buildRule(brains::RuleAction::CANCEL_STRUCTURE, 2, {brains::Condition{brains::Comparison{
+        brains::PlayerValue{brains::PlayerSensor::PLACEMENT_BLOCKED}, brains::CompareOp::EQUAL, brains::ScriptValue{1}}}});
+    brains::AIRuleRunner runner(brains::AIRuleSet{.name = "test", .rules = {cancel, buildRule(brains::RuleAction::PLACE_STRUCTURE, 1)}});
+
+    tick(runner, blackboard, commander, 1);
+    CHECK(commander.cancelled == 1);
+    CHECK(commander.placed == 0); // the channel was used
+
+    blackboard.placementBlocked = false;
+    tick(runner, blackboard, commander, 1);
+    CHECK(commander.cancelled == 1);
+    CHECK(commander.placed == 1);
 }

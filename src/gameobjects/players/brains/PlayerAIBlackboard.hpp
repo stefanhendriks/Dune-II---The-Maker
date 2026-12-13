@@ -62,6 +62,8 @@ public:
 
     bool isStructureAwaitingPlacement() const override;
 
+    bool isPlacementBlocked() const override;
+
     int squadSize(SquadId squad) const override;
 
     int squadUnitCount(SquadId squad, unitTypeID type) const override;

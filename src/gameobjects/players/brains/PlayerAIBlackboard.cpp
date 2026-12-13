@@ -16,6 +16,7 @@
 #include "PlayerAIBlackboard.hpp"
 
 #include "CellsNearby.hpp"
+#include "PlacementCheck.hpp"
 #include "SpiceStorage.hpp"
 #include "building/cItemBuilder.h"
 #include "context/cInfoContext.h"
@@ -190,6 +191,17 @@ int PlayerAIBlackboard::lostStructureCount(structureID type) const
 bool PlayerAIBlackboard::isStructureAwaitingPlacement() const
 {
     return m_player->isBuildingStructureAwaitingPlacement();
+}
+
+bool PlayerAIBlackboard::isPlacementBlocked() const
+{
+    if (!m_player->isBuildingStructureAwaitingPlacement()) return false;
+
+    const structureID type = m_player->getStructureTypeBeingBuilt();
+    const std::optional<int> cell = m_basePlan.cellToRebuild(type);
+    if (!cell || placementStateAt(m_player, m_objects, *cell, type) != PlacementState::BLOCKED) return false;
+
+    return m_player->findCellToPlaceStructure(type) < 0;
 }
 
 int PlayerAIBlackboard::squadSize(SquadId squad) const

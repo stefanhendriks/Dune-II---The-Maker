@@ -634,3 +634,15 @@ TEST_CASE("AIRulesLoader reads WEIGHT as a sum of numbers and functions about th
         CHECK_FALSE(broken.success);
     }
 }
+
+TEST_CASE("AIRulesLoader reads cancel_structure() and placement_blocked()", "[ai][rules]")
+{
+    const LoadResult result = loadRules("[Rule: a]\nWHEN placement_blocked()\nDO cancel_structure()\nPRIORITY 1\nCOOLDOWN 0\n");
+    REQUIRE(result.success);
+    CHECK(result.rules[0].action == RuleAction::CANCEL_STRUCTURE);
+    CHECK(result.rules[0].isGameRule());
+
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN idle()\nDO cancel_structure()\nPRIORITY 1\nCOOLDOWN 0\n").success);
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN placement_blocked(REFINERY)\nDO die()\nPRIORITY 1\nCOOLDOWN 0\n").success);
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN placement_blocked()\nDO cancel_structure(REFINERY)\nPRIORITY 1\nCOOLDOWN 0\n").success);
+}

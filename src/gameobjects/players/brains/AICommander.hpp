@@ -59,8 +59,15 @@ public:
     // the idle units of the squad go to its target
     virtual bool moveSquad(SquadId /*squad*/) { return false; }
 
-    // places the structure that waits to be placed. Nothing happens when there is none, or no cell for it.
+    // places the structure that waits to be placed, on the cell of the destroyed structure it replaces. When that cell
+    // is no good (terrain, a structure, a unit that is not the player's or can not move) another cell is chosen; when
+    // only units of the player stand on it, the idle ones move away and it is tried again next time.
+    // Nothing happens when there is none, or no cell for it.
     virtual bool placeStructure() { return false; }
+
+    // gives up the structure that waits to be placed: it is removed from the building list and its credits come back.
+    // Nothing happens when none waits.
+    virtual bool cancelStructure() { return false; }
 
     // orders the unit from the starport and pays for it, as a human order does. Nothing happens when the starport
     // does not accept orders, does not offer the unit, or the player can not pay its price.
