@@ -78,3 +78,23 @@ WHEN tech_phase < 3 AND 0 < count_building(HIGHTECH)
 DO SET tech_phase TO 3
 PRIORITY 20
 COOLDOWN 0
+
+; ---- first readers of the variables ----
+
+[Rule: Build a windtrap in a power crisis]
+WHEN power_crisis IS TRUE AND construction_yard_idle() AND can_afford_entity(WINDTRAP)
+DO build_structure(WINDTRAP)
+PRIORITY 10
+COOLDOWN 0
+
+[Rule: Place the windtrap]
+WHEN structure_awaiting_placement()
+DO place_new_structure(WINDTRAP)
+PRIORITY 10
+COOLDOWN 0
+
+[Rule: Replace the harvester in an economy crisis]
+WHEN economy_crisis IS TRUE AND count_unit(HARVESTER) < 1 AND NOT is_training_unit(HARVESTER) AND factory_idle(HEAVYFACTORY) AND can_afford_entity(HARVESTER)
+DO train_unit(HARVESTER)
+PRIORITY 10
+COOLDOWN 0
