@@ -19,11 +19,14 @@
 #include "utils/cIniUtils.h"
 
 #include <algorithm>
+#include <cctype>
 #include <charconv>
 #include <filesystem>
 #include <format>
 #include <map>
+#include <optional>
 #include <sstream>
+#include <string_view>
 
 using brains::AIRule;
 using brains::CompareOp;
@@ -298,16 +301,109 @@ std::optional<Operand> toGameFunction(const std::string& name, const std::string
     return std::nullopt;
 }
 
+// "FOR <variable> IN <item>, <item>, ...": the rule is loaded once per item, with $<variable> replaced by the item
+struct ForLoop {
+    std::string variable;
+    std::vector<std::string> items;
+};
+
+// one item of a ForLoop
+struct ForItem {
+    std::string variable;
+    std::string item;
+};
+
+// the length of the $<variable> at the start of text (0 when there is none)
+std::size_t variableReferenceLength(std::string_view text)
+{
+    if (text.size() < 2 || text.front() != '$') return 0;
+    std::size_t end = 1;
+    while (end < text.size() && (std::isalnum(static_cast<unsigned char>(text[end])) || text[end] == '_')) {
+        end++;
+    }
+    return end;
+}
+
+// text with every $<variable> replaced by the item; other $words stay as they are
+std::string substituteForItem(const std::string& text, const ForItem& forItem)
+{
+    std::string result;
+    for (std::size_t at = 0; at < text.size();) {
+        const std::size_t length = variableReferenceLength(std::string_view(text).substr(at));
+        if (length > 0 && text.compare(at + 1, length - 1, forItem.variable) == 0) {
+            result += forItem.item;
+        } else if (length > 0) {
+            result += text.substr(at, length);
+        } else {
+            result += text[at];
+        }
+        at += std::max<std::size_t>(length, 1);
+    }
+    return result;
+}
+
+// the first $word in text that is not $<variable>, empty when there is none
+std::string findUnknownVariable(const std::string& text, const std::string& variable)
+{
+    for (std::size_t at = text.find('$'); at != std::string::npos; at = text.find('$', at + 1)) {
+        const std::size_t length = variableReferenceLength(std::string_view(text).substr(at));
+        if (length == 0) {
+            return "$";
+        }
+        if (text.compare(at + 1, length - 1, variable) != 0) {
+            return text.substr(at, length);
+        }
+    }
+    return "";
+}
+
+// "FOR s IN A, B, C" without the FOR
+std::optional<ForLoop> toForLoop(const std::string& value, const std::string& ruleName, std::vector<std::string>& errors)
+{
+    const auto fail = [&](const std::string& reason) {
+        errors.push_back(std::format("rule [{}]: {}", ruleName, reason));
+        return std::nullopt;
+    };
+    const std::vector<std::string> words = splitWords(value);
+    if (words.size() < 2 || words[1] != "IN" || !isVariableName(words[0])) {
+        return fail("FOR is written as FOR <variable> IN <item>, <item>, ...");
+    }
+    const std::size_t listStart = value.find("IN", value.find(words[0]) + words[0].size()) + 2;
+    ForLoop loop{words[0], {}};
+    std::istringstream list(value.substr(listStart));
+    const std::string listText = value.substr(listStart);
+    if (!listText.empty() && listText.find_last_not_of(" \t") != std::string::npos && listText[listText.find_last_not_of(" \t")] == ',') {
+        return fail("FOR has an empty item in its list");
+    }
+    for (std::string item; std::getline(list, item, ',');) {
+        const std::size_t first = item.find_first_not_of(" \t");
+        const std::size_t last = item.find_last_not_of(" \t");
+        if (first == std::string::npos) {
+            return fail("FOR has an empty item in its list");
+        }
+        item = item.substr(first, last - first + 1);
+        if (item.find_first_of(" \t") != std::string::npos) {
+            return fail(std::format("FOR item '{}' has a space, separate items with a comma", item));
+        }
+        loop.items.push_back(item);
+    }
+    if (loop.items.empty()) {
+        return fail("FOR has no items");
+    }
+    return loop;
+}
+
 class RuleReader {
 public:
     // squadOverride: the template this rule is written for, instead of its SQUAD EACH_TEMPLATE
     RuleReader(const cSection& section, const std::string& name, const Templates& templates, std::vector<std::string>& errors,
-               std::optional<std::string> squadOverride = std::nullopt) :
+               std::optional<std::string> squadOverride = std::nullopt, std::optional<ForItem> forItem = std::nullopt) :
         m_section(section),
         m_name(name),
         m_errors(errors),
         m_names{templates},
-        m_squadOverride(std::move(squadOverride))
+        m_squadOverride(std::move(squadOverride)),
+        m_forItem(std::move(forItem))
     {
     }
 
@@ -334,6 +430,7 @@ private:
     std::vector<std::string>& m_errors;
     SquadNames m_names;
     std::optional<std::string> m_squadOverride;
+    std::optional<ForItem> m_forItem; // the FOR item this copy of the rule is written for
     std::map<std::string, std::string> m_values; // by KEY
     std::vector<std::string> m_words; // of WHEN
     std::size_t m_at = 0; // the next of m_words
@@ -346,9 +443,15 @@ private:
             fail(std::format("line '{}={}' uses '=', write '{} {}'", key, m_section.getStringValue(key),
                              key, m_section.getStringValue(key)));
         }
-        for (const std::string& line : m_section.getData()) {
+        for (std::string line : m_section.getData()) {
             const std::size_t keyEnd = line.find_first_of(" \t");
             const std::string key = line.substr(0, keyEnd);
+            if (key == "FOR" && m_forItem) {
+                continue; // read by the loader
+            }
+            if (m_forItem) {
+                line = substituteForItem(line, *m_forItem);
+            }
             if (line.contains('=')) {
                 fail(std::format("line '{}' uses '=', write KEY value", line));
             } else if (key != "WHEN" && key != "DO" && key != "PRIORITY" && key != "COOLDOWN" && key != "SQUAD" && key != "WEIGHT") {
@@ -1014,6 +1117,50 @@ bool isForEachTemplate(const cSection& section)
     });
 }
 
+// the value of the FOR line of the rule, when it has one
+std::optional<std::string> findForLine(const cSection& section)
+{
+    for (const std::string& line : section.getData()) {
+        if (line == "FOR" || line.starts_with("FOR ") || line.starts_with("FOR\t")) {
+            return line.size() > 3 ? line.substr(3) : "";
+        }
+    }
+    return std::nullopt;
+}
+
+// a rule with a FOR line becomes one rule per item, in list order
+void readForRule(const cSection& section, const std::string& ruleName, const std::string& forValue, const Templates& templates,
+                 brains::AIRuleSet& ruleSet, std::vector<std::string>& errors)
+{
+    const std::optional<ForLoop> loop = toForLoop(forValue, ruleName, errors);
+    if (!loop) return;
+
+    std::vector<std::string> texts{ruleName};
+    int forLines = 0;
+    for (const std::string& line : section.getData()) {
+        if (line != "FOR" && !line.starts_with("FOR ") && !line.starts_with("FOR\t")) {
+            texts.push_back(line);
+        } else {
+            forLines++;
+        }
+    }
+    if (forLines > 1) {
+        errors.push_back(std::format("rule [{}]: FOR is given more than once, a rule has one FOR line", ruleName));
+        return;
+    }
+    for (const std::string& text : texts) {
+        if (const std::string unknown = findUnknownVariable(text, loop->variable); !unknown.empty()) {
+            errors.push_back(std::format("rule [{}]: unknown variable '{}', only ${} is set by FOR", ruleName, unknown, loop->variable));
+            return;
+        }
+    }
+    for (const std::string& item : loop->items) {
+        const ForItem forItem{loop->variable, item};
+        const std::string name = substituteForItem(ruleName, forItem);
+        ruleSet.rules.push_back(RuleReader(section, name, templates, errors, std::nullopt, forItem).read());
+    }
+}
+
 } // namespace
 
 bool AIRulesLoader::load(const std::string& filename, brains::AIRuleSet& ruleSet, std::vector<std::string>& errors) const
@@ -1038,7 +1185,9 @@ bool AIRulesLoader::load(const std::string& filename, brains::AIRuleSet& ruleSet
         } else if (sectionName == "StateVariables") {
             readStateVariables(section, templates, ruleSet, errors);
         } else if (const std::string ruleName = toRuleName(sectionName); !ruleName.empty()) {
-            if (isForEachTemplate(section)) {
+            if (const auto forLine = findForLine(section)) {
+                readForRule(section, ruleName, *forLine, templates, ruleSet, errors);
+            } else if (isForEachTemplate(section)) {
                 for (const brains::SquadTemplate& squadTemplate : ruleSet.squadTemplates) {
                     ruleSet.rules.push_back(RuleReader(section, std::format("{} ({})", ruleName, squadTemplate.name), templates, errors, squadTemplate.name).read());
                 }

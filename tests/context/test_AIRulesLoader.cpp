@@ -635,6 +635,111 @@ TEST_CASE("AIRulesLoader reads WEIGHT as a sum of numbers and functions about th
     }
 }
 
+TEST_CASE("AIRulesLoader loads a rule with FOR as one rule per item, in list order", "[ai][rules]")
+{
+    const LoadResult result = loadRules(
+        "[Rule: Rebuild $s]\n"
+        "FOR s IN PALACE, WINDTRAP, SILO, REFINERY, RADAR\n"
+        "WHEN 0 < lost_structure_count($s) AND construction_yard_idle() AND can_afford_entity($s)\n"
+        "DO build_structure($s)\n"
+        "PRIORITY 1\nCOOLDOWN 0\n");
+
+    REQUIRE(result.success);
+    REQUIRE(result.rules.size() == 5);
+    const std::vector<std::string> items{"PALACE", "WINDTRAP", "SILO", "REFINERY", "RADAR"};
+    for (std::size_t i = 0; i < items.size(); i++) {
+        CHECK(result.rules[i].name == "Rebuild " + items[i]);
+        CHECK(result.rules[i].action == RuleAction::BUILD_STRUCTURE);
+        CHECK(result.rules[i].priority == brains::RulePriority{1});
+    }
+
+    // the same as five rules written out
+    const LoadResult written = loadRules(
+        "[Rule: Rebuild PALACE]\nWHEN 0 < lost_structure_count(PALACE) AND construction_yard_idle() AND can_afford_entity(PALACE)\n"
+        "DO build_structure(PALACE)\nPRIORITY 1\nCOOLDOWN 0\n"
+        "[Rule: Rebuild WINDTRAP]\nWHEN 0 < lost_structure_count(WINDTRAP) AND construction_yard_idle() AND can_afford_entity(WINDTRAP)\n"
+        "DO build_structure(WINDTRAP)\nPRIORITY 1\nCOOLDOWN 0\n");
+    REQUIRE(written.success);
+    for (std::size_t i = 0; i < 2; i++) {
+        CHECK(result.rules[i].structure == written.rules[i].structure);
+        CHECK(result.rules[i].when.size() == written.rules[i].when.size());
+    }
+    CHECK(result.rules[0].structure != result.rules[1].structure);
+}
+
+TEST_CASE("AIRulesLoader keeps the order of the FOR list, also for one item and with odd spacing", "[ai][rules]")
+{
+    const LoadResult reversed = loadRules("[Rule: r $s]\nFOR s IN RADAR,SILO ,  PALACE\nWHEN construction_yard_idle()\nDO build_structure($s)\nPRIORITY 1\nCOOLDOWN 0\n");
+    REQUIRE(reversed.success);
+    REQUIRE(reversed.rules.size() == 3);
+    CHECK(reversed.rules[0].name == "r RADAR");
+    CHECK(reversed.rules[1].name == "r SILO");
+    CHECK(reversed.rules[2].name == "r PALACE");
+
+    const LoadResult one = loadRules("[Rule: r $s]\nFOR s IN SILO\nWHEN construction_yard_idle()\nDO build_structure($s)\nPRIORITY 1\nCOOLDOWN 0\n");
+    REQUIRE(one.success);
+    CHECK(one.rules.size() == 1);
+}
+
+TEST_CASE("AIRulesLoader replaces the FOR variable only as a whole word and keeps rules in file order", "[ai][rules]")
+{
+    const LoadResult result = loadRules(
+        "[Rule: before]\nWHEN idle()\nDO die()\nPRIORITY 1\nCOOLDOWN 0\n"
+        "[Rule: $s and $sx]\nFOR s IN SILO\nWHEN construction_yard_idle()\nDO build_structure($s)\nPRIORITY 1\nCOOLDOWN 0\n");
+    // $sx is another variable than $s
+    CHECK_FALSE(result.success);
+
+    const LoadResult ordered = loadRules(
+        "[Rule: before]\nWHEN idle()\nDO die()\nPRIORITY 1\nCOOLDOWN 0\n"
+        "[Rule: r $s]\nFOR s IN SILO, RADAR\nWHEN construction_yard_idle()\nDO build_structure($s)\nPRIORITY 1\nCOOLDOWN 0\n"
+        "[Rule: after]\nWHEN idle()\nDO die()\nPRIORITY 1\nCOOLDOWN 0\n");
+    REQUIRE(ordered.success);
+    REQUIRE(ordered.rules.size() == 4);
+    CHECK(ordered.rules[0].name == "before");
+    CHECK(ordered.rules[1].name == "r SILO");
+    CHECK(ordered.rules[2].name == "r RADAR");
+    CHECK(ordered.rules[3].name == "after");
+}
+
+TEST_CASE("AIRulesLoader says why a FOR line can not be read", "[ai][rules]")
+{
+    const std::string tail = "WHEN construction_yard_idle()\nDO build_structure($s)\nPRIORITY 1\nCOOLDOWN 0\n";
+
+    const LoadResult empty = loadRules("[Rule: r $s]\nFOR s IN\n" + tail);
+    CHECK_FALSE(empty.success);
+    CHECK(mentions(empty.errors, "FOR"));
+
+    const LoadResult trailingComma = loadRules("[Rule: r $s]\nFOR s IN SILO,\n" + tail);
+    CHECK_FALSE(trailingComma.success);
+    CHECK(mentions(trailingComma.errors, "empty item"));
+
+    const LoadResult noIn = loadRules("[Rule: r $s]\nFOR s SILO\n" + tail);
+    CHECK_FALSE(noIn.success);
+    CHECK(mentions(noIn.errors, "FOR"));
+
+    const LoadResult spaceInItem = loadRules("[Rule: r $s]\nFOR s IN SILO RADAR\n" + tail);
+    CHECK_FALSE(spaceInItem.success);
+    CHECK(mentions(spaceInItem.errors, "comma"));
+
+    const LoadResult unknownVariable = loadRules("[Rule: r $s]\nFOR s IN SILO\nWHEN 0 < lost_structure_count($t)\nDO build_structure($s)\nPRIORITY 1\nCOOLDOWN 0\n");
+    CHECK_FALSE(unknownVariable.success);
+    CHECK(mentions(unknownVariable.errors, "$t"));
+
+    const LoadResult unknownInName = loadRules("[Rule: r $t]\nFOR s IN SILO\n" + tail);
+    CHECK_FALSE(unknownInName.success);
+    CHECK(mentions(unknownInName.errors, "$t"));
+
+    const LoadResult twice = loadRules("[Rule: r $s]\nFOR s IN SILO\nFOR s IN RADAR\n" + tail);
+    CHECK_FALSE(twice.success);
+}
+
+TEST_CASE("AIRulesLoader gives an item that is not a structure the usual error", "[ai][rules]")
+{
+    const LoadResult result = loadRules("[Rule: r $s]\nFOR s IN SILO, NOTABUILDING\nWHEN construction_yard_idle()\nDO build_structure($s)\nPRIORITY 1\nCOOLDOWN 0\n");
+    CHECK_FALSE(result.success);
+    CHECK(mentions(result.errors, "NOTABUILDING"));
+}
+
 TEST_CASE("AIRulesLoader reads cancel_structure() and placement_blocked()", "[ai][rules]")
 {
     const LoadResult result = loadRules("[Rule: a]\nWHEN placement_blocked()\nDO cancel_structure()\nPRIORITY 1\nCOOLDOWN 0\n");
