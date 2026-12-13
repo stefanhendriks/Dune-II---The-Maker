@@ -269,6 +269,12 @@ class MapViewer:
                      bg="#ffffff", fg="#202020", highlightthickness=0)
         self.zoom.pack(fill=tk.X, pady=(8, 0))
 
+        players_title = tk.Label(menu, text="Players", fg="#202020", bg="#ffffff", anchor="w")
+        players_title.pack(fill=tk.X, pady=(12, 0))
+        self.players_table = tk.Label(menu, text="P   i   u   f   b", fg="#202020", bg="#ffffff",
+                          anchor="nw", justify=tk.LEFT, font=("Courier", 10))
+        self.players_table.pack(fill=tk.X, pady=(4, 0))
+
         frame = tk.Frame(left)
         frame.pack(fill=tk.BOTH, expand=True)
         self.canvas = tk.Canvas(frame, width=640, height=480, bg="#202020")
@@ -331,6 +337,8 @@ class MapViewer:
             self.stream_stop = None
             self.live_button.config(relief=tk.RAISED)
             self.canvas.delete("units")
+            self.latest_blocks = None
+            self.update_players_table([])
             self.status.config(text="Live stopped")
         else:
             self.start_stream(stream_worker, (self.host, self.port))
@@ -362,7 +370,24 @@ class MapViewer:
         if newest is not None and self.engine_size is not None:
             self.latest_blocks = newest[1]
             self.draw_units(newest[1])
+            self.update_players_table(newest[1])
         self.root.after(POLL_INTERVAL_MS, self.poll_stream)
+
+    def update_players_table(self, blocks):
+        per_player = {}
+        for block in blocks:
+            player = block["player"]
+            current = per_player.setdefault(player, {"i": 0, "u": 0, "f": 0, "b": 0})
+            current["i"] += len(block["infantry"])
+            current["u"] += len(block["mechanical"])
+            current["f"] += len(block["flying"])
+            current["b"] += len(block["buildings"])
+
+        lines = ["P   i   u   f   b"]
+        for player in sorted(per_player):
+            counts = per_player[player]
+            lines.append(f"{player:>1} {counts['i']:>3} {counts['u']:>3} {counts['f']:>3} {counts['b']:>3}")
+        self.players_table.config(text="\n".join(lines))
 
     def on_cell_size_change(self, _value):
         if self.maps:
