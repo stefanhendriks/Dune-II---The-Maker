@@ -60,6 +60,11 @@ public:
 
     void addPosX(float d);
     void addPosY(float d);
+    void setPos(float newX, float newY);
+
+    // a hidden particle keeps thinking (and moving), but is not drawn
+    void setHidden(bool hidden) { m_hidden = hidden; }
+    bool isHidden() const { return m_hidden; }
 
     /**
      * 'fastThink' based. Each tick is 5 ms
@@ -87,6 +92,7 @@ private:
 
     // used or not:
     bool bAlive;        // alive
+    bool m_hidden = false;
 
     // Drawing effects
     Texture *bmp;          // pointer to bitmap to draw (not owner of bitmap)

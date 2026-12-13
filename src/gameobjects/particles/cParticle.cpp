@@ -633,6 +633,7 @@ int cParticle::create(long x, long y, int iType, int iHouse, int iFrame,
     pParticle.iHousePal = iHouse;
 
     pParticle.bAlive = true;
+    pParticle.m_hidden = false;
 
     pParticle.drawXBmpOffset = (pParticle.getFrameWidth() / 2) * -1;
     pParticle.drawYBmpOffset = (pParticle.getFrameHeight() / 2) * -1;
@@ -737,6 +738,12 @@ void cParticle::bindToUnit(int unitID)
         }
     }
     boundUnitID = unitID;
+}
+
+void cParticle::setPos(float newX, float newY)
+{
+    addPosX(newX - x);
+    addPosY(newY - y);
 }
 
 void cParticle::addPosX(float d)
