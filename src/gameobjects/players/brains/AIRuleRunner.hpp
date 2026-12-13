@@ -55,6 +55,11 @@ private:
     std::set<SquadId> m_squadsOrdered; // this tick, a squad gets one order at most
     int m_pausedTicks = 0; // the brain ticks in which no rule is checked, see pause()
 
+    // the game rules in the order they are tried this tick: highest PRIORITY first. The rules of one PRIORITY are
+    // put in a random order where the chance to go first is the WEIGHT out of the total (the first one of this
+    // order that is due takes the channel, so among the rules that are due it is proportional too).
+    std::vector<ScheduledRule *> gameRulesInOrder(const AIBlackboard &blackboard);
+
     void thinkGameRule(ScheduledRule &scheduled, const AIBlackboard &blackboard, ScriptMemory &memory,
                        AICommander &commander);
 
