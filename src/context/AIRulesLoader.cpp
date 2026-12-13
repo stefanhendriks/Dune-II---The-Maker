@@ -385,11 +385,39 @@ private:
         return number.value_or(0);
     }
 
-    // WEIGHT <number>, optional, 1 when left out. Counts as 1 to 100
+    // WEIGHT <number> or a sum of numbers and functions about the player, optional, 1 when left out:
+    // WEIGHT 20 + 5 * count_unit(TRIKE) - count_building(SILO). It counts as 1 to 100 when the game plays.
     void readWeight(AIRule& rule)
     {
         if (!m_values.contains("WEIGHT")) return;
-        rule.weight = std::clamp(readNumber("WEIGHT"), 1, 100);
+        const std::string value = readValue("WEIGHT");
+        m_words = splitWords(value);
+        m_at = 0;
+        if (m_words.empty() || !checkCalls(value)) return;
+
+        brains::Weight weight;
+        weight.terms.clear();
+        bool negative = false;
+        do {
+            brains::WeightTerm term{negative, {}};
+            do {
+                const std::optional<Operand> factor = readOperand(rule);
+                if (!factor) return;
+                if (!std::holds_alternative<brains::ScriptValue>(*factor) && !std::holds_alternative<brains::PlayerValue>(*factor)) {
+                    fail("WEIGHT only takes numbers and functions about the player");
+                    return;
+                }
+                term.factors.push_back(*factor);
+            } while (accept("*"));
+            weight.terms.push_back(std::move(term));
+            negative = peek() == "-";
+        } while (accept("+") || accept("-"));
+
+        if (m_at < m_words.size()) {
+            fail(std::format("WEIGHT '{}': expected + - or * after a number or function, found '{}'", value, peek()));
+            return;
+        }
+        rule.weight = std::move(weight);
     }
 
     // COOLDOWN <ticks> or COOLDOWN <least ticks> TO <most ticks>

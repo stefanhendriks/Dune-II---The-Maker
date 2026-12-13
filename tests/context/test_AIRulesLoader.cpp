@@ -589,17 +589,17 @@ TEST_CASE("AIRulesLoader reads chance() with equal numbers, and with spaces anyw
     CHECK_FALSE(loadRules("[Rule: a]\nWHEN chance(1.5, 2) < 8\nDO place_structure()" + tail).success);
 }
 
-TEST_CASE("AIRulesLoader reads WEIGHT, which is 1 when left out and stays within 1 to 100", "[ai][rules]")
+TEST_CASE("AIRulesLoader reads WEIGHT, which is 1 when left out", "[ai][rules]")
 {
     const std::string tail = "WHEN construction_yard_idle()\nDO build_structure(SILO)\nPRIORITY 1\nCOOLDOWN 0\n";
     const LoadResult result = loadRules("[Rule: a]\n" + tail + "WEIGHT 7\n[Rule: b]\n" + tail + "[Rule: c]\n" + tail + "WEIGHT -3\n[Rule: d]\n" + tail + "WEIGHT 500\n");
     const std::string firstError = result.errors.empty() ? std::string() : result.errors[0];
     INFO(firstError);
     REQUIRE(result.success);
-    CHECK(result.rules[0].weight == 7);
-    CHECK(result.rules[1].weight == 1);
-    CHECK(result.rules[2].weight == 1);
-    CHECK(result.rules[3].weight == 100);
+    CHECK(result.rules[0].weight.constant() == 7);
+    CHECK(result.rules[1].weight.constant() == 1);
+    CHECK(result.rules[2].weight.constant() == -3); // limited to 1 to 100 when the rule is rolled
+    CHECK(result.rules[3].weight.constant() == 500);
 
     const LoadResult notNumber = loadRules("[Rule: a]\n" + tail + "WEIGHT heavy\n");
     CHECK_FALSE(notNumber.success);
@@ -611,4 +611,26 @@ TEST_CASE("AIRulesLoader reads WEIGHT, which is 1 when left out and stays within
     const LoadResult aboutWorm = loadRules("[Rule: a]\nWHEN idle()\nDO die()\nPRIORITY 1\nCOOLDOWN 0\nWEIGHT 1\n");
     CHECK_FALSE(aboutWorm.success);
     CHECK(mentions(aboutWorm.errors, "WEIGHT"));
+}
+
+TEST_CASE("AIRulesLoader reads WEIGHT as a sum of numbers and functions about the player", "[ai][rules]")
+{
+    const std::string tail = "WHEN construction_yard_idle()\nDO build_structure(SILO)\nPRIORITY 1\nCOOLDOWN 0\n";
+    const LoadResult result = loadRules("[Rule: a]\n" + tail + "WEIGHT 20 + 5 * count_unit(TRIKE) - count_building(SILO)\n");
+    REQUIRE(result.success);
+    const brains::Weight& weight = result.rules[0].weight;
+    REQUIRE(weight.terms.size() == 3);
+    CHECK_FALSE(weight.constant().has_value());
+    CHECK(weight.terms[0].factors.size() == 1);
+    CHECK_FALSE(weight.terms[0].negative);
+    CHECK(weight.terms[1].factors.size() == 2);
+    CHECK_FALSE(weight.terms[1].negative);
+    CHECK(weight.terms[2].factors.size() == 1);
+    CHECK(weight.terms[2].negative);
+
+    for (const std::string bad : {"20 +", "+ 20", "20 5", "* 3", "idle()", "worm_count()", "heavy + 1", "count_unit(NOTAUNIT)"}) {
+        const LoadResult broken = loadRules("[Rule: a]\n" + tail + "WEIGHT " + bad + "\n");
+        INFO(bad);
+        CHECK_FALSE(broken.success);
+    }
 }

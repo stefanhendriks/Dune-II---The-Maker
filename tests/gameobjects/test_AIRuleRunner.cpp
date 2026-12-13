@@ -1558,3 +1558,47 @@ TEST_CASE("Weight rules - a weighted rule that can not act hands the channel to 
     tick(runner, blackboard, commander, 1);
     CHECK(commander.built.empty()); // both tried, neither can build
 }
+
+namespace {
+
+brains::Weight sumOf(std::vector<brains::WeightTerm> terms)
+{
+    brains::Weight weight;
+    weight.terms = std::move(terms);
+    return weight;
+}
+
+brains::PlayerValue countUnit(unitTypeID type)
+{
+    return brains::PlayerValue{brains::PlayerSensor::COUNT_UNIT, type};
+}
+
+// the total of the weights the dice were asked for, with two rules of the given weights and 2 trikes
+int totalOf(const brains::Weight& first)
+{
+    DiceBlackboard blackboard;
+    blackboard.units[unitTypeID::TRIKE] = 2;
+    FakeCommander commander;
+    brains::AIRule a = weightedRule(structureID::SILO, 1, 1);
+    a.weight = first;
+    brains::AIRuleRunner runner(brains::AIRuleSet{.name = "test", .rules = {a, weightedRule(structureID::WINDTRAP, 1, 10)}});
+    tick(runner, blackboard, commander, 1);
+    return blackboard.asked.empty() ? -1 : blackboard.asked.front();
+}
+
+}
+
+TEST_CASE("Weight rules - a WEIGHT with a sum is worked out from the player every tick", "[ai][weight]")
+{
+    // 20 + 5 * count_unit(TRIKE), with 2 trikes: 30, plus the 10 of the other rule
+    CHECK(totalOf(sumOf({{false, {brains::ScriptValue{20}}}, {false, {brains::ScriptValue{5}, countUnit(unitTypeID::TRIKE)}}})) == 40);
+    // 15 - 5 * 2: 5
+    CHECK(totalOf(sumOf({{false, {brains::ScriptValue{15}}}, {true, {brains::ScriptValue{5}, countUnit(unitTypeID::TRIKE)}}})) == 15);
+}
+
+TEST_CASE("Weight rules - a WEIGHT is limited to 1 up to and including 100", "[ai][weight]")
+{
+    CHECK(totalOf(sumOf({{false, {brains::ScriptValue{1}}}, {true, {brains::ScriptValue{50}}}})) == 11); // below 1: 1
+    CHECK(totalOf(brains::Weight{0}) == 11);
+    CHECK(totalOf(sumOf({{false, {brains::ScriptValue{60}}}, {false, {brains::ScriptValue{60}}}})) == 110); // above 100: 100
+}

@@ -196,6 +196,28 @@ struct Assignment {
     Operand value; // not a VariableName
 };
 
+// numbers and functions about the player, multiplied: 2 * count_unit(TRIKE)
+struct WeightTerm {
+    bool negative = false; // written after a '-'
+    std::vector<Operand> factors; // ScriptValue or PlayerValue
+};
+
+// WEIGHT: the terms added up, then limited to 1 up to and including 100
+struct Weight {
+    std::vector<WeightTerm> terms;
+
+    Weight(int constant = 1) : terms{WeightTerm{false, {ScriptValue{constant}}}} {}
+
+    // the number when WEIGHT is one number
+    std::optional<int> constant() const
+    {
+        if (terms.size() != 1 || terms[0].negative || terms[0].factors.size() != 1) return std::nullopt;
+        const auto *value = std::get_if<ScriptValue>(&terms[0].factors[0]);
+        if (!value) return std::nullopt;
+        return static_cast<int>(*value);
+    }
+};
+
 enum class RulePriority : int {};
 enum class BrainTicks : int {};
 
@@ -204,7 +226,7 @@ struct AIRule {
     std::vector<Condition> when; // all of them must hold
     RuleAction action{};
     RulePriority priority{};
-    int weight = 1; // WEIGHT 1..100: among due rules of the same priority, the chance to go first, in proportion to the weights
+    Weight weight; // among due rules of the same priority, the chance to go first, in proportion to the weights
     BrainTicks cooldown{};
     BrainTicks maxCooldown{}; // above cooldown: every wait is a random one in between
     std::optional<Cells> unitRange{};

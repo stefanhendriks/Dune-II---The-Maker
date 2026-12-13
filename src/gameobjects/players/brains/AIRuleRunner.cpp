@@ -17,6 +17,7 @@
 
 #include <algorithm>
 #include <array>
+#include <numeric>
 #include <utility>
 
 namespace brains {
@@ -123,6 +124,22 @@ ScriptValue playerValue(const PlayerValue &value, const AIBlackboard &blackboard
             return ScriptValue{blackboard.canAfford(std::get<unitTypeID>(value.argument))};
     }
     std::unreachable();
+}
+
+// the WEIGHT of a rule right now, from 1 up to and including 100
+int weightOf(const Weight &weight, const AIBlackboard &blackboard)
+{
+    long long sum = 0;
+    for (const WeightTerm &term : weight.terms) {
+        long long product = 1;
+        for (const Operand &factor : term.factors) {
+            const ScriptValue value = std::holds_alternative<PlayerValue>(factor) ? playerValue(std::get<PlayerValue>(factor), blackboard)
+                                                                                  : std::get<ScriptValue>(factor);
+            product = std::clamp(product * static_cast<int>(value), -1000000LL, 1000000LL);
+        }
+        sum += term.negative ? -product : product;
+    }
+    return static_cast<int>(std::clamp(sum, 1LL, 100LL));
 }
 
 // wormTest answers the functions about a worm
@@ -306,9 +323,11 @@ std::vector<AIRuleRunner::ScheduledRule *> AIRuleRunner::gameRulesInOrder(const 
             return scheduled.rule.priority != tier->rule.priority;
         });
         std::vector<ScheduledRule *> weighted;
+        std::vector<int> weights; // of weighted, as they are right now
         for (auto it = tier; it != tierEnd; ++it) {
             if (!it->rule.isGameRule()) continue;
             weighted.push_back(&*it);
+            weights.push_back(weightOf(it->rule.weight, blackboard));
         }
         if (weighted.size() == 1) {
             order.push_back(weighted.front()); // nothing to roll
@@ -316,18 +335,15 @@ std::vector<AIRuleRunner::ScheduledRule *> AIRuleRunner::gameRulesInOrder(const 
         }
         // roll without putting back: the first one of the order that is due has a chance of weight / total
         while (!weighted.empty()) {
-            int total = 0;
-            for (const ScheduledRule *scheduled : weighted) {
-                total += scheduled->rule.weight;
-            }
-            int roll = blackboard.randomNumberBelow(total);
-            auto picked = weighted.begin();
-            while (roll >= (*picked)->rule.weight) {
-                roll -= (*picked)->rule.weight;
+            int roll = blackboard.randomNumberBelow(std::accumulate(weights.begin(), weights.end(), 0));
+            std::size_t picked = 0;
+            while (roll >= weights[picked]) {
+                roll -= weights[picked];
                 ++picked;
             }
-            order.push_back(*picked);
-            weighted.erase(picked);
+            order.push_back(weighted[picked]);
+            weighted.erase(weighted.begin() + picked);
+            weights.erase(weights.begin() + picked);
         }
         tier = tierEnd;
     }
