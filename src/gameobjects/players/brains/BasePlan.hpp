@@ -81,7 +81,9 @@ public:
                 first = &entry;
             }
         }
-        if (first) first->cell = newCell;
+        if (first) {
+            first->cell = newCell;
+        }
     }
 
 private:
