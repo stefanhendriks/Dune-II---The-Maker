@@ -276,6 +276,12 @@ class MapViewer:
         scroll_y.pack(side=tk.RIGHT, fill=tk.Y)
         scroll_x.pack(side=tk.BOTTOM, fill=tk.X)
         self.canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        self.canvas.bind("<Button-1>", self.focus_canvas)
+        self.canvas.bind("<Left>", self.scroll_left)
+        self.canvas.bind("<Right>", self.scroll_right)
+        self.canvas.bind("<Up>", self.scroll_up)
+        self.canvas.bind("<Down>", self.scroll_down)
+        self.canvas.focus_set()
 
         self.images = []  # tkinter drops an image that nothing references
         root.after(POLL_INTERVAL_MS, self.poll)
@@ -284,6 +290,25 @@ class MapViewer:
             self.show_text_from_file(source_file)
         if replay_file:
             self.start_stream(replay_worker, (replay_file,))
+
+    def focus_canvas(self, _event):
+        self.canvas.focus_set()
+
+    def scroll_left(self, _event):
+        self.canvas.xview_scroll(-2, "units")
+        return "break"
+
+    def scroll_right(self, _event):
+        self.canvas.xview_scroll(2, "units")
+        return "break"
+
+    def scroll_up(self, _event):
+        self.canvas.yview_scroll(-2, "units")
+        return "break"
+
+    def scroll_down(self, _event):
+        self.canvas.yview_scroll(2, "units")
+        return "break"
 
     def get_map(self):
         self.button.config(state=tk.DISABLED)
