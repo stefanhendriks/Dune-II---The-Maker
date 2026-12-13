@@ -492,6 +492,14 @@ TEST_CASE("AIRulesLoader reads the shipped SkirmishRules.brn without errors", "[
     CHECK(errors.empty());
 }
 
+TEST_CASE("AIRulesLoader reads the shipped SteeringRules.brn without errors", "[ai][rules]")
+{
+    brains::AIRuleSet rules;
+    std::vector<std::string> errors;
+    CHECK(AIRulesLoader().load(std::string(D2TM_SOURCE_DIR) + "/resources/bin/SteeringRules.brn", rules, errors));
+    CHECK(errors.empty());
+}
+
 TEST_CASE("AIRulesLoader reads pause() with a whole number of ticks or chance(), never below 0", "[ai][rules]")
 {
     const std::string tail = "\nPRIORITY 1\nCOOLDOWN 0\n";
