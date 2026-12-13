@@ -241,19 +241,33 @@ class MapViewer:
         self.size = MAX_CELL_SIZE  # canvas pixels per cell of the drawn map
         root.title("D2TM map viewer")
 
-        bar = tk.Frame(root)
+        layout = tk.Frame(root)
+        layout.pack(fill=tk.BOTH, expand=True)
+
+        left = tk.Frame(layout)
+        left.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+
+        bar = tk.Frame(left)
         bar.pack(fill=tk.X)
         self.button = tk.Button(bar, text="GET_MAP", command=self.get_map)
         self.button.pack(side=tk.LEFT, padx=4, pady=4)
         self.live_button = tk.Button(bar, text="LIVE", command=self.toggle_live)
         self.live_button.pack(side=tk.LEFT, padx=4, pady=4)
-        self.zoom = tk.Scale(bar, from_=8, to=32, resolution=4, orient=tk.HORIZONTAL,
-                     variable=self.max_cell_size, label="Cell size", command=self.on_cell_size_change)
-        self.zoom.pack(side=tk.LEFT, padx=4)
         self.status = tk.Label(bar, anchor="w", text=f"{self.host}:{self.port}")
         self.status.pack(side=tk.LEFT, fill=tk.X, expand=True)
 
-        frame = tk.Frame(root)
+        menu = tk.Frame(layout, width=220, padx=8, pady=8, bg="#ffffff")
+        menu.pack(side=tk.RIGHT, fill=tk.Y)
+        menu.pack_propagate(False)
+
+        menu_title = tk.Label(menu, text="Menu", fg="#202020", bg="#ffffff", anchor="w")
+        menu_title.pack(fill=tk.X)
+        self.zoom = tk.Scale(menu, from_=8, to=32, resolution=4, orient=tk.HORIZONTAL,
+                     variable=self.max_cell_size, label="Cell size", command=self.on_cell_size_change,
+                     bg="#ffffff", fg="#202020", highlightthickness=0)
+        self.zoom.pack(fill=tk.X, pady=(8, 0))
+
+        frame = tk.Frame(left)
         frame.pack(fill=tk.BOTH, expand=True)
         self.canvas = tk.Canvas(frame, width=640, height=480, bg="#202020")
         scroll_y = tk.Scrollbar(frame, orient=tk.VERTICAL, command=self.canvas.yview)
