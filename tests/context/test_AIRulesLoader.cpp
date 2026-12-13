@@ -729,6 +729,13 @@ TEST_CASE("AIRulesLoader says why a FOR line can not be read", "[ai][rules]")
     CHECK_FALSE(unknownInName.success);
     CHECK(mentions(unknownInName.errors, "$t"));
 
+    const LoadResult sameNames = loadRules("[Rule: r]\nFOR s IN SILO, RADAR\nWHEN construction_yard_idle()\nDO build_structure($s)\nPRIORITY 1\nCOOLDOWN 0\n");
+    CHECK_FALSE(sameNames.success);
+    CHECK(mentions(sameNames.errors, "two rules named"));
+
+    const LoadResult repeated = loadRules("[Rule: r $s]\nFOR s IN SILO, SILO\n" + tail);
+    CHECK_FALSE(repeated.success);
+
     const LoadResult twice = loadRules("[Rule: r $s]\nFOR s IN SILO\nFOR s IN RADAR\n" + tail);
     CHECK_FALSE(twice.success);
 }

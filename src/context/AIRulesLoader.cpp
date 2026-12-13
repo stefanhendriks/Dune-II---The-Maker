@@ -368,11 +368,11 @@ std::optional<ForLoop> toForLoop(const std::string& value, const std::string& ru
     if (words.size() < 2 || words[1] != "IN" || !isVariableName(words[0])) {
         return fail("FOR is written as FOR <variable> IN <item>, <item>, ...");
     }
-    const std::size_t listStart = value.find("IN", value.find(words[0]) + words[0].size()) + 2;
+    const std::size_t afterIn = value.find("IN", value.find(words[0]) + words[0].size()) + 2;
+    const std::string listText = value.substr(afterIn);
     ForLoop loop{words[0], {}};
-    std::istringstream list(value.substr(listStart));
-    const std::string listText = value.substr(listStart);
-    if (!listText.empty() && listText.find_last_not_of(" \t") != std::string::npos && listText[listText.find_last_not_of(" \t")] == ',') {
+    std::istringstream list(listText);
+    if (const std::size_t lastChar = listText.find_last_not_of(" \t"); lastChar != std::string::npos && listText[lastChar] == ',') {
         return fail("FOR has an empty item in its list");
     }
     for (std::string item; std::getline(list, item, ',');) {
@@ -1154,9 +1154,15 @@ void readForRule(const cSection& section, const std::string& ruleName, const std
             return;
         }
     }
+    std::vector<std::string> names;
     for (const std::string& item : loop->items) {
         const ForItem forItem{loop->variable, item};
         const std::string name = substituteForItem(ruleName, forItem);
+        if (std::ranges::find(names, name) != names.end()) {
+            errors.push_back(std::format("rule [{}]: FOR gives two rules named '{}', put ${} in the name and list every item once", ruleName, name, loop->variable));
+            return;
+        }
+        names.push_back(name);
         ruleSet.rules.push_back(RuleReader(section, name, templates, errors, std::nullopt, forItem).read());
     }
 }
