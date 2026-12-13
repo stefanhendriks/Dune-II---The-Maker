@@ -840,6 +840,9 @@ void cAbstractStructure::unitLeavesStructure()
     }
     unitToLeave->forgetStructureToEnter(); // entered, done
 
+    if (getType() == structureID::REPAIR) {
+        unitToLeave->removeDamageSmoke(); // repaired, no longer needed
+    }
     unitToLeave->unhideUnit();
 
     unitToLeave->setGoalCell(unitToLeave->getCell());
