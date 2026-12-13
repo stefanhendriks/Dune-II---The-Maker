@@ -82,10 +82,20 @@ bool PlayerAICommander::placeNewStructure(structureID type)
 {
     if (!m_player->isBuildingStructureAwaitingPlacement() || m_player->getStructureTypeBeingBuilt() != type) return false;
 
-    const int cell = m_player->findCellToPlaceStructure(type);
-    if (cell < 0) return false;
+    // findCellToPlaceStructure() picks another cell each time: keep the one chosen until it is placed or no good
+    // any more, or the units moved off a cell would not be where the structure goes
+    int cell = m_newStructureCell;
+    if (cell < 0 || m_newStructureType != type || placementStateAt(m_player, m_objects, cell, type) == PlacementState::BLOCKED) {
+        cell = m_player->findCellToPlaceStructure(type);
+        if (cell < 0) return false;
+        m_newStructureCell = cell;
+        m_newStructureType = type;
+    }
 
-    return placeAt(cell, type);
+    if (!placeAt(cell, type)) return false;
+
+    m_newStructureCell = -1;
+    return true;
 }
 
 // on this cell, when it is free; when only units of the player stand on it they move away and it is tried again
