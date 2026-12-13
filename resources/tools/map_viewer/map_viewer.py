@@ -235,6 +235,9 @@ class MapViewer:
         self.stream = queue.Queue()
         self.stream_stop = None
         self.engine_size = None  # (width, height) of the engine map, from the subscribe answer
+        self.maps = []
+        self.latest_blocks = None
+        self.max_cell_size = tk.IntVar(value=MAX_CELL_SIZE)
         self.size = MAX_CELL_SIZE  # canvas pixels per cell of the drawn map
         root.title("D2TM map viewer")
 
@@ -244,6 +247,9 @@ class MapViewer:
         self.button.pack(side=tk.LEFT, padx=4, pady=4)
         self.live_button = tk.Button(bar, text="LIVE", command=self.toggle_live)
         self.live_button.pack(side=tk.LEFT, padx=4, pady=4)
+        self.zoom = tk.Scale(bar, from_=8, to=32, resolution=4, orient=tk.HORIZONTAL,
+                     variable=self.max_cell_size, label="Cell size", command=self.on_cell_size_change)
+        self.zoom.pack(side=tk.LEFT, padx=4)
         self.status = tk.Label(bar, anchor="w", text=f"{self.host}:{self.port}")
         self.status.pack(side=tk.LEFT, fill=tk.X, expand=True)
 
@@ -305,15 +311,24 @@ class MapViewer:
         except queue.Empty:
             pass
         if newest is not None and self.engine_size is not None:
+            self.latest_blocks = newest[1]
             self.draw_units(newest[1])
         self.root.after(POLL_INTERVAL_MS, self.poll_stream)
 
-    def prepare_canvas_without_map(self):
+    def on_cell_size_change(self, _value):
+        if self.maps:
+            self.draw(self.maps)
+        elif self.engine_size is not None:
+            self.prepare_canvas_without_map(force=True)
+            if self.latest_blocks is not None:
+                self.draw_units(self.latest_blocks)
+
+    def prepare_canvas_without_map(self, force=False):
         """Live without GET_MAP first: size the canvas for the engine map (the map drawing is optional)."""
-        if self.engine_size is None or self.images:
+        if self.engine_size is None or (self.images and not force):
             return
         width, height = self.engine_size
-        self.size = max(1, min(MAX_CELL_SIZE, MAX_CANVAS_WIDTH // max(1, width)))
+        self.size = max(1, self.max_cell_size.get())
         self.canvas.configure(scrollregion=(0, 0, width * self.size, height * self.size))
 
     def draw_units(self, blocks):
@@ -379,6 +394,7 @@ class MapViewer:
         if not maps or not any(m["rows"] for m in maps):
             self.status.config(text="The answer holds no map")
             return
+        self.maps = maps
         self.draw(maps)
         self.status.config(text=f"{len(maps)} map(s) from {source}" if len(maps) > 1
                            else f"{maps[0]['title'] or 'Map'}: {maps[0]['width']}x{maps[0]['height']}")
@@ -387,7 +403,7 @@ class MapViewer:
         self.canvas.delete("all")
         self.images = []
         widest = max(m["width"] for m in maps)
-        size = max(1, min(MAX_CELL_SIZE, MAX_CANVAS_WIDTH // max(1, widest)))
+        size = max(1, self.max_cell_size.get())
         self.size = size
         top = 0
         for current in maps:
