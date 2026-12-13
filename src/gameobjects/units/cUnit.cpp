@@ -3769,7 +3769,7 @@ void cUnit::takeDamage(int damage, int unitWhoDealsDamage, int structureWhoDeals
                                          m_infos,
                                          iID
                                      );
-                    boundParticleId = particleId;
+                    setBoundParticleId(particleId);
                 }
             }
         }
