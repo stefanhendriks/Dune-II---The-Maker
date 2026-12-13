@@ -240,6 +240,8 @@ class MapViewer:
         self.max_cell_size = tk.IntVar(value=MAX_CELL_SIZE)
         self.size = MAX_CELL_SIZE  # canvas pixels per cell of the drawn map
         root.title("D2TM map viewer")
+        root.attributes("-fullscreen", False)
+        root.after_idle(self.set_windowed_fullscreen)
 
         layout = tk.Frame(root)
         layout.pack(fill=tk.BOTH, expand=True)
@@ -290,6 +292,14 @@ class MapViewer:
             self.show_text_from_file(source_file)
         if replay_file:
             self.start_stream(replay_worker, (replay_file,))
+
+    def set_windowed_fullscreen(self):
+        try:
+            self.root.attributes("-zoomed", True)
+        except tk.TclError:
+            width = self.root.winfo_screenwidth()
+            height = self.root.winfo_screenheight()
+            self.root.geometry(f"{width}x{height}+0+0")
 
     def focus_canvas(self, _event):
         self.canvas.focus_set()
