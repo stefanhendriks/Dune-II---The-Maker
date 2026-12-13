@@ -29,7 +29,7 @@ One `<variable> = <value>` line per variable, the value being `TRUE`, `FALSE`, a
 | `WHEN` | One or more conditions, joined with `AND`. All of them must hold. `NOT` and parentheses: see below. |
 | `DO` | One action. |
 | `PRIORITY` | Whole number, fixed for the rule: higher goes first. Among rules that are not about a worm, rules of the same `PRIORITY` are rolled by `WEIGHT`, see below. A worm gets one order per tick, from the first rule that matches (equal numbers: file order). See [Action channels](#action-channels). |
-| `WEIGHT` | Optional, only for rules that are not about a worm: a whole number from 1 to 100 (1 when left out; below 1 counts as 1, above 100 as 100). Among the due rules of the same `PRIORITY` each goes first with a chance of its `WEIGHT` out of the total of the weights of those rules. See [Choosing between rules](#choosing-between-rules). |
+| `WEIGHT` | Optional, only for rules that are not about a worm: a whole number, or numbers and functions about the player added (`+`), subtracted (`-`) and multiplied (`*`, goes before `+` and `-`), for example `20 + 5 * count_unit(TRIKE)`. It is worked out every brain tick and counts as 1 to 100: 1 when left out, below 1 is 1, above 100 is 100. Among the due rules of the same `PRIORITY` each goes first with a chance of its `WEIGHT` out of the total of the weights of those rules. See [Choosing between rules](#choosing-between-rules). |
 | `SQUAD` | Only for the actions about a squad, where it is required: `assign_unit()`, `release_squad()`, `select_squad_target()`, `move_squad()`, `train_missing_unit()` and `assign_missing_unit()`. The value is the number of the squad the action is about, or the name of a squad template. `SQUAD EACH_TEMPLATE` is explained under [Squad templates](#squad-templates). |
 | `COOLDOWN` | `<ticks>`: the rule is checked once every this many brain ticks (a tick is about 100 ms; 0 and 1 mean every tick). `<ticks> TO <ticks>`: a random wait in that range, only for rules that are not about a worm. |
 
@@ -45,6 +45,8 @@ PRIORITY 1
 WEIGHT 30
 COOLDOWN 0
 ```
+
+A `WEIGHT` can follow the game, so a rule becomes more likely when it matters more: `WEIGHT 20 + 10 * count_unit(HARVESTER)` makes the rule go first more often with more harvesters. Put spaces around `+`, `-` and `*`. Only numbers and functions about the player are allowed (not variables, not functions about a worm); `PRIORITY` stays a plain number.
 
 When rules of one `PRIORITY` must go in a fixed order, give them different priorities.
 
