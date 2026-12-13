@@ -1,0 +1,80 @@
+; Steering variables: the first rule file that keeps global state in [StateVariables].
+; Other rules read these variables (here and, later, in other files) instead of repeating the numbers.
+;
+; Variables hold TRUE/FALSE or a whole number. There is no >= and no OR, so:
+;  - "at least 20" is written as "19 < value",
+;  - OR is one rule per branch, each setting the same value,
+;  - hysteresis is two rules per variable: one sets the flag at a low threshold, one clears it at a
+;    higher threshold, so the flag does not flip every tick around one number.
+;
+; power_crisis    TRUE while the base uses more power than it makes (set below 0, cleared from 20 spare).
+; economy_crisis  TRUE while there is no harvester, or the credits are low while a harvester stands idle
+;                 (set below 400 credits, cleared from 900 credits with a harvester alive).
+; tech_phase      0 = opening (no light factory yet)
+;                 1 = light factory stands
+;                 2 = heavy factory stands and 1500 credits or more
+;                 3 = high tech stands
+;                 Only goes up: each rule checks the phase it moves on from, so a later phase is never
+;                 pulled back to an earlier one.
+
+[Meta]
+name = "Steering Variables"
+
+[StateVariables]
+power_crisis = FALSE
+economy_crisis = FALSE
+tech_phase = 0
+
+; ---- power ----
+
+[Rule: Power crisis starts]
+WHEN power_crisis IS FALSE AND power_balance() < 0
+DO SET power_crisis TO TRUE
+PRIORITY 20
+COOLDOWN 0
+
+[Rule: Power crisis ends]
+WHEN power_crisis IS TRUE AND 19 < power_balance()
+DO SET power_crisis TO FALSE
+PRIORITY 20
+COOLDOWN 0
+
+; ---- economy ----
+
+[Rule: Economy crisis starts, no harvester]
+WHEN economy_crisis IS FALSE AND count_unit(HARVESTER) < 1
+DO SET economy_crisis TO TRUE
+PRIORITY 20
+COOLDOWN 0
+
+[Rule: Economy crisis starts, low credits and an idle harvester]
+WHEN economy_crisis IS FALSE AND money() < 400 AND 0 < idle_harvester_count()
+DO SET economy_crisis TO TRUE
+PRIORITY 20
+COOLDOWN 0
+
+[Rule: Economy crisis ends]
+WHEN economy_crisis IS TRUE AND 899 < money() AND 0 < count_unit(HARVESTER)
+DO SET economy_crisis TO FALSE
+PRIORITY 20
+COOLDOWN 0
+
+; ---- tech ----
+
+[Rule: Tech phase 1, light factory]
+WHEN tech_phase < 1 AND 0 < count_building(LIGHTFACTORY)
+DO SET tech_phase TO 1
+PRIORITY 20
+COOLDOWN 0
+
+[Rule: Tech phase 2, heavy factory]
+WHEN tech_phase < 2 AND 0 < count_building(HEAVYFACTORY) AND 1499 < money()
+DO SET tech_phase TO 2
+PRIORITY 20
+COOLDOWN 0
+
+[Rule: Tech phase 3, high tech]
+WHEN tech_phase < 3 AND 0 < count_building(HIGHTECH)
+DO SET tech_phase TO 3
+PRIORITY 20
+COOLDOWN 0
