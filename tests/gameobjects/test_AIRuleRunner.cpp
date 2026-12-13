@@ -139,6 +139,13 @@ struct FakeCommander : brains::AICommander {
         placed++;
         return true;
     }
+    std::vector<structureID> placedNew;
+    bool placeNewStructure(structureID type) override
+    {
+        if (!canDo) return false;
+        placedNew.push_back(type);
+        return true;
+    }
     int cancelled = 0;
     bool cancelStructure() override
     {
@@ -1629,4 +1636,21 @@ TEST_CASE("Build rules - cancel_structure() goes when the placement is blocked a
     tick(runner, blackboard, commander, 1);
     CHECK(commander.cancelled == 1);
     CHECK(commander.placed == 1);
+}
+
+TEST_CASE("Build rules - place_new_structure() hands its structure to the commander and takes the construction channel", "[ai][build]")
+{
+    FakeBlackboard blackboard;
+    FakeCommander commander;
+    brains::AIRule place = buildRule(brains::RuleAction::PLACE_NEW_STRUCTURE, 2);
+    place.structure = structureID::WINDTRAP;
+    brains::AIRuleRunner runner(brains::AIRuleSet{.name = "test", .rules = {place, buildRule(brains::RuleAction::PLACE_STRUCTURE, 1)}});
+
+    tick(runner, blackboard, commander, 1);
+    CHECK(commander.placedNew == std::vector<structureID>{structureID::WINDTRAP});
+    CHECK(commander.placed == 0);
+
+    commander.canDo = false; // nothing placed: the channel stays free for the next rule
+    tick(runner, blackboard, commander, 1);
+    CHECK(commander.placedNew.size() == 1);
 }

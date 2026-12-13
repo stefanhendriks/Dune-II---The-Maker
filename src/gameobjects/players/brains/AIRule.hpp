@@ -54,6 +54,7 @@ enum class RuleAction {
     TRAIN_MISSING_UNIT, // the next unit that the template AIRule::composition lacks is trained
     ASSIGN_MISSING_UNIT, // an idle unit of the type that the template AIRule::composition lacks joins AIRule::squad
     ORDER_FROM_STARPORT, // see AIRule::unit
+    PLACE_NEW_STRUCTURE, // see AIRule::structure: the structure that waits to be placed, if it is that type, on a new cell
     CANCEL_STRUCTURE, // the structure that waits to be placed is given up, its credits come back
     PAUSE // no rule is checked for AIRule::pauseTicks brain ticks
 };
@@ -80,6 +81,7 @@ constexpr std::optional<ActionChannel> channelOf(RuleAction action) {
             return ActionChannel::PRODUCTION;
         case RuleAction::BUILD_STRUCTURE:
         case RuleAction::PLACE_STRUCTURE:
+        case RuleAction::PLACE_NEW_STRUCTURE:
         case RuleAction::CANCEL_STRUCTURE:
             return ActionChannel::CONSTRUCTION;
         case RuleAction::ORDER_FROM_STARPORT:
@@ -235,7 +237,7 @@ struct AIRule {
     std::optional<Cells> unitRange{};
     std::optional<Assignment> assignment{};
     std::optional<unitTypeID> unit{}; // of TRAIN_UNIT, ASSIGN_UNIT and ORDER_FROM_STARPORT
-    std::optional<structureID> structure{}; // of BUILD_STRUCTURE
+    std::optional<structureID> structure{}; // of BUILD_STRUCTURE and PLACE_NEW_STRUCTURE
     std::optional<SquadId> squad{}; // SQUAD of the rule, for the actions about a squad
     std::optional<SquadComposition> composition{}; // of the squad when it is a template
     std::optional<SquadTarget> squadTarget{}; // of SELECT_SQUAD_TARGET
@@ -245,7 +247,8 @@ struct AIRule {
     bool isGameRule() const {
         if (action == RuleAction::CREATE_WORM || action == RuleAction::TRAIN_UNIT ||
                 action == RuleAction::BUILD_STRUCTURE || action == RuleAction::PLACE_STRUCTURE ||
-                action == RuleAction::CANCEL_STRUCTURE || action == RuleAction::ASSIGN_UNIT || action == RuleAction::RELEASE_SQUAD ||
+                action == RuleAction::PLACE_NEW_STRUCTURE || action == RuleAction::CANCEL_STRUCTURE ||
+                action == RuleAction::ASSIGN_UNIT || action == RuleAction::RELEASE_SQUAD ||
                 action == RuleAction::SELECT_SQUAD_TARGET || action == RuleAction::MOVE_SQUAD ||
                 action == RuleAction::TRAIN_MISSING_UNIT || action == RuleAction::ASSIGN_MISSING_UNIT ||
                 action == RuleAction::ORDER_FROM_STARPORT || action == RuleAction::PAUSE) return true;

@@ -39,6 +39,8 @@ public:
     // on the cell of the destroyed structure of its type that was lost first; see AICommander::placeStructure()
     bool placeStructure() override;
 
+    bool placeNewStructure(structureID type) override;
+
     bool cancelStructure() override;
 
     // as a mission of the campaign brain claims a unit: idle, able to move, in no mission
@@ -55,6 +57,7 @@ public:
 private:
     static constexpr int MOVE_ASIDE_DISTANCE = 3; // as moveAsideDistance of the skirmish brain
 
+    bool placeAt(int cell, structureID type);
     void moveOwnIdleUnitsAside(int cell, structureID type);
     bool selectEnemyTarget(SquadId squad);
     std::optional<StructureId> findEnemyStructure() const;

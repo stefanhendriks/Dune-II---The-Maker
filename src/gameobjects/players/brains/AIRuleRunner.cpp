@@ -267,6 +267,7 @@ void perform(const AIRule &rule, UnitId worm, const AIBlackboard &blackboard, Sc
         case RuleAction::TRAIN_UNIT:
         case RuleAction::BUILD_STRUCTURE:
         case RuleAction::PLACE_STRUCTURE:
+        case RuleAction::PLACE_NEW_STRUCTURE:
         case RuleAction::CANCEL_STRUCTURE:
         case RuleAction::ASSIGN_UNIT:
         case RuleAction::RELEASE_SQUAD:
@@ -403,6 +404,13 @@ void AIRuleRunner::thinkGameRule(ScheduledRule &scheduled, const AIBlackboard &b
             return;
         case RuleAction::PLACE_STRUCTURE:
             if (commander.placeStructure()) {
+                m_constructionUsed = true;
+            } else {
+                scheduled.ticksLeft = 1;
+            }
+            return;
+        case RuleAction::PLACE_NEW_STRUCTURE:
+            if (commander.placeNewStructure(*scheduled.rule.structure)) {
                 m_constructionUsed = true;
             } else {
                 scheduled.ticksLeft = 1;
