@@ -269,11 +269,18 @@ class MapViewer:
                      bg="#ffffff", fg="#202020", highlightthickness=0)
         self.zoom.pack(fill=tk.X, pady=(8, 0))
 
-        players_title = tk.Label(menu, text="Players", fg="#202020", bg="#ffffff", anchor="w")
-        players_title.pack(fill=tk.X, pady=(12, 0))
-        self.players_table = tk.Label(menu, text="P   i   u   f   b", fg="#202020", bg="#ffffff",
-                          anchor="nw", justify=tk.LEFT, font=("Courier", 10))
-        self.players_table.pack(fill=tk.X, pady=(4, 0))
+        players_box = tk.Frame(menu, bg="#eef3ff", bd=2, relief=tk.GROOVE, padx=8, pady=8)
+        players_box.pack(fill=tk.X, pady=(14, 0))
+        players_title = tk.Label(players_box, text="Players", fg="#0f265c", bg="#eef3ff",
+                     anchor="w", font=("TkDefaultFont", 10, "bold"))
+        players_title.pack(fill=tk.X)
+        players_legend = tk.Label(players_box, text="inf units flying buildings",
+                      fg="#314a82", bg="#eef3ff", anchor="w", font=("TkDefaultFont", 9))
+        players_legend.pack(fill=tk.X, pady=(2, 6))
+        self.players_table = tk.Label(players_box, text="P   i   u   f   b\n-----------------", fg="#0f265c", bg="#ffffff",
+                          anchor="nw", justify=tk.LEFT, padx=8, pady=6,
+                          font=("Courier", 11, "bold"), relief=tk.SOLID, bd=1)
+        self.players_table.pack(fill=tk.X)
 
         frame = tk.Frame(left)
         frame.pack(fill=tk.BOTH, expand=True)
@@ -383,7 +390,7 @@ class MapViewer:
             current["f"] += len(block["flying"])
             current["b"] += len(block["buildings"])
 
-        lines = ["P   i   u   f   b"]
+        lines = ["P   i   u   f   b", "-----------------"]
         for player in sorted(per_player):
             counts = per_player[player]
             lines.append(f"{player:>1} {counts['i']:>3} {counts['u']:>3} {counts['f']:>3} {counts['b']:>3}")
