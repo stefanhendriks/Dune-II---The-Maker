@@ -33,7 +33,6 @@ POLL_INTERVAL_MS = 50
 FRAME_INTERVAL_S = 0.1  # replay speed, the same as the game's stream
 RECONNECT_DELAY_S = 2
 ZOOM_REDRAW_DEBOUNCE_MS = 120
-MAX_CANVAS_WIDTH = 1000  # the cell size shrinks for wide maps so they fit on screen
 MAX_CELL_SIZE = 8
 
 # characters written by cPreviewMaps::terrainToMapChar, colours as in seedgen/seed_to_png.py
