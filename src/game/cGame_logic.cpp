@@ -22,6 +22,7 @@
 #include "context/GameContext.hpp"
 #include "context/cGameObjectContextCreator.h"
 #include "game/cGame.h"
+#include "gameobjects/map/CampaignMapText.hpp"
 #include "network/GetLogCommand.hpp"
 #include "network/GetMapsCommand.hpp"
 #include "network/SubscribeCommand.hpp"
@@ -1150,6 +1151,24 @@ void cGame::loadScenario()
     pState->loadScenario(m_reinforcements.get());
 }
 
+void cGame::storeCampaignMapPreview()
+{
+    const MapGeometry *geometry = m_gameObjectsContext->getMapGeometry();
+    cMap *map = m_gameObjectsContext->getMap();
+    std::vector<int> terrain;
+    terrain.reserve(geometry->getMaxCells());
+    for (int cell = 0; cell < geometry->getMaxCells(); cell++) {
+        terrain.push_back(map->getCellType(cell));
+    }
+
+    std::string error;
+    m_gameObjectsContext->getPreviewMaps()->setPlayedMapText(
+        campaignMapToText(geometry->getWidth(), geometry->getHeight(), terrain, m_dataCampaign->mission, error));
+    if (!error.empty()) {
+        Logger::warn(COMP_MAP, "cGame", "No map preview for GET_MAPS: {}", error);
+    }
+}
+
 void cGame::goingToWinLoseBrief(eGameState value)
 {
     setState(value);
@@ -1163,6 +1182,7 @@ void cGame::changeStateFromMentat()
         // proceed, play mission (it is already loaded before we got here)
         setNextStateToTransitionTo(eGameState::PLAYING);
         m_drawManager->missionInit();
+        storeCampaignMapPreview();
 
         // CENTER MOUSE
         setMousePosition(m_gameSettings->getScreenW() / 2, m_gameSettings->getScreenH() / 2);
@@ -1244,14 +1264,7 @@ void cGame::startNetworkIfRequested()
 
     addGetMapsCommand(commands, {
         [this] { return m_stateMachine->getState() == eGameState::PLAYING; },
-        [this] {
-            std::vector<const s_PreviewMap *> maps;
-            const s_PreviewMap *played = m_gameObjectsContext->getPreviewMaps()->getPlayedMap();
-            if (m_gameSettings->isSkirmish() && played != nullptr) { // a campaign mission or a random map has none
-                maps.push_back(played);
-            }
-            return maps;
-        }
+        [this] { return m_gameObjectsContext->getPreviewMaps()->getPlayedMapText(); }
     });
 
     auto positions = std::make_shared<LogBroadcaster>();
