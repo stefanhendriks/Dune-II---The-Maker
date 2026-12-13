@@ -318,6 +318,8 @@ class MapViewer:
     def on_cell_size_change(self, _value):
         if self.maps:
             self.draw(self.maps)
+            if self.latest_blocks is not None and self.engine_size is not None:
+                self.draw_units(self.latest_blocks)
         elif self.engine_size is not None:
             self.prepare_canvas_without_map(force=True)
             if self.latest_blocks is not None:
@@ -358,10 +360,11 @@ class MapViewer:
 
         for block in blocks:
             colour = block["colour"]
+            building_half = max(1, size // 2)
             for cell in block["buildings"]:
-                square(cell, MAX_CELL_SIZE//2, colour, colour)
+                square(cell, building_half, colour, colour)
                 cx, cy = centre(cell)
-                self.canvas.create_line(cx - MAX_CELL_SIZE//2, cy + MAX_CELL_SIZE//2, cx + MAX_CELL_SIZE//2, cy - MAX_CELL_SIZE//2, fill="black", tags="units")
+                self.canvas.create_line(cx - building_half, cy + building_half, cx + building_half, cy - building_half, fill="black", tags="units")
             for cell in block["infantry"]:
                 disk(cell, 3, colour, colour)
             for cell in block["mechanical"]:
