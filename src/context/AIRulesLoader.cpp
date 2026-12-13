@@ -73,6 +73,7 @@ std::optional<RuleAction> toAction(const std::string& word)
     if (word == "attack_unit") return RuleAction::ATTACK_UNIT;
     if (word == "create_worm") return RuleAction::CREATE_WORM;
     if (word == "place_structure") return RuleAction::PLACE_STRUCTURE;
+    if (word == "cancel_structure") return RuleAction::CANCEL_STRUCTURE;
     if (word == "release_squad") return RuleAction::RELEASE_SQUAD;
     if (word == "move_squad") return RuleAction::MOVE_SQUAD;
     if (word == "train_missing_unit") return RuleAction::TRAIN_MISSING_UNIT;
@@ -103,6 +104,7 @@ std::optional<brains::PlayerSensor> toPlayerSensor(const std::string& name)
     if (name == "can_afford_entity") return brains::PlayerSensor::CAN_AFFORD_ENTITY;
     if (name == "lost_structure_count") return brains::PlayerSensor::LOST_STRUCTURE_COUNT;
     if (name == "structure_awaiting_placement") return brains::PlayerSensor::STRUCTURE_AWAITING_PLACEMENT;
+    if (name == "placement_blocked") return brains::PlayerSensor::PLACEMENT_BLOCKED;
     if (name == "squad_size") return brains::PlayerSensor::SQUAD_SIZE;
     if (name == "idle_unit_count") return brains::PlayerSensor::IDLE_UNIT_COUNT;
     if (name == "unassigned_unit_count") return brains::PlayerSensor::UNASSIGNED_UNIT_COUNT;
@@ -261,6 +263,7 @@ std::optional<brains::PlayerValue> toPlayerValue(brains::PlayerSensor sensor, co
         case PlayerSensor::SPICE_CAPACITY_RATIO:
         case PlayerSensor::CONSTRUCTION_YARD_IDLE:
         case PlayerSensor::STRUCTURE_AWAITING_PLACEMENT:
+        case PlayerSensor::PLACEMENT_BLOCKED:
         case PlayerSensor::ENEMY_DETECTED:
         case PlayerSensor::STARPORT_ACCEPTS_ORDERS:
             if (argument.empty()) return brains::PlayerValue{sensor};
@@ -452,10 +455,10 @@ private:
         const bool isAboutSquad = isAboutTemplate || rule.action == RuleAction::ASSIGN_UNIT || rule.action == RuleAction::RELEASE_SQUAD ||
                                   rule.action == RuleAction::SELECT_SQUAD_TARGET || rule.action == RuleAction::MOVE_SQUAD;
         const bool isBuild = rule.action == RuleAction::TRAIN_UNIT || rule.action == RuleAction::BUILD_STRUCTURE ||
-                             rule.action == RuleAction::PLACE_STRUCTURE || rule.action == RuleAction::ORDER_FROM_STARPORT ||
+                             rule.action == RuleAction::PLACE_STRUCTURE || rule.action == RuleAction::CANCEL_STRUCTURE || rule.action == RuleAction::ORDER_FROM_STARPORT ||
                              rule.action == RuleAction::PAUSE;
         if ((isBuild || isAboutSquad) && brains::hasWormCondition(rule.when)) {
-            fail("train_unit(), build_structure(), place_structure(), order_from_starport(), pause() and the actions about a squad are not about a worm: no conditions about a worm in WHEN");
+            fail("train_unit(), build_structure(), place_structure(), cancel_structure(), order_from_starport(), pause() and the actions about a squad are not about a worm: no conditions about a worm in WHEN");
         }
         if (isAboutSquad && !rule.squad) {
             fail("an action about a squad needs a line SQUAD <number or template>");

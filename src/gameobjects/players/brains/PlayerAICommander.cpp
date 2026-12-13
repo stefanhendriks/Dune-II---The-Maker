@@ -25,6 +25,7 @@
 #include "sidebar/cBuildingList.h"
 #include "sidebar/cBuildingListItem.h"
 #include "sidebar/cSideBar.h"
+#include "PlacementCheck.hpp"
 #include "sAiParameters.h"
 #include "utils/RNG.hpp"
 
@@ -33,7 +34,7 @@
 
 namespace brains {
 
-PlayerAICommander::PlayerAICommander(cPlayer *player, cGameObjectContext *objects, const BasePlan &basePlan, Squads &squads,
+PlayerAICommander::PlayerAICommander(cPlayer *player, cGameObjectContext *objects, BasePlan &basePlan, Squads &squads,
                                    const s_AiMissionParameters &missionParameters) :
     m_player(player),
     m_objects(objects),
@@ -64,14 +65,46 @@ bool PlayerAICommander::placeStructure()
     if (!m_player->isBuildingStructureAwaitingPlacement()) return false;
 
     const structureID type = m_player->getStructureTypeBeingBuilt();
-    const std::optional<int> cell = m_basePlan.cellToRebuild(type);
+    std::optional<int> cell = m_basePlan.cellToRebuild(type);
     if (!cell) return false;
+
+    if (placementStateAt(m_player, m_objects, *cell, type) == PlacementState::BLOCKED) {
+        const int otherCell = m_player->findCellToPlaceStructure(type);
+        if (otherCell < 0) return false;
+
+        m_basePlan.relocateRebuild(type, otherCell);
+        cell = otherCell;
+    }
+    if (placementStateAt(m_player, m_objects, *cell, type) == PlacementState::OWN_UNITS_IN_THE_WAY) {
+        moveOwnIdleUnitsAside(*cell, type);
+        return false;
+    }
 
     // no structure slot free: it keeps waiting, so placing is tried again once a slot frees up
     if (m_objects->getStructureFactory()->isStructureLimitReached() && !cStructureFactory::isModifyingTerrain(type)) return false;
 
     m_player->placeItem(*cell, m_player->getStructureBuildingListItemBeingBuilt());
     return true;
+}
+
+bool PlayerAICommander::cancelStructure()
+{
+    if (!m_player->isBuildingStructureAwaitingPlacement()) return false;
+
+    m_player->cancelStructureBuildingListItemBeingBuilt();
+    return true;
+}
+
+// the units of the player on the cells of the structure that are idle go a few cells away, as the skirmish brain does
+void PlayerAICommander::moveOwnIdleUnitsAside(int cell, structureID type)
+{
+    const s_PlaceResult result = m_player->canPlaceStructureAt(cell, type);
+    for (const int unitId : result.unitIds) {
+        cUnit *unit = m_objects->getUnit(unitId);
+        if (!unit->isValid() || unit->getPlayer() != m_player || !unit->isIdle()) continue;
+
+        unit->move_to(m_objects->getMapGeometry()->getRandomCellFrom(unit->getCell(), MOVE_ASIDE_DISTANCE));
+    }
 }
 
 bool PlayerAICommander::orderFromStarport(unitTypeID type)

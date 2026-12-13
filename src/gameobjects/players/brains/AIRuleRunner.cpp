@@ -83,6 +83,8 @@ ScriptValue playerValue(const PlayerValue &value, const AIBlackboard &blackboard
             return ScriptValue{blackboard.lostStructureCount(std::get<structureID>(value.argument))};
         case PlayerSensor::STRUCTURE_AWAITING_PLACEMENT:
             return ScriptValue{blackboard.isStructureAwaitingPlacement()};
+        case PlayerSensor::PLACEMENT_BLOCKED:
+            return ScriptValue{blackboard.isPlacementBlocked()};
         case PlayerSensor::SQUAD_SIZE:
             return ScriptValue{blackboard.squadSize(std::get<SquadId>(value.argument))};
         case PlayerSensor::IDLE_UNIT_COUNT:
@@ -265,6 +267,7 @@ void perform(const AIRule &rule, UnitId worm, const AIBlackboard &blackboard, Sc
         case RuleAction::TRAIN_UNIT:
         case RuleAction::BUILD_STRUCTURE:
         case RuleAction::PLACE_STRUCTURE:
+        case RuleAction::CANCEL_STRUCTURE:
         case RuleAction::ASSIGN_UNIT:
         case RuleAction::RELEASE_SQUAD:
         case RuleAction::SELECT_SQUAD_TARGET:
@@ -400,6 +403,13 @@ void AIRuleRunner::thinkGameRule(ScheduledRule &scheduled, const AIBlackboard &b
             return;
         case RuleAction::PLACE_STRUCTURE:
             if (commander.placeStructure()) {
+                m_constructionUsed = true;
+            } else {
+                scheduled.ticksLeft = 1;
+            }
+            return;
+        case RuleAction::CANCEL_STRUCTURE:
+            if (commander.cancelStructure()) {
                 m_constructionUsed = true;
             } else {
                 scheduled.ticksLeft = 1;

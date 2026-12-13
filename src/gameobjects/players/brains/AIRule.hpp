@@ -54,6 +54,7 @@ enum class RuleAction {
     TRAIN_MISSING_UNIT, // the next unit that the template AIRule::composition lacks is trained
     ASSIGN_MISSING_UNIT, // an idle unit of the type that the template AIRule::composition lacks joins AIRule::squad
     ORDER_FROM_STARPORT, // see AIRule::unit
+    CANCEL_STRUCTURE, // the structure that waits to be placed is given up, its credits come back
     PAUSE // no rule is checked for AIRule::pauseTicks brain ticks
 };
 
@@ -79,6 +80,7 @@ constexpr std::optional<ActionChannel> channelOf(RuleAction action) {
             return ActionChannel::PRODUCTION;
         case RuleAction::BUILD_STRUCTURE:
         case RuleAction::PLACE_STRUCTURE:
+        case RuleAction::CANCEL_STRUCTURE:
             return ActionChannel::CONSTRUCTION;
         case RuleAction::ORDER_FROM_STARPORT:
             return ActionChannel::STARPORT;
@@ -121,6 +123,7 @@ enum class PlayerSensor {
     CAN_AFFORD_ENTITY,
     LOST_STRUCTURE_COUNT,
     STRUCTURE_AWAITING_PLACEMENT,
+    PLACEMENT_BLOCKED,
     SQUAD_SIZE,
     IDLE_UNIT_COUNT,
     UNASSIGNED_UNIT_COUNT,
@@ -140,7 +143,7 @@ inline bool isYesNo(PlayerSensor sensor) {
     return sensor == PlayerSensor::IS_BUILDING_STRUCTURE || sensor == PlayerSensor::IS_TRAINING_UNIT ||
            sensor == PlayerSensor::CONSTRUCTION_YARD_IDLE || sensor == PlayerSensor::FACTORY_IDLE ||
            sensor == PlayerSensor::CAN_AFFORD_ENTITY ||
-           sensor == PlayerSensor::STRUCTURE_AWAITING_PLACEMENT ||
+           sensor == PlayerSensor::STRUCTURE_AWAITING_PLACEMENT || sensor == PlayerSensor::PLACEMENT_BLOCKED ||
            sensor == PlayerSensor::SQUAD_HAS_TARGET || sensor == PlayerSensor::SQUAD_ARRIVED ||
            sensor == PlayerSensor::ENEMY_DETECTED || sensor == PlayerSensor::SQUAD_COMPLETE ||
            sensor == PlayerSensor::SQUAD_MISSING_IDLE || sensor == PlayerSensor::SQUAD_MISSING_TRAINING ||
@@ -242,7 +245,7 @@ struct AIRule {
     bool isGameRule() const {
         if (action == RuleAction::CREATE_WORM || action == RuleAction::TRAIN_UNIT ||
                 action == RuleAction::BUILD_STRUCTURE || action == RuleAction::PLACE_STRUCTURE ||
-                action == RuleAction::ASSIGN_UNIT || action == RuleAction::RELEASE_SQUAD ||
+                action == RuleAction::CANCEL_STRUCTURE || action == RuleAction::ASSIGN_UNIT || action == RuleAction::RELEASE_SQUAD ||
                 action == RuleAction::SELECT_SQUAD_TARGET || action == RuleAction::MOVE_SQUAD ||
                 action == RuleAction::TRAIN_MISSING_UNIT || action == RuleAction::ASSIGN_MISSING_UNIT ||
                 action == RuleAction::ORDER_FROM_STARPORT || action == RuleAction::PAUSE) return true;

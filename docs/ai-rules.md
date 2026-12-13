@@ -109,6 +109,7 @@ For the brain of a player (`cPlayerBrainRules`, and the skirmish brain for `Skir
 | `is_training_unit(<unit>)` | TRUE when a factory is producing it or has it queued. A starport order does not count. |
 | `lost_structure_count(<structure>)` | Structures of this type of the player that were destroyed and are not rebuilt yet. A structure counts as rebuilt when a new one stands on the cell of the destroyed one. Only structures placed while the brain was running are remembered. |
 | `structure_awaiting_placement()` | TRUE when the construction yard has finished a structure that is not placed yet. |
+| `placement_blocked()` | TRUE when a structure waits to be placed, the cell of the destroyed structure it replaces is no good (terrain, a structure, a unit of someone else or a unit that can not move is in the way), and `place_structure()` finds no other cell either. Use it for `cancel_structure()`. |
 | `squad_size(<number or template>)` | Units in the squad with that number, or of that template. A squad is the group of units a rule gathers with `assign_unit()`; a unit is in one squad at most, and leaves it when it dies, is taken over or finds no path. |
 | `idle_unit_count(<unit>)` | Units of that type that stand idle, can move and are in no squad: the ones `assign_unit()` can take. |
 | `unassigned_unit_count(<unit>)` | Living units of that type that the player has and that are in no squad, whatever they are doing. Unlike `idle_unit_count()` it also counts units that are busy or can not move, so it is never smaller. |
@@ -137,7 +138,8 @@ Planned: `reserved_money()`, the budget already locked by a rule with a higher p
 | `create_worm()` | A new sandworm appears on a random cell, up to two per wait while the conditions still hold. Only with comparisons in `WHEN`. |
 | `train_unit(<unit>)` | Puts the unit in the queue of its factory (not a starport order). Nothing happens when the player can not build it now (no factory, not offered, not enough credits). To train one at a time, the rule asks `factory_idle()` and `can_afford_entity()` itself. |
 | `build_structure(<structure>)` | Puts the structure in the queue of the construction yard. Nothing happens when the player can not build it now. A finished structure waits until `place_structure()`. |
-| `place_structure()` | Places the structure that waits to be placed, on the cell of the destroyed structure of its type that was destroyed first (see `lost_structure_count()`). Nothing happens when there is no such cell, or when the game has no room for another structure; it is tried again next time. |
+| `place_structure()` | Places the structure that waits to be placed, on the cell of the destroyed structure of its type that was destroyed first (see `lost_structure_count()`). When units of the player stand on that cell, the idle ones move 3 cells away and it is tried again next time. When the cell is no good for another reason, the structure is placed on another cell next to a structure of the player, and that cell becomes the one the destroyed structure is rebuilt on. Nothing happens when there is no such cell, or when the game has no room for another structure; it is tried again next time. |
+| `cancel_structure()` | Gives up the structure that waits to be placed: it leaves the building list and its credits come back. Nothing happens when none waits. Meant for `WHEN placement_blocked()`. |
 | `assign_unit(<unit>)` | An idle unit of that type that can move and is in no squad joins the squad of the rule (`SQUAD`). Nothing happens when there is none. |
 | `release_squad()` | The units of the squad are free again, and the squad forgets its target. |
 | `select_squad_target(RANDOM_CELL)` | The squad gets a random cell of the map as its target, not near the border. |
@@ -155,7 +157,7 @@ Every action belongs to a channel: what it occupies. A rule file never names it.
 
 | Channel | Limit | Actions |
 |---|---|---|
-| construction | the one building queue | `build_structure()`, `place_structure()`. One per tick: when several rules are due, the one with the highest `PRIORITY` goes first and the others wait for the next tick. A rule whose action does nothing (the player can not build it now, nothing to place) does not take the channel: the next rule goes, and the rule is due again next tick, without a new `COOLDOWN`. |
+| construction | the one building queue | `build_structure()`, `place_structure()`, `cancel_structure()`. One per tick: when several rules are due, the one with the highest `PRIORITY` goes first and the others wait for the next tick. A rule whose action does nothing (the player can not build it now, nothing to place) does not take the channel: the next rule goes, and the rule is due again next tick, without a new `COOLDOWN`. |
 | production | the factories | `train_unit()`, `train_missing_unit()` |
 | starport | one order per tick | `order_from_starport()`. As construction: the rule with the highest `PRIORITY` goes first, and one whose action does nothing does not take the channel. So rules for several units with falling priorities order the first one that can be ordered. |
 | tactical | one order per tick for the same worm or squad | `move_to_random_sandworm_cell()`, `die()`, `attack_unit()`, `move_squad()` (one order per tick for a squad) |
@@ -203,7 +205,7 @@ COOLDOWN 0
 
 ## Rules that are not about a worm
 
-A rule with `DO create_worm()`, `train_unit()`, `build_structure()`, `place_structure()`, `order_from_starport()` or `pause()` (these five do not go with a condition about a worm), or with `DO SET` and no function about a worm (neither in `WHEN` nor after `TO`), runs on its own instead of once per worm. Its `COOLDOWN` only counts while its conditions hold, and `PRIORITY` decides the order among these rules, and `WEIGHT` the chance within one `PRIORITY`. They also run when `DisableWormAi` is on; the rules about a worm do not.
+A rule with `DO create_worm()`, `train_unit()`, `build_structure()`, `place_structure()`, `cancel_structure()`, `order_from_starport()` or `pause()` (these six do not go with a condition about a worm), or with `DO SET` and no function about a worm (neither in `WHEN` nor after `TO`), runs on its own instead of once per worm. Its `COOLDOWN` only counts while its conditions hold, and `PRIORITY` decides the order among these rules, and `WEIGHT` the chance within one `PRIORITY`. They also run when `DisableWormAi` is on; the rules about a worm do not.
 
 ## Example
 

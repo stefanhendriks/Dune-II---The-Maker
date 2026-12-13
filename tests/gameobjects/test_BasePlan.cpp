@@ -43,3 +43,23 @@ TEST_CASE("BasePlan - a structure that was never part of the base is not remembe
     plan.structureDestroyed(7);
     CHECK(plan.lostCount(structureID::WINDTRAP) == 0);
 }
+
+TEST_CASE("BasePlan - a rebuild can move to another cell and is then done when a structure stands there", "[ai][build]")
+{
+    brains::BasePlan plan;
+    plan.structureCreated(100, structureID::WINDTRAP, 1);
+    plan.structureCreated(200, structureID::WINDTRAP, 2);
+    plan.structureDestroyed(1);
+    plan.structureDestroyed(2);
+
+    plan.relocateRebuild(structureID::WINDTRAP, 300); // the one destroyed first
+    CHECK(plan.cellToRebuild(structureID::WINDTRAP) == 300);
+    CHECK(plan.lostCount(structureID::WINDTRAP) == 2);
+
+    plan.structureCreated(300, structureID::WINDTRAP, 3);
+    CHECK(plan.lostCount(structureID::WINDTRAP) == 1);
+    CHECK(plan.cellToRebuild(structureID::WINDTRAP) == 200);
+
+    plan.relocateRebuild(structureID::SILO, 5); // nothing lost of that type: nothing changes
+    CHECK(plan.lostCount(structureID::SILO) == 0);
+}

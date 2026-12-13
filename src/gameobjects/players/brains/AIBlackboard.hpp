@@ -93,6 +93,9 @@ public:
     // a structure of the construction yard is finished and waits to be placed
     virtual bool isStructureAwaitingPlacement() const { return false; }
 
+    // a structure waits to be placed on the cell of its destroyed predecessor, that cell is no good, and there is no other cell
+    virtual bool isPlacementBlocked() const { return false; }
+
     // units in the squad
     virtual int squadSize(SquadId /*squad*/) const { return 0; }
 
