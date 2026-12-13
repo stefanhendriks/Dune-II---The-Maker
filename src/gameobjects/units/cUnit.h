@@ -555,6 +555,8 @@ public:
     bool isMarkedForRemoval();
 
     void setBoundParticleId(int particleId);
+    void setDamageSmokeHidden(bool hidden);
+    void removeDamageSmoke();
 
     int getHitPoints() {
         return iHitPoints;

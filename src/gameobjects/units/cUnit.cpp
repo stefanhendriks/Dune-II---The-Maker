@@ -184,6 +184,30 @@ void cUnit::recreateDimensions()
 void cUnit::setBoundParticleId(int particleId)
 {
     this->boundParticleId = particleId;
+    if (particleId > -1) {
+        // the smoke starts at the unit, never at a stale position
+        m_objects->getParticles()[particleId].setPos(pos_x_centered(), pos_y_centered());
+    }
+}
+
+// Temporary: cUnit gets rewritten with a real action plan, the smoke is handled there then
+void cUnit::setDamageSmokeHidden(bool hidden)
+{
+    if (boundParticleId < 0) return;
+    cParticle &pParticle = m_objects->getParticles()[boundParticleId];
+    if (pParticle.isValid()) {
+        pParticle.setHidden(hidden);
+    }
+}
+
+void cUnit::removeDamageSmoke()
+{
+    if (boundParticleId < 0) return;
+    cParticle &pParticle = m_objects->getParticles()[boundParticleId];
+    if (pParticle.isValid()) {
+        pParticle.die();
+    }
+    boundParticleId = -1;
 }
 
 void cUnit::die(bool bBlowUp, bool bSquish, int originId, eBuildType originType, int killingDamage)
@@ -3267,6 +3291,8 @@ void cUnit::revealAroundMe()
 void cUnit::leaveTracks(int cellType, int stepX, int stepY)
 {
     // only vehicles leave tracks, and only in sand
+    if (!isValid() || isHidden()) return;
+    if (!m_objects->getMapGeometry()->isWithinBoundaries(position.iCell)) return;
     if (isInfantryUnit() || isSandworm()) return;
     if (cellType == TERRAIN_ROCK || cellType == TERRAIN_MOUNTAIN || cellType == TERRAIN_WALL || cellType == TERRAIN_SLAB) return;
     if (stepX == 0 && stepY == 0) return; // not moving to another cell
@@ -3670,12 +3696,14 @@ void cUnit::awaitBeingPickedUpToBeTransferedByCarryAllToStructure(cAbstractStruc
 void cUnit::hideUnit(eUnitPresence presence)
 {
     m_presence = presence;
+    setDamageSmokeHidden(true);
 }
 
 void cUnit::unhideUnit()
 {
     iHitPoints = std::min(iHitPoints, getUnitInfo().hp); // a repair may have gone past the maximum
     m_presence = eUnitPresence::ON_MAP;
+    setDamageSmokeHidden(false);
 }
 
 bool cUnit::belongsTo(const cPlayer *pPlayer) const
