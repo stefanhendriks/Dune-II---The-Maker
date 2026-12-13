@@ -772,3 +772,17 @@ TEST_CASE("AIRulesLoader reads place_new_structure(<structure>)", "[ai][rules]")
     CHECK_FALSE(loadRules("[Rule: a]\nWHEN structure_awaiting_placement()\nDO place_new_structure(TRIKE)" + tail).success);
     CHECK_FALSE(loadRules("[Rule: a]\nWHEN idle()\nDO place_new_structure(WINDTRAP)" + tail).success);
 }
+
+TEST_CASE("AIRulesLoader reads > like <, with the words split on spaces", "[ai][rules]")
+{
+    const std::string tail = "\nDO create_worm()\nPRIORITY 1\nCOOLDOWN 1\n";
+    const LoadResult result = loadRules("[Rule: r]\nWHEN worm_count() > 2" + tail);
+    REQUIRE(result.success);
+    REQUIRE(result.rules[0].when.size() == 1);
+    CHECK(std::get<brains::Comparison>(result.rules[0].when[0].term).op == brains::CompareOp::GREATER);
+
+    CHECK(loadRules("[Rule: r]\nWHEN NOT (worm_count() > desired_worms() AND 1 > money())" + tail).success);
+    CHECK_FALSE(loadRules("[Rule: r]\nWHEN worm_count() >2" + tail).success);  // no space: one unknown word
+    CHECK_FALSE(loadRules("[Rule: r]\nWHEN worm_count() >= 2" + tail).success); // not an operator
+    CHECK_FALSE(loadRules("[Rule: r]\nWHEN unit_within(3) > TRUE" + tail).success);
+}

@@ -87,6 +87,7 @@ The functions about a worm above are also values (`TRUE` or `FALSE`): `idle() IS
 | Operator | Meaning |
 |---|---|
 | `<` | Left is smaller than right. |
+| `>` | Left is bigger than right. |
 | `IS` | Left and right are the same. |
 
 ## Values
