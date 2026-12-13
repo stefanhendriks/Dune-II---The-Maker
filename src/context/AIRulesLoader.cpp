@@ -131,6 +131,7 @@ bool isGameFunction(const std::string& name)
 std::optional<CompareOp> toCompareOp(const std::string& word)
 {
     if (word == "<") return CompareOp::LESS;
+    if (word == ">") return CompareOp::GREATER;
     if (word == "IS") return CompareOp::EQUAL;
     return std::nullopt;
 }

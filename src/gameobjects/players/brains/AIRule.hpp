@@ -169,6 +169,7 @@ using Operand = std::variant<WormCount, DesiredWorms, ScriptValue, VariableName,
 
 enum class CompareOp {
     LESS,
+    GREATER,
     EQUAL
 };
 

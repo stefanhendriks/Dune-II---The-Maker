@@ -164,7 +164,16 @@ bool compare(const Comparison &comparison, const AIBlackboard &blackboard, const
 {
     const std::optional<ScriptValue> left = valueOf(comparison.left, blackboard, memory, wormTest);
     const std::optional<ScriptValue> right = valueOf(comparison.right, blackboard, memory, wormTest);
-    return left && right && (comparison.op == CompareOp::LESS ? *left < *right : *left == *right);
+    if (!left || !right) return false;
+    switch (comparison.op) {
+        case CompareOp::LESS:
+            return *left < *right;
+        case CompareOp::GREATER:
+            return *right < *left;
+        case CompareOp::EQUAL:
+            return *left == *right;
+    }
+    return false;
 }
 
 template <typename WormTest>

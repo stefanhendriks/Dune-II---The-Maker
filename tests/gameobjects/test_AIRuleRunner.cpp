@@ -1654,3 +1654,41 @@ TEST_CASE("Build rules - place_new_structure() hands its structure to the comman
     tick(runner, blackboard, commander, 1);
     CHECK(commander.placedNew.size() == 1);
 }
+
+TEST_CASE("AI rules - the comparison operators < > and IS hold as they read", "[ai][compare]")
+{
+    // money() is 1500: each rule sets its own variable when its comparison holds
+    const std::vector<std::pair<std::string, bool>> comparisons{
+        {"money() < 1500", false}, {"money() < 1501", true}, {"money() > 1500", false}, {"money() > 1499", true},
+        {"1501 > money()", true},  {"1500 > money()", false}, {"money() IS 1500", true},
+    };
+    const std::filesystem::path path = std::filesystem::temp_directory_path() / "d2tm_test_compare_rules.brn";
+    {
+        std::ofstream file(path);
+        file << "[Meta]\nname = \"Compare\"\n[StateVariables]\n";
+        for (std::size_t i = 0; i < comparisons.size(); i++) {
+            file << "v" << i << " = 0\n";
+        }
+        for (std::size_t i = 0; i < comparisons.size(); i++) {
+            file << "[Rule: r" << i << "]\nWHEN " << comparisons[i].first << "\nDO SET v" << i << " TO 1\nPRIORITY 1\nCOOLDOWN 0\n";
+        }
+    }
+    brains::AIRuleSet rules;
+    std::vector<std::string> errors;
+    const bool loaded = AIRulesLoader().load(path.string(), rules, errors);
+    std::filesystem::remove(path);
+    REQUIRE(errors == std::vector<std::string>{});
+    REQUIRE(loaded);
+
+    FakeBlackboard blackboard;
+    blackboard.credits = 1500;
+    FakeCommander commander;
+    brains::ScriptMemory memory;
+    brains::AIRuleRunner runner(rules);
+    tick(runner, blackboard, commander, 1, true, &memory);
+
+    for (std::size_t i = 0; i < comparisons.size(); i++) {
+        INFO(comparisons[i].first);
+        CHECK(memory.getVar("v" + std::to_string(i)) == brains::ScriptValue{comparisons[i].second ? 1 : 0});
+    }
+}
