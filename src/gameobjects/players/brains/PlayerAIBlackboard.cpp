@@ -199,7 +199,7 @@ bool PlayerAIBlackboard::isPlacementBlocked() const
 
     const structureID type = m_player->getStructureTypeBeingBuilt();
     const std::optional<int> cell = m_basePlan.cellToRebuild(type);
-    if (!cell || placementStateAt(m_player, m_objects, *cell, type) != PlacementState::BLOCKED) return false;
+    if (cell && placementStateAt(m_player, m_objects, *cell, type) != PlacementState::BLOCKED) return false;
 
     return m_player->findCellToPlaceStructure(type) < 0;
 }

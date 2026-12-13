@@ -455,10 +455,10 @@ private:
         const bool isAboutSquad = isAboutTemplate || rule.action == RuleAction::ASSIGN_UNIT || rule.action == RuleAction::RELEASE_SQUAD ||
                                   rule.action == RuleAction::SELECT_SQUAD_TARGET || rule.action == RuleAction::MOVE_SQUAD;
         const bool isBuild = rule.action == RuleAction::TRAIN_UNIT || rule.action == RuleAction::BUILD_STRUCTURE ||
-                             rule.action == RuleAction::PLACE_STRUCTURE || rule.action == RuleAction::CANCEL_STRUCTURE || rule.action == RuleAction::ORDER_FROM_STARPORT ||
+                             rule.action == RuleAction::PLACE_STRUCTURE || rule.action == RuleAction::PLACE_NEW_STRUCTURE || rule.action == RuleAction::CANCEL_STRUCTURE || rule.action == RuleAction::ORDER_FROM_STARPORT ||
                              rule.action == RuleAction::PAUSE;
         if ((isBuild || isAboutSquad) && brains::hasWormCondition(rule.when)) {
-            fail("train_unit(), build_structure(), place_structure(), cancel_structure(), order_from_starport(), pause() and the actions about a squad are not about a worm: no conditions about a worm in WHEN");
+            fail("train_unit(), build_structure(), place_structure(), place_new_structure(), cancel_structure(), order_from_starport(), pause() and the actions about a squad are not about a worm: no conditions about a worm in WHEN");
         }
         if (isAboutSquad && !rule.squad) {
             fail("an action about a squad needs a line SQUAD <number or template>");
@@ -705,7 +705,7 @@ private:
         const std::vector<std::string> words = splitWords(value);
         if (words.front() == "SET") {
             readSet(rule, words);
-        } else if (words.front() == "train_unit" || words.front() == "build_structure" || words.front() == "order_from_starport") {
+        } else if (words.front() == "train_unit" || words.front() == "build_structure" || words.front() == "place_new_structure" || words.front() == "order_from_starport") {
             readBuild(rule, words);
         } else if (words.front() == "pause") {
             readPause(rule, words);
@@ -720,12 +720,14 @@ private:
         }
     }
 
-    // train_unit(<unit>), order_from_starport(<unit>) or build_structure(<structure>), named as in units.ini and
+    // train_unit(<unit>), order_from_starport(<unit>), build_structure(<structure>) or place_new_structure(<structure>), named as in units.ini and
     // structures.ini
     void readBuild(AIRule& rule, const std::vector<std::string>& words)
     {
-        const bool isUnit = words.front() != "build_structure";
-        if (!isUnit) {
+        const bool isUnit = words.front() != "build_structure" && words.front() != "place_new_structure";
+        if (words.front() == "place_new_structure") {
+            rule.action = RuleAction::PLACE_NEW_STRUCTURE;
+        } else if (!isUnit) {
             rule.action = RuleAction::BUILD_STRUCTURE;
         } else if (words.front() == "train_unit") {
             rule.action = RuleAction::TRAIN_UNIT;
@@ -739,7 +741,7 @@ private:
             if (!rule.unit) fail(std::format("{}() needs a unit, '{}' is not one", words.front(), words[2]));
         } else {
             rule.structure = cIniUtils::findStructureType(words[2]);
-            if (!rule.structure) fail(std::format("build_structure() needs a structure, '{}' is not one", words[2]));
+            if (!rule.structure) fail(std::format("{}() needs a structure, '{}' is not one", words.front(), words[2]));
         }
     }
 

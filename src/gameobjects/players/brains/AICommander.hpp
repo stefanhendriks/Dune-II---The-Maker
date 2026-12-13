@@ -65,6 +65,10 @@ public:
     // Nothing happens when there is none, or no cell for it.
     virtual bool placeStructure() { return false; }
 
+    // as placeStructure(), but for a structure that replaces none: only when the structure that waits is of this type,
+    // on a free cell next to a structure of the player (units of the player on it move away first, see placeStructure())
+    virtual bool placeNewStructure(structureID /*type*/) { return false; }
+
     // gives up the structure that waits to be placed: it is removed from the building list and its credits come back.
     // Nothing happens when none waits.
     virtual bool cancelStructure() { return false; }

@@ -646,3 +646,17 @@ TEST_CASE("AIRulesLoader reads cancel_structure() and placement_blocked()", "[ai
     CHECK_FALSE(loadRules("[Rule: a]\nWHEN placement_blocked(REFINERY)\nDO die()\nPRIORITY 1\nCOOLDOWN 0\n").success);
     CHECK_FALSE(loadRules("[Rule: a]\nWHEN placement_blocked()\nDO cancel_structure(REFINERY)\nPRIORITY 1\nCOOLDOWN 0\n").success);
 }
+
+TEST_CASE("AIRulesLoader reads place_new_structure(<structure>)", "[ai][rules]")
+{
+    const LoadResult result = loadRules("[Rule: a]\nWHEN structure_awaiting_placement()\nDO place_new_structure(WINDTRAP)\nPRIORITY 1\nCOOLDOWN 0\n");
+    REQUIRE(result.success);
+    CHECK(result.rules[0].action == RuleAction::PLACE_NEW_STRUCTURE);
+    CHECK(result.rules[0].structure == structureID::WINDTRAP);
+    CHECK(result.rules[0].isGameRule());
+
+    const std::string tail = "\nPRIORITY 1\nCOOLDOWN 0\n";
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN structure_awaiting_placement()\nDO place_new_structure()" + tail).success);
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN structure_awaiting_placement()\nDO place_new_structure(TRIKE)" + tail).success);
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN idle()\nDO place_new_structure(WINDTRAP)" + tail).success);
+}
