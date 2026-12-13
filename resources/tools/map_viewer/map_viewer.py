@@ -329,6 +329,18 @@ class MapViewer:
             cx, cy = centre(cell)
             self.canvas.create_rectangle(cx - half, cy - half, cx + half, cy + half, fill=fill, outline=outline, tags="units")
 
+        def disk(cell, radius, fill, outline):
+            cx, cy = centre(cell)
+            self.canvas.create_oval(cx - radius, cy - radius, cx + radius, cy + radius,
+                                    fill=fill, outline=outline, tags="units")
+
+        def triangle(cell, half, fill, outline):
+            cx, cy = centre(cell)
+            top = half + 1
+            bottom = half - 1
+            points = (cx, cy - top, cx - half, cy + bottom, cx + half, cy + bottom)
+            self.canvas.create_polygon(points, fill=fill, outline=outline, tags="units")
+
         for block in blocks:
             colour = block["colour"]
             for cell in block["buildings"]:
@@ -336,11 +348,11 @@ class MapViewer:
                 cx, cy = centre(cell)
                 self.canvas.create_line(cx - 4, cy + 4, cx + 4, cy - 4, fill="black", tags="units")
             for cell in block["infantry"]:
-                square(cell, 2, colour, colour)
+                disk(cell, 3, colour, colour)
             for cell in block["mechanical"]:
                 square(cell, 3, colour, "black")
             for cell in block["flying"]:
-                square(cell, 3, colour, colour)
+                triangle(cell, 3, colour, colour)
 
     def poll(self):
         try:
