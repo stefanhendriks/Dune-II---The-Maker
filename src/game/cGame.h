@@ -190,6 +190,7 @@ public:
     void takeBackGroundScreen();
 
     void goingToWinLoseBrief(eGameState value);
+    void storeCampaignMapPreview(); // builds the GET_MAPS preview of the campaign mission that starts
 
     s_DataCampaign* getDataCampaign() const;
 

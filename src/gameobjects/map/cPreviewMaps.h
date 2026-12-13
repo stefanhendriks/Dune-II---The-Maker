@@ -66,10 +66,10 @@ public:
     void loadSkirmish(const std::string &filename);
     bool saveSkirmishMap(const s_PreviewMap &map, bool backup = false);
 
-    // the map of the skirmish game that is being played, a copy so that it stays as it was when the game started;
-    // nullptr clears it (a random map has no preview map)
-    void setPlayedMap(const s_PreviewMap *map);
-    const s_PreviewMap *getPlayedMap() const;
+    // the text preview (skirmish .ini format) of the map that is being played, built when the game starts so that it stays
+    // as it was then; nothing clears it
+    void setPlayedMapText(std::optional<std::string> text);
+    const std::optional<std::string> &getPlayedMapText() const;
 private:
     void initRandomMap();
     void initPreviews();
@@ -77,5 +77,5 @@ private:
 
     std::vector<std::unique_ptr<PreviewMapView>> m_PreviewMap;
     SDLDrawer * m_sdlDrawer = nullptr;
-    std::optional<s_PreviewMap> m_playedMap;
+    std::optional<std::string> m_playedMapText;
 };
