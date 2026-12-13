@@ -34,6 +34,7 @@ void cParticleDrawer::determineParticlesToDraw(const cRectangle &viewport)
     m_particlesTopLayer.clear();
     for (auto &pParticle : m_objects->getParticles()) {
         if (!pParticle.isValid()) continue;
+        if (pParticle.isHidden()) continue;
         if (!pParticle.isWithinViewport(viewport)) continue;
 
         if (pParticle.getLayer() == RenderLayerParticle::BOTTOM) {
