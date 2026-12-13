@@ -238,6 +238,8 @@ class MapViewer:
         self.maps = []
         self.latest_blocks = None
         self.max_cell_size = tk.IntVar(value=MAX_CELL_SIZE)
+        self.host_var = tk.StringVar(value=self.host)
+        self.port_var = tk.StringVar(value=str(self.port))
         self.size = MAX_CELL_SIZE  # canvas pixels per cell of the drawn map
         root.title("D2TM map viewer")
         root.attributes("-fullscreen", False)
@@ -264,10 +266,18 @@ class MapViewer:
 
         menu_title = tk.Label(menu, text="Menu", fg="#202020", bg="#ffffff", anchor="w")
         menu_title.pack(fill=tk.X)
+        host_label = tk.Label(menu, text="IPv4", fg="#202020", bg="#ffffff", anchor="w")
+        host_label.pack(fill=tk.X, pady=(8, 0))
+        host_entry = tk.Entry(menu, textvariable=self.host_var)
+        host_entry.pack(fill=tk.X)
+        port_label = tk.Label(menu, text="Port", fg="#202020", bg="#ffffff", anchor="w")
+        port_label.pack(fill=tk.X, pady=(8, 0))
+        port_entry = tk.Entry(menu, textvariable=self.port_var)
+        port_entry.pack(fill=tk.X)
         self.zoom = tk.Scale(menu, from_=8, to=32, resolution=4, orient=tk.HORIZONTAL,
                      variable=self.max_cell_size, label="Cell size", command=self.on_cell_size_change,
                      bg="#ffffff", fg="#202020", highlightthickness=0)
-        self.zoom.pack(fill=tk.X, pady=(8, 0))
+        self.zoom.pack(fill=tk.X, pady=(10, 0))
 
         players_box = tk.Frame(menu, bg="#eef3ff", bd=2, relief=tk.GROOVE, padx=8, pady=8)
         players_box.pack(fill=tk.X, pady=(14, 0))
@@ -334,6 +344,8 @@ class MapViewer:
         return "break"
 
     def get_map(self):
+        if not self.update_host_port_from_inputs():
+            return
         self.button.config(state=tk.DISABLED)
         self.status.config(text=f"Connecting to {self.host}:{self.port} ...")
         threading.Thread(target=network_worker, args=(self.host, self.port, self.results), daemon=True).start()
@@ -348,7 +360,22 @@ class MapViewer:
             self.update_players_table([])
             self.status.config(text="Live stopped")
         else:
+            if not self.update_host_port_from_inputs():
+                return
             self.start_stream(stream_worker, (self.host, self.port))
+
+    def update_host_port_from_inputs(self):
+        host = self.host_var.get().strip() or DEFAULT_HOST
+        try:
+            port = int(self.port_var.get().strip())
+        except ValueError:
+            self.status.config(text="Port invalide")
+            return False
+        if port < 1 or port > 65535:
+            self.status.config(text="Port invalide (1-65535)")
+            return False
+        self.host, self.port = host, port
+        return True
 
     def start_stream(self, worker, args):
         self.stream_stop = threading.Event()
