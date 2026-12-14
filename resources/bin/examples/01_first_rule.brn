@@ -1,0 +1,25 @@
+; Example 01: your first rule. Build a windtrap when the base is short of power.
+; A file always starts with [Meta]. A rule is a section with one KEY value line per key.
+
+[Meta]
+name = "Example 01 First rule"
+
+; The name of a rule is free text. It must be unique in the file.
+[Rule: Build a windtrap when power is low]
+; WHEN: all conditions must hold. power_balance() is power made minus power used.
+; Here: the base uses more power than it makes, the yard is free and we have the credits.
+WHEN power_balance() < 0 AND construction_yard_idle() AND can_afford_entity(WINDTRAP)
+; DO: the one action this rule does. It puts a windtrap in the queue of the construction yard.
+DO build_structure(WINDTRAP)
+; PRIORITY: a higher number goes first when several rules want the same thing.
+PRIORITY 1
+; COOLDOWN 0: check this rule every brain tick (a tick is about 100 ms).
+COOLDOWN 0
+
+; A finished structure waits until a rule places it. Without this rule the windtrap is never placed.
+[Rule: Place the windtrap]
+WHEN structure_awaiting_placement()
+; place_new_structure() puts it on a new cell next to the base.
+DO place_new_structure(WINDTRAP)
+PRIORITY 10
+COOLDOWN 0

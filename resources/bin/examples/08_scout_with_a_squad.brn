@@ -1,0 +1,53 @@
+; Example 08: a squad is a group of units that a rule gathers. Here a squad of one trike scouts.
+; Squads are called by a number. This file uses squad 1.
+
+[Meta]
+name = "Example 08 Scout with a squad"
+
+[Rule: Build a scout]
+; squad_size(1) < 1: the squad is empty. idle_unit_count() counts units that can be taken into a squad.
+WHEN squad_size(1) < 1 AND idle_unit_count(TRIKE) < 1 AND NOT is_training_unit(TRIKE) AND factory_idle(LIGHTFACTORY) AND can_afford_entity(TRIKE)
+DO train_unit(TRIKE)
+PRIORITY 1
+COOLDOWN 0
+
+[Rule: Gather the scout]
+WHEN squad_size(1) < 1 AND 0 < idle_unit_count(TRIKE)
+; assign_unit() takes an idle unit of that type into the squad named by SQUAD.
+DO assign_unit(TRIKE)
+SQUAD 1
+PRIORITY 1
+COOLDOWN 0
+
+[Rule: Pick a place to scout]
+WHEN 0 < squad_size(1) AND NOT squad_has_target(1)
+; RANDOM_CELL: a random cell of the map, not near the border.
+DO select_squad_target(RANDOM_CELL)
+SQUAD 1
+PRIORITY 2
+COOLDOWN 0
+
+[Rule: Scout another place]
+; squad_arrived() is TRUE when the squad is (almost) at its target.
+WHEN squad_arrived(1)
+DO select_squad_target(RANDOM_CELL)
+SQUAD 1
+PRIORITY 2
+COOLDOWN 0
+
+[Rule: Send the scout]
+WHEN squad_has_target(1)
+; move_squad() sends the idle units of the squad to its target.
+DO move_squad()
+SQUAD 1
+PRIORITY 1
+COOLDOWN 0
+
+[Rule: Call the scout back when an enemy is found]
+; enemy_detected() turns TRUE when an enemy is seen, and stays TRUE.
+WHEN enemy_detected() AND 0 < squad_size(1)
+; release_squad() frees the units and forgets the target.
+DO release_squad()
+SQUAD 1
+PRIORITY 3
+COOLDOWN 0

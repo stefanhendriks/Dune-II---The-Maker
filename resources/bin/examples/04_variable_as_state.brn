@@ -1,0 +1,30 @@
+; Example 04: a variable is the memory of the brain. One rule sets a flag, another rule reads it.
+
+[Meta]
+name = "Example 04 Variable as state"
+
+; Every variable must be listed here with its start value: TRUE, FALSE or a whole number.
+[StateVariables]
+rich = FALSE
+
+; Rule 1 only watches. It does not build or train anything, it just sets the flag.
+[Rule: Remember that we are rich]
+WHEN rich IS FALSE AND 2999 < money()
+DO SET rich TO TRUE
+PRIORITY 20
+COOLDOWN 0
+
+; Rule 2 turns the flag off again, at a lower number than where it was turned on.
+; Two different numbers stop the flag from flipping on and off every tick.
+[Rule: Remember that we are not rich anymore]
+WHEN rich IS TRUE AND money() < 1000
+DO SET rich TO FALSE
+PRIORITY 20
+COOLDOWN 0
+
+; Rule 3 reads the flag. It does not care how the flag got its value.
+[Rule: Spend the money on tanks]
+WHEN rich IS TRUE AND factory_idle(HEAVYFACTORY) AND can_afford_entity(TANK)
+DO train_unit(TANK)
+PRIORITY 1
+COOLDOWN 0

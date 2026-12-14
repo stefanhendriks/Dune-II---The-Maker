@@ -1,0 +1,30 @@
+; Example 06: choosing between rules. PRIORITY is the order, WEIGHT is the chance inside one order.
+
+[Meta]
+name = "Example 06 Priority and weight"
+
+; Rules on the construction channel (build_structure and place_*) go one per tick.
+; The highest PRIORITY goes first. Here, placing always wins from building.
+[Rule: Place what is finished]
+WHEN structure_awaiting_placement()
+DO place_new_structure(WINDTRAP)
+PRIORITY 10
+COOLDOWN 0
+
+; These two rules have the same PRIORITY, so the game rolls a dice between them.
+; With WEIGHT 70 and WEIGHT 30 the first goes first in 70 percent of the ticks.
+; A rule that is not due (its WHEN is false) takes no part in the roll.
+[Rule: Build a silo, often]
+WHEN construction_yard_idle() AND 0 < count_building(REFINERY) AND count_building(SILO) < 2 AND can_afford_entity(SILO)
+DO build_structure(SILO)
+PRIORITY 1
+WEIGHT 70
+COOLDOWN 0
+
+; WEIGHT can use numbers and functions about the player: this rule is more likely with more refineries.
+[Rule: Build a refinery, less often]
+WHEN construction_yard_idle() AND count_building(REFINERY) < 3 AND can_afford_entity(REFINERY)
+DO build_structure(REFINERY)
+PRIORITY 1
+WEIGHT 10 + 10 * count_building(REFINERY)
+COOLDOWN 0

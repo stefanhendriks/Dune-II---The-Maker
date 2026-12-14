@@ -1,0 +1,15 @@
+; Example 05: FOR writes one rule for every item of a list, so you do not copy and paste.
+
+[Meta]
+name = "Example 05 FOR over a list"
+
+; This is the same as three rules: "Train SOLDIER when the barracks is free", the same for
+; INFANTRY and the same for TROOPER, in that order.
+; $u is replaced by the item in the name, in WHEN and in DO.
+; The name must contain $u, so the three names are different.
+[Rule: Train $u when the barracks is free]
+FOR u IN SOLDIER, INFANTRY, TROOPER
+WHEN count_unit($u) < 2 AND NOT is_training_unit($u) AND factory_idle(BARRACKS) AND can_afford_entity($u)
+DO train_unit($u)
+PRIORITY 1
+COOLDOWN 0
