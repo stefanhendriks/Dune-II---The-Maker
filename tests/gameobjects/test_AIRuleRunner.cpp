@@ -3,6 +3,7 @@
 #include "gameobjects/players/brains/AIRuleRunner.hpp"
 
 #include <filesystem>
+#include <limits>
 #include <fstream>
 #include <set>
 #include <utility>
@@ -1794,4 +1795,68 @@ TEST_CASE("Snapshot - the pause shows, and the variables are listed", "[ai][snap
     CHECK_FALSE(runner.snapshot(memory).rules[0].fired);
 
     CHECK(runner.snapshot(memory).vars == std::vector<std::pair<std::string, int>>{{"a", 1}, {"b", 2}});
+}
+
+TEST_CASE("AI rules - SET takes arithmetic of numbers, variables and functions", "[ai][arithmetic]")
+{
+    FakeBlackboard blackboard;
+    blackboard.credits = 1000;
+    blackboard.structures[structureID::REFINERY] = 2;
+    FakeCommander commander;
+    brains::ScriptMemory memory;
+    brains::AIRuleRunner runner(rulesFrom(
+        "[StateVariables]\nscore = 10\nflat = 0\nfirst = 0\nbracket = 0\nminus = 0\ncopy = 0\n"
+        "[Rule: a]\nWHEN money() > 0\nDO SET score TO score + 5\nPRIORITY 1\nCOOLDOWN 0\n"
+        "[Rule: b]\nWHEN money() > 0\nDO SET flat TO 1 + 2 * count_building(REFINERY) - 3\nPRIORITY 1\nCOOLDOWN 0\n"
+        "[Rule: c]\nWHEN money() > 0\nDO SET bracket TO (1 + 2) * (count_building(REFINERY) + 1)\nPRIORITY 1\nCOOLDOWN 0\n"
+        "[Rule: d]\nWHEN money() > 0\nDO SET minus TO 10 - 2 - 3\nPRIORITY 1\nCOOLDOWN 0\n"
+        "[Rule: e]\nWHEN money() > 0\nDO SET copy TO score\nPRIORITY 1\nCOOLDOWN 0\n"));
+
+    tick(runner, blackboard, commander, 1, false, &memory);
+    CHECK(memory.getVar("score") == brains::ScriptValue{15});
+    CHECK(memory.getVar("flat") == brains::ScriptValue{2}); // * goes before + and -
+    CHECK(memory.getVar("bracket") == brains::ScriptValue{9});
+    CHECK(memory.getVar("minus") == brains::ScriptValue{5}); // from left to right
+    CHECK(memory.getVar("copy").has_value());
+
+    tick(runner, blackboard, commander, 2, false, &memory);
+    CHECK(memory.getVar("score") == brains::ScriptValue{25});
+}
+
+TEST_CASE("AI rules - a comparison can have arithmetic on both sides", "[ai][arithmetic]")
+{
+    FakeBlackboard blackboard;
+    blackboard.credits = 800;
+    blackboard.structures[structureID::REFINERY] = 2;
+    FakeCommander commander;
+    brains::ScriptMemory memory;
+    brains::AIRuleRunner runner(rulesFrom(
+        "[StateVariables]\nrich = 0\nbracket = 0\ngroup = 0\nnot_group = 0\nvariable = 0\nlimit = 3\n"
+        "[Rule: a]\nWHEN money() < count_building(REFINERY) * 500\nDO SET rich TO 1\nPRIORITY 1\nCOOLDOWN 0\n"
+        "[Rule: b]\nWHEN (money() + 200) IS count_building(REFINERY) * 500 AND (money() - 1) IS 799\nDO SET bracket TO 1\nPRIORITY 1\nCOOLDOWN 0\n"
+        "[Rule: c]\nWHEN (money() < 1 AND money() > 0)\nDO SET group TO 1\nPRIORITY 1\nCOOLDOWN 0\n"
+        "[Rule: d]\nWHEN NOT (money() < 1 AND money() > 0)\nDO SET not_group TO 1\nPRIORITY 1\nCOOLDOWN 0\n"
+        "[Rule: e]\nWHEN limit * 100 < money()\nDO SET variable TO 1\nPRIORITY 1\nCOOLDOWN 0\n"));
+
+    tick(runner, blackboard, commander, 1, false, &memory);
+    CHECK(memory.getVar("rich") == brains::ScriptValue{1});
+    CHECK(memory.getVar("bracket") == brains::ScriptValue{1});
+    CHECK(memory.getVar("group") == brains::ScriptValue{0});
+    CHECK(memory.getVar("not_group") == brains::ScriptValue{1});
+    CHECK(memory.getVar("variable") == brains::ScriptValue{1});
+}
+
+TEST_CASE("AI rules - arithmetic that does not fit an int is cut off", "[ai][arithmetic]")
+{
+    FakeBlackboard blackboard;
+    FakeCommander commander;
+    brains::ScriptMemory memory;
+    brains::AIRuleRunner runner(rulesFrom(
+        "[StateVariables]\nbig = 0\nsmall = 0\n"
+        "[Rule: a]\nWHEN big IS 0\nDO SET big TO 100000 * 100000\nPRIORITY 1\nCOOLDOWN 0\n"
+        "[Rule: b]\nWHEN small IS 0\nDO SET small TO 0 - 100000 * 100000 - 5\nPRIORITY 1\nCOOLDOWN 0\n"));
+
+    tick(runner, blackboard, commander, 1, false, &memory);
+    CHECK(memory.getVar("big") == brains::ScriptValue{std::numeric_limits<int>::max()});
+    CHECK(memory.getVar("small") == brains::ScriptValue{std::numeric_limits<int>::min()});
 }
