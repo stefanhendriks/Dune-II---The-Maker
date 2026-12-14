@@ -1,0 +1,15 @@
+; Example 03: do something now and then, not every time. Use a chance and a random cooldown.
+
+[Meta]
+name = "Example 03 Chance and cooldown"
+
+[Rule: Sometimes train a trooper]
+; chance(1, 100) gives a random number from 1 to 100, new every time it is asked.
+; "chance(1, 100) < 31" is true in 30 percent of the checks. There is no <= in the language,
+; so "at most 30" is written as "less than 31".
+WHEN chance(1, 100) < 31 AND factory_idle(BARRACKS) AND can_afford_entity(TROOPER)
+DO train_unit(TROOPER)
+PRIORITY 1
+; COOLDOWN <least> TO <most>: after a check, wait a random number of ticks in that range.
+; 20 to 50 ticks is about 2 to 5 seconds. The wait only counts while the conditions hold.
+COOLDOWN 20 TO 50

@@ -1,0 +1,29 @@
+; Example 07: rebuild what the enemy destroyed, on the same cell.
+
+[Meta]
+name = "Example 07 Rebuild lost structures"
+
+; place_structure() (not place_new_structure) puts the structure back on the cell
+; of the destroyed one of the same type.
+[Rule: Place the rebuilt structure]
+WHEN structure_awaiting_placement()
+DO place_structure()
+PRIORITY 10
+COOLDOWN 0
+
+; lost_structure_count() is the number of structures of that type that were destroyed
+; and are not rebuilt yet. FOR makes one rule for each type in the list.
+[Rule: Rebuild $s]
+FOR s IN WINDTRAP, REFINERY, LIGHTFACTORY
+WHEN 0 < lost_structure_count($s) AND construction_yard_idle() AND can_afford_entity($s)
+DO build_structure($s)
+PRIORITY 1
+COOLDOWN 0
+
+; If the cell is blocked and no other cell is found, the finished structure waits forever.
+; Give it up, so the credits come back and the yard is free again.
+[Rule: Give up when there is no room]
+WHEN placement_blocked()
+DO cancel_structure()
+PRIORITY 5
+COOLDOWN 50

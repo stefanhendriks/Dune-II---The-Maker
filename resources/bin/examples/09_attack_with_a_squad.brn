@@ -1,0 +1,34 @@
+; Example 09: attack when there are enough units. Squad 2 gathers 4 tanks, then goes for an enemy.
+
+[Meta]
+name = "Example 09 Attack with a squad"
+
+[Rule: Build a tank for the attack]
+WHEN squad_size(2) < 4 AND idle_unit_count(TANK) < 1 AND NOT is_training_unit(TANK) AND factory_idle(HEAVYFACTORY) AND can_afford_entity(TANK)
+DO train_unit(TANK)
+PRIORITY 1
+COOLDOWN 0
+
+[Rule: Gather the tanks]
+WHEN squad_size(2) < 4 AND 0 < idle_unit_count(TANK)
+DO assign_unit(TANK)
+SQUAD 2
+PRIORITY 1
+COOLDOWN 0
+
+[Rule: Pick an enemy when the squad is big enough]
+; There is no >= in the language. "NOT squad_size(2) < 4" means "4 or more".
+WHEN NOT squad_size(2) < 4 AND NOT squad_has_target(2)
+; ENEMY: a visible enemy unit or structure. Nothing happens when no enemy is visible.
+DO select_squad_target(ENEMY)
+SQUAD 2
+PRIORITY 2
+COOLDOWN 0
+
+[Rule: Attack the target]
+; When the target is destroyed, squad_has_target() turns FALSE and the rule above picks a new one.
+WHEN squad_has_target(2)
+DO move_squad()
+SQUAD 2
+PRIORITY 1
+COOLDOWN 0

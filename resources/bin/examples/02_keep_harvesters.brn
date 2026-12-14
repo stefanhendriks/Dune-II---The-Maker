@@ -1,0 +1,16 @@
+; Example 02: keep a number of units alive. Here: always have at least 3 harvesters.
+
+[Meta]
+name = "Example 02 Keep harvesters"
+
+[Rule: Train a harvester when there are less than 3]
+; count_unit() counts the living units of that type.
+; is_training_unit() is TRUE when a factory already builds one: without this check
+; the rule would queue a new harvester every tick.
+; factory_idle() is TRUE when that factory has an empty production line.
+; NOT turns a condition around: NOT is_training_unit(HARVESTER) means "no harvester is being built".
+WHEN count_unit(HARVESTER) < 3 AND NOT is_training_unit(HARVESTER) AND factory_idle(HEAVYFACTORY) AND can_afford_entity(HARVESTER)
+; train_unit() puts the unit in the queue of the factory that makes it.
+DO train_unit(HARVESTER)
+PRIORITY 1
+COOLDOWN 0

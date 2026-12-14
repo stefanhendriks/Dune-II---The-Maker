@@ -801,3 +801,21 @@ TEST_CASE("AIRulesLoader reads > like <, with the words split on spaces", "[ai][
     CHECK_FALSE(loadRules("[Rule: r]\nWHEN worm_count() >= 2" + tail).success); // not an operator
     CHECK_FALSE(loadRules("[Rule: r]\nWHEN unit_within(3) > TRUE" + tail).success);
 }
+
+TEST_CASE("AIRulesLoader reads every example in resources/bin/examples without errors", "[ai][rules]")
+{
+    const std::filesystem::path folder = std::filesystem::path(D2TM_SOURCE_DIR) / "resources" / "bin" / "examples";
+    REQUIRE(std::filesystem::is_directory(folder));
+
+    int count = 0;
+    for (const auto& entry : std::filesystem::directory_iterator(folder)) {
+        if (entry.path().extension() != ".brn") continue;
+        INFO(entry.path().filename().string());
+        brains::AIRuleSet rules;
+        std::vector<std::string> errors;
+        CHECK(AIRulesLoader().load(entry.path().string(), rules, errors));
+        CHECK(errors.empty());
+        count++;
+    }
+    CHECK(count > 0);
+}

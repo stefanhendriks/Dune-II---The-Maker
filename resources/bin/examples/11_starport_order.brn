@@ -1,0 +1,36 @@
+; Example 11: order units from the starport, and pause the brain for a while.
+
+[Meta]
+name = "Example 11 Starport and pause"
+
+[StateVariables]
+ordered = FALSE
+
+; The starport takes one order at a time. The frigate must be gone before a new order is accepted.
+[Rule: Order a launcher when we have spare money]
+WHEN 1500 < money() AND starport_accepts_orders() AND can_afford_entity(LAUNCHER)
+DO order_from_starport(LAUNCHER)
+PRIORITY 2
+COOLDOWN 0
+
+; Rules with a lower PRIORITY are tried when the one above could not act (it does not take the
+; channel when the unit is not offered or too expensive). So this is a fallback.
+[Rule: Order a trike when a launcher is not possible]
+WHEN starport_accepts_orders() AND can_afford_entity(TRIKE)
+DO order_from_starport(TRIKE)
+PRIORITY 1
+COOLDOWN 0
+
+; pause() makes the brain check no rules for some ticks. Use it to slow a brain down at the
+; start of the game. The pause happens once: the variable stops the rule from running again.
+[Rule: Wait a little at the start]
+WHEN ordered IS FALSE
+DO pause(chance(10, 30))
+PRIORITY 30
+COOLDOWN 0
+
+[Rule: Remember that we waited]
+WHEN ordered IS FALSE
+DO SET ordered TO TRUE
+PRIORITY 30
+COOLDOWN 0

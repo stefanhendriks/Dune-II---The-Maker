@@ -1,0 +1,41 @@
+; Example 10: a squad template names what a squad should contain. The rules fill it up for you.
+
+[Meta]
+name = "Example 10 Squad template"
+
+; The template: 2 tanks and 2 troopers. The order is the order in which the units are filled in.
+[SquadTemplate: Strike_Team]
+composition = TANK:2, TROOPER:2
+
+; SQUAD EACH_TEMPLATE writes this rule once for every template of the file.
+; THIS_SQUAD is the template of that copy. Add a second template and it is filled too.
+[Rule: Gather the missing unit]
+; squad_missing_idle() is TRUE when the squad lacks a unit and an idle one of that type exists.
+WHEN squad_missing_idle(THIS_SQUAD)
+; assign_missing_unit() takes the type that the squad lacks next.
+DO assign_missing_unit()
+SQUAD EACH_TEMPLATE
+PRIORITY 2
+COOLDOWN 0
+
+[Rule: Train the missing unit]
+WHEN NOT squad_complete(THIS_SQUAD) AND NOT squad_missing_idle(THIS_SQUAD) AND NOT squad_missing_training(THIS_SQUAD)
+DO train_missing_unit()
+SQUAD EACH_TEMPLATE
+PRIORITY 1
+COOLDOWN 0
+
+; Once the squad is complete, send it. You can use the template name where a squad number goes.
+[Rule: Pick an enemy for the strike team]
+WHEN squad_complete(Strike_Team) AND NOT squad_has_target(Strike_Team)
+DO select_squad_target(ENEMY)
+SQUAD Strike_Team
+PRIORITY 2
+COOLDOWN 0
+
+[Rule: Send the strike team]
+WHEN squad_has_target(Strike_Team)
+DO move_squad()
+SQUAD Strike_Team
+PRIORITY 1
+COOLDOWN 0
