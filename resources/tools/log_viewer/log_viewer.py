@@ -20,6 +20,15 @@ DEFAULT_PORT = 5700
 POLL_INTERVAL_MS = 100
 MAX_ROWS = 100000  # a long live session drops the oldest rows past this
 
+BACKGROUND = "#1e2128"
+PANEL = "#272b34"
+TITLE_BACKGROUND = "#343a46"
+TEXT = "#e6e6e6"
+DIM = "#8a909c"
+ACCENT = "#5aa9e6"
+BAD = "#e57373"
+WARN = "#ffcc66"
+
 
 def parse_line(line):
     """One log line (timestamp|level|component|event|message|player|house|x) as a table row, or None to skip it."""
@@ -65,15 +74,16 @@ def read_log_stream(host, port, lines, status):
 class LogViewer:
     def __init__(self, root, source=None):
         self.root = root
-        self.root.title("C++20 Log Analyzer - Professional Edition")
+        self.root.title("D2TM log viewer")
         self.root.geometry("1400x800")
+        self.root.configure(bg=BACKGROUND)
 
         self.all_logs = []  
         self.components_list = ["ALL"]
         self.levels_list = ["ALL", "FATAL", "ERROR", "WARN", "INFO", "DEBUG", "TRACE"]
         
-        self.setup_ui()
         self.setup_styles()
+        self.setup_ui()
 
         self.stream_lines = queue.Queue()
         self.stream_status = queue.Queue()
@@ -85,8 +95,13 @@ class LogViewer:
             self.watch_game(source or "")
 
     def setup_ui(self):
+        header = tk.Frame(self.root, bg=TITLE_BACKGROUND)
+        header.pack(fill=tk.X)
+        tk.Label(header, text="D2TM log viewer", anchor="w", bg=TITLE_BACKGROUND, fg=TEXT,
+                 padx=10, pady=8, font=("Courier", 12, "bold")).pack(side=tk.LEFT)
+
         # Top Toolbar for Filters
-        top_frame = ttk.Frame(self.root, padding="10")
+        top_frame = ttk.Frame(self.root, padding="10", style="Log.TFrame")
         top_frame.pack(fill=tk.X, side=tk.TOP)
 
         # 1. File Loading
@@ -120,7 +135,17 @@ class LogViewer:
 
         # Main Table (Treeview)
         self.columns = ("timestamp", "level", "component", "event", "message", "player", "house", "x X")
-        self.tree = ttk.Treeview(self.root, columns=self.columns, show='headings')
+        table_frame = tk.Frame(self.root, bg=PANEL, highlightbackground=TITLE_BACKGROUND, highlightthickness=1)
+        table_frame.pack(fill=tk.BOTH, expand=True, padx=8, pady=(0, 8))
+        tk.Label(table_frame, text="Logs", anchor="w", bg=TITLE_BACKGROUND, fg=ACCENT,
+             padx=6, font=("Courier", 10, "bold")).pack(fill=tk.X)
+        self.tree = ttk.Treeview(table_frame, columns=self.columns, show='headings', style="Log.Treeview")
+        self.tree.tag_configure("FATAL", background="#4a2d34", foreground=BAD)
+        self.tree.tag_configure("ERROR", foreground=BAD)
+        self.tree.tag_configure("WARN", foreground=WARN)
+        self.tree.tag_configure("INFO", foreground=TEXT)
+        self.tree.tag_configure("DEBUG", foreground=DIM)
+        self.tree.tag_configure("TRACE", foreground=DIM)
         
         headers = ["Timestamp", "Level", "Component", "Event", "Message", "Player ID", "House", "x X"]
         widths = [80, 80, 120, 150, 500, 80, 80, 40] 
@@ -132,21 +157,34 @@ class LogViewer:
             self.tree.column(col, width=w, anchor=anchor_point)
         
         # Scrollbars
-        v_scroll = ttk.Scrollbar(self.root, orient=tk.VERTICAL, command=self.tree.yview)
-        h_scroll = ttk.Scrollbar(self.root, orient=tk.HORIZONTAL, command=self.tree.xview)
+        v_scroll = ttk.Scrollbar(table_frame, orient=tk.VERTICAL, command=self.tree.yview)
+        h_scroll = ttk.Scrollbar(table_frame, orient=tk.HORIZONTAL, command=self.tree.xview)
         self.tree.configure(yscrollcommand=v_scroll.set, xscrollcommand=h_scroll.set)
         
         v_scroll.pack(side=tk.RIGHT, fill=tk.Y)
         h_scroll.pack(side=tk.BOTTOM, fill=tk.X)
-        self.tree.pack(fill=tk.BOTH, expand=True, padx=10, pady=5)
+        self.tree.pack(fill=tk.BOTH, expand=True)
 
     def setup_styles(self):
-        self.tree.tag_configure("FATAL", background="#ffcccc", foreground="red")
-        self.tree.tag_configure("ERROR", foreground="red")
-        self.tree.tag_configure("WARN", foreground="#b36b00")
-        self.tree.tag_configure("INFO", foreground="black")
-        self.tree.tag_configure("DEBUG", foreground="gray")
-        self.tree.tag_configure("TRACE", foreground="#aaaaaa")
+        style = ttk.Style(self.root)
+        style.theme_use("clam")
+        style.configure("Log.TFrame", background=BACKGROUND)
+        style.configure("TLabel", background=BACKGROUND, foreground=DIM)
+        style.configure("TButton", background=TITLE_BACKGROUND, foreground=TEXT, borderwidth=0, padding=5)
+        style.map("TButton", background=[("active", PANEL)])
+        style.configure("TEntry", fieldbackground=PANEL, foreground=TEXT, insertcolor=TEXT)
+        style.configure("TCombobox", fieldbackground=PANEL, background=TITLE_BACKGROUND, foreground=TEXT,
+                        arrowcolor=TEXT)
+        style.map("TCombobox", fieldbackground=[("readonly", PANEL)], foreground=[("readonly", TEXT)])
+        self.root.option_add("*TCombobox*Listbox.background", PANEL)
+        self.root.option_add("*TCombobox*Listbox.foreground", TEXT)
+        self.root.option_add("*TCombobox*Listbox.selectBackground", TITLE_BACKGROUND)
+        self.root.option_add("*TCombobox*Listbox.selectForeground", TEXT)
+        style.configure("Log.Treeview", background=PANEL, fieldbackground=PANEL, foreground=TEXT, borderwidth=0,
+                        rowheight=20)
+        style.configure("Log.Treeview.Heading", background=PANEL, foreground=DIM, borderwidth=0, relief="flat")
+        style.map("Log.Treeview", background=[("selected", TITLE_BACKGROUND)])
+        style.map("Log.Treeview.Heading", background=[("active", PANEL)])
 
     def open_file(self):
         file_path = filedialog.askopenfilename(filetypes=[("Log files", "*.txt *.log"), ("All files", "*.*")])
