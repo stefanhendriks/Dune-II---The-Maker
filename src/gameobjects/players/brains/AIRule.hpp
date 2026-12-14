@@ -23,6 +23,7 @@
 
 #include <algorithm>
 #include <map>
+#include <memory>
 #include <optional>
 #include <string>
 #include <variant>
@@ -164,8 +165,25 @@ struct PlayerValue {
     std::variant<std::monostate, Cells, structureID, unitTypeID, SquadId, SquadComposition, NumberRange> argument{};
 };
 
+struct Arithmetic;
+
 // a RuleCondition is a function about a worm: TRUE or FALSE
-using Operand = std::variant<WormCount, DesiredWorms, ScriptValue, VariableName, RuleCondition, PlayerValue>;
+// An Arithmetic is two operands with + - or * between them (none of them a RuleCondition); the operands can be
+// Arithmetic again, so an expression is a tree of them.
+using Operand = std::variant<WormCount, DesiredWorms, ScriptValue, VariableName, RuleCondition, PlayerValue,
+                             std::shared_ptr<const Arithmetic>>;
+
+enum class ArithmeticOp {
+    ADD,
+    SUBTRACT,
+    MULTIPLY
+};
+
+struct Arithmetic {
+    Operand left;
+    ArithmeticOp op{};
+    Operand right;
+};
 
 enum class CompareOp {
     LESS,
@@ -199,7 +217,7 @@ inline bool hasWormCondition(const std::vector<Condition> &conditions) {
 
 struct Assignment {
     std::string variable;
-    Operand value; // not a VariableName
+    Operand value;
 };
 
 // numbers and functions about the player, multiplied: 2 * count_unit(TRIKE)

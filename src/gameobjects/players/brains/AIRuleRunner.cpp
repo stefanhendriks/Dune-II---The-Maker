@@ -17,6 +17,7 @@
 
 #include <algorithm>
 #include <array>
+#include <limits>
 #include <numeric>
 #include <utility>
 
@@ -144,6 +145,26 @@ int weightOf(const Weight &weight, const AIBlackboard &blackboard)
     return static_cast<int>(std::clamp(sum, 1LL, 100LL));
 }
 
+// whole numbers; a result outside the range of an int is cut off to it
+ScriptValue calculate(ScriptValue left, ArithmeticOp op, ScriptValue right)
+{
+    const long long a = std::to_underlying(left);
+    const long long b = std::to_underlying(right);
+    long long result = 0;
+    switch (op) {
+        case ArithmeticOp::ADD:
+            result = a + b;
+            break;
+        case ArithmeticOp::SUBTRACT:
+            result = a - b;
+            break;
+        case ArithmeticOp::MULTIPLY:
+            result = a * b;
+            break;
+    }
+    return ScriptValue{static_cast<int>(std::clamp<long long>(result, std::numeric_limits<int>::min(), std::numeric_limits<int>::max()))};
+}
+
 // wormTest answers the functions about a worm
 template <typename WormTest>
 std::optional<ScriptValue> valueOf(const Operand &operand, const AIBlackboard &blackboard, const ScriptMemory &memory,
@@ -154,6 +175,13 @@ std::optional<ScriptValue> valueOf(const Operand &operand, const AIBlackboard &b
     if (const auto *value = std::get_if<ScriptValue>(&operand)) return *value;
     if (const auto *value = std::get_if<PlayerValue>(&operand)) return playerValue(*value, blackboard);
     if (std::holds_alternative<DesiredWorms>(operand)) return ScriptValue{blackboard.desiredSandworms()};
+    if (const auto *arithmetic = std::get_if<std::shared_ptr<const Arithmetic>>(&operand)) {
+        // empty when a variable in it was never set
+        const std::optional<ScriptValue> left = valueOf((*arithmetic)->left, blackboard, memory, wormTest);
+        const std::optional<ScriptValue> right = valueOf((*arithmetic)->right, blackboard, memory, wormTest);
+        if (!left || !right) return std::nullopt;
+        return calculate(*left, (*arithmetic)->op, *right);
+    }
     return ScriptValue{blackboard.sandwormCount()};
 }
 
