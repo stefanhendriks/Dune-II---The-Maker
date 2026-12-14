@@ -18,8 +18,10 @@
 #include "observers/cScenarioObserver.h"
 #include "gameobjects/structures/StructureID.hpp"
 #include "sAiParameters.h"
+#include "gameobjects/players/brains/AIRuleRunner.hpp"
 
 #include <map>
+#include <optional>
 
 class cPlayer;
 class cUnit;
@@ -56,6 +58,11 @@ public:
     virtual void addBuildOrder(s_buildOrder order);
 
     void onNotifyGameEvent(const s_GameEvent &) override {}
+
+    /**
+     * What the rules of this brain did in the last think(), for the debug feed. Empty for a brain without rules.
+     */
+    virtual std::optional<RunnerSnapshot> ruleSnapshot() const { return std::nullopt; }
 
     const s_AiParameters &getAiParameters() const {
         return m_aiParameters;

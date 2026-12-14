@@ -979,6 +979,12 @@ void cPlayer::setBrain(std::unique_ptr<brains::cPlayerBrain> brain)
     brain_ = std::move(brain);
 }
 
+std::optional<brains::RunnerSnapshot> cPlayer::getBrainSnapshot() const
+{
+    if (!brain_) return std::nullopt;
+    return brain_->ruleSnapshot();
+}
+
 bool cPlayer::isStructureTypeAvailableForConstruction(structureID iStructureType) const
 {
     cBuildingListItem *pItem = sidebar->getBuildingListItem(eListType::LIST_CONSTYARD, std::to_underlying(iStructureType));

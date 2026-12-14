@@ -22,11 +22,13 @@ namespace {
 struct FakeGame {
     bool playing = true;
     std::shared_ptr<LogBroadcaster> broadcaster = std::make_shared<LogBroadcaster>();
+    std::shared_ptr<LogBroadcaster> brainBroadcaster = std::make_shared<LogBroadcaster>(); // of player 3
     CommandTable table;
 
     FakeGame()
     {
-        addSubscribeCommand(table, {broadcaster, 3, [this] { return playing; }, [] { return 64; }, [] { return 48; }});
+        addSubscribeCommand(table, {broadcaster, 3, [this] { return playing; }, [] { return 64; }, [] { return 48; },
+                                    [this](int player) { return player == 3 ? brainBroadcaster : nullptr; }});
     }
 };
 }
@@ -67,9 +69,10 @@ TEST_CASE("SUBSCRIBE without a known topic is refused with one line", "[network]
 {
     FakeGame game;
 
-    for (const char *line : {"SUBSCRIBE", "SUBSCRIBE LOG", "SUBSCRIBE POSITIONS EXTRA"}) {
+    for (const char *line : {"SUBSCRIBE", "SUBSCRIBE LOG", "SUBSCRIBE POSITIONS EXTRA", "SUBSCRIBE BRAIN", "SUBSCRIBE BRAIN x",
+                             "SUBSCRIBE BRAIN -3", "SUBSCRIBE BRAIN 3 4"}) {
         const CommandReply reply = game.table.execute(line);
-        REQUIRE(reply.text == "ERROR SUBSCRIBE needs one topic: POSITIONS");
+        REQUIRE(reply.text == "ERROR SUBSCRIBE needs a topic: POSITIONS or BRAIN <player>");
         REQUIRE(reply.closeConnection);
         REQUIRE_FALSE(reply.logStream.has_value());
     }
@@ -146,4 +149,33 @@ TEST_CASE("the null feed does nothing", "[network]")
     NullPositionsFeed feed;
     feed.tick();
     SUCCEED();
+}
+
+TEST_CASE("SUBSCRIBE BRAIN streams the lines of that player", "[network][brain]")
+{
+    FakeGame game;
+
+    const CommandReply reply = game.table.execute("subscribe brain 3");
+
+    REQUIRE(reply.text == "OK SUBSCRIBE BRAIN version=1");
+    REQUIRE_FALSE(reply.closeConnection);
+    REQUIRE(reply.logStream.has_value());
+    game.brainBroadcaster->publish("{}");
+    game.broadcaster->publish("POS 1");
+    REQUIRE(reply.logStream->viewer->drain() == std::vector<std::string>{"{}"});
+}
+
+TEST_CASE("SUBSCRIBE BRAIN of an unknown player or outside the playing state is refused with one line", "[network][brain]")
+{
+    FakeGame game;
+
+    const CommandReply unknown = game.table.execute("SUBSCRIBE BRAIN 4");
+    REQUIRE(unknown.text == "ERROR SUBSCRIBE BRAIN: no player 4 with a brain that has rules");
+    REQUIRE(unknown.closeConnection);
+    REQUIRE_FALSE(unknown.logStream.has_value());
+
+    game.playing = false;
+    const CommandReply notPlaying = game.table.execute("SUBSCRIBE BRAIN 3");
+    REQUIRE(notPlaying.text == "ERROR SUBSCRIBE only works while a game is being played");
+    REQUIRE_FALSE(notPlaying.logStream.has_value());
 }

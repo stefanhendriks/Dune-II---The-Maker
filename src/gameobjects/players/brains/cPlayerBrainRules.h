@@ -39,6 +39,8 @@ public:
 
     void think() override;
 
+    std::optional<RunnerSnapshot> ruleSnapshot() const override { return m_ruleRunner.snapshot(m_scriptMemory); }
+
     void onNotifyGameEvent(const s_GameEvent &event) override;
 
 private:

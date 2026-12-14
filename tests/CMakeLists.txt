@@ -35,6 +35,7 @@ set(TEST_FILES
     ${CMAKE_CURRENT_SOURCE_DIR}/gameobjects/test_FlyCapability.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/gameobjects/test_HarvestCapability.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/map/test_MapGeometry.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/network/test_BrainFeed.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/network/test_BrainSnapshot.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/network/test_CommandTable.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/network/test_GetLogCommand.cpp
@@ -110,6 +111,7 @@ set(TEST_SOURCES
     ${CMAKE_SOURCE_DIR}/src/utils/techtree/TechTreeLoader.cpp
     ${CMAKE_SOURCE_DIR}/src/utils/cHandleArgument.cpp
     ${CMAKE_SOURCE_DIR}/src/gameobjects/map/MapGeometry.cpp
+    ${CMAKE_SOURCE_DIR}/src/network/BrainFeed.cpp
     ${CMAKE_SOURCE_DIR}/src/network/BrainSnapshot.cpp
     ${CMAKE_SOURCE_DIR}/src/network/CommandTable.cpp
     ${CMAKE_SOURCE_DIR}/src/network/GetLogCommand.cpp
