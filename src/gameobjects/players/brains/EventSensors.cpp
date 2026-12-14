@@ -1,0 +1,44 @@
+/**
+ * @file EventSensors.cpp
+ *
+ * Dune 2 - The Maker
+ *
+ * @author Stefan Hendriks & the D2TM Team
+ * @www http://www.dune2themaker.com
+ * @copyright Copyright (c) 2002 - 2026 Stefan Hendriks and contributors
+ * @license This software is released under the MIT License. See LICENSE.md.
+ *
+ * Note: Dune 2 is a trademark of Westwood Studios/Electronic Arts.
+ *
+ * This is a non-commercial educational project.
+ */
+
+
+#include "EventSensors.hpp"
+
+namespace brains {
+
+void EventSensors::raise(ScriptMemory &memory, std::string_view alarm, int threatCell)
+{
+    memory.setVar(alarm, ScriptValue{1});
+    memory.setVar(THREAT_CELL, ScriptValue{threatCell});
+    m_ticksLeft.insert_or_assign(std::string(alarm), ALARM_TIMEOUT_TICKS);
+}
+
+void EventSensors::think(ScriptMemory &memory)
+{
+    for (auto it = m_ticksLeft.begin(); it != m_ticksLeft.end();) {
+        const auto value = memory.getVar(it->first);
+        const bool handled = !value || *value == ScriptValue{0};
+        if (!handled && --it->second <= 0) {
+            memory.setVar(it->first, ScriptValue{0});
+        }
+        if (handled || it->second <= 0) {
+            it = m_ticksLeft.erase(it);
+        } else {
+            ++it;
+        }
+    }
+}
+
+}

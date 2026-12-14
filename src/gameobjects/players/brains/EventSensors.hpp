@@ -1,0 +1,51 @@
+/**
+ * @file EventSensors.hpp
+ *
+ * Dune 2 - The Maker
+ *
+ * @author Stefan Hendriks & the D2TM Team
+ * @www http://www.dune2themaker.com
+ * @copyright Copyright (c) 2002 - 2026 Stefan Hendriks and contributors
+ * @license This software is released under the MIT License. See LICENSE.md.
+ *
+ * Note: Dune 2 is a trademark of Westwood Studios/Electronic Arts.
+ *
+ * This is a non-commercial educational project.
+ */
+
+#pragma once
+
+#include "ScriptMemory.hpp"
+
+#include <map>
+#include <string>
+#include <string_view>
+
+namespace brains {
+
+// Alarms for the rules of a brain: variables that the brain code sets when something happens to the player, and that
+// rules read in WHEN. Rules never see the game event itself. A rule that handled an alarm sets the variable back to 0;
+// an alarm nobody handled is cleared after ALARM_TIMEOUT_TICKS, so it does not stay forever.
+// To add a sensor: add its name below, call raise() where the event is seen, and list it in docs/ai-rules.md.
+class EventSensors {
+public:
+    // brain ticks are 100 ms, so 30 seconds
+    static constexpr int ALARM_TIMEOUT_TICKS = 300;
+
+    static constexpr std::string_view BASE_ATTACKED = "base_attacked";
+    static constexpr std::string_view HARVESTER_ATTACKED = "harvester_attacked";
+    static constexpr std::string_view UNIT_ATTACKED = "unit_attacked";
+    // where the last alarm came from, a cell number; the timeout does not clear it
+    static constexpr std::string_view THREAT_CELL = "threat_cell";
+
+    // the alarm becomes 1 (again, when it was handled) and its timeout starts over; the threat cell is the new one
+    void raise(ScriptMemory &memory, std::string_view alarm, int threatCell);
+
+    // call once every brain tick: forgets the alarms that a rule handled, clears the ones that timed out
+    void think(ScriptMemory &memory);
+
+private:
+    std::map<std::string, int, std::less<>> m_ticksLeft; // of the alarms that are on
+};
+
+}
