@@ -207,6 +207,7 @@ set(D2TM_SOURCES
     utils/RNG.cpp
     utils/SfxTrackAllocator.cpp
     utils/texture_utils.cpp
+    network/BrainSnapshot.cpp
     network/CommandTable.cpp
     network/GetLogCommand.cpp
     network/GetMapsCommand.cpp
