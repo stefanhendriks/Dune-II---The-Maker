@@ -24,11 +24,14 @@
 #include <filesystem>
 #include <format>
 #include <map>
+#include <memory>
 #include <optional>
 #include <sstream>
 #include <string_view>
 
 using brains::AIRule;
+using brains::Arithmetic;
+using brains::ArithmeticOp;
 using brains::CompareOp;
 using brains::Comparison;
 using brains::Condition;
@@ -693,7 +696,7 @@ private:
             fail("WHEN ends with AND");
         } else if (peek() == "AND" || peek() == ")") {
             fail(std::format("expected a condition, found '{}'", peek()));
-        } else if (accept("(")) {
+        } else if (peek() == "(" && !comparesAhead() && accept("(")) {
             std::optional<std::vector<Condition>> group = readAll(rule);
             if (!group) return std::nullopt;
             if (accept(")")) return Condition{std::move(*group), negated};
@@ -708,14 +711,9 @@ private:
     std::optional<Condition> readTest(AIRule& rule, bool negated)
     {
         const bool isCall = peek(1) == "(";
-        std::size_t length = 1; // words of the first value
-        if (isCall) {
-            while (!peek(length).empty() && peek(length) != ")") length++;
-            length++;
-        }
         const std::string first = isCall ? peek() + "()" : peek();
 
-        if (!toCompareOp(peek(length))) {
+        if (!comparesAhead()) {
             const std::optional<brains::PlayerSensor> sensor = toPlayerSensor(peek());
             if (isCall && sensor && brains::isYesNo(*sensor)) {
                 const std::optional<Operand> value = readOperand(rule);
@@ -729,16 +727,108 @@ private:
             }
             return std::nullopt;
         }
-        if (peek(length + 1).empty()) {
-            fail(std::format("nothing to compare '{}' with", first));
+        const std::size_t start = m_at;
+        const std::optional<Operand> left = readExpression(rule);
+        if (!left) return std::nullopt;
+        const std::string leftText = wordsAsText(start, m_at);
+        const std::optional<CompareOp> op = toCompareOp(peek());
+        if (!op) {
+            fail(std::format("expected < > IS or an operator after '{}', found '{}'", leftText, peek()));
             return std::nullopt;
         }
-        const std::optional<Operand> left = readOperand(rule);
-        if (!left) return std::nullopt;
-        const CompareOp op = *toCompareOp(take());
-        const std::optional<Operand> right = readOperand(rule);
+        take();
+        if (peek().empty()) {
+            fail(std::format("nothing to compare '{}' with", leftText));
+            return std::nullopt;
+        }
+        const std::optional<Operand> right = readExpression(rule);
         if (!right) return std::nullopt;
-        return asCondition(Comparison{*left, op, *right}, negated);
+        return asCondition(Comparison{*left, *op, *right}, negated);
+    }
+
+    // the words from up to (not including) until, as they were written: "money() + 5"
+    std::string wordsAsText(std::size_t from, std::size_t until) const
+    {
+        std::string text;
+        for (std::size_t at = from; at < until; at++) {
+            const std::string& word = m_words[at];
+            const bool glued = word == "(" || word == ")" || text.empty() || text.back() == '(';
+            text += (glued ? "" : " ") + word;
+        }
+        return text;
+    }
+
+    // whether a < > or IS follows before the end of this condition (outside parentheses that are opened after this
+    // point), so "(a + 1) < b" is a comparison and "(a < 1 AND b < 2)" is a group
+    bool comparesAhead() const
+    {
+        int depth = 0;
+        for (std::size_t ahead = 0; !peek(ahead).empty(); ahead++) {
+            const std::string word = peek(ahead);
+            if (word == "(") {
+                depth++;
+            } else if (word == ")") {
+                if (depth == 0) return false;
+                depth--;
+            } else if (depth == 0 && toCompareOp(word)) {
+                return true;
+            } else if (depth == 0 && word == "AND") {
+                return false;
+            }
+        }
+        return false;
+    }
+
+    // numbers, variables and functions with + - and *, and parentheses: "money() - 2 * count_building(SILO)". The
+    // operators are words of their own, so with spaces around them. * goes before + and -, the rest goes from left to
+    // right. A single value is itself, so it can be a function about a worm.
+    std::optional<Operand> readExpression(AIRule& rule)
+    {
+        std::optional<Operand> result = readProduct(rule);
+        while (result && (peek() == "+" || peek() == "-")) {
+            const ArithmeticOp op = take() == "+" ? ArithmeticOp::ADD : ArithmeticOp::SUBTRACT;
+            result = readArithmetic(rule, *result, op, &RuleReader::readProduct);
+        }
+        return result;
+    }
+
+    std::optional<Operand> readProduct(AIRule& rule)
+    {
+        std::optional<Operand> result = readTerm(rule);
+        while (result && accept("*")) {
+            result = readArithmetic(rule, *result, ArithmeticOp::MULTIPLY, &RuleReader::readTerm);
+        }
+        return result;
+    }
+
+    std::optional<Operand> readArithmetic(AIRule& rule, const Operand& left, ArithmeticOp op,
+                                          std::optional<Operand> (RuleReader::*readRight)(AIRule&))
+    {
+        const char symbol = op == ArithmeticOp::ADD ? '+' : (op == ArithmeticOp::SUBTRACT ? '-' : '*');
+        if (peek().empty() || peek() == ")") {
+            fail(std::format("expected a value after '{}'", symbol));
+            return std::nullopt;
+        }
+        const std::optional<Operand> right = (this->*readRight)(rule);
+        if (!right) return std::nullopt;
+        if (std::holds_alternative<RuleCondition>(left) || std::holds_alternative<RuleCondition>(*right)) {
+            fail("a function about a worm can not be used in arithmetic");
+            return std::nullopt;
+        }
+        return Operand{std::make_shared<const Arithmetic>(Arithmetic{left, op, *right})};
+    }
+
+    // a value, or an expression in parentheses
+    std::optional<Operand> readTerm(AIRule& rule)
+    {
+        if (!accept("(")) return readOperand(rule);
+
+        const std::optional<Operand> inner = readExpression(rule);
+        if (inner && !accept(")")) {
+            fail(peek().empty() ? "'(' is not closed" : std::format("expected '+', '-', '*' or ')', found '{}'", peek()));
+            return std::nullopt;
+        }
+        return inner;
     }
 
     // "idle() IS FALSE" is stored as "NOT idle()", so every check on a function sees both forms
@@ -928,16 +1018,27 @@ private:
         }
         m_words = words;
         m_at = 3;
-        const std::optional<Operand> value = readOperand(rule);
+        const std::optional<Operand> value = readExpression(rule);
         if (!value) return;
 
-        if (std::holds_alternative<brains::VariableName>(*value) || m_at != m_words.size()) {
-            fail("SET needs TRUE, FALSE, a number or one function after TO");
+        if (m_at != m_words.size()) {
+            fail(peek() == "/" ? "there is no division, only + - and *" :
+                 std::format("SET needs one value or an expression with + - and * after TO, found '{}' after it", peek()));
             return;
         }
         rule.assignment = brains::Assignment{words[1], *value};
     }
 };
+
+void collectVariables(const Operand& operand, std::vector<std::string>& names)
+{
+    if (const auto* variable = std::get_if<brains::VariableName>(&operand)) {
+        names.push_back(variable->name);
+    } else if (const auto* arithmetic = std::get_if<std::shared_ptr<const brains::Arithmetic>>(&operand)) {
+        collectVariables((*arithmetic)->left, names);
+        collectVariables((*arithmetic)->right, names);
+    }
+}
 
 void collectVariables(const std::vector<Condition>& conditions, std::vector<std::string>& names)
 {
@@ -945,11 +1046,8 @@ void collectVariables(const std::vector<Condition>& conditions, std::vector<std:
         if (const auto* group = std::get_if<std::vector<Condition>>(&condition.term)) {
             collectVariables(*group, names);
         } else if (const auto* comparison = std::get_if<Comparison>(&condition.term)) {
-            for (const Operand& operand : {comparison->left, comparison->right}) {
-                if (const auto* variable = std::get_if<brains::VariableName>(&operand)) {
-                    names.push_back(variable->name);
-                }
-            }
+            collectVariables(comparison->left, names);
+            collectVariables(comparison->right, names);
         }
     }
 }
@@ -962,6 +1060,7 @@ void checkVariables(const brains::AIRuleSet& ruleSet, std::vector<std::string>& 
         collectVariables(rule.when, names);
         if (rule.assignment) {
             names.push_back(rule.assignment->variable);
+            collectVariables(rule.assignment->value, names);
         }
         for (const std::string& name : names) {
             if (!ruleSet.stateVariables.contains(name)) {
