@@ -86,7 +86,7 @@ void cPlayerBrainRules::onNotifyGameEvent(const s_GameEvent &event)
 void cPlayerBrainRules::onDamaged(const DamagedEvent &event)
 {
     int threatCell = event.atCell;
-    if (event.originType == eBuildType::UNIT) {
+    if (event.originType == eBuildType::UNIT && event.originId > -1) {
         cUnit *attacker = m_objects->getUnit(event.originId);
         if (attacker->isValid()) {
             if (attacker->getPlayer()->isSameTeamAs(player)) return;
@@ -96,7 +96,7 @@ void cPlayerBrainRules::onDamaged(const DamagedEvent &event)
 
     if (event.entityType == eBuildType::STRUCTURE) {
         m_sensors.raise(m_scriptMemory, EventSensors::BASE_ATTACKED, threatCell);
-    } else if (event.entityType == eBuildType::UNIT) {
+    } else if (event.entityType == eBuildType::UNIT && event.entityID > -1) {
         if (m_objects->getUnit(event.entityID)->isHarvester()) {
             m_sensors.raise(m_scriptMemory, EventSensors::HARVESTER_ATTACKED, threatCell);
         }
