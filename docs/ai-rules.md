@@ -80,7 +80,7 @@ Parentheses group conditions and can be nested. A group holds when all of its co
 
 ## Comparisons (also conditions)
 
-Written as `<value> <operator> <value>`, with spaces around the operator.
+Written as `<expression> <operator> <expression>`, with spaces around the operator. An expression is a value, or values with arithmetic, see [Arithmetic](#arithmetic).
 
 The functions about a worm above are also values (`TRUE` or `FALSE`): `idle() IS TRUE` is the same as `idle()`, and `idle() IS FALSE` the same as `NOT idle()`.
 
@@ -89,6 +89,26 @@ The functions about a worm above are also values (`TRUE` or `FALSE`): `idle() IS
 | `<` | Left is smaller than right. |
 | `>` | Left is bigger than right. |
 | `IS` | Left and right are the same. |
+
+## Arithmetic
+
+Wherever a comparison or `SET` takes a value, it takes an expression: values with `+`, `-` and `*` between them, and parentheses.
+
+```ini
+[Rule: Rich]
+WHEN money() > count_building(REFINERY) * 500
+DO SET score TO score + 5
+PRIORITY 1
+COOLDOWN 10
+```
+
+- The operators are words of their own: put spaces around `+`, `-` and `*`. `5 - 3` is a subtraction, `-3` a negative number.
+- `*` goes before `+` and `-`; the rest goes from left to right (`10 - 2 - 3` is 5). Parentheses go first.
+- Whole numbers only, there is no division. `TRUE` is 1 and `FALSE` is 0. A result that does not fit in a whole number (about 2 billion) is cut off to the biggest or smallest one.
+- Operands are numbers, variables, `worm_count()`, `desired_worms()` and functions about the player. A function about a worm (`idle()`) can not be used in arithmetic.
+- A variable that was never set makes the whole expression empty: a comparison with it does not hold and a `SET` does nothing. Variables listed in `[StateVariables]` are always set.
+- Parentheses before a comparison belong to it when an operator follows the closing one: `(money() + 200) > 1000` is a comparison, `(money() > 1000 AND idle())` is a group of conditions.
+- `WEIGHT` has its own, smaller form (numbers and functions about the player only, no parentheses) and is not changed.
 
 ## Values
 
@@ -163,7 +183,7 @@ Planned: `reserved_money()`, the budget already locked by a rule with a higher p
 | `order_from_starport(<unit>)` | Orders the unit from the starport and pays its starport price, as a human order does; a frigate delivers it. Nothing happens when the starport does not accept orders, does not offer the unit, or the player can not pay for it. |
 | `pause(<ticks>)` | From the next brain tick on, the brain checks no rule for that many ticks (about 100 ms each), and no `COOLDOWN` counts; then it goes on. The rules after it in this tick still run; when one of them pauses too, the last `pause()` decides the length. Variables still get their start value during a pause. `<ticks>` is a whole number, 0 or more, or `chance(<least>, <most>)` with a least of 0 or more: `pause(chance(0, 24))`. A rule that pauses once only needs a variable that a second rule sets in the same tick, see `SkirmishRules.brn`. |
 | `move_squad()` | The idle units of the squad go to its target, or attack it when it is an enemy. Nothing happens without a target, or when no unit is idle. |
-| `SET <variable> TO <value>` | Gives the variable a value: `TRUE`, `FALSE`, a whole number or a function. Another variable and arithmetic are not possible. |
+| `SET <variable> TO <expression>` | Gives the variable a value: `TRUE`, `FALSE`, a whole number, a variable, a function, or arithmetic of them: `SET score TO score + 5`. |
 
 ## Action channels
 
