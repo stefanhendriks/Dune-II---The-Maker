@@ -36,6 +36,9 @@ public:
 
     void clearScriptVars();
 
+    // all variables that were set, by name
+    const std::map<std::string, ScriptValue, std::less<>> &vars() const { return m_vars; }
+
 private:
     std::map<std::string, ScriptValue, std::less<>> m_vars;
 };

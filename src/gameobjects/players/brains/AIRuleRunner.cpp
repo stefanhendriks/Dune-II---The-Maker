@@ -294,6 +294,7 @@ void perform(const AIRule &rule, UnitId worm, const AIBlackboard &blackboard, Sc
 } // namespace
 
 AIRuleRunner::AIRuleRunner(const AIRuleSet &ruleSet) :
+    m_name(ruleSet.name),
     m_stateVariables(ruleSet.stateVariables)
 {
     for (const AIRule &rule : ruleSet.rules) {
@@ -305,9 +306,39 @@ AIRuleRunner::AIRuleRunner(const AIRuleSet &ruleSet) :
     });
 }
 
+RunnerSnapshot AIRuleRunner::snapshot(const ScriptMemory &memory) const
+{
+    RunnerSnapshot result;
+    result.brainName = m_name;
+    result.pausedTicks = m_pausedTicks;
+    for (const auto &[name, value] : memory.vars()) {
+        result.vars.emplace_back(name, std::to_underlying(value));
+    }
+    for (const ScheduledRule &scheduled : m_rules) {
+        const AIRule &rule = scheduled.rule;
+        RuleSnapshot &out = result.rules.emplace_back();
+        out.name = rule.name;
+        out.priority = std::to_underlying(rule.priority);
+        out.action = rule.action;
+        out.gameRule = rule.isGameRule();
+        out.weight = scheduled.weight;
+        out.cooldown = std::to_underlying(rule.cooldown);
+        out.cooldownMax = std::to_underlying(rule.maxCooldown);
+        out.left = out.gameRule ? scheduled.ticksLeft.value_or(out.cooldown) : out.cooldown - scheduled.ticksWaited;
+        out.when = scheduled.when;
+        out.fired = scheduled.fired;
+        out.blocked = scheduled.blocked;
+    }
+    return result;
+}
+
 void AIRuleRunner::think(const AIBlackboard &blackboard, ScriptMemory &memory, AICommander &commander,
                                bool controlsWorms)
 {
+    for (ScheduledRule &scheduled : m_rules) {
+        scheduled.fired = false;
+        scheduled.blocked = RuleBlock::NONE;
+    }
     for (const auto &[name, value] : m_stateVariables) {
         if (!memory.getVar(name)) {
             set(name, value, blackboard, memory, noWorm);
@@ -341,6 +372,7 @@ std::vector<AIRuleRunner::ScheduledRule *> AIRuleRunner::gameRulesInOrder(const 
             if (!it->rule.isGameRule()) continue;
             weighted.push_back(&*it);
             weights.push_back(weightOf(it->rule.weight, blackboard));
+            it->weight = weights.back();
         }
         if (weighted.size() == 1) {
             order.push_back(weighted.front()); // nothing to roll
@@ -366,7 +398,23 @@ std::vector<AIRuleRunner::ScheduledRule *> AIRuleRunner::gameRulesInOrder(const 
 void AIRuleRunner::thinkGameRule(ScheduledRule &scheduled, const AIBlackboard &blackboard, ScriptMemory &memory,
                                        AICommander &commander)
 {
-    if (!gameRuleHolds(scheduled.rule, blackboard, memory)) {
+    scheduled.due = false;
+    runGameRule(scheduled, blackboard, memory, commander);
+    if (!scheduled.due || scheduled.blocked != RuleBlock::NONE) return;
+
+    // the rule is due again next tick when its action did nothing
+    if (scheduled.ticksLeft) {
+        scheduled.blocked = RuleBlock::COMMANDER;
+    } else {
+        scheduled.fired = true;
+    }
+}
+
+void AIRuleRunner::runGameRule(ScheduledRule &scheduled, const AIBlackboard &blackboard, ScriptMemory &memory,
+                                       AICommander &commander)
+{
+    scheduled.when = gameRuleHolds(scheduled.rule, blackboard, memory);
+    if (!scheduled.when) {
         scheduled.ticksLeft.reset();
         return;
     }
@@ -377,22 +425,26 @@ void AIRuleRunner::thinkGameRule(ScheduledRule &scheduled, const AIBlackboard &b
         scheduled.ticksLeft = most > least ? least + blackboard.randomNumberBelow(most - least + 1) : least;
     }
     if (--*scheduled.ticksLeft > 0) return;
+    scheduled.due = true;
 
     // the action is not done when another one took the channel, or when the commander could not do it: the rule
     // is due again next tick and takes nothing from the others
     if (channelOf(scheduled.rule.action) == ActionChannel::CONSTRUCTION) {
         if (m_constructionUsed) {
             scheduled.ticksLeft = 1;
+            scheduled.blocked = RuleBlock::CHANNEL;
             return;
         }
     }
     if (channelOf(scheduled.rule.action) == ActionChannel::STARPORT && m_starportUsed) {
         scheduled.ticksLeft = 1;
+        scheduled.blocked = RuleBlock::CHANNEL;
         return;
     }
 
     if (scheduled.rule.action == RuleAction::MOVE_SQUAD && m_squadsOrdered.contains(*scheduled.rule.squad)) {
         scheduled.ticksLeft = 1;
+        scheduled.blocked = RuleBlock::CHANNEL;
         return;
     }
 
@@ -483,7 +535,7 @@ void AIRuleRunner::thinkGameRule(ScheduledRule &scheduled, const AIBlackboard &b
 
 void AIRuleRunner::thinkWorms(const AIBlackboard &blackboard, ScriptMemory &memory, AICommander &commander)
 {
-    std::vector<const AIRule *> dueRules;
+    std::vector<ScheduledRule *> dueRules;
     for (ScheduledRule &scheduled : m_rules) {
         if (scheduled.rule.isGameRule()) continue;
 
@@ -491,27 +543,35 @@ void AIRuleRunner::thinkWorms(const AIBlackboard &blackboard, ScriptMemory &memo
         if (scheduled.ticksWaited < std::to_underlying(scheduled.rule.cooldown)) continue;
 
         scheduled.ticksWaited = 0;
-        dueRules.push_back(&scheduled.rule);
+        scheduled.when = false; // checked again below, for every worm
+        dueRules.push_back(&scheduled);
     }
     if (dueRules.empty()) return;
 
     // once a hunting rule has been checked, the worm waits for its next scan
-    const bool hunts = std::ranges::any_of(dueRules, [](const AIRule *rule) {
-        return asksReadyToHunt(rule->when);
+    const bool hunts = std::ranges::any_of(dueRules, [](const ScheduledRule *scheduled) {
+        return asksReadyToHunt(scheduled->rule.when);
     });
 
     for (UnitId worm : blackboard.mySandworms()) {
         WormCell cell(blackboard);
         bool ordered = false;
-        for (const AIRule *rule : dueRules) {
+        for (ScheduledRule *scheduled : dueRules) {
+            const AIRule *rule = &scheduled->rule;
             const bool isOrder = channelOf(rule->action) == ActionChannel::TACTICAL;
-            if (isOrder && ordered) continue;
+            if (isOrder && ordered) {
+                if (!scheduled->fired) scheduled->blocked = RuleBlock::CHANNEL; // not asked: the worm had its order
+                continue;
+            }
 
             const bool matches = allHold(rule->when, blackboard, memory, [&](RuleCondition condition) {
                 return holds(condition, *rule, worm, blackboard, cell);
             });
+            scheduled->when = scheduled->when || matches;
             if (!matches) continue;
 
+            scheduled->fired = true;
+            scheduled->blocked = RuleBlock::NONE;
             perform(*rule, worm, blackboard, memory, commander, cell);
             if (rule->action == RuleAction::DIE) break; // nothing left to ask about this worm
             ordered = ordered || isOrder;

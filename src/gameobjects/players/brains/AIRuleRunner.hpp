@@ -19,8 +19,40 @@
 #include "AIRule.hpp"
 
 #include <set>
+#include <string>
+#include <utility>
+#include <vector>
 
 namespace brains {
+
+// why a rule that was due did not do its action
+enum class RuleBlock {
+    NONE,
+    CHANNEL, // another rule took the channel (or, for a rule about worms, the worm had its order already)
+    COMMANDER // the commander could not do it
+};
+
+// What one rule did in the last think(), for a debug viewer. Read only: nothing in here changes how rules run.
+struct RuleSnapshot {
+    std::string name;
+    int priority = 0;
+    RuleAction action{};
+    bool gameRule = false;
+    int weight = 1; // of a game rule: as it was when the rules were put in order
+    int cooldown = 0;
+    int cooldownMax = 0;
+    int left = 0; // brain ticks until the rule is due
+    bool when = false; // of a rule about worms: for at least one worm, as of the last time the rule was checked
+    bool fired = false; // did its action in the last think()
+    RuleBlock blocked = RuleBlock::NONE; // was due in the last think(), but did not do its action
+};
+
+struct RunnerSnapshot {
+    std::string brainName;
+    int pausedTicks = 0;
+    std::vector<std::pair<std::string, int>> vars; // of the brain, by name
+    std::vector<RuleSnapshot> rules; // highest priority first
+};
 
 // Runs the rules of a brain.
 // A rule about a worm is checked once every COOLDOWN brain ticks, for all worms at once, highest PRIORITY first.
@@ -40,13 +72,23 @@ public:
     // call once every brain tick. Without controlsWorms only the game rules run.
     void think(const AIBlackboard &blackboard, ScriptMemory &memory, AICommander &commander, bool controlsWorms);
 
+    // what the rules did in the last think(), with the variables of the memory the runner was given
+    RunnerSnapshot snapshot(const ScriptMemory &memory) const;
+
 private:
     struct ScheduledRule {
         AIRule rule;
         int ticksWaited = 0;
         std::optional<int> ticksLeft{}; // of a game rule
+        // for snapshot()
+        int weight = 1;
+        bool when = false;
+        bool fired = false;
+        bool due = false; // a game rule that reached the end of its cooldown in this think()
+        RuleBlock blocked = RuleBlock::NONE;
     };
 
+    std::string m_name; // of the rule set
     std::vector<ScheduledRule> m_rules; // highest priority first
     std::map<std::string, Operand> m_stateVariables; // start values
 
@@ -62,6 +104,9 @@ private:
 
     void thinkGameRule(ScheduledRule &scheduled, const AIBlackboard &blackboard, ScriptMemory &memory,
                        AICommander &commander);
+
+    void runGameRule(ScheduledRule &scheduled, const AIBlackboard &blackboard, ScriptMemory &memory,
+                     AICommander &commander);
 
     void thinkWorms(const AIBlackboard &blackboard, ScriptMemory &memory, AICommander &commander);
 };
