@@ -41,14 +41,11 @@ public:
 };
 
 // Gives the line of a player's brain to every client that subscribed to that player. Each player has its own
-// broadcaster. Nothing is collected for a player while nobody is subscribed to it. The source runs on the game thread.
+// broadcaster. Nothing is collected for a player while nobody is subscribed to it. A slow client loses the oldest lines (the limit is SubscribeAccess::maxQueuedLines, as for POSITIONS). The source runs on the game thread.
 class BroadcastBrainFeed : public BrainFeed {
 public:
     // nullopt: this player has no brain with rules (now)
     using Source = std::function<std::optional<BrainSnapshot>(int player)>;
-
-    // how many lines a slow client may fall behind before the oldest are dropped: 2 seconds
-    static constexpr std::size_t MAX_QUEUED_LINES = 20;
 
     BroadcastBrainFeed(int maxPlayers, Source source);
 
