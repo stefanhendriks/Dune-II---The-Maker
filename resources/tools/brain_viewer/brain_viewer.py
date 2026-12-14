@@ -261,6 +261,7 @@ def replay_worker(path, lines, stop):
             lines.put(("line", line))
             if line.startswith("{"):
                 stop.wait(FRAME_INTERVAL_S)
+        stop.wait(FRAME_INTERVAL_S)  # a file without frames must not spin
 
 
 class BrainViewer:
