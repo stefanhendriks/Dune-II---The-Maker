@@ -18,6 +18,7 @@
 #include "cPlayerBrain.h"
 #include "AIRuleRunner.hpp"
 #include "BasePlan.hpp"
+#include "EventSensors.hpp"
 #include "PlayerAICommander.hpp"
 #include "Squads.hpp"
 
@@ -47,9 +48,11 @@ private:
     void onEntityDiscovered(const CommonEvent &event);
     void forgetTarget(SquadDestination enemy);
     void onUnitEvent(eGameEventType eventType, const CommonEvent &event);
+    void onDamaged(const DamagedEvent &event);
 
     AIRuleRunner m_ruleRunner;
     ScriptMemory m_scriptMemory;
+    EventSensors m_sensors;
     std::unique_ptr<AIBlackboard> m_blackboard;
     BasePlan m_basePlan;
     Squads m_squads;
