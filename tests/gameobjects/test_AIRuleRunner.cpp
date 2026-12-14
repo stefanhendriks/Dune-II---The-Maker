@@ -1692,3 +1692,106 @@ TEST_CASE("AI rules - the comparison operators < > and IS hold as they read", "[
         CHECK(memory.getVar("v" + std::to_string(i)) == brains::ScriptValue{comparisons[i].second ? 1 : 0});
     }
 }
+
+TEST_CASE("Snapshot - a rule about worms counts down, and shows when it matched and fired", "[ai][snapshot]")
+{
+    using brains::AIRule;
+    using brains::RuleAction;
+    using brains::RuleCondition;
+    FakeBlackboard blackboard;
+    blackboard.worms = {UnitId{1}};
+    FakeCommander commander;
+    AIRule hunt{.name = "Hunt", .when = {{RuleCondition::UNIT_WITHIN}}, .action = RuleAction::ATTACK_UNIT,
+                .priority = brains::RulePriority{5}, .cooldown = brains::BrainTicks{3}};
+    hunt.unitRange = brains::Cells{4};
+    brains::AIRuleRunner runner(brains::AIRuleSet{.name = "Test Brain", .rules = {hunt}});
+
+    tick(runner, blackboard, commander, 1);
+    brains::ScriptMemory memory;
+    brains::RunnerSnapshot snapshot = runner.snapshot(memory);
+    REQUIRE(snapshot.brainName == "Test Brain");
+    REQUIRE(snapshot.rules.size() == 1);
+    CHECK(snapshot.rules[0].name == "Hunt");
+    CHECK(snapshot.rules[0].priority == 5);
+    CHECK(snapshot.rules[0].action == RuleAction::ATTACK_UNIT);
+    CHECK_FALSE(snapshot.rules[0].gameRule);
+    CHECK(snapshot.rules[0].cooldown == 3);
+    CHECK(snapshot.rules[0].left == 2);
+    CHECK_FALSE(snapshot.rules[0].fired);
+
+    // due, but nothing is near
+    tick(runner, blackboard, commander, 2);
+    snapshot = runner.snapshot(memory);
+    CHECK(snapshot.rules[0].left == 3);
+    CHECK_FALSE(snapshot.rules[0].when);
+    CHECK_FALSE(snapshot.rules[0].fired);
+
+    blackboard.prey = UnitId{9};
+    tick(runner, blackboard, commander, 3);
+    snapshot = runner.snapshot(memory);
+    CHECK(snapshot.rules[0].when);
+    CHECK(snapshot.rules[0].fired);
+    CHECK(commander.attacked.size() == 1);
+
+    // the next tick it is not due: fired is only true for the tick it happened in, the last answer to when stays
+    tick(runner, blackboard, commander, 1);
+    snapshot = runner.snapshot(memory);
+    CHECK(snapshot.rules[0].when);
+    CHECK_FALSE(snapshot.rules[0].fired);
+    CHECK(snapshot.rules[0].left == 2);
+}
+
+TEST_CASE("Snapshot - a game rule that lost its channel or could not act says why", "[ai][snapshot]")
+{
+    FakeBlackboard blackboard;
+    FakeCommander commander;
+    brains::AIRuleRunner runner(brains::AIRuleSet{.name = "test", .rules = {
+        buildRule(brains::RuleAction::PLACE_STRUCTURE, 1),
+        buildRule(brains::RuleAction::BUILD_STRUCTURE, 2),
+        buildRule(brains::RuleAction::TRAIN_UNIT, 0),
+    }});
+
+    tick(runner, blackboard, commander, 1);
+    brains::ScriptMemory memory;
+    brains::RunnerSnapshot snapshot = runner.snapshot(memory);
+    REQUIRE(snapshot.rules.size() == 3);
+    // highest priority first
+    CHECK(snapshot.rules[0].action == brains::RuleAction::BUILD_STRUCTURE);
+    CHECK(snapshot.rules[0].gameRule);
+    CHECK(snapshot.rules[0].when);
+    CHECK(snapshot.rules[0].fired);
+    CHECK(snapshot.rules[1].action == brains::RuleAction::PLACE_STRUCTURE);
+    CHECK_FALSE(snapshot.rules[1].fired);
+    CHECK(snapshot.rules[1].blocked == brains::RuleBlock::CHANNEL);
+    CHECK(snapshot.rules[2].fired); // production is another channel
+
+    commander.canBuild = false;
+    commander.canDo = false;
+    tick(runner, blackboard, commander, 1);
+    snapshot = runner.snapshot(memory);
+    CHECK_FALSE(snapshot.rules[0].fired);
+    CHECK(snapshot.rules[0].blocked == brains::RuleBlock::COMMANDER);
+    CHECK(snapshot.rules[1].blocked == brains::RuleBlock::COMMANDER);
+}
+
+TEST_CASE("Snapshot - the pause shows, and the variables are listed", "[ai][snapshot]")
+{
+    FakeBlackboard blackboard;
+    FakeCommander commander;
+    brains::AIRule pause = buildRule(brains::RuleAction::PAUSE, 1);
+    pause.pauseTicks = brains::ScriptValue{3};
+    brains::AIRuleRunner runner(brains::AIRuleSet{.name = "test", .rules = {pause}});
+    brains::ScriptMemory memory;
+    memory.setVar("b", brains::ScriptValue{2});
+    memory.setVar("a", brains::ScriptValue{1});
+
+    tick(runner, blackboard, commander, 1, true, &memory);
+    CHECK(runner.snapshot(memory).pausedTicks == 3);
+    CHECK(runner.snapshot(memory).rules[0].fired);
+
+    tick(runner, blackboard, commander, 1, true, &memory);
+    CHECK(runner.snapshot(memory).pausedTicks == 2);
+    CHECK_FALSE(runner.snapshot(memory).rules[0].fired);
+
+    CHECK(runner.snapshot(memory).vars == std::vector<std::pair<std::string, int>>{{"a", 1}, {"b", 2}});
+}
