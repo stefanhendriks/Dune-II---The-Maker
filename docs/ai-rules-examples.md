@@ -1,0 +1,19 @@
+# AI rule examples
+
+Small example rule files to learn the rule language. Each file teaches one idea and explains every line in comments. They are in `resources/bin/examples/`. Read them in this order. The words are explained in [ai-rules.md](ai-rules.md).
+
+| File | What it teaches |
+|---|---|
+| `01_first_rule.brn` | The shape of a rule: `WHEN`, `DO`, `PRIORITY`, `COOLDOWN`. Build a windtrap when power is low, and place it. |
+| `02_keep_harvesters.brn` | Keep a number of units alive with `count_unit()`, `is_training_unit()`, `factory_idle()` and `NOT`. |
+| `03_chance_and_cooldown.brn` | Do something now and then: `chance()` and a random `COOLDOWN <least> TO <most>`. |
+| `04_variable_as_state.brn` | A variable as memory: one rule sets a flag, another reads it. Two numbers so the flag does not flip every tick. |
+| `05_for_list.brn` | `FOR` writes one rule for every item of a list. |
+| `06_priority_and_weight.brn` | Order and chance between rules: `PRIORITY` and `WEIGHT`. |
+| `07_rebuild_lost_structures.brn` | Rebuild destroyed structures on the same cell with `lost_structure_count()` and `place_structure()`. Give up with `cancel_structure()`. |
+| `08_scout_with_a_squad.brn` | Squads: gather a unit with `assign_unit()`, pick a target, `move_squad()`, `release_squad()`. |
+| `09_attack_with_a_squad.brn` | Attack when there are enough units, and pick a new enemy when the target dies. |
+| `10_squad_template.brn` | `[SquadTemplate]` and `SQUAD EACH_TEMPLATE`: the rules fill a squad for you. |
+| `11_starport_order.brn` | `order_from_starport()`, fallback by priority, and `pause()`. |
+
+A test loads every file in the folder, so the examples always match the real rule language.
