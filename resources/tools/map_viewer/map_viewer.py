@@ -35,6 +35,13 @@ RECONNECT_DELAY_S = 2
 ZOOM_REDRAW_DEBOUNCE_MS = 120
 MAX_CELL_SIZE = 8
 
+BACKGROUND = "#1e2128"
+PANEL = "#272b34"
+TITLE_BACKGROUND = "#343a46"
+TEXT = "#e6e6e6"
+DIM = "#8a909c"
+ACCENT = "#5aa9e6"
+
 # characters written by cPreviewMaps::terrainToMapChar, colours as in seedgen/seed_to_png.py
 COLOURS = {
     ')': (216, 172, 104),  # sand
@@ -245,60 +252,72 @@ class MapViewer:
         self.zoom_redraw_after_id = None
         root.title("D2TM map viewer")
         root.geometry("1280x800")
+        root.configure(bg=BACKGROUND)
 
-        layout = tk.Frame(root)
-        layout.pack(fill=tk.BOTH, expand=True)
+        header = tk.Frame(root, bg=TITLE_BACKGROUND)
+        header.pack(fill=tk.X)
+        tk.Label(header, text="D2TM map viewer", anchor="w", bg=TITLE_BACKGROUND, fg=TEXT,
+             padx=10, pady=8, font=("Courier", 12, "bold")).pack(side=tk.LEFT)
 
-        left = tk.Frame(layout)
+        layout = tk.Frame(root, bg=BACKGROUND)
+        layout.pack(fill=tk.BOTH, expand=True, padx=8, pady=8)
+
+        left = tk.Frame(layout, bg=BACKGROUND)
         left.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
 
-        bar = tk.Frame(left)
+        bar = tk.Frame(left, bg=BACKGROUND)
         bar.pack(fill=tk.X)
-        self.button = tk.Button(bar, text="GET_MAP", command=self.get_map)
+        self.button = tk.Button(bar, text="GET_MAP", command=self.get_map, bg=TITLE_BACKGROUND, fg=TEXT,
+                    activebackground=PANEL, activeforeground=TEXT, disabledforeground=DIM)
         self.button.pack(side=tk.LEFT, padx=4, pady=4)
-        self.live_button = tk.Button(bar, text="LIVE", command=self.toggle_live)
+        self.live_button = tk.Button(bar, text="LIVE", command=self.toggle_live, bg=TITLE_BACKGROUND, fg=TEXT,
+                         activebackground=PANEL, activeforeground=TEXT)
         self.live_button.pack(side=tk.LEFT, padx=4, pady=4)
-        self.status = tk.Label(bar, anchor="w", text=f"{self.host}:{self.port}")
+        self.status = tk.Label(bar, anchor="w", text=f"{self.host}:{self.port}", bg=BACKGROUND, fg=DIM)
         self.status.pack(side=tk.LEFT, fill=tk.X, expand=True)
 
-        menu = tk.Frame(layout, width=220, padx=8, pady=8, bg="#ffffff")
-        menu.pack(side=tk.RIGHT, fill=tk.Y)
+        menu = tk.Frame(layout, width=220, padx=8, pady=8, bg=PANEL,
+                highlightbackground=TITLE_BACKGROUND, highlightthickness=1)
+        menu.pack(side=tk.RIGHT, fill=tk.Y, padx=(8, 0))
         menu.pack_propagate(False)
 
-        menu_title = tk.Label(menu, text="Menu", fg="#202020", bg="#ffffff", anchor="w")
+        menu_title = tk.Label(menu, text="Menu", fg=ACCENT, bg=TITLE_BACKGROUND, anchor="w",
+                      padx=6, font=("Courier", 10, "bold"))
         menu_title.pack(fill=tk.X)
-        host_label = tk.Label(menu, text="IPv4", fg="#202020", bg="#ffffff", anchor="w")
+        host_label = tk.Label(menu, text="IPv4", fg=DIM, bg=PANEL, anchor="w")
         host_label.pack(fill=tk.X, pady=(8, 0))
-        host_entry = tk.Entry(menu, textvariable=self.host_var)
+        host_entry = tk.Entry(menu, textvariable=self.host_var, bg=BACKGROUND, fg=TEXT, insertbackground=TEXT)
         host_entry.pack(fill=tk.X)
-        port_label = tk.Label(menu, text="Port", fg="#202020", bg="#ffffff", anchor="w")
+        port_label = tk.Label(menu, text="Port", fg=DIM, bg=PANEL, anchor="w")
         port_label.pack(fill=tk.X, pady=(8, 0))
-        port_entry = tk.Entry(menu, textvariable=self.port_var)
+        port_entry = tk.Entry(menu, textvariable=self.port_var, bg=BACKGROUND, fg=TEXT, insertbackground=TEXT)
         port_entry.pack(fill=tk.X)
         self.zoom = tk.Scale(menu, from_=8, to=32, resolution=4, orient=tk.HORIZONTAL,
                      variable=self.max_cell_size, label="Cell size", command=self.on_cell_size_change,
-                     bg="#ffffff", fg="#202020", highlightthickness=0)
+                 bg=PANEL, fg=TEXT, troughcolor=BACKGROUND, activebackground=ACCENT, highlightthickness=0)
         self.zoom.pack(fill=tk.X, pady=(10, 0))
         self.zoom.bind("<ButtonRelease-1>", self.on_zoom_release)
 
-        players_box = tk.Frame(menu, bg="#eef3ff", bd=2, relief=tk.GROOVE, padx=8, pady=8)
+        players_box = tk.Frame(menu, bg=PANEL, highlightbackground=TITLE_BACKGROUND, highlightthickness=1)
         players_box.pack(fill=tk.X, pady=(14, 0))
-        players_title = tk.Label(players_box, text="Players", fg="#0f265c", bg="#eef3ff",
-                     anchor="w", font=("TkDefaultFont", 10, "bold"))
+        players_title = tk.Label(players_box, text="Players", fg=ACCENT, bg=TITLE_BACKGROUND,
+                 anchor="w", padx=6, font=("Courier", 10, "bold"))
         players_title.pack(fill=tk.X)
         players_legend = tk.Label(players_box, text="inf units flying buildings",
-                      fg="#314a82", bg="#eef3ff", anchor="w", font=("TkDefaultFont", 9))
-        players_legend.pack(fill=tk.X, pady=(2, 6))
-        self.players_table = tk.Label(players_box, text="P   i   u   f   b\n-----------------", fg="#0f265c", bg="#ffffff",
-                          anchor="nw", justify=tk.LEFT, padx=8, pady=6,
-                          font=("Courier", 11, "bold"), relief=tk.SOLID, bd=1)
+                  fg=DIM, bg=PANEL, anchor="w", padx=6, font=("TkDefaultFont", 9))
+        players_legend.pack(fill=tk.X, pady=(4, 2))
+        self.players_table = tk.Label(players_box, text="P   i   u   f   b\n-----------------", fg=TEXT, bg=PANEL,
+                  anchor="nw", justify=tk.LEFT, padx=6, pady=6,
+                  font=("Courier", 11, "bold"))
         self.players_table.pack(fill=tk.X)
 
-        frame = tk.Frame(left)
+        frame = tk.Frame(left, bg=PANEL, highlightbackground=TITLE_BACKGROUND, highlightthickness=1)
         frame.pack(fill=tk.BOTH, expand=True)
-        self.canvas = tk.Canvas(frame, width=640, height=480, bg="#202020")
-        scroll_y = tk.Scrollbar(frame, orient=tk.VERTICAL, command=self.canvas.yview)
-        scroll_x = tk.Scrollbar(frame, orient=tk.HORIZONTAL, command=self.canvas.xview)
+        self.canvas = tk.Canvas(frame, width=640, height=480, bg=BACKGROUND, highlightthickness=0)
+        scroll_y = tk.Scrollbar(frame, orient=tk.VERTICAL, command=self.canvas.yview,
+                    bg=TITLE_BACKGROUND, troughcolor=BACKGROUND, activebackground=PANEL)
+        scroll_x = tk.Scrollbar(frame, orient=tk.HORIZONTAL, command=self.canvas.xview,
+                    bg=TITLE_BACKGROUND, troughcolor=BACKGROUND, activebackground=PANEL)
         self.canvas.configure(yscrollcommand=scroll_y.set, xscrollcommand=scroll_x.set)
         scroll_y.pack(side=tk.RIGHT, fill=tk.Y)
         scroll_x.pack(side=tk.BOTTOM, fill=tk.X)
