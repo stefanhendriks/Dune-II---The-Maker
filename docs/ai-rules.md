@@ -217,6 +217,33 @@ COOLDOWN 0
 - A name starts with a lower case letter, followed by lower case letters, digits or `_`.
 - There is one set of variables for all worms. Every game starts with the values of `[StateVariables]`.
 
+## Alarm variables
+
+Some events are not given to rules. The brain turns them into variables that a rule reads in `WHEN`, so an alarm is just a variable: list it in `[StateVariables]` (start value `FALSE`) to use it. Only the brain of a player (`cPlayerBrainRules`) sets them.
+
+| Variable | Becomes 1 when |
+|---|---|
+| `base_attacked` | A structure of the player is damaged. |
+| `harvester_attacked` | A harvester of the player is damaged. |
+| `unit_attacked` | A unit of the player is damaged, a harvester included. |
+| `threat_cell` | Set together with every alarm above: the cell of the attacker when it is a unit that is still there, else the cell that was hit. A cell number. Start value 0 (it means nothing until an alarm is on). It is not cleared with the alarm. |
+
+- Damage from a unit of the same team is no alarm.
+- A rule that handled an alarm sets it back to 0 (`SET base_attacked TO FALSE`). The alarm turns 1 again with the next hit.
+- An alarm that no rule handled is set to 0 by the brain after 30 seconds (300 brain ticks), counted from the last hit, so it does not stay on forever.
+
+```ini
+[StateVariables]
+base_attacked = FALSE
+threat_cell = 0
+
+[Rule: Base attack handled]
+WHEN base_attacked IS TRUE
+DO SET base_attacked TO FALSE
+PRIORITY 1
+COOLDOWN 0
+```
+
 ## Rules that are not about a worm
 
 A rule with `DO create_worm()`, `train_unit()`, `build_structure()`, `place_structure()`, `place_new_structure()`, `cancel_structure()`, `order_from_starport()` or `pause()` (these seven do not go with a condition about a worm), or with `DO SET` and no function about a worm (neither in `WHEN` nor after `TO`), runs on its own instead of once per worm. Its `COOLDOWN` only counts while its conditions hold, and `PRIORITY` decides the order among these rules, and `WEIGHT` the chance within one `PRIORITY`. They also run when `DisableWormAi` is on; the rules about a worm do not.
