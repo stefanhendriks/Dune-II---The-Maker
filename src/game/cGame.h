@@ -30,6 +30,7 @@ class cRectangle;
 #include "include/eGameState.h"
 #include "network/NetworkServer.hpp"
 #include "network/NullNetworkServer.hpp"
+#include "network/BrainFeed.hpp"
 #include "network/PositionsFeed.hpp"
 
 #include <memory>
@@ -176,6 +177,7 @@ public:
 
     void thinkFast();
     void startNetworkIfRequested();
+    std::optional<BrainSnapshot> collectBrain(int player); // what SUBSCRIBE BRAIN clients get every thinkNormal
     std::optional<PositionsSnapshot> collectPositions(); // what SUBSCRIBE POSITIONS clients get every thinkNormal
     void thinkNormal();
     void thinkSlow();
@@ -224,6 +226,7 @@ private:
     std::unique_ptr<cKeyboard> m_keyboard;
     std::unique_ptr<Gamepad> m_gamepad;
     std::unique_ptr<NetworkServer> m_networkServer = std::make_unique<NullNetworkServer>(); // a TcpNetworkServer when useNetwork is set
+    std::shared_ptr<BrainFeed> m_brainFeed = std::make_shared<NullBrainFeed>(); // a BroadcastBrainFeed when useNetwork is set
     std::unique_ptr<PositionsFeed> m_positionsFeed = std::make_unique<NullPositionsFeed>(); // a BroadcastPositionsFeed when useNetwork is set
     GamepadCursor m_gamepadCursor;
     GamepadKeys m_gamepadKeys;

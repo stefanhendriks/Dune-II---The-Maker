@@ -115,6 +115,9 @@ public:
 
     void setBrain(std::unique_ptr<brains::cPlayerBrain> brain);
 
+    // what the rules of the brain did in the last think(), empty without a brain or rules
+    std::optional<brains::RunnerSnapshot> getBrainSnapshot() const;
+
     void setHousesInfo(cHousesInfo* housesInfo) {
         d2tm_assert(housesInfo != nullptr);
         m_HousesInfo = housesInfo;

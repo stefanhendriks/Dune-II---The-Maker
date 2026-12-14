@@ -1268,12 +1268,14 @@ void cGame::startNetworkIfRequested()
     });
 
     auto positions = std::make_shared<LogBroadcaster>();
+    auto brainFeed = std::make_shared<BroadcastBrainFeed>(MAX_PLAYERS, [this](int player) { return collectBrain(player); });
     addSubscribeCommand(commands, {
         positions,
         BroadcastPositionsFeed::MAX_QUEUED_LINES,
         [this] { return m_stateMachine->getState() == eGameState::PLAYING; },
         [this] { return m_gameObjectsContext->getMapGeometry()->getWidth(); },
-        [this] { return m_gameObjectsContext->getMapGeometry()->getHeight(); }
+        [this] { return m_gameObjectsContext->getMapGeometry()->getHeight(); },
+        [brainFeed](int player) { return brainFeed->broadcasterFor(player); }
     });
 
     auto server = std::make_unique<TcpNetworkServer>(std::move(commands));
@@ -1285,9 +1287,29 @@ void cGame::startNetworkIfRequested()
         Logger::info(COMP_NONE, "Network", "Listening for commands on TCP port {}", TcpNetworkServer::DEFAULT_PORT);
         m_networkServer = std::move(server);
         m_positionsFeed = std::make_unique<BroadcastPositionsFeed>(positions, [this] { return collectPositions(); });
+        m_brainFeed = std::move(brainFeed);
     } else {
         Logger::error(COMP_NONE, "Network", "Could not listen on TCP port {}: {}", TcpNetworkServer::DEFAULT_PORT, error);
     }
+}
+
+std::optional<BrainSnapshot> cGame::collectBrain(int playerIndex)
+{
+    if (m_stateMachine->getState() != eGameState::PLAYING) return std::nullopt;
+
+    const cPlayer *player = m_players->getPlayer(playerIndex);
+    if (player == nullptr) return std::nullopt;
+
+    auto runner = player->getBrainSnapshot();
+    if (!runner) return std::nullopt;
+
+    BrainSnapshot snapshot;
+    snapshot.player = playerIndex;
+    snapshot.brain = std::move(runner->brainName);
+    snapshot.paused = runner->pausedTicks;
+    snapshot.vars = std::move(runner->vars);
+    snapshot.rules = std::move(runner->rules);
+    return snapshot;
 }
 
 std::optional<PositionsSnapshot> cGame::collectPositions()
@@ -1582,6 +1604,7 @@ int cGame::getMaxVolume()
 void cGame::thinkNormal()
 {
     m_positionsFeed->tick();
+    m_brainFeed->tick();
     if (m_stateMachine->getCurrentState()) {
         m_stateMachine->getCurrentState()->thinkNormal();
     }
