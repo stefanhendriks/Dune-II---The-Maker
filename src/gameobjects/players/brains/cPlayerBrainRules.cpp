@@ -41,12 +41,19 @@ void cPlayerBrainRules::serviceInit(sGameServices *services)
 
 void cPlayerBrainRules::think()
 {
+    m_sensors.think(m_scriptMemory);
     m_ruleRunner.think(*m_blackboard, m_scriptMemory, *m_commander, true);
 }
 
 // the structures of the player that stand and fall, for rebuilding them, and the units that leave a squad
 void cPlayerBrainRules::onNotifyGameEvent(const s_GameEvent &event)
 {
+    if (const auto *damagedEvent = std::get_if<DamagedEvent>(&event.data)) {
+        if (damagedEvent->player == player) {
+            onDamaged(*damagedEvent);
+        }
+        return;
+    }
     const auto *commonEvent = std::get_if<CommonEvent>(&event.data);
     if (!commonEvent) return;
 
@@ -71,6 +78,29 @@ void cPlayerBrainRules::onNotifyGameEvent(const s_GameEvent &event)
         m_basePlan.structureCreated(structure->getCell(), structure->getType(), structure->getStructureId());
     } else if (event.eventType == eGameEventType::GAME_EVENT_DESTROYED) {
         m_basePlan.structureDestroyed(commonEvent->entityID);
+    }
+}
+
+// a structure or unit of the player is hit: the rules get an alarm, with the cell the threat is at (the attacker when
+// it is a unit that is still there, else the cell that was hit). Friendly fire is no alarm.
+void cPlayerBrainRules::onDamaged(const DamagedEvent &event)
+{
+    int threatCell = event.atCell;
+    if (event.originType == eBuildType::UNIT) {
+        cUnit *attacker = m_objects->getUnit(event.originId);
+        if (attacker->isValid()) {
+            if (attacker->getPlayer()->isSameTeamAs(player)) return;
+            threatCell = attacker->getCell();
+        }
+    }
+
+    if (event.entityType == eBuildType::STRUCTURE) {
+        m_sensors.raise(m_scriptMemory, EventSensors::BASE_ATTACKED, threatCell);
+    } else if (event.entityType == eBuildType::UNIT) {
+        if (m_objects->getUnit(event.entityID)->isHarvester()) {
+            m_sensors.raise(m_scriptMemory, EventSensors::HARVESTER_ATTACKED, threatCell);
+        }
+        m_sensors.raise(m_scriptMemory, EventSensors::UNIT_ATTACKED, threatCell);
     }
 }
 
