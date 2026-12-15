@@ -1,0 +1,30 @@
+; Example 12: calculate with + - and *. Wherever a comparison or SET takes a value, it takes an expression.
+
+[Meta]
+name = "Example 12 Arithmetic"
+
+[StateVariables]
+tanks_wanted = 0
+
+; Put spaces around + - and *. The * goes before + and -; use parentheses to change that.
+; Whole numbers only, there is no division.
+; Rules 1 and 2 work out how many tanks we want: 2, and 2 more for every refinery.
+; WHEN has no OR, so one rule watches for too few and one for too many.
+[Rule: We want more tanks]
+WHEN tanks_wanted < 2 + 2 * count_building(REFINERY)
+DO SET tanks_wanted TO 2 + 2 * count_building(REFINERY)
+PRIORITY 20
+COOLDOWN 0
+
+[Rule: We want fewer tanks]
+WHEN 2 + 2 * count_building(REFINERY) < tanks_wanted
+DO SET tanks_wanted TO 2 + 2 * count_building(REFINERY)
+PRIORITY 20
+COOLDOWN 0
+
+; Rule 3 compares a function with a calculation. Tanks that are being trained count as one.
+[Rule: Train tanks up to the number we want]
+WHEN count_unit(TANK) + 1 < tanks_wanted AND factory_idle(HEAVYFACTORY) AND can_afford_entity(TANK)
+DO train_unit(TANK)
+PRIORITY 1
+COOLDOWN 0

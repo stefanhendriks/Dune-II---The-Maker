@@ -15,5 +15,9 @@ Small example rule files to learn the rule language. Each file teaches one idea 
 | `09_attack_with_a_squad.brn` | Attack when there are enough units, and pick a new enemy when the target dies. |
 | `10_squad_template.brn` | `[SquadTemplate]` and `SQUAD EACH_TEMPLATE`: the rules fill a squad for you. |
 | `11_starport_order.brn` | `order_from_starport()`, fallback by priority, and `pause()`. |
+| `12_arithmetic.brn` | Calculate with `+`, `-` and `*` in a comparison and after `SET`. |
+| `13_alarm_variables.brn` | Alarm variables (`base_attacked`, `threat_cell`): react to them and clear one with `SET ... TO FALSE`. |
+| `14_alarm_timer.brn` | `alarm_ticks_left()`: read the timer of an alarm and cut the alarm short. |
+| `15_alarm_duration.brn` | The `[Alarms]` section: set how long each alarm stays on. |
 
 A test loads every file in the folder, so the examples always match the real rule language.
