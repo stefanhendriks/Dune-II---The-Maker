@@ -17,6 +17,7 @@
 
 #include "AIBlackboard.hpp"
 #include "BasePlan.hpp"
+#include "EventSensors.hpp"
 #include "Squads.hpp"
 
 class cGameObjectContext;
@@ -30,7 +31,7 @@ struct s_AiMissionParameters;
 class PlayerAIBlackboard : public AIBlackboard {
 public:
     PlayerAIBlackboard(cPlayer *player, cGameObjectContext *objects, const BasePlan &basePlan, const Squads &squads,
-                       const s_AiMissionParameters &missionParameters, const bool &enemyDetected);
+                       const s_AiMissionParameters &missionParameters, const bool &enemyDetected, const EventSensors *sensors = nullptr);
 
     int money() const override;
 
@@ -78,6 +79,8 @@ public:
 
     bool starportAcceptsOrders() const override;
 
+    int alarmTicksLeft(std::string_view alarm) const override;
+
     int randomNumberBelow(int number) const override;
 
 private:
@@ -86,6 +89,7 @@ private:
     const BasePlan &m_basePlan;
     const Squads &m_squads;
     const bool &m_enemyDetected;
+    const EventSensors *m_sensors; // of the brains that have alarms; none: every alarm timer is 0
     const s_AiMissionParameters &m_missionParameters;
 };
 

@@ -138,7 +138,8 @@ enum class PlayerSensor {
     SQUAD_MISSING_TRAINING, // the next missing type of a template squad is in production
     CAN_ASSEMBLE_SQUAD, // the units that are in no squad cover the composition of a template
     CHANCE, // a random whole number in a NumberRange
-    STARPORT_ACCEPTS_ORDERS
+    STARPORT_ACCEPTS_ORDERS,
+    ALARM_TICKS_LEFT // brain ticks an alarm variable stays on when nobody handles it
 };
 
 // whether the function answers TRUE or FALSE, so it can be a condition on its own
@@ -162,7 +163,7 @@ struct NumberRange {
 // a function about the player of the brain: a number
 struct PlayerValue {
     PlayerSensor sensor{};
-    std::variant<std::monostate, Cells, structureID, unitTypeID, SquadId, SquadComposition, NumberRange> argument{};
+    std::variant<std::monostate, Cells, structureID, unitTypeID, SquadId, SquadComposition, NumberRange, VariableName> argument{};
 };
 
 struct Arithmetic;

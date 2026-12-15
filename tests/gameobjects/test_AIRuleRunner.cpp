@@ -538,6 +538,46 @@ TEST_CASE("Shipped empty rules - no rules, runs without seeing or doing anything
     runner.think(blackboard, memory, commander, true);
 }
 
+namespace {
+struct AlarmBlackboard : FakeBlackboard {
+    int ticksLeft = 0;
+    int alarmTicksLeft(std::string_view alarm) const override { return alarm == "base_attacked" ? ticksLeft : 0; }
+};
+}
+
+TEST_CASE("AI rules - a rule reads the timer of an alarm and cuts the alarm short", "[ai][player]")
+{
+    const std::filesystem::path path = std::filesystem::temp_directory_path() / "d2tm_test_alarm_rules.brn";
+    std::ofstream(path) << "[Meta]\n" << "name = \"Player\"\n"
+                        << "[StateVariables]\n" << "base_attacked = FALSE\n" << "age = 0\n"
+                        << "[Rule: Age]\n" << "WHEN base_attacked IS 1\n" << "DO SET age TO 300 - alarm_ticks_left(base_attacked)\n"
+                        << "PRIORITY 2\n" << "COOLDOWN 0\n"
+                        << "[Rule: Cut]\n" << "WHEN base_attacked IS 1 AND alarm_ticks_left(base_attacked) < 250\n" << "DO SET base_attacked TO FALSE\n"
+                        << "PRIORITY 1\n" << "COOLDOWN 0\n";
+    brains::AIRuleSet rules;
+    std::vector<std::string> errors;
+    const bool loaded = AIRulesLoader().load(path.string(), rules, errors);
+    std::filesystem::remove(path);
+    REQUIRE(errors == std::vector<std::string>{});
+    REQUIRE(loaded);
+
+    AlarmBlackboard blackboard;
+    FakeCommander commander;
+    brains::ScriptMemory memory;
+    brains::AIRuleRunner runner(rules);
+    memory.setVar("base_attacked", brains::ScriptValue{1});
+
+    blackboard.ticksLeft = 280;
+    tick(runner, blackboard, commander, 1, true, &memory);
+    CHECK(memory.getVar("age") == brains::ScriptValue{20});
+    CHECK(memory.getVar("base_attacked") == brains::ScriptValue{1});
+
+    blackboard.ticksLeft = 200;
+    tick(runner, blackboard, commander, 1, true, &memory);
+    CHECK(memory.getVar("age") == brains::ScriptValue{100});
+    CHECK(memory.getVar("base_attacked") == brains::ScriptValue{0});
+}
+
 TEST_CASE("AI rules - the functions about the player can be compared and stored", "[ai][player]")
 {
     const std::filesystem::path path = std::filesystem::temp_directory_path() / "d2tm_test_player_rules.brn";
