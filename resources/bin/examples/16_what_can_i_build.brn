@@ -1,0 +1,39 @@
+; Example 16: what can the player build or upgrade now?
+; can_build_entity() and upgrade_available() look at the tech tree only, never at the credits.
+
+[Meta]
+name = "Example 16 What can I build"
+
+[StateVariables]
+waiting_for_money = FALSE
+launcher_upgrade_seen = FALSE
+
+; can_afford_entity() is TRUE when the entity is on offer AND the credits are there.
+; can_build_entity() is TRUE when it is on offer, whatever the credits.
+; Together they tell "no money yet" from "not available yet".
+[Rule: Note that a launcher waits for money]
+WHEN can_build_entity(LAUNCHER) AND NOT can_afford_entity(LAUNCHER)
+DO SET waiting_for_money TO TRUE
+PRIORITY 1
+COOLDOWN 0
+
+[Rule: Clear the note when money is no longer the problem]
+WHEN waiting_for_money IS TRUE AND can_afford_entity(LAUNCHER)
+DO SET waiting_for_money TO FALSE
+PRIORITY 1
+COOLDOWN 0
+
+; upgrade_available() is TRUE when an upgrade is on offer that grants the entity.
+; It is FALSE when the player can build the entity already.
+[Rule: Note that an upgrade grants a launcher]
+WHEN upgrade_available(LAUNCHER) AND NOT can_build_entity(LAUNCHER)
+DO SET launcher_upgrade_seen TO TRUE
+PRIORITY 1
+COOLDOWN 0
+
+; Structures work the same way.
+[Rule: Build a rocket turret as soon as the tech tree offers one]
+WHEN can_build_entity(ROCKETTURRET) AND can_afford_entity(ROCKETTURRET) AND construction_yard_idle() AND count_building(ROCKETTURRET) < 2
+DO build_structure(ROCKETTURRET)
+PRIORITY 1
+COOLDOWN 50

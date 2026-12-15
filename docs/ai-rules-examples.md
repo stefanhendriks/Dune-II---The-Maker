@@ -19,5 +19,6 @@ Small example rule files to learn the rule language. Each file teaches one idea 
 | `13_alarm_variables.brn` | Alarm variables (`base_attacked`, `threat_cell`): react to them and clear one with `SET ... TO FALSE`. |
 | `14_alarm_timer.brn` | `alarm_ticks_left()`: read the timer of an alarm and cut the alarm short. |
 | `15_alarm_duration.brn` | The `[Alarms]` section: set how long each alarm stays on. |
+| `16_what_can_i_build.brn` | `can_build_entity()` and `upgrade_available()`: what the player can build or upgrade now, apart from the credits. |
 
 A test loads every file in the folder, so the examples always match the real rule language.
