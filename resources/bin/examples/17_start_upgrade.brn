@@ -1,0 +1,22 @@
+; Example 17: start structure upgrades with start_upgrade().
+; One word covers every upgrade of upgrades.ini (CONSTYARD_SLAB4, LIGHTFCTRY_QUAD, HEAVYFCTRY_LAUNCHER, ...).
+; It does what a human does in the upgrade list: nothing happens when the upgrade is not on offer yet (a
+; prerequisite is missing, or it was applied already), when its structure is busy, or when the player lacks the credits.
+; So a rule can simply try again every tick: a rule whose action did nothing is due again next tick.
+
+[Meta]
+name = "Example 17 Start upgrade"
+
+; Unit upgrade: more units become available. Only when there is spare money.
+[Rule: Upgrade the light factory to get quads]
+WHEN 800 < money()
+DO start_upgrade(LIGHTFCTRY_QUAD)
+PRIORITY 2
+COOLDOWN 20
+
+; Structure upgrade: the construction yard learns to build rocket turrets.
+[Rule: Upgrade the construction yard to get rocket turrets]
+WHEN count_building(ROCKETTURRET) < 1 AND 1000 < money()
+DO start_upgrade(CONSTYARD_RTURRET)
+PRIORITY 1
+COOLDOWN 20
