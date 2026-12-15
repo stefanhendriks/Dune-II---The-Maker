@@ -33,6 +33,7 @@ struct FakeBlackboard : brains::AIBlackboard {
     int idleHarvesters = 0;
     int army = 0;
     int idleArmy = 0;
+    int time = 0;
     int storage = 0;
     std::map<structureID, int> structures;
     std::map<unitTypeID, int> units;
@@ -123,6 +124,7 @@ struct FakeBlackboard : brains::AIBlackboard {
     int idleHarvesterCount() const override { return idleHarvesters; }
     int armySize() const override { return army; }
     int idleArmyCount() const override { return idleArmy; }
+    int gameTime() const override { return time; }
     int spiceCapacityRatio() const override { return storage; }
 };
 
@@ -696,6 +698,7 @@ TEST_CASE("AI rules - the functions about buildings and units", "[ai]")
     blackboard.upgradeStructures = {structureID::TURRET};
     blackboard.army = 12;
     blackboard.idleArmy = 5;
+    blackboard.time = 4200;
     blackboard.upgradeUnits = {unitTypeID::LAUNCHER};
     blackboard.availableSpecials = {brains::SpecialType::DEATHHAND, brains::SpecialType::FREMEN};
     blackboard.readySpecials = {brains::SpecialType::DEATHHAND};
@@ -726,6 +729,7 @@ TEST_CASE("AI rules - the functions about buildings and units", "[ai]")
         {{PlayerSensor::SPECIAL_READY, brains::SpecialType::FREMEN}, 0},
         {{PlayerSensor::ARMY_SIZE}, 12},
         {{PlayerSensor::IDLE_ARMY_COUNT}, 5},
+        {{PlayerSensor::GAME_TIME}, 4200},
         {{PlayerSensor::LOST_STRUCTURE_COUNT, structureID::WINDTRAP}, 2},
         {{PlayerSensor::LOST_STRUCTURE_COUNT, structureID::SILO}, 0},
         {{PlayerSensor::STRUCTURE_AWAITING_PLACEMENT}, 1},

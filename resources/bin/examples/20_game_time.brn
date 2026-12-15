@@ -1,0 +1,31 @@
+; Example 20: game time
+; game_time() is the number of brain ticks since the brain of the player started. A tick is 100 ms,
+; so 10 a second and 600 a minute. It is the time the brain has been thinking, not the clock of the game.
+
+[Meta]
+name = "Example 20 Game time"
+
+[StateVariables]
+early_game = TRUE
+late_game = FALSE
+
+; After five minutes the early game is over.
+[Rule: The early game ends after five minutes]
+WHEN early_game IS TRUE AND game_time() > 3000
+DO SET early_game TO FALSE
+PRIORITY 1
+COOLDOWN 10
+
+; After fifteen minutes it is the late game.
+[Rule: The late game starts after fifteen minutes]
+WHEN late_game IS FALSE AND game_time() > 9000
+DO SET late_game TO TRUE
+PRIORITY 1
+COOLDOWN 10
+
+; Only in the late game: keep the army growing.
+[Rule: Train tanks in the late game]
+WHEN late_game IS TRUE AND count_unit(TANK) < 10 AND factory_idle(HEAVYFACTORY) AND can_afford_entity(TANK)
+DO train_unit(TANK)
+PRIORITY 1
+COOLDOWN 20
