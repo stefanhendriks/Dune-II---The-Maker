@@ -68,6 +68,12 @@ public:
     // harvesters that stand still and are not harvesting
     virtual int idleHarvesterCount() const { return 0; }
 
+    // living units that can attack units or air units, harvesters and the like not counted
+    virtual int armySize() const { return 0; }
+
+    // those of armySize() that stand idle and are in no mission
+    virtual int idleArmyCount() const { return 0; }
+
     // how full the spice storage of the player is, 0 to 100
     virtual int spiceCapacityRatio() const { return 0; }
 
