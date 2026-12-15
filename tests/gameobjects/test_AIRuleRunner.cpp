@@ -542,6 +542,8 @@ namespace {
 struct AlarmBlackboard : FakeBlackboard {
     int ticksLeft = 0;
     int alarmTicksLeft(std::string_view alarm) const override { return alarm == "base_attacked" ? ticksLeft : 0; }
+    int ticksSince = 1000000;
+    int alarmTicksSince(std::string_view alarm) const override { return alarm == "base_attacked" ? ticksSince : 1000000; }
 };
 }
 
@@ -576,6 +578,34 @@ TEST_CASE("AI rules - a rule reads the timer of an alarm and cuts the alarm shor
     tick(runner, blackboard, commander, 1, true, &memory);
     CHECK(memory.getVar("age") == brains::ScriptValue{100});
     CHECK(memory.getVar("base_attacked") == brains::ScriptValue{0});
+}
+
+TEST_CASE("AI rules - a rule reacts to an alarm that was raised recently, also after it was cleared", "[ai][player]")
+{
+    const std::filesystem::path path = std::filesystem::temp_directory_path() / "d2tm_test_alarm_since_rules.brn";
+    std::ofstream(path) << "[Meta]\n" << "name = \"Player\"\n"
+                        << "[StateVariables]\n" << "base_attacked = FALSE\n" << "recent = FALSE\n"
+                        << "[Rule: Recent]\n" << "WHEN alarm_ticks_since(base_attacked) < 50\n" << "DO SET recent TO TRUE\n"
+                        << "PRIORITY 1\n" << "COOLDOWN 0\n";
+    brains::AIRuleSet rules;
+    std::vector<std::string> errors;
+    const bool loaded = AIRulesLoader().load(path.string(), rules, errors);
+    std::filesystem::remove(path);
+    REQUIRE(errors == std::vector<std::string>{});
+    REQUIRE(loaded);
+
+    AlarmBlackboard blackboard;
+    FakeCommander commander;
+    brains::ScriptMemory memory;
+    brains::AIRuleRunner runner(rules);
+
+    tick(runner, blackboard, commander, 1, true, &memory); // never raised
+    CHECK(memory.getVar("recent") == brains::ScriptValue{0});
+
+    blackboard.ticksSince = 49; // the alarm itself is off (cleared)
+    tick(runner, blackboard, commander, 1, true, &memory);
+    CHECK(memory.getVar("base_attacked") == brains::ScriptValue{0});
+    CHECK(memory.getVar("recent") == brains::ScriptValue{1});
 }
 
 TEST_CASE("AI rules - the functions about the player can be compared and stored", "[ai][player]")

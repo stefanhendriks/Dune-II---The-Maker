@@ -139,7 +139,8 @@ enum class PlayerSensor {
     CAN_ASSEMBLE_SQUAD, // the units that are in no squad cover the composition of a template
     CHANCE, // a random whole number in a NumberRange
     STARPORT_ACCEPTS_ORDERS,
-    ALARM_TICKS_LEFT // brain ticks an alarm variable stays on when nobody handles it
+    ALARM_TICKS_LEFT, // brain ticks an alarm variable stays on when nobody handles it
+    ALARM_TICKS_SINCE // brain ticks since an alarm was last raised
 };
 
 // whether the function answers TRUE or FALSE, so it can be a condition on its own

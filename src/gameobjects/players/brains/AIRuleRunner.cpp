@@ -118,6 +118,8 @@ ScriptValue playerValue(const PlayerValue &value, const AIBlackboard &blackboard
             return ScriptValue{blackboard.starportAcceptsOrders()};
         case PlayerSensor::ALARM_TICKS_LEFT:
             return ScriptValue{blackboard.alarmTicksLeft(std::get<VariableName>(value.argument).name)};
+        case PlayerSensor::ALARM_TICKS_SINCE:
+            return ScriptValue{blackboard.alarmTicksSince(std::get<VariableName>(value.argument).name)};
         case PlayerSensor::CHANCE: {
             const auto [least, most] = std::get<NumberRange>(value.argument);
             return ScriptValue{least + blackboard.randomNumberBelow(most - least + 1)};

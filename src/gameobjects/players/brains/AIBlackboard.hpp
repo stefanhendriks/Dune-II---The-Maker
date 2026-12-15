@@ -15,6 +15,7 @@
 
 #pragma once
 
+#include "EventSensors.hpp"
 #include "Squad.hpp"
 #include "gameobjects/structures/StructureID.hpp"
 #include "gameobjects/units/UnitTypeID.hpp"
@@ -122,6 +123,9 @@ public:
 
     // brain ticks the alarm stays on when nobody handles it, 0 when it is off
     virtual int alarmTicksLeft(std::string_view /*alarm*/) const { return 0; }
+
+    // brain ticks since the alarm was last raised, EventSensors::NEVER_RAISED when it never was
+    virtual int alarmTicksSince(std::string_view /*alarm*/) const { return EventSensors::NEVER_RAISED; }
 
     // from 0 up to, not including, the given number. Draws from the game RNG.
     virtual int randomNumberBelow(int /*number*/) const { return 0; }

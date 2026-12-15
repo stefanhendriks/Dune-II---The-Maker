@@ -504,6 +504,19 @@ TEST_CASE("AIRulesLoader reads the [Alarms] section", "[ai][rules]")
     CHECK_FALSE(loadRules("[Alarms]\nfoo = 5\n" + rule).success);
 }
 
+TEST_CASE("AIRulesLoader reads alarm_ticks_since() of an alarm", "[ai][rules]")
+{
+    const std::string tail = "\nPRIORITY 1\nCOOLDOWN 0\n";
+    const LoadResult result = loadRules("[Rule: a]\nWHEN alarm_ticks_since(base_attacked) < 50\nDO place_structure()" + tail);
+
+    REQUIRE(result.success);
+    const auto& comparison = std::get<brains::Comparison>(result.rules[0].when[0].term);
+    CHECK(std::get<brains::PlayerValue>(comparison.left).sensor == brains::PlayerSensor::ALARM_TICKS_SINCE);
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN alarm_ticks_since(threat_cell) < 5\nDO place_structure()" + tail).success);
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN alarm_ticks_since(foo) < 5\nDO place_structure()" + tail).success);
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN alarm_ticks_since() < 5\nDO place_structure()" + tail).success);
+}
+
 TEST_CASE("AIRulesLoader reads starport_accepts_orders() and order_from_starport()", "[ai][rules]")
 {
     const std::string tail = "\nPRIORITY 1\nCOOLDOWN 0\n";
