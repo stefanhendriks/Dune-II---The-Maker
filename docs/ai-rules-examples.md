@@ -21,4 +21,6 @@ Small example rule files to learn the rule language. Each file teaches one idea 
 | `15_alarm_duration.brn` | The `[Alarms]` section: set how long each alarm stays on. |
 | `16_what_can_i_build.brn` | `can_build_entity()` and `upgrade_available()`: what the player can build or upgrade now, apart from the credits. |
 
+| `17_start_upgrade.brn` | `start_upgrade()`: start a unit upgrade and a structure upgrade, with and without `upgrade_available()`. |
+
 A test loads every file in the folder, so the examples always match the real rule language.
