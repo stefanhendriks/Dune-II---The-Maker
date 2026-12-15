@@ -40,6 +40,10 @@ struct FakeBlackboard : brains::AIBlackboard {
     std::set<structureID> idleFactories;
     std::set<structureID> affordableStructures;
     std::set<unitTypeID> affordableUnits;
+    std::set<structureID> buildableStructures;
+    std::set<unitTypeID> buildableUnits;
+    std::set<structureID> upgradeStructures;
+    std::set<unitTypeID> upgradeUnits;
     std::map<structureID, int> lost;
     bool awaitingPlacement = false;
     bool placementBlocked = false;
@@ -72,6 +76,10 @@ struct FakeBlackboard : brains::AIBlackboard {
     bool squadArrived(brains::SquadId squad) const override { return arrived.contains(squad); }
     bool canAfford(structureID type) const override { return affordableStructures.contains(type); }
     bool canAfford(unitTypeID type) const override { return affordableUnits.contains(type); }
+    bool canBuild(structureID type) const override { return buildableStructures.contains(type); }
+    bool canBuild(unitTypeID type) const override { return buildableUnits.contains(type); }
+    bool isUpgradeAvailable(structureID type) const override { return upgradeStructures.contains(type); }
+    bool isUpgradeAvailable(unitTypeID type) const override { return upgradeUnits.contains(type); }
 
     std::vector<UnitId> mySandworms() const override { return worms; }
     bool isIdle(UnitId unit) const override { return !busy.contains(unit); }
@@ -666,6 +674,10 @@ TEST_CASE("AI rules - the functions about buildings and units", "[ai]")
     blackboard.idleFactories = {structureID::WOR};
     blackboard.affordableStructures = {structureID::SILO};
     blackboard.affordableUnits = {unitTypeID::QUAD};
+    blackboard.buildableStructures = {structureID::RADAR};
+    blackboard.buildableUnits = {unitTypeID::TANK};
+    blackboard.upgradeStructures = {structureID::TURRET};
+    blackboard.upgradeUnits = {unitTypeID::LAUNCHER};
     blackboard.lost = {{structureID::WINDTRAP, 2}};
     blackboard.awaitingPlacement = true;
 
@@ -679,6 +691,14 @@ TEST_CASE("AI rules - the functions about buildings and units", "[ai]")
         {{PlayerSensor::FACTORY_IDLE, structureID::BARRACKS}, 0},
         {{PlayerSensor::CAN_AFFORD_ENTITY, structureID::SILO}, 1},
         {{PlayerSensor::CAN_AFFORD_ENTITY, unitTypeID::QUAD}, 1},
+        {{PlayerSensor::CAN_BUILD_ENTITY, structureID::RADAR}, 1},
+        {{PlayerSensor::CAN_BUILD_ENTITY, structureID::SILO}, 0},
+        {{PlayerSensor::CAN_BUILD_ENTITY, unitTypeID::TANK}, 1},
+        {{PlayerSensor::CAN_BUILD_ENTITY, unitTypeID::QUAD}, 0},
+        {{PlayerSensor::UPGRADE_AVAILABLE, structureID::TURRET}, 1},
+        {{PlayerSensor::UPGRADE_AVAILABLE, structureID::RADAR}, 0},
+        {{PlayerSensor::UPGRADE_AVAILABLE, unitTypeID::LAUNCHER}, 1},
+        {{PlayerSensor::UPGRADE_AVAILABLE, unitTypeID::TANK}, 0},
         {{PlayerSensor::LOST_STRUCTURE_COUNT, structureID::WINDTRAP}, 2},
         {{PlayerSensor::LOST_STRUCTURE_COUNT, structureID::SILO}, 0},
         {{PlayerSensor::STRUCTURE_AWAITING_PLACEMENT}, 1},

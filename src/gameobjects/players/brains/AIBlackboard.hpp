@@ -89,6 +89,14 @@ public:
     virtual bool canAfford(structureID /*type*/) const { return false; }
     virtual bool canAfford(unitTypeID /*type*/) const { return false; }
 
+    // the tech tree offers it now, whatever the credits and the queues
+    virtual bool canBuild(structureID /*type*/) const { return false; }
+    virtual bool canBuild(unitTypeID /*type*/) const { return false; }
+
+    // an upgrade is on offer that grants the player this structure or unit
+    virtual bool isUpgradeAvailable(structureID /*type*/) const { return false; }
+    virtual bool isUpgradeAvailable(unitTypeID /*type*/) const { return false; }
+
     // structures of this type that were destroyed and are not rebuilt yet
     virtual int lostStructureCount(structureID /*type*/) const { return 0; }
 
