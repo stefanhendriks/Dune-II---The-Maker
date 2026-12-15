@@ -44,6 +44,8 @@ struct FakeBlackboard : brains::AIBlackboard {
     std::set<unitTypeID> buildableUnits;
     std::set<structureID> upgradeStructures;
     std::set<unitTypeID> upgradeUnits;
+    std::set<brains::SpecialType> availableSpecials;
+    std::set<brains::SpecialType> readySpecials;
     std::map<structureID, int> lost;
     bool awaitingPlacement = false;
     bool placementBlocked = false;
@@ -80,6 +82,8 @@ struct FakeBlackboard : brains::AIBlackboard {
     bool canBuild(unitTypeID type) const override { return buildableUnits.contains(type); }
     bool isUpgradeAvailable(structureID type) const override { return upgradeStructures.contains(type); }
     bool isUpgradeAvailable(unitTypeID type) const override { return upgradeUnits.contains(type); }
+    bool isSpecialAvailable(brains::SpecialType special) const override { return availableSpecials.contains(special); }
+    bool isSpecialReady(brains::SpecialType special) const override { return readySpecials.contains(special); }
 
     std::vector<UnitId> mySandworms() const override { return worms; }
     bool isIdle(UnitId unit) const override { return !busy.contains(unit); }
@@ -687,6 +691,8 @@ TEST_CASE("AI rules - the functions about buildings and units", "[ai]")
     blackboard.buildableUnits = {unitTypeID::TANK};
     blackboard.upgradeStructures = {structureID::TURRET};
     blackboard.upgradeUnits = {unitTypeID::LAUNCHER};
+    blackboard.availableSpecials = {brains::SpecialType::DEATHHAND, brains::SpecialType::FREMEN};
+    blackboard.readySpecials = {brains::SpecialType::DEATHHAND};
     blackboard.lost = {{structureID::WINDTRAP, 2}};
     blackboard.awaitingPlacement = true;
 
@@ -708,6 +714,10 @@ TEST_CASE("AI rules - the functions about buildings and units", "[ai]")
         {{PlayerSensor::UPGRADE_AVAILABLE, structureID::RADAR}, 0},
         {{PlayerSensor::UPGRADE_AVAILABLE, unitTypeID::LAUNCHER}, 1},
         {{PlayerSensor::UPGRADE_AVAILABLE, unitTypeID::TANK}, 0},
+        {{PlayerSensor::SPECIAL_AVAILABLE, brains::SpecialType::DEATHHAND}, 1},
+        {{PlayerSensor::SPECIAL_AVAILABLE, brains::SpecialType::SABOTEUR}, 0},
+        {{PlayerSensor::SPECIAL_READY, brains::SpecialType::DEATHHAND}, 1},
+        {{PlayerSensor::SPECIAL_READY, brains::SpecialType::FREMEN}, 0},
         {{PlayerSensor::LOST_STRUCTURE_COUNT, structureID::WINDTRAP}, 2},
         {{PlayerSensor::LOST_STRUCTURE_COUNT, structureID::SILO}, 0},
         {{PlayerSensor::STRUCTURE_AWAITING_PLACEMENT}, 1},

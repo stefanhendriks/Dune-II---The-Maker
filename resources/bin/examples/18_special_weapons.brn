@@ -1,0 +1,36 @@
+; Example 17: special weapons
+; special_available() and special_ready() look at the palace of the player.
+; The specials are SABOTEUR, FREMEN and DEATHHAND. Which one a palace offers depends on the house.
+
+[Meta]
+name = "Example 17 Special weapons"
+
+[StateVariables]
+special_offered = FALSE
+special_waiting = FALSE
+
+; TRUE as soon as the palace offers a special, whether it is made yet or not.
+[Rule: Note that the palace offers the death hand]
+WHEN special_available(DEATHHAND)
+DO SET special_offered TO TRUE
+PRIORITY 1
+COOLDOWN 0
+
+[Rule: Note that the palace offers the fremen]
+WHEN special_available(FREMEN)
+DO SET special_offered TO TRUE
+PRIORITY 1
+COOLDOWN 0
+
+; TRUE when the special is made and waits for a target.
+[Rule: Note that the death hand waits for a target]
+WHEN special_ready(DEATHHAND)
+DO SET special_waiting TO TRUE
+PRIORITY 1
+COOLDOWN 0
+
+[Rule: Clear the note when the special is gone]
+WHEN special_waiting IS TRUE AND NOT special_ready(DEATHHAND)
+DO SET special_waiting TO FALSE
+PRIORITY 1
+COOLDOWN 0
