@@ -68,6 +68,8 @@ ScriptValue playerValue(const PlayerValue &value, const AIBlackboard &blackboard
             return ScriptValue{blackboard.armySize()};
         case PlayerSensor::IDLE_ARMY_COUNT:
             return ScriptValue{blackboard.idleArmyCount()};
+        case PlayerSensor::GAME_TIME:
+            return ScriptValue{blackboard.gameTime()};
         case PlayerSensor::IDLE_HARVESTER_COUNT:
             return ScriptValue{blackboard.idleHarvesterCount()};
         case PlayerSensor::SPICE_CAPACITY_RATIO:
