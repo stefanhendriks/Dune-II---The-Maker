@@ -68,6 +68,10 @@ public:
 
     bool isUpgradeAvailable(unitTypeID type) const override;
 
+    bool isSpecialAvailable(SpecialType special) const override;
+
+    bool isSpecialReady(SpecialType special) const override;
+
     int lostStructureCount(structureID type) const override;
 
     bool isStructureAwaitingPlacement() const override;
