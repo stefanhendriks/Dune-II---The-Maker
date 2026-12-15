@@ -185,6 +185,28 @@ bool PlayerAIBlackboard::canAfford(unitTypeID type) const
            m_player->getSideBar()->getBuildingListItem(listType, std::to_underlying(type)) != nullptr;
 }
 
+bool PlayerAIBlackboard::canBuild(structureID type) const
+{
+    return m_player->hasAtleastOneStructure(structureID::CONSTYARD) &&
+           m_player->isStructureTypeAvailableForConstruction(type);
+}
+
+bool PlayerAIBlackboard::canBuild(unitTypeID type) const
+{
+    const eListType listType = m_player->getInfos()->getUnitInfo(type).listType;
+    return m_player->getSideBar()->getBuildingListItem(listType, std::to_underlying(type)) != nullptr;
+}
+
+bool PlayerAIBlackboard::isUpgradeAvailable(structureID type) const
+{
+    return m_player->isUpgradeAvailableToGrantStructure(type) != nullptr;
+}
+
+bool PlayerAIBlackboard::isUpgradeAvailable(unitTypeID type) const
+{
+    return m_player->isUpgradeAvailableToGrantUnit(type) != nullptr;
+}
+
 int PlayerAIBlackboard::lostStructureCount(structureID type) const
 {
     return m_basePlan.lostCount(type);

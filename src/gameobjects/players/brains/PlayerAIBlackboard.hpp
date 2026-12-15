@@ -60,6 +60,14 @@ public:
 
     bool canAfford(unitTypeID type) const override;
 
+    bool canBuild(structureID type) const override;
+
+    bool canBuild(unitTypeID type) const override;
+
+    bool isUpgradeAvailable(structureID type) const override;
+
+    bool isUpgradeAvailable(unitTypeID type) const override;
+
     int lostStructureCount(structureID type) const override;
 
     bool isStructureAwaitingPlacement() const override;
