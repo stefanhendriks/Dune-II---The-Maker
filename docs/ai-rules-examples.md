@@ -22,5 +22,6 @@ Small example rule files to learn the rule language. Each file teaches one idea 
 | `16_what_can_i_build.brn` | `can_build_entity()` and `upgrade_available()`: what the player can build or upgrade now, apart from the credits. |
 | `17_start_upgrade.brn` | `start_upgrade()`: start a unit upgrade and a structure upgrade, with and without `upgrade_available()`. |
 | `18_special_weapons.brn` | `special_available()` and `special_ready()`: when the palace offers a special and when it waits for a target. |
+| `19_army_size.brn` | `army_size()` and `idle_army_count()`: how many units can attack, and how many of them wait. |
 
 A test loads every file in the folder, so the examples always match the real rule language.

@@ -1,0 +1,35 @@
+; Example 19: the size of the army
+; army_size() counts the units of the player that can attack. Harvesters, Carry-Alls and the like do not count.
+; idle_army_count() counts those that stand idle and are in no squad or mission.
+
+[Meta]
+name = "Example 19 Army size"
+
+[StateVariables]
+army_is_big = FALSE
+army_waits = FALSE
+
+[Rule: Note that the army is big]
+WHEN army_size() > 19
+DO SET army_is_big TO TRUE
+PRIORITY 1
+COOLDOWN 0
+
+[Rule: Note that the army is small again]
+WHEN army_is_big IS TRUE AND army_size() < 10
+DO SET army_is_big TO FALSE
+PRIORITY 1
+COOLDOWN 0
+
+; Most of the army stands idle: a rule could gather it in a squad now.
+[Rule: Note that most of the army waits]
+WHEN army_size() > 0 AND idle_army_count() * 2 > army_size()
+DO SET army_waits TO TRUE
+PRIORITY 1
+COOLDOWN 0
+
+[Rule: Clear the note when the army is busy]
+WHEN army_waits IS TRUE AND idle_army_count() * 2 < army_size() + 1
+DO SET army_waits TO FALSE
+PRIORITY 1
+COOLDOWN 0
