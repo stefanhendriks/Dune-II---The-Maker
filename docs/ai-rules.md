@@ -143,6 +143,8 @@ For the brain of a player (`cPlayerBrainRules`, and the skirmish brain for `Skir
 | `power_balance()` | Power produced minus power used; negative when short. |
 | `spice_within_radius(<cells>)` | Amount of spice cells (spice hills included) at most this many cells from a refinery, measured from its top left cell. A cell near two refineries counts once. Distance only: it does not check that a harvester can get there, and unexplored spice counts too. |
 | `idle_harvester_count()` | Harvesters on the map that do not drive, do not attack and do not stand on spice. One waiting for a Carry-All counts too; one inside a refinery or being carried does not. |
+| `army_size()` | Living units of the player that can attack units or air units. Harvesters, Carry-Alls, the MCV and the like do not count. |
+| `idle_army_count()` | The units of `army_size()` that stand still, can move and are in no mission or squad. |
 | `count_building(<structure>)` | Structures of this type that the player has. |
 | `count_unit(<unit>)` | Living units of this type that the player has. |
 | `construction_yard_idle()` | TRUE when there is a construction yard and its one building queue is empty: nothing being built, waiting to be placed or upgrading. |
