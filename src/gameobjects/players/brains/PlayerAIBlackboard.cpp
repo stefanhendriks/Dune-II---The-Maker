@@ -73,13 +73,14 @@ bool isLineFree(const cPlayer &player, eListType listType, int subList)
 
 PlayerAIBlackboard::PlayerAIBlackboard(cPlayer *player, cGameObjectContext *objects, const BasePlan &basePlan,
                                        const Squads &squads, const s_AiMissionParameters &missionParameters,
-                                       const bool &enemyDetected, const EventSensors *sensors, const ScriptMemory *memory) :
+                                       const bool &enemyDetected, const EventSensors *sensors, const ScriptMemory *memory, const int *brainTicks) :
     m_player(player),
     m_objects(objects),
     m_basePlan(basePlan),
     m_squads(squads),
     m_enemyDetected(enemyDetected),
     m_memory(memory),
+    m_brainTicks(brainTicks),
     m_sensors(sensors),
     m_missionParameters(missionParameters)
 {
@@ -142,6 +143,11 @@ int PlayerAIBlackboard::idleArmyCount() const
         if (isArmyUnit(*unit) && unit->isIdle() && !unit->isUnableToMove() && !unit->isAssignedAnyMission()) count++;
     }
     return count;
+}
+
+int PlayerAIBlackboard::gameTime() const
+{
+    return m_brainTicks ? *m_brainTicks : 0;
 }
 
 int PlayerAIBlackboard::spiceCapacityRatio() const
