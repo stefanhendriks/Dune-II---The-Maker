@@ -64,6 +64,10 @@ ScriptValue playerValue(const PlayerValue &value, const AIBlackboard &blackboard
             return ScriptValue{blackboard.powerBalance()};
         case PlayerSensor::SPICE_WITHIN_RADIUS:
             return ScriptValue{blackboard.spiceCellsNearRefineries(std::to_underlying(std::get<Cells>(value.argument)))};
+        case PlayerSensor::ARMY_SIZE:
+            return ScriptValue{blackboard.armySize()};
+        case PlayerSensor::IDLE_ARMY_COUNT:
+            return ScriptValue{blackboard.idleArmyCount()};
         case PlayerSensor::IDLE_HARVESTER_COUNT:
             return ScriptValue{blackboard.idleHarvesterCount()};
         case PlayerSensor::SPICE_CAPACITY_RATIO:

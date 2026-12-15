@@ -102,6 +102,8 @@ std::optional<brains::PlayerSensor> toPlayerSensor(const std::string& name)
     if (name == "spice_within_radius") return brains::PlayerSensor::SPICE_WITHIN_RADIUS;
     if (name == "idle_harvester_count") return brains::PlayerSensor::IDLE_HARVESTER_COUNT;
     if (name == "spice_capacity_ratio") return brains::PlayerSensor::SPICE_CAPACITY_RATIO;
+    if (name == "army_size") return brains::PlayerSensor::ARMY_SIZE;
+    if (name == "idle_army_count") return brains::PlayerSensor::IDLE_ARMY_COUNT;
     if (name == "count_building") return brains::PlayerSensor::COUNT_BUILDING;
     if (name == "count_unit") return brains::PlayerSensor::COUNT_UNIT;
     if (name == "is_building_structure") return brains::PlayerSensor::IS_BUILDING_STRUCTURE;
@@ -295,6 +297,8 @@ std::optional<brains::PlayerValue> toPlayerValue(brains::PlayerSensor sensor, co
         case PlayerSensor::MONEY:
         case PlayerSensor::POWER_BALANCE:
         case PlayerSensor::IDLE_HARVESTER_COUNT:
+        case PlayerSensor::ARMY_SIZE:
+        case PlayerSensor::IDLE_ARMY_COUNT:
         case PlayerSensor::SPICE_CAPACITY_RATIO:
         case PlayerSensor::CONSTRUCTION_YARD_IDLE:
         case PlayerSensor::STRUCTURE_AWAITING_PLACEMENT:

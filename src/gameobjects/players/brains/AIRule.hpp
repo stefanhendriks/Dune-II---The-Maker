@@ -120,6 +120,8 @@ enum class PlayerSensor {
     POWER_BALANCE,
     SPICE_WITHIN_RADIUS,
     IDLE_HARVESTER_COUNT,
+    ARMY_SIZE, // living units of the player that can attack
+    IDLE_ARMY_COUNT, // those that stand idle and are in no squad or mission
     SPICE_CAPACITY_RATIO,
     COUNT_BUILDING,
     COUNT_UNIT,
