@@ -20,7 +20,7 @@ Small example rule files to learn the rule language. Each file teaches one idea 
 | `14_alarm_timer.brn` | `alarm_ticks_left()`: read the timer of an alarm and cut the alarm short. |
 | `15_alarm_duration.brn` | The `[Alarms]` section: set how long each alarm stays on. |
 | `16_what_can_i_build.brn` | `can_build_entity()` and `upgrade_available()`: what the player can build or upgrade now, apart from the credits. |
-
 | `17_start_upgrade.brn` | `start_upgrade()`: start a unit upgrade and a structure upgrade, with and without `upgrade_available()`. |
+| `18_special_weapons.brn` | `special_available()` and `special_ready()`: when the palace offers a special and when it waits for a target. |
 
 A test loads every file in the folder, so the examples always match the real rule language.
