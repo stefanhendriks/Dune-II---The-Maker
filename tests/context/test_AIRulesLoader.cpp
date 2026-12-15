@@ -8,6 +8,7 @@
 #include <string>
 
 #include "context/AIRulesLoader.hpp"
+#include "utils/cIniUtils.h"
 
 using brains::AIRule;
 using brains::RuleAction;
@@ -520,6 +521,31 @@ TEST_CASE("AIRulesLoader reads alarm_ticks_since() of an alarm", "[ai][rules]")
     CHECK_FALSE(loadRules("[Rule: a]\nWHEN alarm_ticks_since(threat_cell) < 5\nDO place_structure()" + tail).success);
     CHECK_FALSE(loadRules("[Rule: a]\nWHEN alarm_ticks_since(foo) < 5\nDO place_structure()" + tail).success);
     CHECK_FALSE(loadRules("[Rule: a]\nWHEN alarm_ticks_since() < 5\nDO place_structure()" + tail).success);
+}
+
+TEST_CASE("AIRulesLoader reads start_upgrade() for every upgrade type", "[ai][rules]")
+{
+    const std::string tail = "\nPRIORITY 1\nCOOLDOWN 0\n";
+    const LoadResult result = loadRules("[Rule: a]\nWHEN idle_unit_count(TRIKE) < 1\nDO start_upgrade(HEAVYFCTRY_LAUNCHER)" + tail);
+
+    REQUIRE(result.success);
+    CHECK(result.rules[0].action == RuleAction::START_UPGRADE);
+    CHECK(result.rules[0].upgrade == upgradeTypeID::HEAVYFCTRY_LAUNCHER);
+    CHECK(result.rules[0].isGameRule());
+
+    for (const char *name : {"CONSTYARD_SLAB4", "CONSTYARD_RTURRET", "LIGHTFCTRY_QUAD", "HEAVYFCTRY_MVC", "HEAVYFCTRY_LAUNCHER",
+                             "HEAVYFCTRY_SIEGETANK", "HITECH_ORNI", "WOR_TROOPERS", "BARRACKS_INFANTRY", "HEAVYFCTRY_SONICTANK",
+                             "HEAVYFCTRY_DEVIATOR", "HEAVYFCTRY_DEVASTATOR", "WOR_SARDAUKARS", "WOR_SARDAUKAR"}) {
+        INFO(name);
+        const LoadResult each = loadRules(std::string("[Rule: a]\nWHEN money() > 0\nDO start_upgrade(") + name + ")" + tail);
+        REQUIRE(each.success);
+        CHECK(each.rules[0].upgrade == cIniUtils::findUpgradeType(name));
+    }
+
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN money() > 0\nDO start_upgrade(FOO)" + tail).success);
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN money() > 0\nDO start_upgrade(LAUNCHER)" + tail).success);
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN money() > 0\nDO start_upgrade()" + tail).success);
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN idle()\nDO start_upgrade(HITECH_ORNI)" + tail).success);
 }
 
 TEST_CASE("AIRulesLoader reads starport_accepts_orders() and order_from_starport()", "[ai][rules]")

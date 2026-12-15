@@ -192,6 +192,15 @@ struct FakeCommander : brains::AICommander {
         return true;
     }
 
+    bool startUpgrade(upgradeTypeID type) override
+    {
+        if (!upgradesOffered.contains(type)) return false;
+        upgradesStarted.push_back(type);
+        return true;
+    }
+
+    std::set<upgradeTypeID> upgradesOffered; // what startUpgrade() can start
+    std::vector<upgradeTypeID> upgradesStarted;
     std::set<unitTypeID> starportOffers; // what orderFromStarport() can order
     std::vector<unitTypeID> ordered;
 
@@ -1181,6 +1190,29 @@ TEST_CASE("Starport rules - the starport channel takes one order per tick, the h
     tick(runner, blackboard, commander, 1);
     // the siege tank is not offered: that rule does not take the channel, the tank goes, the quad waits
     REQUIRE(commander.ordered == std::vector<unitTypeID>{unitTypeID::TANK});
+}
+
+TEST_CASE("Upgrade rules - start_upgrade() has no channel, and a rule that does nothing is due again next tick", "[ai][upgrade]")
+{
+    FakeBlackboard blackboard;
+    FakeCommander commander;
+    brains::AIRuleRunner runner(rulesFrom(
+        "[Rule: launcher]\nWHEN 0 < money()\nDO start_upgrade(HEAVYFCTRY_LAUNCHER)\nPRIORITY 2\nCOOLDOWN 0\n"
+        "[Rule: quad]\nWHEN 0 < money()\nDO start_upgrade(LIGHTFCTRY_QUAD)\nPRIORITY 1\nCOOLDOWN 0\n"));
+    blackboard.credits = 500;
+
+    tick(runner, blackboard, commander, 1);
+    REQUIRE(commander.upgradesStarted.empty());
+
+    // the quad upgrade goes, the launcher one is still not offered and tries again
+    commander.upgradesOffered = {upgradeTypeID::LIGHTFCTRY_QUAD};
+    tick(runner, blackboard, commander, 1);
+    REQUIRE(commander.upgradesStarted == std::vector<upgradeTypeID>{upgradeTypeID::LIGHTFCTRY_QUAD});
+
+    // both are offered: no channel, so both start in the same tick, the higher priority first
+    commander.upgradesOffered = {upgradeTypeID::HEAVYFCTRY_LAUNCHER, upgradeTypeID::LIGHTFCTRY_QUAD};
+    tick(runner, blackboard, commander, 1);
+    REQUIRE(commander.upgradesStarted == std::vector<upgradeTypeID>{upgradeTypeID::LIGHTFCTRY_QUAD, upgradeTypeID::HEAVYFCTRY_LAUNCHER, upgradeTypeID::LIGHTFCTRY_QUAD});
 }
 
 namespace {
