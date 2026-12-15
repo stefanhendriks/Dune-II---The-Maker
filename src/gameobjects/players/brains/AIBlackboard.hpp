@@ -17,6 +17,7 @@
 
 #include "EventSensors.hpp"
 #include "Squad.hpp"
+#include "SpecialType.hpp"
 #include "gameobjects/structures/StructureID.hpp"
 #include "gameobjects/units/UnitTypeID.hpp"
 
@@ -96,6 +97,12 @@ public:
     // an upgrade is on offer that grants the player this structure or unit
     virtual bool isUpgradeAvailable(structureID /*type*/) const { return false; }
     virtual bool isUpgradeAvailable(unitTypeID /*type*/) const { return false; }
+
+    // the palace of the player offers this special
+    virtual bool isSpecialAvailable(SpecialType /*special*/) const { return false; }
+
+    // this special is made and waits for a target
+    virtual bool isSpecialReady(SpecialType /*special*/) const { return false; }
 
     // structures of this type that were destroyed and are not rebuilt yet
     virtual int lostStructureCount(structureID /*type*/) const { return 0; }

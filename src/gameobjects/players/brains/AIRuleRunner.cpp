@@ -129,6 +129,10 @@ ScriptValue playerValue(const PlayerValue &value, const AIBlackboard &blackboard
                 return ScriptValue{blackboard.canBuild(*structure)};
             }
             return ScriptValue{blackboard.canBuild(std::get<unitTypeID>(value.argument))};
+        case PlayerSensor::SPECIAL_AVAILABLE:
+            return ScriptValue{blackboard.isSpecialAvailable(std::get<SpecialType>(value.argument))};
+        case PlayerSensor::SPECIAL_READY:
+            return ScriptValue{blackboard.isSpecialReady(std::get<SpecialType>(value.argument))};
         case PlayerSensor::UPGRADE_AVAILABLE:
             if (const auto *structure = std::get_if<structureID>(&value.argument)) {
                 return ScriptValue{blackboard.isUpgradeAvailable(*structure)};
