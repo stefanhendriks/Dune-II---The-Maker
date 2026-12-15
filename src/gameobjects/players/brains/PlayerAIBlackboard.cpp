@@ -73,12 +73,13 @@ bool isLineFree(const cPlayer &player, eListType listType, int subList)
 
 PlayerAIBlackboard::PlayerAIBlackboard(cPlayer *player, cGameObjectContext *objects, const BasePlan &basePlan,
                                        const Squads &squads, const s_AiMissionParameters &missionParameters,
-                                       const bool &enemyDetected) :
+                                       const bool &enemyDetected, const EventSensors *sensors) :
     m_player(player),
     m_objects(objects),
     m_basePlan(basePlan),
     m_squads(squads),
     m_enemyDetected(enemyDetected),
+    m_sensors(sensors),
     m_missionParameters(missionParameters)
 {
 }
@@ -273,6 +274,11 @@ bool PlayerAIBlackboard::squadArrived(SquadId squad) const
         if (distance < arrivedDistance) return true;
     }
     return false;
+}
+
+int PlayerAIBlackboard::alarmTicksLeft(std::string_view alarm) const
+{
+    return m_sensors ? m_sensors->ticksLeft(alarm) : 0;
 }
 
 int PlayerAIBlackboard::randomNumberBelow(int number) const

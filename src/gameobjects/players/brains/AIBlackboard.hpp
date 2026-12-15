@@ -20,6 +20,7 @@
 #include "gameobjects/units/UnitTypeID.hpp"
 
 #include <optional>
+#include <string_view>
 #include <vector>
 
 namespace brains {
@@ -118,6 +119,9 @@ public:
 
     // the player has a starport, and it takes a new order (none is being delivered)
     virtual bool starportAcceptsOrders() const { return false; }
+
+    // brain ticks the alarm stays on when nobody handles it, 0 when it is off
+    virtual int alarmTicksLeft(std::string_view /*alarm*/) const { return 0; }
 
     // from 0 up to, not including, the given number. Draws from the game RNG.
     virtual int randomNumberBelow(int /*number*/) const { return 0; }

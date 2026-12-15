@@ -474,6 +474,19 @@ TEST_CASE("AIRulesLoader reads chance() with two whole numbers, the first not ab
     CHECK_FALSE(loadRules("[Rule: a]\nWHEN chance(1, 2)\nDO place_structure()" + tail).success);
 }
 
+TEST_CASE("AIRulesLoader reads alarm_ticks_left() of an alarm", "[ai][rules]")
+{
+    const std::string tail = "\nPRIORITY 1\nCOOLDOWN 0\n";
+    const LoadResult result = loadRules("[StateVariables]\nbase_attacked = FALSE\n[Rule: a]\nWHEN base_attacked IS 1 AND alarm_ticks_left(base_attacked) < 200\nDO SET base_attacked TO FALSE" + tail);
+
+    REQUIRE(result.success);
+    CHECK(loadRules("[Rule: a]\nWHEN alarm_ticks_left(unit_attacked) > 0 + 5\nDO place_structure()" + tail).success);
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN alarm_ticks_left(threat_cell) > 5\nDO place_structure()" + tail).success);
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN alarm_ticks_left(foo) > 5\nDO place_structure()" + tail).success);
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN alarm_ticks_left() > 5\nDO place_structure()" + tail).success);
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN alarm_ticks_left(base_attacked)\nDO place_structure()" + tail).success);
+}
+
 TEST_CASE("AIRulesLoader reads starport_accepts_orders() and order_from_starport()", "[ai][rules]")
 {
     const std::string tail = "\nPRIORITY 1\nCOOLDOWN 0\n";
