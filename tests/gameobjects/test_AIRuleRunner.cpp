@@ -698,10 +698,10 @@ TEST_CASE("AI rules - the functions about buildings and units", "[ai]")
     blackboard.upgradeStructures = {structureID::TURRET};
     blackboard.army = 12;
     blackboard.idleArmy = 5;
-    blackboard.time = 4200;
     blackboard.upgradeUnits = {unitTypeID::LAUNCHER};
     blackboard.availableSpecials = {brains::SpecialType::DEATHHAND, brains::SpecialType::FREMEN};
     blackboard.readySpecials = {brains::SpecialType::DEATHHAND};
+    blackboard.time = 4200;
     blackboard.lost = {{structureID::WINDTRAP, 2}};
     blackboard.awaitingPlacement = true;
 
