@@ -54,6 +54,8 @@ public:
 
     bool orderFromStarport(unitTypeID type) override;
 
+    bool startUpgrade(upgradeTypeID type) override;
+
 private:
     static constexpr int MOVE_ASIDE_DISTANCE = 3; // as moveAsideDistance of the skirmish brain
 

@@ -16,6 +16,7 @@
 #pragma once
 
 #include "AIBlackboard.hpp"
+#include "gameobjects/UpgradeTypeID.hpp"
 
 namespace brains {
 
@@ -76,6 +77,11 @@ public:
     // orders the unit from the starport and pays for it, as a human order does. Nothing happens when the starport
     // does not accept orders, does not offer the unit, or the player can not pay its price.
     virtual bool orderFromStarport(unitTypeID /*type*/) { return false; }
+
+    // starts the upgrade, as a human does from the upgrade list of the structure. Nothing happens when it is not on
+    // offer (prerequisites missing, already applied), the structure is busy or already upgrading, or the player can
+    // not pay for it.
+    virtual bool startUpgrade(upgradeTypeID /*type*/) { return false; }
 };
 
 }

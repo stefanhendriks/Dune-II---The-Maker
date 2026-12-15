@@ -152,6 +152,19 @@ bool PlayerAICommander::orderFromStarport(unitTypeID type)
     return true;
 }
 
+bool PlayerAICommander::startUpgrade(upgradeTypeID type)
+{
+    cBuildingListItem *item = m_player->getSideBar()->getBuildingListItem(eListType::LIST_UPGRADES, std::to_underlying(type));
+    if (item == nullptr || !item->isAvailable() || item->isBuilding()) return false;
+    if (!m_player->hasEnoughCreditsForUpgrade(type)) return false;
+
+    const bool started = m_player->startUpgrading(std::to_underlying(type));
+    if (started) {
+        m_player->log(std::format("PlayerAICommander::startUpgrade(): started upgrade [{}]", type));
+    }
+    return started;
+}
+
 bool PlayerAICommander::assignUnit(SquadId squad, unitTypeID type)
 {
     for (int unitId : m_player->getAllMyUnitsForType(type)) {
