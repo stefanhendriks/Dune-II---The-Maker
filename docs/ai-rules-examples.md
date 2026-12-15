@@ -23,5 +23,6 @@ Small example rule files to learn the rule language. Each file teaches one idea 
 | `17_start_upgrade.brn` | `start_upgrade()`: start a unit upgrade and a structure upgrade, with and without `upgrade_available()`. |
 | `18_special_weapons.brn` | `special_available()` and `special_ready()`: when the palace offers a special and when it waits for a target. |
 | `19_army_size.brn` | `army_size()` and `idle_army_count()`: how many units can attack, and how many of them wait. |
+| `20_game_time.brn` | `game_time()`: rules that change with the time the brain has been thinking. |
 
 A test loads every file in the folder, so the examples always match the real rule language.

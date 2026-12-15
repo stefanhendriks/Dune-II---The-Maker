@@ -236,6 +236,8 @@ TEST_CASE("AIRulesLoader reads the functions about buildings and units", "[ai][r
     CHECK(loads("army_size() > 10 AND idle_army_count() > 3"));
     CHECK_FALSE(loads("army_size(TANK) > 1"));
     CHECK_FALSE(loads("idle_army_count(1) > 1"));
+    CHECK(loads("game_time() > 6000 AND count_unit(TANK) < 5"));
+    CHECK_FALSE(loads("game_time(1) > 6000"));
     CHECK_FALSE(loads("can_afford_entity(NOTHING)"));
     CHECK_FALSE(loads("can_build_entity(NOTHING)"));
     CHECK_FALSE(loads("can_build_entity()"));
@@ -898,5 +900,5 @@ TEST_CASE("AIRulesLoader reads every example in resources/bin/examples without e
         CHECK(errors.empty());
         count++;
     }
-    CHECK(count == 19); // 01 up to and including 19; a new example is added to docs/ai-rules-examples.md and here
+    CHECK(count == 20); // 01 up to and including 20; a new example is added to docs/ai-rules-examples.md and here
 }
