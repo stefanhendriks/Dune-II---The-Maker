@@ -32,7 +32,7 @@ class PlayerAIBlackboard : public AIBlackboard {
 public:
     PlayerAIBlackboard(cPlayer *player, cGameObjectContext *objects, const BasePlan &basePlan, const Squads &squads,
                        const s_AiMissionParameters &missionParameters, const bool &enemyDetected, const EventSensors *sensors = nullptr,
-                       const ScriptMemory *memory = nullptr);
+                       const ScriptMemory *memory = nullptr, const int *brainTicks = nullptr);
 
     int money() const override;
 
@@ -45,6 +45,8 @@ public:
     int armySize() const override;
 
     int idleArmyCount() const override;
+
+    int gameTime() const override;
 
     int spiceCapacityRatio() const override;
 
@@ -109,6 +111,7 @@ private:
     const Squads &m_squads;
     const bool &m_enemyDetected;
     const ScriptMemory *m_memory; // with m_sensors, to see that a rule handled an alarm
+    const int *m_brainTicks; // of the brain; none: the time is 0
     const EventSensors *m_sensors; // of the brains that have alarms; none: every alarm timer is 0
     const s_AiMissionParameters &m_missionParameters;
 };

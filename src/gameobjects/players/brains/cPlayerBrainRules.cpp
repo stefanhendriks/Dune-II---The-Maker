@@ -39,12 +39,13 @@ cPlayerBrainRules::cPlayerBrainRules(cPlayer *player, Rules rules) : cPlayerBrai
 void cPlayerBrainRules::serviceInit(sGameServices *services)
 {
     cPlayerBrain::serviceInit(services);
-    m_blackboard = std::make_unique<PlayerAIBlackboard>(player, m_objects, m_basePlan, m_squads, m_aiParameters.missions, m_enemyDetected, &m_sensors, &m_scriptMemory);
+    m_blackboard = std::make_unique<PlayerAIBlackboard>(player, m_objects, m_basePlan, m_squads, m_aiParameters.missions, m_enemyDetected, &m_sensors, &m_scriptMemory, &m_brainTicks);
     m_commander = std::make_unique<PlayerAICommander>(player, m_objects, m_basePlan, m_squads, m_aiParameters.missions);
 }
 
 void cPlayerBrainRules::think()
 {
+    m_brainTicks++;
     m_sensors.think(m_scriptMemory);
     m_ruleRunner.think(*m_blackboard, m_scriptMemory, *m_commander, true);
 }

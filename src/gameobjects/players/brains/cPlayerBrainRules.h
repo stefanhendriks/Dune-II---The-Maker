@@ -57,6 +57,7 @@ private:
     BasePlan m_basePlan;
     Squads m_squads;
     bool m_enemyDetected = false;
+    int m_brainTicks = 0; // brain ticks since the brain started, for game_time()
     std::unique_ptr<PlayerAICommander> m_commander;
 };
 
