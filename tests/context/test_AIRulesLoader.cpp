@@ -226,7 +226,12 @@ TEST_CASE("AIRulesLoader reads the functions about buildings and units", "[ai][r
     CHECK_FALSE(loads("lost_structure_count(TRIKE) < 1"));
     CHECK_FALSE(loads("structure_awaiting_placement(WINDTRAP)"));
     CHECK_FALSE(loads("enemy_detected(1)"));
+    CHECK(loads("can_build_entity(RADAR) AND NOT can_build_entity(LAUNCHER)"));
+    CHECK(loads("upgrade_available(LAUNCHER) AND NOT upgrade_available(ROCKETTURRET) IS TRUE"));
     CHECK_FALSE(loads("can_afford_entity(NOTHING)"));
+    CHECK_FALSE(loads("can_build_entity(NOTHING)"));
+    CHECK_FALSE(loads("can_build_entity()"));
+    CHECK_FALSE(loads("upgrade_available(NOTHING)"));
 }
 
 TEST_CASE("AIRulesLoader rejects wrong sections", "[ai][rules]")
@@ -860,5 +865,5 @@ TEST_CASE("AIRulesLoader reads every example in resources/bin/examples without e
         CHECK(errors.empty());
         count++;
     }
-    CHECK(count == 15); // 01 up to and including 15; a new example is added to docs/ai-rules-examples.md and here
+    CHECK(count == 16); // 01 up to and including 16; a new example is added to docs/ai-rules-examples.md and here
 }
