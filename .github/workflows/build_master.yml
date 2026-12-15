@@ -46,6 +46,7 @@ jobs:
               - 'CMakeLists.txt'
               - 'create_release.bat'
               - 'create_release.sh'
+              - 'create_release_macos.sh'
               - 'install_dependencies_macosx.sh'
               - 'install_dependencies_ubuntu.sh'
               - 'rebuildmacos.sh'
@@ -200,16 +201,20 @@ jobs:
         run: |
           cd "${{ github.workspace }}"
           ./create_release.sh
-      - name: Zip binary
+      - name: Create app bundle
         run: |
-          cd "${{ github.workspace }}/bin"
-          zip -vr d2tm.zip . -x "*.DS_Store"
+          cd "${{ github.workspace }}"
+          ./create_release_macos.sh "$(git rev-parse --short HEAD)"
+      - name: Zip app bundle
+        run: |
+          cd "${{ github.workspace }}/dist"
+          zip -vry d2tm.zip D2TM.app -x "*.DS_Store"
       - name: Upload macOS binary to bleeding edge release
         run: |
           SHORT_SHA=$(git rev-parse --short HEAD)
           TAG="bleeding-edge-${SHORT_SHA}"
-          cp bin/d2tm.zip bin/d2tm-macos-${SHORT_SHA}.zip
-          gh release upload "$TAG" bin/d2tm-macos-${SHORT_SHA}.zip --clobber
+          cp dist/d2tm.zip dist/d2tm-macos-${SHORT_SHA}.zip
+          gh release upload "$TAG" dist/d2tm-macos-${SHORT_SHA}.zip --clobber
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
