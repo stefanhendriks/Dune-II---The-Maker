@@ -17,6 +17,8 @@
 
 #include "ScriptMemory.hpp"
 
+#include <algorithm>
+#include <array>
 #include <map>
 #include <string>
 #include <string_view>
@@ -40,6 +42,14 @@ public:
 
     // the alarm becomes 1 (again, when it was handled) and its timeout starts over; the threat cell is the new one
     void raise(ScriptMemory &memory, std::string_view alarm, int threatCell);
+
+    // the alarms that have a timer: every alarm above except the threat cell. A new alarm is added here too.
+    static constexpr std::array<std::string_view, 3> ALARMS = {BASE_ATTACKED, HARVESTER_ATTACKED, UNIT_ATTACKED};
+
+    static bool isAlarm(std::string_view name) { return std::ranges::find(ALARMS, name) != ALARMS.end(); }
+
+    // how many brain ticks the alarm stays on when nobody handles it; 0 when it is off or was handled
+    int ticksLeft(std::string_view alarm) const;
 
     // call once every brain tick: forgets the alarms that a rule handled, clears the ones that timed out
     void think(ScriptMemory &memory);
