@@ -1,0 +1,30 @@
+; Example 15: set how long an alarm stays on with the [Alarms] section.
+
+[Meta]
+name = "Example 15 Alarm duration"
+
+; One line per alarm: the number of brain ticks (100 ms each, at least 1) that the alarm stays on when
+; no rule handles it. An alarm without a line stays on for 300 ticks (30 seconds).
+; Only alarm names are allowed: base_attacked, harvester_attacked and unit_attacked.
+[Alarms]
+base_attacked = 100
+harvester_attacked = 50
+
+[StateVariables]
+base_attacked = FALSE
+harvester_attacked = FALSE
+threat_cell = 0
+
+; alarm_ticks_left() counts down from the number above: here a base alarm starts at 100.
+; So this rule cuts the alarm 5 seconds after the last hit.
+[Rule: Cut the base alarm after 5 seconds]
+WHEN base_attacked IS TRUE AND alarm_ticks_left(base_attacked) < 51
+DO SET base_attacked TO FALSE
+PRIORITY 2
+COOLDOWN 0
+
+[Rule: Train a defender when a harvester is attacked]
+WHEN harvester_attacked IS TRUE AND factory_idle(LIGHTFACTORY) AND can_afford_entity(TRIKE)
+DO train_unit(TRIKE)
+PRIORITY 1
+COOLDOWN 0

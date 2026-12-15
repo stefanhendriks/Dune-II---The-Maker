@@ -1,0 +1,34 @@
+; Example 13: alarm variables. The game turns an event into a variable, and a rule reads it in WHEN.
+
+[Meta]
+name = "Example 13 Alarm variables"
+
+; An alarm is a variable that you list here. Start value FALSE.
+; base_attacked, harvester_attacked and unit_attacked turn 1 when something of yours is damaged.
+; threat_cell is the cell of the attacker (or of the hit), set together with every alarm. It means nothing until an alarm is on.
+[StateVariables]
+base_attacked = FALSE
+threat_cell = 0
+last_threat = 0
+
+; Rule 1 reacts to the alarm: train a tank when the base is hit.
+[Rule: Train a defender when the base is attacked]
+WHEN base_attacked IS TRUE AND factory_idle(HEAVYFACTORY) AND can_afford_entity(TANK)
+DO train_unit(TANK)
+PRIORITY 2
+COOLDOWN 0
+
+; Rule 2 keeps the cell of the threat. Only the brain sets alarms; a rule may read threat_cell at any time.
+[Rule: Remember where the threat was]
+WHEN base_attacked IS TRUE
+DO SET last_threat TO threat_cell
+PRIORITY 3
+COOLDOWN 0
+
+; Rule 3 handles the alarm: with enough tanks we call it done and set it back to 0.
+; The alarm turns 1 again with the next hit. Without this rule the brain sets it to 0 after 30 seconds.
+[Rule: Alarm handled when we have enough tanks]
+WHEN base_attacked IS TRUE AND 3 < count_unit(TANK)
+DO SET base_attacked TO FALSE
+PRIORITY 1
+COOLDOWN 0

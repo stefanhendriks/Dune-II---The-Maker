@@ -1,0 +1,26 @@
+; Example 14: read the timer of an alarm, and cut the alarm short.
+
+[Meta]
+name = "Example 14 Alarm timer"
+
+[StateVariables]
+unit_attacked = FALSE
+harvester_attacked = FALSE
+threat_cell = 0
+
+; alarm_ticks_left(<alarm>) is the number of brain ticks (100 ms each) that the alarm stays on when
+; nobody handles it. It starts at 300 with every hit and counts down to 0. It is 0 when the alarm is off.
+; So 300 - alarm_ticks_left(unit_attacked) is how long the alarm has been on since the last hit.
+; Here a unit alarm is cut after 10 seconds (the alarm has 200 ticks left or less): the next hit raises it again at once.
+[Rule: Cut the unit alarm after 10 seconds]
+WHEN unit_attacked IS TRUE AND alarm_ticks_left(unit_attacked) < 201
+DO SET unit_attacked TO FALSE
+PRIORITY 1
+COOLDOWN 0
+
+; Every alarm has this timer. The harvester alarm gets a longer wait: it is cut after about 20 seconds.
+[Rule: Cut the harvester alarm after 20 seconds]
+WHEN harvester_attacked IS TRUE AND alarm_ticks_left(harvester_attacked) < 101
+DO SET harvester_attacked TO FALSE
+PRIORITY 1
+COOLDOWN 0
