@@ -73,12 +73,13 @@ bool isLineFree(const cPlayer &player, eListType listType, int subList)
 
 PlayerAIBlackboard::PlayerAIBlackboard(cPlayer *player, cGameObjectContext *objects, const BasePlan &basePlan,
                                        const Squads &squads, const s_AiMissionParameters &missionParameters,
-                                       const bool &enemyDetected, const EventSensors *sensors) :
+                                       const bool &enemyDetected, const EventSensors *sensors, const ScriptMemory *memory) :
     m_player(player),
     m_objects(objects),
     m_basePlan(basePlan),
     m_squads(squads),
     m_enemyDetected(enemyDetected),
+    m_memory(memory),
     m_sensors(sensors),
     m_missionParameters(missionParameters)
 {
@@ -278,7 +279,7 @@ bool PlayerAIBlackboard::squadArrived(SquadId squad) const
 
 int PlayerAIBlackboard::alarmTicksLeft(std::string_view alarm) const
 {
-    return m_sensors ? m_sensors->ticksLeft(alarm) : 0;
+    return m_sensors && m_memory ? m_sensors->ticksLeft(*m_memory, alarm) : 0;
 }
 
 int PlayerAIBlackboard::randomNumberBelow(int number) const

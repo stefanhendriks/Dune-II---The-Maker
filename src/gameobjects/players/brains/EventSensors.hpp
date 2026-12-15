@@ -49,7 +49,7 @@ public:
     static bool isAlarm(std::string_view name) { return std::ranges::find(ALARMS, name) != ALARMS.end(); }
 
     // how many brain ticks the alarm stays on when nobody handles it; 0 when it is off or was handled
-    int ticksLeft(std::string_view alarm) const;
+    int ticksLeft(const ScriptMemory &memory, std::string_view alarm) const;
 
     // call once every brain tick: forgets the alarms that a rule handled, clears the ones that timed out
     void think(ScriptMemory &memory);
