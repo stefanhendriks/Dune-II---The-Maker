@@ -124,6 +124,16 @@ ScriptValue playerValue(const PlayerValue &value, const AIBlackboard &blackboard
             const auto [least, most] = std::get<NumberRange>(value.argument);
             return ScriptValue{least + blackboard.randomNumberBelow(most - least + 1)};
         }
+        case PlayerSensor::CAN_BUILD_ENTITY:
+            if (const auto *structure = std::get_if<structureID>(&value.argument)) {
+                return ScriptValue{blackboard.canBuild(*structure)};
+            }
+            return ScriptValue{blackboard.canBuild(std::get<unitTypeID>(value.argument))};
+        case PlayerSensor::UPGRADE_AVAILABLE:
+            if (const auto *structure = std::get_if<structureID>(&value.argument)) {
+                return ScriptValue{blackboard.isUpgradeAvailable(*structure)};
+            }
+            return ScriptValue{blackboard.isUpgradeAvailable(std::get<unitTypeID>(value.argument))};
         case PlayerSensor::CAN_AFFORD_ENTITY:
             if (const auto *structure = std::get_if<structureID>(&value.argument)) {
                 return ScriptValue{blackboard.canAfford(*structure)};

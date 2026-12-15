@@ -109,6 +109,8 @@ std::optional<brains::PlayerSensor> toPlayerSensor(const std::string& name)
     if (name == "construction_yard_idle") return brains::PlayerSensor::CONSTRUCTION_YARD_IDLE;
     if (name == "factory_idle") return brains::PlayerSensor::FACTORY_IDLE;
     if (name == "can_afford_entity") return brains::PlayerSensor::CAN_AFFORD_ENTITY;
+    if (name == "can_build_entity") return brains::PlayerSensor::CAN_BUILD_ENTITY;
+    if (name == "upgrade_available") return brains::PlayerSensor::UPGRADE_AVAILABLE;
     if (name == "lost_structure_count") return brains::PlayerSensor::LOST_STRUCTURE_COUNT;
     if (name == "structure_awaiting_placement") return brains::PlayerSensor::STRUCTURE_AWAITING_PLACEMENT;
     if (name == "placement_blocked") return brains::PlayerSensor::PLACEMENT_BLOCKED;
@@ -259,6 +261,8 @@ std::optional<brains::PlayerValue> toPlayerValue(brains::PlayerSensor sensor, co
             }
             break;
         case PlayerSensor::CAN_AFFORD_ENTITY:
+        case PlayerSensor::CAN_BUILD_ENTITY:
+        case PlayerSensor::UPGRADE_AVAILABLE:
             if (structure) return brains::PlayerValue{sensor, *structure};
             if (unit) return brains::PlayerValue{sensor, *unit};
             break;
@@ -296,6 +300,8 @@ std::string argumentError(const std::string& name)
     if (name == "count_unit" || name == "is_training_unit" || name == "idle_unit_count" || name == "unassigned_unit_count") return name + "() needs a unit";
     if (name == "factory_idle") return "factory_idle() needs BARRACKS, WOR, LIGHTFACTORY, HEAVYFACTORY or HIGHTECH";
     if (name == "can_afford_entity") return "can_afford_entity() needs a structure or a unit";
+    if (name == "can_build_entity") return "can_build_entity() needs a structure or a unit";
+    if (name == "upgrade_available") return "upgrade_available() needs a structure or a unit";
     if (name == "alarm_ticks_left" || name == "alarm_ticks_since") return name + "() needs the name of an alarm: base_attacked, harvester_attacked or unit_attacked";
     if (name == "chance") return "chance() needs two whole numbers, the first not above the second: chance(1, 100)";
     return std::format("unknown value '{}()'", name);

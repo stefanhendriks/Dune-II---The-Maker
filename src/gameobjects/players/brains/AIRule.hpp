@@ -124,6 +124,8 @@ enum class PlayerSensor {
     CONSTRUCTION_YARD_IDLE,
     FACTORY_IDLE,
     CAN_AFFORD_ENTITY,
+    CAN_BUILD_ENTITY, // the tech tree offers a structure or unit now, credits aside
+    UPGRADE_AVAILABLE, // an upgrade that grants a structure or unit is on offer now
     LOST_STRUCTURE_COUNT,
     STRUCTURE_AWAITING_PLACEMENT,
     PLACEMENT_BLOCKED,
@@ -147,7 +149,8 @@ enum class PlayerSensor {
 inline bool isYesNo(PlayerSensor sensor) {
     return sensor == PlayerSensor::IS_BUILDING_STRUCTURE || sensor == PlayerSensor::IS_TRAINING_UNIT ||
            sensor == PlayerSensor::CONSTRUCTION_YARD_IDLE || sensor == PlayerSensor::FACTORY_IDLE ||
-           sensor == PlayerSensor::CAN_AFFORD_ENTITY ||
+           sensor == PlayerSensor::CAN_AFFORD_ENTITY || sensor == PlayerSensor::CAN_BUILD_ENTITY ||
+           sensor == PlayerSensor::UPGRADE_AVAILABLE ||
            sensor == PlayerSensor::STRUCTURE_AWAITING_PLACEMENT || sensor == PlayerSensor::PLACEMENT_BLOCKED ||
            sensor == PlayerSensor::SQUAD_HAS_TARGET || sensor == PlayerSensor::SQUAD_ARRIVED ||
            sensor == PlayerSensor::ENEMY_DETECTED || sensor == PlayerSensor::SQUAD_COMPLETE ||
