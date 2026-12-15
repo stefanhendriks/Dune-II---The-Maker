@@ -487,6 +487,23 @@ TEST_CASE("AIRulesLoader reads alarm_ticks_left() of an alarm", "[ai][rules]")
     CHECK_FALSE(loadRules("[Rule: a]\nWHEN alarm_ticks_left(base_attacked)\nDO place_structure()" + tail).success);
 }
 
+TEST_CASE("AIRulesLoader reads the [Alarms] section", "[ai][rules]")
+{
+    const std::string rule = "[Rule: a]\nWHEN money() < 5\nDO place_structure()\nPRIORITY 1\nCOOLDOWN 0\n";
+    const LoadResult result = loadRules("[Alarms]\nbase_attacked = 100\nunit_attacked = 7\n" + rule);
+
+    REQUIRE(result.success);
+    CHECK(result.ruleSet.alarmTicks.at("base_attacked") == 100);
+    CHECK(result.ruleSet.alarmTicks.at("unit_attacked") == 7);
+    CHECK_FALSE(result.ruleSet.alarmTicks.contains("harvester_attacked"));
+
+    CHECK(loadRules(rule).ruleSet.alarmTicks.empty());
+    CHECK_FALSE(loadRules("[Alarms]\nbase_attacked = 0\n" + rule).success);
+    CHECK_FALSE(loadRules("[Alarms]\nbase_attacked = x\n" + rule).success);
+    CHECK_FALSE(loadRules("[Alarms]\nthreat_cell = 5\n" + rule).success);
+    CHECK_FALSE(loadRules("[Alarms]\nfoo = 5\n" + rule).success);
+}
+
 TEST_CASE("AIRulesLoader reads starport_accepts_orders() and order_from_starport()", "[ai][rules]")
 {
     const std::string tail = "\nPRIORITY 1\nCOOLDOWN 0\n";

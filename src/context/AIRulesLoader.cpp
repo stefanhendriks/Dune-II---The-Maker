@@ -1099,6 +1099,22 @@ void readMeta(const cSection& section, brains::AIRuleSet& ruleSet, std::vector<s
     }
 }
 
+// "<alarm> = <brain ticks>": how long an alarm stays on when no rule handles it
+void readAlarms(const cSection& section, brains::AIRuleSet& ruleSet, std::vector<std::string>& errors)
+{
+    checkOnlyKeyValues(section, "Alarms", errors);
+    for (const std::string& name : section.getKeys()) {
+        const std::optional<int> ticks = toNumber(section.getStringValue(name));
+        if (!brains::EventSensors::isAlarm(name)) {
+            errors.push_back(std::format("section [Alarms]: '{}' is not an alarm", name));
+        } else if (!ticks || *ticks < 1) {
+            errors.push_back(std::format("section [Alarms]: '{}' needs a whole number of brain ticks, at least 1", name));
+        } else {
+            ruleSet.alarmTicks.emplace(name, *ticks);
+        }
+    }
+}
+
 // TRUE, FALSE, a number or a function that is not about a worm
 std::optional<Operand> toStartValue(const std::string& value, const Templates& templates)
 {
@@ -1294,6 +1310,8 @@ bool AIRulesLoader::load(const std::string& filename, brains::AIRuleSet& ruleSet
         const cSection section = file.getSection(sectionName);
         if (sectionName == "Meta") {
             readMeta(section, ruleSet, errors);
+        } else if (sectionName == "Alarms") {
+            readAlarms(section, ruleSet, errors);
         } else if (sectionName == "StateVariables") {
             readStateVariables(section, templates, ruleSet, errors);
         } else if (const std::string ruleName = toRuleName(sectionName); !ruleName.empty()) {

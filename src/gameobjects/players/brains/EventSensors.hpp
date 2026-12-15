@@ -40,6 +40,10 @@ public:
     // where the last alarm came from, a cell number; the timeout does not clear it
     static constexpr std::string_view THREAT_CELL = "threat_cell";
 
+    // how long this alarm stays on when nobody handles it, in brain ticks (at least 1); alarms without one use
+    // ALARM_TIMEOUT_TICKS
+    void setTimeout(std::string_view alarm, int ticks);
+
     // the alarm becomes 1 (again, when it was handled) and its timeout starts over; the threat cell is the new one
     void raise(ScriptMemory &memory, std::string_view alarm, int threatCell);
 
@@ -55,6 +59,7 @@ public:
     void think(ScriptMemory &memory);
 
 private:
+    std::map<std::string, int, std::less<>> m_timeouts; // per alarm, set by the rule file
     std::map<std::string, int, std::less<>> m_ticksLeft; // of the alarms that are on
 };
 

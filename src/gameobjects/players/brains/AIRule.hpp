@@ -281,6 +281,7 @@ struct AIRule {
 struct AIRuleSet {
     std::string name; // [Meta]
     std::map<std::string, Operand> stateVariables{}; // [StateVariables], with their start values: no VariableName or RuleCondition
+    std::map<std::string, int> alarmTicks{}; // [Alarms]: brain ticks an alarm stays on, per alarm; none: the default
     std::vector<SquadTemplate> squadTemplates{}; // [SquadTemplate: <name>], in the order of the file
     std::vector<AIRule> rules{};
 };
