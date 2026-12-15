@@ -31,7 +31,8 @@ struct s_AiMissionParameters;
 class PlayerAIBlackboard : public AIBlackboard {
 public:
     PlayerAIBlackboard(cPlayer *player, cGameObjectContext *objects, const BasePlan &basePlan, const Squads &squads,
-                       const s_AiMissionParameters &missionParameters, const bool &enemyDetected, const EventSensors *sensors = nullptr);
+                       const s_AiMissionParameters &missionParameters, const bool &enemyDetected, const EventSensors *sensors = nullptr,
+                       const ScriptMemory *memory = nullptr);
 
     int money() const override;
 
@@ -89,6 +90,7 @@ private:
     const BasePlan &m_basePlan;
     const Squads &m_squads;
     const bool &m_enemyDetected;
+    const ScriptMemory *m_memory; // with m_sensors, to see that a rule handled an alarm
     const EventSensors *m_sensors; // of the brains that have alarms; none: every alarm timer is 0
     const s_AiMissionParameters &m_missionParameters;
 };

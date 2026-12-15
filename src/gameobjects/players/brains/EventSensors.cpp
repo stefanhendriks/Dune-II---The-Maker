@@ -25,10 +25,13 @@ void EventSensors::raise(ScriptMemory &memory, std::string_view alarm, int threa
     m_ticksLeft.insert_or_assign(std::string(alarm), ALARM_TIMEOUT_TICKS);
 }
 
-int EventSensors::ticksLeft(std::string_view alarm) const
+int EventSensors::ticksLeft(const ScriptMemory &memory, std::string_view alarm) const
 {
     const auto found = m_ticksLeft.find(alarm);
-    return found == m_ticksLeft.end() ? 0 : std::max(found->second, 0);
+    if (found == m_ticksLeft.end()) return 0;
+    const auto value = memory.getVar(alarm);
+    if (!value || *value == ScriptValue{0}) return 0; // a rule handled it this tick
+    return std::max(found->second, 0);
 }
 
 void EventSensors::think(ScriptMemory &memory)
