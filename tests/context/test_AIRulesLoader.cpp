@@ -891,5 +891,5 @@ TEST_CASE("AIRulesLoader reads every example in resources/bin/examples without e
         CHECK(errors.empty());
         count++;
     }
-    CHECK(count == 16); // 01 up to and including 16; a new example is added to docs/ai-rules-examples.md and here
+    CHECK(count == 17); // 01 up to and including 17; a new example is added to docs/ai-rules-examples.md and here
 }
