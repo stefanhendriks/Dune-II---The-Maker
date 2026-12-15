@@ -34,6 +34,9 @@ public:
     // brain ticks are 100 ms, so 30 seconds
     static constexpr int ALARM_TIMEOUT_TICKS = 300;
 
+    // what ticksSince() says for an alarm that never happened: far above any number a rule compares with
+    static constexpr int NEVER_RAISED = 1000000;
+
     static constexpr std::string_view BASE_ATTACKED = "base_attacked";
     static constexpr std::string_view HARVESTER_ATTACKED = "harvester_attacked";
     static constexpr std::string_view UNIT_ATTACKED = "unit_attacked";
@@ -55,11 +58,16 @@ public:
     // how many brain ticks the alarm stays on when nobody handles it; 0 when it is off or was handled
     int ticksLeft(const ScriptMemory &memory, std::string_view alarm) const;
 
+    // brain ticks since the alarm was last raised. A rule that handled the alarm does not change it, and it goes on
+    // after the alarm timed out. NEVER_RAISED when the alarm was not raised yet (and when it is over a million ticks ago).
+    int ticksSince(std::string_view alarm) const;
+
     // call once every brain tick: forgets the alarms that a rule handled, clears the ones that timed out
     void think(ScriptMemory &memory);
 
 private:
     std::map<std::string, int, std::less<>> m_timeouts; // per alarm, set by the rule file
+    std::map<std::string, int, std::less<>> m_ticksSince; // of the alarms that were raised
     std::map<std::string, int, std::less<>> m_ticksLeft; // of the alarms that are on
 };
 

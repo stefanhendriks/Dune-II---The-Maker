@@ -165,6 +165,7 @@ For the brain of a player (`cPlayerBrainRules`, and the skirmish brain for `Skir
 | `can_afford_entity(<structure or unit>)` | TRUE when the player has the credits for it and the tech tree offers it now. A busy queue does not matter. |
 | `starport_accepts_orders()` | TRUE when the player has a starport and it takes a new order: no order is being delivered. |
 | `alarm_ticks_left(<alarm>)` | Brain ticks (100 ms each) that an [alarm variable](#alarm-variables) stays on when no rule handles it: the full duration (300 unless [Alarms] says otherwise) right after it was raised, counting down to 0. 0 when the alarm is off. `<alarm>` is `base_attacked`, `harvester_attacked` or `unit_attacked`. |
+| `alarm_ticks_since(<alarm>)` | Brain ticks (100 ms each) since an [alarm variable](#alarm-variables) was last raised: 1 in the first brain tick after the hit, then counting up. Unlike `alarm_ticks_left()` it does not care whether a rule cleared the alarm or it timed out, so it answers "was the base hit in the last 5 seconds" (`alarm_ticks_since(base_attacked) < 50`) for any number of rules, none of which has to clear anything. 1000000 when the alarm was never raised (and when it is that long ago), so such a comparison does not hold. `<alarm>` is as for `alarm_ticks_left()`. |
 | `chance(<least>, <most>)` | A random whole number from the first number to the second, both included: `chance(1, 100)`. The first may not be above the second. A new number every time it is asked, so keep it in a variable (`SET roll TO chance(1, 100)`) when several rules must share one roll. Also works in the sandworm rules. |
 
 Structures and units are named as in `structures.ini` and `units.ini`. The structures are `CONSTYARD` (the construction yard), `WINDTRAP`, `REFINERY`, `SILO`, `RADAR`, `BARRACKS`, `WOR`, `LIGHTFACTORY`, `HEAVYFACTORY`, `HIGHTECH`, `REPAIR`, `IX`, `PALACE`, `STARPORT`, `TURRET`, `ROCKETTURRET`, `SLAB`, `4SLAB` and `WALL`.
@@ -262,6 +263,7 @@ Some events are not given to rules. The brain turns them into variables that a r
 - A rule that handled an alarm sets it back to 0 (`SET base_attacked TO FALSE`). The alarm turns 1 again with the next hit.
 - An alarm that no rule handled is set to 0 by the brain after 30 seconds (300 brain ticks, or what [Alarms] sets), counted from the last hit, so it does not stay on forever.
 - A rule can read how long an alarm will still stay on with `alarm_ticks_left(<alarm>)` (see [Functions about the player](#functions-about-the-player)) and cut it short itself: `WHEN base_attacked IS 1` and `alarm_ticks_left(base_attacked) < 200` then `SET base_attacked TO FALSE`, so the same alarm can fire again without waiting out the 30 seconds. Every alarm has this timer; `threat_cell` has none.
+- `alarm_ticks_since(<alarm>)` counts from the last hit and is not touched by clearing the alarm: use it when several rules react to the same event, or for "was hit recently" without a clearing rule.
 
 ```ini
 [StateVariables]

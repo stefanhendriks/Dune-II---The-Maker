@@ -282,6 +282,11 @@ int PlayerAIBlackboard::alarmTicksLeft(std::string_view alarm) const
     return m_sensors && m_memory ? m_sensors->ticksLeft(*m_memory, alarm) : 0;
 }
 
+int PlayerAIBlackboard::alarmTicksSince(std::string_view alarm) const
+{
+    return m_sensors ? m_sensors->ticksSince(alarm) : EventSensors::NEVER_RAISED;
+}
+
 int PlayerAIBlackboard::randomNumberBelow(int number) const
 {
     return RNG::rnd(number);

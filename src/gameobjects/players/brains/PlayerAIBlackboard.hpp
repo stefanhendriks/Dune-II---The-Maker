@@ -82,6 +82,8 @@ public:
 
     int alarmTicksLeft(std::string_view alarm) const override;
 
+    int alarmTicksSince(std::string_view alarm) const override;
+
     int randomNumberBelow(int number) const override;
 
 private:

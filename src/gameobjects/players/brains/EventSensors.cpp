@@ -27,8 +27,15 @@ void EventSensors::raise(ScriptMemory &memory, std::string_view alarm, int threa
 {
     memory.setVar(alarm, ScriptValue{1});
     memory.setVar(THREAT_CELL, ScriptValue{threatCell});
+    m_ticksSince.insert_or_assign(std::string(alarm), 0);
     const auto timeout = m_timeouts.find(alarm);
     m_ticksLeft.insert_or_assign(std::string(alarm), timeout == m_timeouts.end() ? ALARM_TIMEOUT_TICKS : timeout->second);
+}
+
+int EventSensors::ticksSince(std::string_view alarm) const
+{
+    const auto found = m_ticksSince.find(alarm);
+    return found == m_ticksSince.end() ? NEVER_RAISED : found->second;
 }
 
 int EventSensors::ticksLeft(const ScriptMemory &memory, std::string_view alarm) const
@@ -42,6 +49,9 @@ int EventSensors::ticksLeft(const ScriptMemory &memory, std::string_view alarm) 
 
 void EventSensors::think(ScriptMemory &memory)
 {
+    for (auto &[alarm, ticks] : m_ticksSince) {
+        ticks = std::min(ticks + 1, NEVER_RAISED);
+    }
     for (auto it = m_ticksLeft.begin(); it != m_ticksLeft.end();) {
         const auto value = memory.getVar(it->first);
         const bool handled = !value || *value == ScriptValue{0};

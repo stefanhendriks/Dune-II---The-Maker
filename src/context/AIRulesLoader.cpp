@@ -124,6 +124,7 @@ std::optional<brains::PlayerSensor> toPlayerSensor(const std::string& name)
     if (name == "squad_missing_training") return brains::PlayerSensor::SQUAD_MISSING_TRAINING;
     if (name == "chance") return brains::PlayerSensor::CHANCE;
     if (name == "alarm_ticks_left") return brains::PlayerSensor::ALARM_TICKS_LEFT;
+    if (name == "alarm_ticks_since") return brains::PlayerSensor::ALARM_TICKS_SINCE;
     if (name == "starport_accepts_orders") return brains::PlayerSensor::STARPORT_ACCEPTS_ORDERS;
     return std::nullopt;
 }
@@ -267,6 +268,7 @@ std::optional<brains::PlayerValue> toPlayerValue(brains::PlayerSensor sensor, co
             }
             break;
         case PlayerSensor::ALARM_TICKS_LEFT:
+        case PlayerSensor::ALARM_TICKS_SINCE:
             if (brains::EventSensors::isAlarm(argument)) return brains::PlayerValue{sensor, brains::VariableName{argument}};
             break;
         case PlayerSensor::MONEY:
@@ -294,7 +296,7 @@ std::string argumentError(const std::string& name)
     if (name == "count_unit" || name == "is_training_unit" || name == "idle_unit_count" || name == "unassigned_unit_count") return name + "() needs a unit";
     if (name == "factory_idle") return "factory_idle() needs BARRACKS, WOR, LIGHTFACTORY, HEAVYFACTORY or HIGHTECH";
     if (name == "can_afford_entity") return "can_afford_entity() needs a structure or a unit";
-    if (name == "alarm_ticks_left") return "alarm_ticks_left() needs the name of an alarm: base_attacked, harvester_attacked or unit_attacked";
+    if (name == "alarm_ticks_left" || name == "alarm_ticks_since") return name + "() needs the name of an alarm: base_attacked, harvester_attacked or unit_attacked";
     if (name == "chance") return "chance() needs two whole numbers, the first not above the second: chance(1, 100)";
     return std::format("unknown value '{}()'", name);
 }
