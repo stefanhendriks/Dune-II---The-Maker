@@ -18,11 +18,17 @@
 
 namespace brains {
 
+void EventSensors::setTimeout(std::string_view alarm, int ticks)
+{
+    m_timeouts.insert_or_assign(std::string(alarm), std::max(ticks, 1));
+}
+
 void EventSensors::raise(ScriptMemory &memory, std::string_view alarm, int threatCell)
 {
     memory.setVar(alarm, ScriptValue{1});
     memory.setVar(THREAT_CELL, ScriptValue{threatCell});
-    m_ticksLeft.insert_or_assign(std::string(alarm), ALARM_TIMEOUT_TICKS);
+    const auto timeout = m_timeouts.find(alarm);
+    m_ticksLeft.insert_or_assign(std::string(alarm), timeout == m_timeouts.end() ? ALARM_TIMEOUT_TICKS : timeout->second);
 }
 
 int EventSensors::ticksLeft(const ScriptMemory &memory, std::string_view alarm) const
