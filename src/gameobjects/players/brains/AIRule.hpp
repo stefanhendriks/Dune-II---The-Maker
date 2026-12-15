@@ -16,6 +16,7 @@
 #pragma once
 
 #include "ScriptMemory.hpp"
+#include "SpecialType.hpp"
 #include "Squad.hpp"
 #include "SquadTemplate.hpp"
 #include "gameobjects/UpgradeTypeID.hpp"
@@ -129,6 +130,8 @@ enum class PlayerSensor {
     CAN_AFFORD_ENTITY,
     CAN_BUILD_ENTITY, // the tech tree offers a structure or unit now, credits aside
     UPGRADE_AVAILABLE, // an upgrade that grants a structure or unit is on offer now
+    SPECIAL_AVAILABLE, // the palace offers a special
+    SPECIAL_READY, // a special is made and waits for a target
     LOST_STRUCTURE_COUNT,
     STRUCTURE_AWAITING_PLACEMENT,
     PLACEMENT_BLOCKED,
@@ -153,7 +156,8 @@ inline bool isYesNo(PlayerSensor sensor) {
     return sensor == PlayerSensor::IS_BUILDING_STRUCTURE || sensor == PlayerSensor::IS_TRAINING_UNIT ||
            sensor == PlayerSensor::CONSTRUCTION_YARD_IDLE || sensor == PlayerSensor::FACTORY_IDLE ||
            sensor == PlayerSensor::CAN_AFFORD_ENTITY || sensor == PlayerSensor::CAN_BUILD_ENTITY ||
-           sensor == PlayerSensor::UPGRADE_AVAILABLE ||
+           sensor == PlayerSensor::UPGRADE_AVAILABLE || sensor == PlayerSensor::SPECIAL_AVAILABLE ||
+           sensor == PlayerSensor::SPECIAL_READY ||
            sensor == PlayerSensor::STRUCTURE_AWAITING_PLACEMENT || sensor == PlayerSensor::PLACEMENT_BLOCKED ||
            sensor == PlayerSensor::SQUAD_HAS_TARGET || sensor == PlayerSensor::SQUAD_ARRIVED ||
            sensor == PlayerSensor::ENEMY_DETECTED || sensor == PlayerSensor::SQUAD_COMPLETE ||
@@ -170,7 +174,7 @@ struct NumberRange {
 // a function about the player of the brain: a number
 struct PlayerValue {
     PlayerSensor sensor{};
-    std::variant<std::monostate, Cells, structureID, unitTypeID, SquadId, SquadComposition, NumberRange, VariableName> argument{};
+    std::variant<std::monostate, Cells, structureID, unitTypeID, SpecialType, SquadId, SquadComposition, NumberRange, VariableName> argument{};
 };
 
 struct Arithmetic;
