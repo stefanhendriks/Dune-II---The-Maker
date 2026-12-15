@@ -87,3 +87,40 @@ TEST_CASE("Alarms time out on their own", "[ai][sensors]")
     CHECK(memory.getVar(EventSensors::BASE_ATTACKED) == ScriptValue{0});
     CHECK(memory.getVar(EventSensors::UNIT_ATTACKED) == ScriptValue{1});
 }
+
+TEST_CASE("The timer of an alarm counts down, starts over with a new hit and is 0 when handled or cleared", "[ai][sensors]")
+{
+    ScriptMemory memory;
+    EventSensors sensors;
+    CHECK(sensors.ticksLeft(EventSensors::BASE_ATTACKED) == 0);
+
+    sensors.raise(memory, EventSensors::BASE_ATTACKED, 1);
+    CHECK(sensors.ticksLeft(EventSensors::BASE_ATTACKED) == EventSensors::ALARM_TIMEOUT_TICKS);
+    CHECK(sensors.ticksLeft(EventSensors::UNIT_ATTACKED) == 0);
+
+    sensors.think(memory);
+    sensors.think(memory);
+    CHECK(sensors.ticksLeft(EventSensors::BASE_ATTACKED) == EventSensors::ALARM_TIMEOUT_TICKS - 2);
+
+    sensors.raise(memory, EventSensors::BASE_ATTACKED, 1);
+    CHECK(sensors.ticksLeft(EventSensors::BASE_ATTACKED) == EventSensors::ALARM_TIMEOUT_TICKS);
+
+    memory.setVar(EventSensors::BASE_ATTACKED, ScriptValue{0});
+    sensors.think(memory);
+    CHECK(sensors.ticksLeft(EventSensors::BASE_ATTACKED) == 0);
+
+    sensors.raise(memory, EventSensors::HARVESTER_ATTACKED, 1);
+    for (int i = 0; i < EventSensors::ALARM_TIMEOUT_TICKS; i++) {
+        sensors.think(memory);
+    }
+    CHECK(sensors.ticksLeft(EventSensors::HARVESTER_ATTACKED) == 0);
+}
+
+TEST_CASE("Every alarm is known as an alarm, the threat cell is not", "[ai][sensors]")
+{
+    for (const auto alarm : EventSensors::ALARMS) {
+        CHECK(EventSensors::isAlarm(alarm));
+    }
+    CHECK_FALSE(EventSensors::isAlarm(EventSensors::THREAT_CELL));
+    CHECK_FALSE(EventSensors::isAlarm("money"));
+}
