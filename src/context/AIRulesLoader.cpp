@@ -577,9 +577,9 @@ private:
                                   rule.action == RuleAction::SELECT_SQUAD_TARGET || rule.action == RuleAction::MOVE_SQUAD;
         const bool isBuild = rule.action == RuleAction::TRAIN_UNIT || rule.action == RuleAction::BUILD_STRUCTURE ||
                              rule.action == RuleAction::PLACE_STRUCTURE || rule.action == RuleAction::PLACE_NEW_STRUCTURE || rule.action == RuleAction::CANCEL_STRUCTURE || rule.action == RuleAction::ORDER_FROM_STARPORT ||
-                             rule.action == RuleAction::PAUSE;
+                             rule.action == RuleAction::START_UPGRADE || rule.action == RuleAction::PAUSE;
         if ((isBuild || isAboutSquad) && brains::hasWormCondition(rule.when)) {
-            fail("train_unit(), build_structure(), place_structure(), place_new_structure(), cancel_structure(), order_from_starport(), pause() and the actions about a squad are not about a worm: no conditions about a worm in WHEN");
+            fail("train_unit(), build_structure(), place_structure(), place_new_structure(), cancel_structure(), order_from_starport(), start_upgrade(), pause() and the actions about a squad are not about a worm: no conditions about a worm in WHEN");
         }
         if (isAboutSquad && !rule.squad) {
             fail("an action about a squad needs a line SQUAD <number or template>");
@@ -917,6 +917,8 @@ private:
             readBuild(rule, words);
         } else if (words.front() == "pause") {
             readPause(rule, words);
+        } else if (words.front() == "start_upgrade") {
+            readStartUpgrade(rule, words);
         } else if (words.front() == "assign_unit") {
             readAssignUnit(rule, words);
         } else if (words.front() == "select_squad_target") {
@@ -950,6 +952,22 @@ private:
         } else {
             rule.structure = cIniUtils::findStructureType(words[2]);
             if (!rule.structure) fail(std::format("{}() needs a structure, '{}' is not one", words.front(), words[2]));
+        }
+    }
+
+    // start_upgrade(<upgrade>), named as in upgrades.ini
+    void readStartUpgrade(AIRule& rule, const std::vector<std::string>& words)
+    {
+        rule.action = RuleAction::START_UPGRADE;
+        if (words.size() != 4 || words[1] != "(" || words[3] != ")") {
+            fail("start_upgrade() needs an upgrade, named as in upgrades.ini");
+            return;
+        }
+        const upgradeTypeID upgrade = cIniUtils::findUpgradeType(words[2]);
+        if (upgrade == upgradeTypeID::INVALID) {
+            fail(std::format("start_upgrade() needs an upgrade, '{}' is not one", words[2]));
+        } else {
+            rule.upgrade = upgrade;
         }
     }
 

@@ -92,6 +92,7 @@ const char *ruleActionName(brains::RuleAction action)
         case RuleAction::ORDER_FROM_STARPORT: return "order_from_starport";
         case RuleAction::PLACE_NEW_STRUCTURE: return "place_new_structure";
         case RuleAction::CANCEL_STRUCTURE: return "cancel_structure";
+        case RuleAction::START_UPGRADE: return "start_upgrade";
         case RuleAction::PAUSE: return "pause";
     }
     return "";

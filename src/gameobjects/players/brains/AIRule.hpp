@@ -18,6 +18,7 @@
 #include "ScriptMemory.hpp"
 #include "Squad.hpp"
 #include "SquadTemplate.hpp"
+#include "gameobjects/UpgradeTypeID.hpp"
 #include "gameobjects/structures/StructureID.hpp"
 #include "gameobjects/units/UnitTypeID.hpp"
 
@@ -57,6 +58,7 @@ enum class RuleAction {
     ORDER_FROM_STARPORT, // see AIRule::unit
     PLACE_NEW_STRUCTURE, // see AIRule::structure: the structure that waits to be placed, if it is that type, on a new cell
     CANCEL_STRUCTURE, // the structure that waits to be placed is given up, its credits come back
+    START_UPGRADE, // see AIRule::upgrade
     PAUSE // no rule is checked for AIRule::pauseTicks brain ticks
 };
 
@@ -94,6 +96,7 @@ constexpr std::optional<ActionChannel> channelOf(RuleAction action) {
         case RuleAction::ASSIGN_MISSING_UNIT:
         case RuleAction::RELEASE_SQUAD:
         case RuleAction::SELECT_SQUAD_TARGET:
+        case RuleAction::START_UPGRADE:
         case RuleAction::PAUSE:
             return std::nullopt;
     }
@@ -261,6 +264,7 @@ struct AIRule {
     std::optional<Cells> unitRange{};
     std::optional<Assignment> assignment{};
     std::optional<unitTypeID> unit{}; // of TRAIN_UNIT, ASSIGN_UNIT and ORDER_FROM_STARPORT
+    std::optional<upgradeTypeID> upgrade{}; // of START_UPGRADE
     std::optional<structureID> structure{}; // of BUILD_STRUCTURE and PLACE_NEW_STRUCTURE
     std::optional<SquadId> squad{}; // SQUAD of the rule, for the actions about a squad
     std::optional<SquadComposition> composition{}; // of the squad when it is a template
@@ -275,7 +279,8 @@ struct AIRule {
                 action == RuleAction::ASSIGN_UNIT || action == RuleAction::RELEASE_SQUAD ||
                 action == RuleAction::SELECT_SQUAD_TARGET || action == RuleAction::MOVE_SQUAD ||
                 action == RuleAction::TRAIN_MISSING_UNIT || action == RuleAction::ASSIGN_MISSING_UNIT ||
-                action == RuleAction::ORDER_FROM_STARPORT || action == RuleAction::PAUSE) return true;
+                action == RuleAction::ORDER_FROM_STARPORT || action == RuleAction::START_UPGRADE ||
+                action == RuleAction::PAUSE) return true;
         if (action != RuleAction::SET || hasWormCondition(when)) return false;
         return !assignment || !std::holds_alternative<RuleCondition>(assignment->value);
     }

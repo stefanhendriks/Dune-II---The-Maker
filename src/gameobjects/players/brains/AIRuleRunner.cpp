@@ -327,6 +327,7 @@ void perform(const AIRule &rule, UnitId worm, const AIBlackboard &blackboard, Sc
         case RuleAction::TRAIN_MISSING_UNIT:
         case RuleAction::ASSIGN_MISSING_UNIT:
         case RuleAction::ORDER_FROM_STARPORT:
+        case RuleAction::START_UPGRADE:
         case RuleAction::PAUSE:
             break; // not an action of a worm, see thinkGameRule
     }
@@ -532,6 +533,9 @@ void AIRuleRunner::runGameRule(ScheduledRule &scheduled, const AIBlackboard &bla
             } else {
                 scheduled.ticksLeft = 1;
             }
+            return;
+        case RuleAction::START_UPGRADE:
+            if (!commander.startUpgrade(*scheduled.rule.upgrade)) scheduled.ticksLeft = 1;
             return;
         case RuleAction::PAUSE:
             // the loader allows a whole number of at least 0 or chance() from at least 0, which is never empty
