@@ -119,6 +119,31 @@ int PlayerAIBlackboard::idleHarvesterCount() const
     return count;
 }
 
+// a unit that can attack units or air units: harvesters, carry-alls and the like do not count
+static bool isArmyUnit(cUnit &unit)
+{
+    return unit.isValid() && unit.isAttackingUnit();
+}
+
+int PlayerAIBlackboard::armySize() const
+{
+    int count = 0;
+    for (int unitId : m_player->getAllMyUnits()) {
+        if (isArmyUnit(*m_objects->getUnit(unitId))) count++;
+    }
+    return count;
+}
+
+int PlayerAIBlackboard::idleArmyCount() const
+{
+    int count = 0;
+    for (int unitId : m_player->getAllMyUnits()) {
+        cUnit *unit = m_objects->getUnit(unitId);
+        if (isArmyUnit(*unit) && unit->isIdle() && !unit->isUnableToMove() && !unit->isAssignedAnyMission()) count++;
+    }
+    return count;
+}
+
 int PlayerAIBlackboard::spiceCapacityRatio() const
 {
     return storagePercentage(m_player->getCredits(), static_cast<int>(m_player->getMaxCredits()));

@@ -42,6 +42,10 @@ public:
 
     int idleHarvesterCount() const override;
 
+    int armySize() const override;
+
+    int idleArmyCount() const override;
+
     int spiceCapacityRatio() const override;
 
     int structureCount(structureID type) const override;
