@@ -1,9 +1,10 @@
 #!/bin/bash
 # Wraps the packaged ./bin payload (see create_release.sh) into dist/D2TM.app.
-# Usage: ./create_release_macos.sh [version]
+# Usage: ./create_release_macos.sh [git-sha]
 set -euo pipefail
 
-VERSION="${1:-0.0.0}"
+VERSION="0.0.0"   # CFBundleVersion must be dotted numbers
+GIT_SHA="${1:-unknown}"
 APP="dist/D2TM.app"
 
 if [ ! -x bin/d2tm ]; then
@@ -11,7 +12,7 @@ if [ ! -x bin/d2tm ]; then
     exit 1
 fi
 
-echo "Creating $APP (version $VERSION)"
+echo "Creating $APP (build $GIT_SHA)"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp -pR bin "$APP/Contents/Resources/bin"
@@ -44,6 +45,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <string>$VERSION</string>
     <key>CFBundleShortVersionString</key>
     <string>$VERSION</string>
+    <key>D2TMGitSha</key>
+    <string>$GIT_SHA</string>
     <key>NSHighResolutionCapable</key>
     <true/>
     <key>LSApplicationCategoryType</key>
