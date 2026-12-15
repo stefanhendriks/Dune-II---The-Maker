@@ -207,6 +207,30 @@ bool PlayerAIBlackboard::isUpgradeAvailable(unitTypeID type) const
     return m_player->isUpgradeAvailableToGrantUnit(type) != nullptr;
 }
 
+static int specialId(SpecialType special)
+{
+    switch (special) {
+        case SpecialType::SABOTEUR:
+            return SPECIAL_SABOTEUR;
+        case SpecialType::FREMEN:
+            return SPECIAL_FREMEN;
+        case SpecialType::DEATHHAND:
+            return SPECIAL_DEATHHAND;
+    }
+    std::unreachable();
+}
+
+bool PlayerAIBlackboard::isSpecialAvailable(SpecialType special) const
+{
+    return m_player->getSideBar()->getBuildingListItem(eListType::LIST_PALACE, specialId(special)) != nullptr;
+}
+
+bool PlayerAIBlackboard::isSpecialReady(SpecialType special) const
+{
+    cBuildingListItem *item = m_player->getSpecialAwaitingPlacement();
+    return item && item->getBuildId() == specialId(special);
+}
+
 int PlayerAIBlackboard::lostStructureCount(structureID type) const
 {
     return m_basePlan.lostCount(type);
