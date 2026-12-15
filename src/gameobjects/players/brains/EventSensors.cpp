@@ -16,6 +16,8 @@
 
 #include "EventSensors.hpp"
 
+#include <algorithm>
+
 namespace brains {
 
 void EventSensors::setTimeout(std::string_view alarm, int ticks)
