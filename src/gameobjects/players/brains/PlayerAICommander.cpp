@@ -334,7 +334,7 @@ bool PlayerAICommander::recallDamagedUnits(int belowPercent, std::optional<Squad
         if (result != eHeadTowardsStructureResult::SUCCESS_RETURNING &&
             result != eHeadTowardsStructureResult::SUCCESS_AWAITING_CARRYALL) continue;
 
-        // else its squad orders it back into the fight once it is idle
+        // leaves squad and mission, else these order it back into the fight before it is repaired
         m_squads.remove(UnitId{unitId});
         unit->unAssignMission();
         recalled = true;
