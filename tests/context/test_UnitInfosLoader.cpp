@@ -109,6 +109,20 @@ TEST_CASE("UnitInfosLoader gives units without a section the defaults")
     CHECK(info.structureTypeItLeavesFrom == structureID::PALACE);
 }
 
+TEST_CASE("UnitInfosLoader keeps FixPoints at 1 or more")
+{
+    const auto path = writeTempFile("[TRIKE]\nFixPoints=0\n[QUAD]\nFixPoints=-5\n[SABOTEUR]\nFixPoints=7\n");
+    cUnitInfos infos;
+
+    REQUIRE(makeLoader().load(path.string(), infos));
+    std::filesystem::remove(path);
+
+    CHECK(infos[unitTypeID::TRIKE].fixHp == 1);
+    CHECK(infos[unitTypeID::QUAD].fixHp == 1);
+    CHECK(infos[unitTypeID::SABOTEUR].fixHp == 7);
+    CHECK(infos[unitTypeID::DEVIATOR].fixHp == 3);
+}
+
 TEST_CASE("UnitInfosLoader never lets an airborn unit squish infantry")
 {
     const auto path = writeTempFile(
