@@ -69,6 +69,7 @@ void cPlayerBrainFremenSuperWeapon::think()
         if (pPlayer == nullptr) continue;
         if (pPlayer == player) continue; // skip self
         if (pPlayer->isSameTeamAs(player)) continue; // skip same team players
+        if (pPlayer->getId() == AI_WORM) continue; // never send Fremen after sandworms
 
         // some chance to skip this player...
         if (RNG::rnd(100) > m_aiParameters.fremenSuperWeapon.skipPlayerAbove) {
