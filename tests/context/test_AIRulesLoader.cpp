@@ -327,6 +327,7 @@ TEST_CASE("AIRulesLoader reads the actions and sensors about a squad", "[ai][rul
     CHECK(result.rules[0].squad == brains::SquadId{1});
     CHECK(result.rules[1].squadTarget == brains::SquadTarget::RANDOM_CELL);
     CHECK(loadRules("[Rule: a]\nWHEN squad_arrived(1)\nDO select_squad_target(ENEMY)\nSQUAD 1\nPRIORITY 1\nCOOLDOWN 0\n").rules[0].squadTarget == brains::SquadTarget::ENEMY);
+    CHECK(loadRules("[Rule: a]\nWHEN squad_arrived(1)\nDO select_squad_target(ENEMY_STRUCTURE)\nSQUAD 1\nPRIORITY 1\nCOOLDOWN 0\n").rules[0].squadTarget == brains::SquadTarget::ENEMY_STRUCTURE);
     CHECK(result.rules[2].action == RuleAction::MOVE_SQUAD);
     CHECK(result.rules[3].squad == brains::SquadId{2});
     CHECK(result.rules[3].isGameRule());
@@ -932,7 +933,7 @@ TEST_CASE("AIRulesLoader reads every example in resources/bin/examples without e
         CHECK(errors.empty());
         count++;
     }
-    CHECK(count == 27); // 01 up to and including 27; a new example is added to docs/ai-rules-examples.md and here
+    CHECK(count == 28); // 01 up to and including 28; a new example is added to docs/ai-rules-examples.md and here
 }
 
 TEST_CASE("AIRulesLoader reads scout()", "[ai][rules]")
