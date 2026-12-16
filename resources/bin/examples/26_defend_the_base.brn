@@ -1,0 +1,49 @@
+; Example 26: defend the base
+; repair_structure() and recall_damaged_units() mend what is damaged, send_to_threat() answers an attack.
+; The percentages say below how much of its hit points something needs repair.
+
+[Meta]
+name = "Example 26 Defend the base"
+
+[StateVariables]
+base_attacked = FALSE
+harvester_attacked = FALSE
+threat_cell = 0
+
+[Rule: Repair the base]
+WHEN 50 < money()
+DO repair_structure(75)
+PRIORITY 1
+COOLDOWN 20
+
+; Needs a repair facility. The recalled units leave their squad.
+[Rule: Recall damaged units]
+WHEN 200 < money()
+DO recall_damaged_units(35)
+PRIORITY 1
+COOLDOWN 20
+
+; threat_cell is where the last alarm came from.
+[Rule: Defend the base]
+WHEN base_attacked IS TRUE
+DO send_to_threat(threat_cell, 4)
+PRIORITY 3
+COOLDOWN 0
+
+[Rule: Defend the harvesters]
+WHEN harvester_attacked IS TRUE
+DO send_to_threat(threat_cell, 2)
+PRIORITY 2
+COOLDOWN 0
+
+[Rule: Base answered]
+WHEN base_attacked IS TRUE
+DO SET base_attacked TO FALSE
+PRIORITY 0
+COOLDOWN 0
+
+[Rule: Harvester answered]
+WHEN harvester_attacked IS TRUE
+DO SET harvester_attacked TO FALSE
+PRIORITY 0
+COOLDOWN 0

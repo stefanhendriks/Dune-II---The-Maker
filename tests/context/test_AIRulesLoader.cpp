@@ -932,7 +932,7 @@ TEST_CASE("AIRulesLoader reads every example in resources/bin/examples without e
         CHECK(errors.empty());
         count++;
     }
-    CHECK(count == 25); // 01 up to and including 25; a new example is added to docs/ai-rules-examples.md and here
+    CHECK(count == 26); // 01 up to and including 26; a new example is added to docs/ai-rules-examples.md and here
 }
 
 TEST_CASE("AIRulesLoader reads scout()", "[ai][rules]")
@@ -970,4 +970,25 @@ TEST_CASE("AIRulesLoader reads reserve_money() and reserved_money()", "[ai][rule
     CHECK_FALSE(read("reserve_money(-1)").success);
     CHECK_FALSE(read("reserve_money(NOTHING)").success);
     CHECK_FALSE(loadRules("[Rule: a]\nWHEN idle()\nDO reserve_money(0)" + tail).success);
+}
+
+TEST_CASE("AIRulesLoader reads the defence words", "[ai][rules]")
+{
+    const auto read = [&](const std::string &call, const std::string &extra = "") {
+        return loadRules("[Rule: a]\nWHEN money() > 0\nDO " + call + "\n" + extra + "PRIORITY 1\nCOOLDOWN 0\n");
+    };
+
+    CHECK(read("repair_structure(75)").rules[0].action == RuleAction::REPAIR_STRUCTURE);
+    CHECK(read("repair_structure(75)").rules[0].isGameRule());
+    CHECK(read("recall_damaged_units(limit)").rules[0].action == RuleAction::RECALL_DAMAGED_UNITS);
+    CHECK(read("send_to_threat(threat_cell, 4)").rules[0].action == RuleAction::SEND_TO_THREAT);
+    CHECK(read("recall_damaged_units(35)", "SQUAD 2\n").rules[0].squad == brains::SquadId{2});
+    CHECK(read("send_to_threat(12,count)", "SQUAD 2\n").success);
+
+    CHECK_FALSE(read("repair_structure(75)", "SQUAD 2\n").success);
+    CHECK_FALSE(read("repair_structure()").success);
+    CHECK_FALSE(read("recall_damaged_units(-1)").success);
+    CHECK_FALSE(read("send_to_threat(threat_cell)").success);
+    CHECK_FALSE(read("send_to_threat(1, 2, 3)").success);
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN idle()\nDO repair_structure(75)\nPRIORITY 1\nCOOLDOWN 0\n").success);
 }
