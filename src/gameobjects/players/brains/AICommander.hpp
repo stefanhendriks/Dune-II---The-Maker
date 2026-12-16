@@ -82,6 +82,10 @@ public:
     // offer (prerequisites missing, already applied), the structure is busy or already upgrading, or the player can
     // not pay for it.
     virtual bool startUpgrade(upgradeTypeID /*type*/) { return false; }
+
+    // fires the special that waits for a target, as a human does from the palace list. Nothing happens when this
+    // special does not wait for a target, there is no such enemy to see, or the cell is not on the playable map.
+    virtual bool launchSpecial(SpecialType /*special*/, const SpecialDestination & /*destination*/) { return false; }
 };
 
 }

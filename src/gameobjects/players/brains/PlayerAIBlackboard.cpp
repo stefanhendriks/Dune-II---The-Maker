@@ -17,6 +17,7 @@
 
 #include "CellsNearby.hpp"
 #include "PlacementCheck.hpp"
+#include "SpecialId.hpp"
 #include "SpiceStorage.hpp"
 #include "building/cItemBuilder.h"
 #include "context/cInfoContext.h"
@@ -244,19 +245,6 @@ bool PlayerAIBlackboard::isUpgradeAvailable(structureID type) const
 bool PlayerAIBlackboard::isUpgradeAvailable(unitTypeID type) const
 {
     return m_player->isUpgradeAvailableToGrantUnit(type) != nullptr;
-}
-
-static int specialId(SpecialType special)
-{
-    switch (special) {
-        case SpecialType::SABOTEUR:
-            return SPECIAL_SABOTEUR;
-        case SpecialType::FREMEN:
-            return SPECIAL_FREMEN;
-        case SpecialType::DEATHHAND:
-            return SPECIAL_DEATHHAND;
-    }
-    std::unreachable();
 }
 
 bool PlayerAIBlackboard::isSpecialAvailable(SpecialType special) const

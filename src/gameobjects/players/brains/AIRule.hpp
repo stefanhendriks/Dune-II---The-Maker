@@ -60,6 +60,7 @@ enum class RuleAction {
     PLACE_NEW_STRUCTURE, // see AIRule::structure: the structure that waits to be placed, if it is that type, on a new cell
     CANCEL_STRUCTURE, // the structure that waits to be placed is given up, its credits come back
     START_UPGRADE, // see AIRule::upgrade
+    LAUNCH_SPECIAL, // see AIRule::launch
     PAUSE // no rule is checked for AIRule::pauseTicks brain ticks
 };
 
@@ -98,6 +99,7 @@ constexpr std::optional<ActionChannel> channelOf(RuleAction action) {
         case RuleAction::RELEASE_SQUAD:
         case RuleAction::SELECT_SQUAD_TARGET:
         case RuleAction::START_UPGRADE:
+        case RuleAction::LAUNCH_SPECIAL:
         case RuleAction::PAUSE:
             return std::nullopt;
     }
@@ -231,6 +233,13 @@ inline bool hasWormCondition(const std::vector<Condition> &conditions) {
     });
 }
 
+// of launch_special()
+struct SpecialLaunch {
+    SpecialType special{};
+    // an enemy to look for, or the cell: a whole number or a variable
+    std::variant<SpecialTarget, Operand> target{};
+};
+
 struct Assignment {
     std::string variable;
     Operand value;
@@ -273,6 +282,7 @@ struct AIRule {
     std::optional<Assignment> assignment{};
     std::optional<unitTypeID> unit{}; // of TRAIN_UNIT, ASSIGN_UNIT and ORDER_FROM_STARPORT
     std::optional<upgradeTypeID> upgrade{}; // of START_UPGRADE
+    std::optional<SpecialLaunch> launch{}; // of LAUNCH_SPECIAL
     std::optional<structureID> structure{}; // of BUILD_STRUCTURE and PLACE_NEW_STRUCTURE
     std::optional<SquadId> squad{}; // SQUAD of the rule, for the actions about a squad
     std::optional<SquadComposition> composition{}; // of the squad when it is a template
@@ -288,6 +298,7 @@ struct AIRule {
                 action == RuleAction::SELECT_SQUAD_TARGET || action == RuleAction::MOVE_SQUAD ||
                 action == RuleAction::TRAIN_MISSING_UNIT || action == RuleAction::ASSIGN_MISSING_UNIT ||
                 action == RuleAction::ORDER_FROM_STARPORT || action == RuleAction::START_UPGRADE ||
+                action == RuleAction::LAUNCH_SPECIAL ||
                 action == RuleAction::PAUSE) return true;
         if (action != RuleAction::SET || hasWormCondition(when)) return false;
         return !assignment || !std::holds_alternative<RuleCondition>(assignment->value);

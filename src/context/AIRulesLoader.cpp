@@ -603,9 +603,9 @@ private:
                                   rule.action == RuleAction::SELECT_SQUAD_TARGET || rule.action == RuleAction::MOVE_SQUAD;
         const bool isBuild = rule.action == RuleAction::TRAIN_UNIT || rule.action == RuleAction::BUILD_STRUCTURE ||
                              rule.action == RuleAction::PLACE_STRUCTURE || rule.action == RuleAction::PLACE_NEW_STRUCTURE || rule.action == RuleAction::CANCEL_STRUCTURE || rule.action == RuleAction::ORDER_FROM_STARPORT ||
-                             rule.action == RuleAction::START_UPGRADE || rule.action == RuleAction::PAUSE;
+                             rule.action == RuleAction::START_UPGRADE || rule.action == RuleAction::LAUNCH_SPECIAL || rule.action == RuleAction::PAUSE;
         if ((isBuild || isAboutSquad) && brains::hasWormCondition(rule.when)) {
-            fail("train_unit(), build_structure(), place_structure(), place_new_structure(), cancel_structure(), order_from_starport(), start_upgrade(), pause() and the actions about a squad are not about a worm: no conditions about a worm in WHEN");
+            fail("train_unit(), build_structure(), place_structure(), place_new_structure(), cancel_structure(), order_from_starport(), start_upgrade(), launch_special(), pause() and the actions about a squad are not about a worm: no conditions about a worm in WHEN");
         }
         if (isAboutSquad && !rule.squad) {
             fail("an action about a squad needs a line SQUAD <number or template>");
@@ -945,6 +945,8 @@ private:
             readPause(rule, words);
         } else if (words.front() == "start_upgrade") {
             readStartUpgrade(rule, words);
+        } else if (words.front() == "launch_special") {
+            readLaunchSpecial(rule, words);
         } else if (words.front() == "assign_unit") {
             readAssignUnit(rule, words);
         } else if (words.front() == "select_squad_target") {
@@ -995,6 +997,44 @@ private:
         } else {
             rule.upgrade = upgrade;
         }
+    }
+
+    // launch_special(<special>) or launch_special(<special>, <target>): ENEMY (the default), ENEMY_STRUCTURE,
+    // ENEMY_UNIT, or a cell as a whole number or a variable
+    void readLaunchSpecial(AIRule& rule, const std::vector<std::string>& words)
+    {
+        rule.action = RuleAction::LAUNCH_SPECIAL;
+        const std::string error = "launch_special() needs SABOTEUR, FREMEN or DEATHHAND, and optionally a target: ENEMY, ENEMY_STRUCTURE, ENEMY_UNIT, a cell or a variable";
+        if (words.size() < 4 || words[1] != "(" || words.back() != ")") {
+            fail(error);
+            return;
+        }
+        std::string arguments;
+        for (std::size_t i = 2; i + 1 < words.size(); i++) {
+            arguments += words[i];
+        }
+        const std::size_t comma = arguments.find(',');
+        const std::optional<brains::SpecialType> special = toSpecial(arguments.substr(0, comma));
+        const std::string target = comma == std::string::npos ? "ENEMY" : arguments.substr(comma + 1);
+        if (!special) {
+            fail(error);
+            return;
+        }
+
+        brains::SpecialLaunch launch{*special, brains::SpecialTarget::ENEMY};
+        if (target == "ENEMY_STRUCTURE") {
+            launch.target = brains::SpecialTarget::ENEMY_STRUCTURE;
+        } else if (target == "ENEMY_UNIT") {
+            launch.target = brains::SpecialTarget::ENEMY_UNIT;
+        } else if (const std::optional<int> cell = toNumber(target); cell && *cell >= 0) {
+            launch.target = Operand{ScriptValue{*cell}};
+        } else if (isVariableName(target)) {
+            launch.target = Operand{brains::VariableName{target}};
+        } else if (target != "ENEMY") {
+            fail(error);
+            return;
+        }
+        rule.launch = launch;
     }
 
     // SQUAD <number> or SQUAD <template name>, the squad the actions of the rule are about

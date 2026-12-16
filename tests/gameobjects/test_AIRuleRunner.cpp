@@ -211,6 +211,15 @@ struct FakeCommander : brains::AICommander {
         return true;
     }
 
+    bool launchSpecial(brains::SpecialType special, const brains::SpecialDestination &destination) override
+    {
+        if (!specialsWaiting.contains(special)) return false;
+        launched.emplace_back(special, destination);
+        return true;
+    }
+
+    std::set<brains::SpecialType> specialsWaiting; // what launchSpecial() can fire
+    std::vector<std::pair<brains::SpecialType, brains::SpecialDestination>> launched;
     std::set<upgradeTypeID> upgradesOffered; // what startUpgrade() can start
     std::vector<upgradeTypeID> upgradesStarted;
     std::set<unitTypeID> starportOffers; // what orderFromStarport() can order
@@ -1239,6 +1248,29 @@ TEST_CASE("Upgrade rules - start_upgrade() has no channel, and a rule that does 
     commander.upgradesOffered = {upgradeTypeID::HEAVYFCTRY_LAUNCHER, upgradeTypeID::LIGHTFCTRY_QUAD};
     tick(runner, blackboard, commander, 1);
     REQUIRE(commander.upgradesStarted == std::vector<upgradeTypeID>{upgradeTypeID::LIGHTFCTRY_QUAD, upgradeTypeID::HEAVYFCTRY_LAUNCHER, upgradeTypeID::LIGHTFCTRY_QUAD});
+}
+
+TEST_CASE("Special rules - launch_special() passes the target on, and is due again while nothing waits", "[ai][special]")
+{
+    FakeBlackboard blackboard;
+    FakeCommander commander;
+    brains::AIRuleRunner runner(rulesFrom(
+        "[StateVariables]\nspot = 42\n"
+        "[Rule: hand]\nWHEN 0 < money()\nDO launch_special(DEATHHAND)\nPRIORITY 2\nCOOLDOWN 5\n"
+        "[Rule: fremen]\nWHEN 0 < money()\nDO launch_special(FREMEN, spot)\nPRIORITY 1\nCOOLDOWN 5\n"));
+    blackboard.credits = 500;
+
+    tick(runner, blackboard, commander, 5);
+    REQUIRE(commander.launched.empty());
+
+    // ready after the wait: both go on the next tick, without a new cooldown
+    commander.specialsWaiting = {brains::SpecialType::DEATHHAND, brains::SpecialType::FREMEN};
+    tick(runner, blackboard, commander, 1);
+    REQUIRE(commander.launched.size() == 2);
+    CHECK(commander.launched[0].first == brains::SpecialType::DEATHHAND);
+    CHECK(commander.launched[0].second == brains::SpecialDestination{brains::SpecialTarget::ENEMY});
+    CHECK(commander.launched[1].first == brains::SpecialType::FREMEN);
+    CHECK(commander.launched[1].second == brains::SpecialDestination{CellId{42}});
 }
 
 namespace {
