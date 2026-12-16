@@ -247,6 +247,8 @@ struct FakeCommander : brains::AICommander {
     }
 
     std::vector<int> repairs;
+    std::vector<int> repairRates;
+    void setRepairRate(int percent) override { repairRates.push_back(percent); }
     std::vector<std::pair<int, std::optional<brains::SquadId>>> recalls;
     std::vector<std::tuple<CellId, int, std::optional<brains::SquadId>>> threats;
 
@@ -2176,6 +2178,7 @@ TEST_CASE("Defence rules - the words pass their numbers and squad to the command
     FakeCommander commander;
     brains::AIRuleRunner runner(rulesFrom(
         "[StateVariables]\nthreat_cell = 42\n"
+        "[Rule: rate]\nWHEN money() < 1000000\nDO set_repair_rate(200)\nPRIORITY 1\nCOOLDOWN 0\n"
         "[Rule: repair]\nWHEN money() < 1000000\nDO repair_structure(75)\nPRIORITY 1\nCOOLDOWN 0\n"
         "[Rule: recall]\nWHEN money() < 1000000\nDO recall_damaged_units(35)\nPRIORITY 1\nCOOLDOWN 0\n"
         "[Rule: threat]\nWHEN money() < 1000000\nDO send_to_threat(threat_cell, 4)\nSQUAD 2\nPRIORITY 1\nCOOLDOWN 0\n"));
@@ -2185,6 +2188,7 @@ TEST_CASE("Defence rules - the words pass their numbers and squad to the command
     tick(runner, blackboard, commander, 1, true, &memory);
 
     CHECK(commander.repairs == std::vector<int>{75});
+    CHECK(commander.repairRates == std::vector<int>{200});
     REQUIRE(commander.recalls.size() == 1);
     CHECK(commander.recalls[0].first == 35);
     CHECK_FALSE(commander.recalls[0].second.has_value());

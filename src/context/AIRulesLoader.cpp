@@ -621,9 +621,9 @@ private:
                              rule.action == RuleAction::PLACE_STRUCTURE || rule.action == RuleAction::PLACE_NEW_STRUCTURE || rule.action == RuleAction::CANCEL_STRUCTURE || rule.action == RuleAction::ORDER_FROM_STARPORT ||
                              rule.action == RuleAction::START_UPGRADE || rule.action == RuleAction::LAUNCH_SPECIAL || rule.action == RuleAction::SCOUT ||
                              rule.action == RuleAction::RESERVE_MONEY || rule.action == RuleAction::PAUSE ||
-                             rule.action == RuleAction::REPAIR_STRUCTURE || takesSquad;
+                             rule.action == RuleAction::REPAIR_STRUCTURE || rule.action == RuleAction::SET_REPAIR_RATE || takesSquad;
         if ((isBuild || isAboutSquad) && brains::hasWormCondition(rule.when)) {
-            fail("train_unit(), build_structure(), place_structure(), place_new_structure(), cancel_structure(), order_from_starport(), start_upgrade(), launch_special(), scout(), reserve_money(), pause(), repair_structure(), recall_damaged_units(), send_to_threat() and the actions about a squad are not about a worm: no conditions about a worm in WHEN");
+            fail("train_unit(), build_structure(), place_structure(), place_new_structure(), cancel_structure(), order_from_starport(), start_upgrade(), launch_special(), scout(), reserve_money(), pause(), repair_structure(), recall_damaged_units(), send_to_threat(), set_repair_rate() and the actions about a squad are not about a worm: no conditions about a worm in WHEN");
         }
         if (isAboutSquad && !rule.squad) {
             fail("an action about a squad needs a line SQUAD <number or template>");
@@ -967,6 +967,8 @@ private:
             readReserveMoney(rule, words);
         } else if (words.front() == "repair_structure" || words.front() == "recall_damaged_units") {
             readBelowPercent(rule, words);
+        } else if (words.front() == "set_repair_rate") {
+            readSetRepairRate(rule, words);
         } else if (words.front() == "send_to_threat") {
             readSendToThreat(rule, words);
         } else if (words.front() == "launch_special") {
@@ -1145,6 +1147,16 @@ private:
         if (!rule.belowPercent) {
             fail(std::format("{}() needs a percent of the hit points: a whole number of 0 or more, or a variable", words.front()));
         }
+    }
+
+    // set_repair_rate(<percent>)
+    void readSetRepairRate(AIRule& rule, const std::vector<std::string>& words)
+    {
+        rule.action = RuleAction::SET_REPAIR_RATE;
+        if (words.size() == 4 && words[1] == "(" && words[3] == ")" && words[2] != "0") {
+            rule.repairRate = toAmount(words[2]);
+        }
+        if (!rule.repairRate) fail("set_repair_rate() needs a percent: a whole number of 1 or more, or a variable");
     }
 
     // send_to_threat(<cell>, <count>)

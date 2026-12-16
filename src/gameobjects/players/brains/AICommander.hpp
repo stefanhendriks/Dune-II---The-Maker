@@ -106,6 +106,9 @@ public:
     // the squad when there is one, else units that are in no squad or mission.
     virtual bool sendToThreat(CellId /*cell*/, int /*count*/, std::optional<SquadId> /*squad*/) { return false; }
 
+    // how fast the repair facilities repair the units of the player: 100 is normal. The last call wins.
+    virtual void setRepairRate(int /*percent*/) {}
+
     // keeps credits aside: the other spending actions leave them alone. The last call wins, 0 ends it.
     virtual void reserveMoney(int /*amount*/) {}
 
