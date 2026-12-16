@@ -29,5 +29,6 @@ Small example rule files to learn the rule language. Each file teaches one idea 
 | `23_upgrade_state.brn` | `upgrade_available()`, `is_upgrading()` and `upgrade_applied()`: follow an upgrade from offered to done. |
 | `24_scout.brn` | `scout()`: the engine picks a unit and lets it explore the dark part of the map. |
 | `25_reserve_money.brn` | `reserve_money()` and `reserved_money()`: save up for a palace while other rules leave those credits alone. |
+| `26_defend_the_base.brn` | `repair_structure()`, `recall_damaged_units()` and `send_to_threat()`: mend what is damaged and answer attacks on the base and the harvesters. |
 
 A test loads every file in the folder, so the examples always match the real rule language.
