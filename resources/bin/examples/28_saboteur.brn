@@ -1,0 +1,27 @@
+; Example 28: send the saboteur into a structure
+; The palace makes the saboteur by itself. These rules take it into squad 6 and walk it into an enemy
+; structure. ENEMY_STRUCTURE picks a visible enemy structure only, ENEMY may also pick a unit.
+
+[Meta]
+name = "Example 28 Saboteur"
+
+[Rule: Take the saboteur]
+WHEN 0 < idle_unit_count(SABOTEUR)
+DO assign_unit(SABOTEUR)
+SQUAD 6
+PRIORITY 2
+COOLDOWN 0
+
+[Rule: Pick a structure]
+WHEN 0 < squad_size(6) AND NOT squad_has_target(6)
+DO select_squad_target(ENEMY_STRUCTURE)
+SQUAD 6
+PRIORITY 2
+COOLDOWN 10
+
+[Rule: Walk in]
+WHEN squad_has_target(6)
+DO move_squad()
+SQUAD 6
+PRIORITY 1
+COOLDOWN 0
