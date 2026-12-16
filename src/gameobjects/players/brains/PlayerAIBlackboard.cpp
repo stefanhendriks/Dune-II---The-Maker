@@ -74,13 +74,14 @@ bool isLineFree(const cPlayer &player, eListType listType, int subList)
 }
 
 PlayerAIBlackboard::PlayerAIBlackboard(cPlayer *player, cGameObjectContext *objects, const BasePlan &basePlan,
-                                       const Squads &squads, const s_AiMissionParameters &missionParameters,
+                                       const Squads &squads, const CreditReservation &reservation, const s_AiMissionParameters &missionParameters,
                                        const bool &enemyDetected, const EventSensors *sensors, const ScriptMemory *memory, const int *brainTicks,
                                        const s_DataCampaign *campaign) :
     m_player(player),
     m_objects(objects),
     m_basePlan(basePlan),
     m_squads(squads),
+    m_reservation(reservation),
     m_enemyDetected(enemyDetected),
     m_memory(memory),
     m_brainTicks(brainTicks),
@@ -93,6 +94,11 @@ PlayerAIBlackboard::PlayerAIBlackboard(cPlayer *player, cGameObjectContext *obje
 int PlayerAIBlackboard::money() const
 {
     return m_player->getCredits();
+}
+
+int PlayerAIBlackboard::reservedMoney() const
+{
+    return m_reservation.amount();
 }
 
 int PlayerAIBlackboard::powerBalance() const
@@ -215,6 +221,7 @@ bool PlayerAIBlackboard::canAfford(structureID type) const
 {
     return m_player->hasAtleastOneStructure(structureID::CONSTYARD) &&
            m_player->hasEnoughCreditsForStructure(type) &&
+           m_reservation.allows(m_player->getCredits(), m_player->getInfos()->getStructureInfo(type).cost, type) &&
            m_player->isStructureTypeAvailableForConstruction(type);
 }
 
@@ -222,6 +229,7 @@ bool PlayerAIBlackboard::canAfford(unitTypeID type) const
 {
     const eListType listType = m_player->getInfos()->getUnitInfo(type).listType;
     return m_player->hasEnoughCreditsForUnit(type) &&
+           m_reservation.allows(m_player->getCredits(), m_player->getInfos()->getUnitInfo(type).cost, type) &&
            m_player->getSideBar()->getBuildingListItem(listType, std::to_underlying(type)) != nullptr;
 }
 

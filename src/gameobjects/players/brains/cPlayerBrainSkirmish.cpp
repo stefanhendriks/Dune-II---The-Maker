@@ -89,8 +89,8 @@ void cPlayerBrainSkirmish::serviceInit(sGameServices* services)
     if (m_settings->isNoAiRest()) {
         m_TIMER_rest = m_aiParameters.shared.restTimeWhenNoAiRest;
     }
-    m_blackboard = std::make_unique<PlayerAIBlackboard>(player, m_objects, m_basePlan, m_squads, m_aiParameters.missions, m_enemyDetected, nullptr, nullptr, &m_TIMER_ai);
-    m_commander = std::make_unique<PlayerAICommander>(player, m_objects, m_basePlan, m_squads, m_aiParameters.missions);
+    m_blackboard = std::make_unique<PlayerAIBlackboard>(player, m_objects, m_basePlan, m_squads, m_reservation, m_aiParameters.missions, m_enemyDetected, nullptr, nullptr, &m_TIMER_ai);
+    m_commander = std::make_unique<PlayerAICommander>(player, m_objects, m_basePlan, m_squads, m_reservation, m_aiParameters.missions);
 }
 
 cPlayerBrainSkirmish::~cPlayerBrainSkirmish()

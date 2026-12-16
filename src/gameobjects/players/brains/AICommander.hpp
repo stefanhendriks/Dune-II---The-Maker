@@ -16,6 +16,7 @@
 #pragma once
 
 #include "AIBlackboard.hpp"
+#include "CreditReservation.hpp"
 #include "gameobjects/UpgradeTypeID.hpp"
 
 namespace brains {
@@ -91,6 +92,12 @@ public:
     // one once that cell is explored or the unit has stopped. Nothing happens while it is on its way, when there is
     // no unit to scout with, or no dark cell left.
     virtual bool scout() { return false; }
+
+    // keeps credits aside: the other spending actions leave them alone. The last call wins, 0 ends it.
+    virtual void reserveMoney(int /*amount*/) {}
+
+    // the cost of the item, which alone may spend it; ends when its production starts or it is ordered
+    virtual void reserveMoney(const BuildItem & /*item*/) {}
 };
 
 }

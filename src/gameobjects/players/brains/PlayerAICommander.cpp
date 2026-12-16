@@ -16,6 +16,7 @@
 #include "PlayerAICommander.hpp"
 
 #include "context/cGameObjectContext.h"
+#include "context/cInfoContext.h"
 #include "gameobjects/players/cPlayer.h"
 #include "gameobjects/map/cMap.h"
 #include "gameobjects/structures/cStructureFactory.h"
@@ -38,11 +39,13 @@
 namespace brains {
 
 PlayerAICommander::PlayerAICommander(cPlayer *player, cGameObjectContext *objects, BasePlan &basePlan, Squads &squads,
+                                   CreditReservation &reservation,
                                    const s_AiMissionParameters &missionParameters) :
     m_player(player),
     m_objects(objects),
     m_basePlan(basePlan),
     m_squads(squads),
+    m_reservation(reservation),
     m_missionParameters(missionParameters)
 {
 }
@@ -50,16 +53,20 @@ PlayerAICommander::PlayerAICommander(cPlayer *player, cGameObjectContext *object
 bool PlayerAICommander::trainUnit(unitTypeID type)
 {
     if (m_player->canBuildUnit(type) != eCantBuildReason::NONE) return false;
+    if (!m_reservation.allows(m_player->getCredits(), m_player->getInfos()->getUnitInfo(type).cost, type)) return false;
 
     m_player->startBuildingUnit(type);
+    m_reservation.onStarted(type);
     return true;
 }
 
 bool PlayerAICommander::buildStructure(structureID type)
 {
     if (m_player->canBuildStructure(type) != eCantBuildReason::NONE) return false;
+    if (!m_reservation.allows(m_player->getCredits(), m_player->getInfos()->getStructureInfo(type).cost, type)) return false;
 
     m_player->startBuildingStructure(type);
+    m_reservation.onStarted(type);
     return true;
 }
 
@@ -145,12 +152,14 @@ bool PlayerAICommander::orderFromStarport(unitTypeID type)
 
     cBuildingListItem *item = m_player->getSideBar()->getList(eListType::LIST_STARPORT)->getItemByBuildId(std::to_underlying(type));
     if (item == nullptr || !m_player->hasEnoughCreditsFor(item->getBuildCost())) return false;
+    if (!m_reservation.allows(m_player->getCredits(), item->getBuildCost(), type)) return false;
 
     // the same steps as a human order (cSideBar::onMouseClickedLeft, then the order button in cOrderDrawer)
     item->increaseTimesOrdered();
     orderProcesser->addOrder(item);
     m_player->substractCredits(item->getBuildCost());
     orderProcesser->placeOrder();
+    m_reservation.onStarted(type);
     m_player->log(std::format("PlayerAICommander::orderFromStarport(): ordered unit type [{}] for [{}] credits", type, item->getBuildCost()));
     return true;
 }
@@ -160,6 +169,7 @@ bool PlayerAICommander::startUpgrade(upgradeTypeID type)
     cBuildingListItem *item = m_player->getSideBar()->getBuildingListItem(eListType::LIST_UPGRADES, std::to_underlying(type));
     if (item == nullptr || !item->isAvailable() || item->isBuilding()) return false;
     if (!m_player->hasEnoughCreditsForUpgrade(type)) return false;
+    if (!m_reservation.allows(m_player->getCredits(), m_player->getInfos()->getUpgradeInfo(type).cost)) return false;
 
     const bool started = m_player->startUpgrading(std::to_underlying(type));
     if (started) {
@@ -265,6 +275,21 @@ bool PlayerAICommander::scout()
     m_scoutTarget = *cell;
     unit->move_to(*cell);
     return true;
+}
+
+void PlayerAICommander::reserveMoney(int amount)
+{
+    m_reservation.reserve(amount);
+}
+
+void PlayerAICommander::reserveMoney(const BuildItem &item)
+{
+    const cInfoContext *infos = m_player->getInfos();
+    if (const structureID *structure = std::get_if<structureID>(&item)) {
+        m_reservation.reserve(item, infos->getStructureInfo(*structure).cost);
+    } else {
+        m_reservation.reserve(item, infos->getUnitInfo(std::get<unitTypeID>(item)).cost);
+    }
 }
 
 bool PlayerAICommander::assignUnit(SquadId squad, unitTypeID type)

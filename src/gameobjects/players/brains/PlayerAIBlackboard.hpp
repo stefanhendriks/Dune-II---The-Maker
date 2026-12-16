@@ -18,6 +18,7 @@
 #include "AIBlackboard.hpp"
 #include "BasePlan.hpp"
 #include "EventSensors.hpp"
+#include "CreditReservation.hpp"
 #include "Squads.hpp"
 
 class cGameObjectContext;
@@ -32,11 +33,14 @@ struct s_AiMissionParameters;
 class PlayerAIBlackboard : public AIBlackboard {
 public:
     PlayerAIBlackboard(cPlayer *player, cGameObjectContext *objects, const BasePlan &basePlan, const Squads &squads,
+                       const CreditReservation &reservation,
                        const s_AiMissionParameters &missionParameters, const bool &enemyDetected, const EventSensors *sensors = nullptr,
                        const ScriptMemory *memory = nullptr, const int *brainTicks = nullptr,
                        const s_DataCampaign *campaign = nullptr);
 
     int money() const override;
+
+    int reservedMoney() const override;
 
     int powerBalance() const override;
 
@@ -119,6 +123,7 @@ private:
     cGameObjectContext *m_objects;
     const BasePlan &m_basePlan;
     const Squads &m_squads;
+    const CreditReservation &m_reservation;
     const bool &m_enemyDetected;
     const ScriptMemory *m_memory; // with m_sensors, to see that a rule handled an alarm
     const int *m_brainTicks; // of the brain; none: the time is 0

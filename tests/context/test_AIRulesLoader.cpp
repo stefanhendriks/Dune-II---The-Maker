@@ -948,3 +948,26 @@ TEST_CASE("AIRulesLoader reads scout()", "[ai][rules]")
     CHECK_FALSE(loadRules("[Rule: a]\nWHEN money() > 0\nDO scout(TRIKE)" + tail).success);
     CHECK_FALSE(loadRules("[Rule: a]\nWHEN idle()\nDO scout()" + tail).success);
 }
+
+TEST_CASE("AIRulesLoader reads reserve_money() and reserved_money()", "[ai][rules]")
+{
+    const std::string tail = "\nPRIORITY 1\nCOOLDOWN 0\n";
+    const auto read = [&](const std::string &call) {
+        return loadRules("[Rule: a]\nWHEN reserved_money() < 100\nDO " + call + tail);
+    };
+
+    const LoadResult result = read("reserve_money(PALACE)");
+    REQUIRE(result.success);
+    CHECK(result.rules[0].action == RuleAction::RESERVE_MONEY);
+    CHECK(std::get<structureID>(*result.rules[0].reserve) == structureID::PALACE);
+    CHECK(result.rules[0].isGameRule());
+
+    CHECK(std::get<unitTypeID>(*read("reserve_money(SIEGETANK)").rules[0].reserve) == unitTypeID::SIEGETANK);
+    CHECK(read("reserve_money(0)").success);
+    CHECK(read("reserve_money(wanted)").success);
+
+    CHECK_FALSE(read("reserve_money()").success);
+    CHECK_FALSE(read("reserve_money(-1)").success);
+    CHECK_FALSE(read("reserve_money(NOTHING)").success);
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN idle()\nDO reserve_money(0)" + tail).success);
+}

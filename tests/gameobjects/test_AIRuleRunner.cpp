@@ -121,6 +121,8 @@ struct FakeBlackboard : brains::AIBlackboard {
         randomBelow = number;
         return randomResult;
     }
+    int reserved = 0;
+    int reservedMoney() const override { return reserved; }
     int money() const override { return credits; }
     int powerBalance() const override { return power; }
     int spiceCellsNearRefineries(int cells) const override
@@ -230,6 +232,11 @@ struct FakeCommander : brains::AICommander {
         return canScout;
     }
 
+    void reserveMoney(int amount) override { reservedAmounts.push_back(amount); }
+    void reserveMoney(const brains::BuildItem &item) override { reservedItems.push_back(item); }
+
+    std::vector<int> reservedAmounts;
+    std::vector<brains::BuildItem> reservedItems;
     bool canScout = false; // whether scout() gives an order
     int scoutCalls = 0;
     std::set<brains::SpecialType> specialsWaiting; // what launchSpecial() can fire
@@ -2103,4 +2110,47 @@ TEST_CASE("Scout rules - scout() is retried every tick until it gives an order, 
     commander.canScout = true;
     tick(runner, blackboard, commander, 3);
     REQUIRE(commander.scoutCalls == 4);
+}
+
+TEST_CASE("Reservation rules - reserve_money() passes an amount, a variable or an item, and reserved_money() is read", "[ai][reserve]")
+{
+    FakeBlackboard blackboard;
+    FakeCommander commander;
+    brains::AIRuleRunner runner(rulesFrom(
+        "[StateVariables]\nwanted = 700\n"
+        "[Rule: amount]\nWHEN reserved_money() < 100\nDO reserve_money(wanted)\nPRIORITY 2\nCOOLDOWN 0\n"
+        "[Rule: item]\nWHEN 99 < reserved_money()\nDO reserve_money(PALACE)\nPRIORITY 1\nCOOLDOWN 0\n"));
+
+    brains::ScriptMemory memory;
+    memory.setVar("wanted", brains::ScriptValue{700});
+    tick(runner, blackboard, commander, 1, true, &memory);
+    REQUIRE(commander.reservedAmounts == std::vector<int>{700});
+    REQUIRE(commander.reservedItems.empty());
+
+    blackboard.reserved = 700;
+    tick(runner, blackboard, commander, 1, true, &memory);
+    REQUIRE(commander.reservedAmounts.size() == 1);
+    REQUIRE(commander.reservedItems == std::vector<brains::BuildItem>{structureID::PALACE});
+}
+
+TEST_CASE("CreditReservation - others may only spend what is left over, the reserved item may spend all", "[ai][reserve]")
+{
+    brains::CreditReservation reservation;
+    CHECK(reservation.allows(100, 100));
+
+    reservation.reserve(structureID::PALACE, 1000);
+    CHECK(reservation.amount() == 1000);
+    CHECK(reservation.allows(1300, 300, unitTypeID::TRIKE));
+    CHECK_FALSE(reservation.allows(1200, 300, unitTypeID::TRIKE));
+    CHECK_FALSE(reservation.allows(1200, 300));
+    CHECK(reservation.allows(1000, 1000, structureID::PALACE));
+
+    reservation.onStarted(unitTypeID::TRIKE);
+    CHECK(reservation.amount() == 1000);
+    reservation.onStarted(structureID::PALACE);
+    CHECK(reservation.amount() == 0);
+
+    reservation.reserve(500);
+    reservation.onStarted(structureID::PALACE);
+    CHECK(reservation.amount() == 500);
 }

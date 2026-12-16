@@ -59,6 +59,7 @@ private:
     std::unique_ptr<AIBlackboard> m_blackboard;
     BasePlan m_basePlan;
     Squads m_squads;
+    CreditReservation m_reservation;
     bool m_enemyDetected = false;
     int m_brainTicks = 0; // brain ticks since the brain started, for game_time()
     const s_DataCampaign *m_campaign;
