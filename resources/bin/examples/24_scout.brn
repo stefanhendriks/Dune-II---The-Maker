@@ -1,0 +1,20 @@
+; Example 24: scout
+; scout() lets the engine pick one unit and send it through the dark (never explored) part of the map.
+; The unit is a free one of the kind your house scouts with, such as a trike or a quad.
+
+[Meta]
+name = "Example 24 Scout"
+
+; Something to scout with.
+[Rule: Train a scout for Atreides]
+WHEN count_unit(TRIKE) < 1 AND factory_idle(LIGHTFACTORY) AND can_afford_entity(TRIKE)
+DO train_unit(TRIKE)
+PRIORITY 1
+COOLDOWN 20
+
+; Keep it going: each time the rule runs, the engine sees whether the scout needs a new place to go.
+[Rule: Scout the dark]
+WHEN game_time() > 10
+DO scout()
+PRIORITY 1
+COOLDOWN 10
