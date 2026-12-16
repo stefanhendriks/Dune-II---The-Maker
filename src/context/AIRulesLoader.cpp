@@ -616,17 +616,19 @@ private:
         const bool isAboutTemplate = rule.action == RuleAction::TRAIN_MISSING_UNIT || rule.action == RuleAction::ASSIGN_MISSING_UNIT;
         const bool isAboutSquad = isAboutTemplate || rule.action == RuleAction::ASSIGN_UNIT || rule.action == RuleAction::RELEASE_SQUAD ||
                                   rule.action == RuleAction::SELECT_SQUAD_TARGET || rule.action == RuleAction::MOVE_SQUAD;
+        const bool takesSquad = rule.action == RuleAction::RECALL_DAMAGED_UNITS || rule.action == RuleAction::SEND_TO_THREAT;
         const bool isBuild = rule.action == RuleAction::TRAIN_UNIT || rule.action == RuleAction::BUILD_STRUCTURE ||
                              rule.action == RuleAction::PLACE_STRUCTURE || rule.action == RuleAction::PLACE_NEW_STRUCTURE || rule.action == RuleAction::CANCEL_STRUCTURE || rule.action == RuleAction::ORDER_FROM_STARPORT ||
                              rule.action == RuleAction::START_UPGRADE || rule.action == RuleAction::LAUNCH_SPECIAL || rule.action == RuleAction::SCOUT ||
-                             rule.action == RuleAction::RESERVE_MONEY || rule.action == RuleAction::PAUSE;
+                             rule.action == RuleAction::RESERVE_MONEY || rule.action == RuleAction::PAUSE ||
+                             rule.action == RuleAction::REPAIR_STRUCTURE || takesSquad;
         if ((isBuild || isAboutSquad) && brains::hasWormCondition(rule.when)) {
-            fail("train_unit(), build_structure(), place_structure(), place_new_structure(), cancel_structure(), order_from_starport(), start_upgrade(), launch_special(), scout(), reserve_money(), pause() and the actions about a squad are not about a worm: no conditions about a worm in WHEN");
+            fail("train_unit(), build_structure(), place_structure(), place_new_structure(), cancel_structure(), order_from_starport(), start_upgrade(), launch_special(), scout(), reserve_money(), pause(), repair_structure(), recall_damaged_units(), send_to_threat() and the actions about a squad are not about a worm: no conditions about a worm in WHEN");
         }
         if (isAboutSquad && !rule.squad) {
             fail("an action about a squad needs a line SQUAD <number or template>");
-        } else if (!isAboutSquad && rule.squad) {
-            fail("SQUAD only goes with the actions about a squad: assign_unit(), release_squad(), select_squad_target(), move_squad(), train_missing_unit() and assign_missing_unit()");
+        } else if (!isAboutSquad && !takesSquad && rule.squad) {
+            fail("SQUAD only goes with the actions about a squad: assign_unit(), release_squad(), select_squad_target(), move_squad(), train_missing_unit() and assign_missing_unit(), and optionally with recall_damaged_units() and send_to_threat()");
         } else if (isAboutTemplate && !rule.composition) {
             fail("train_missing_unit() and assign_missing_unit() need a SQUAD that is the name of a squad template");
         }
@@ -963,6 +965,10 @@ private:
             readStartUpgrade(rule, words);
         } else if (words.front() == "reserve_money") {
             readReserveMoney(rule, words);
+        } else if (words.front() == "repair_structure" || words.front() == "recall_damaged_units") {
+            readBelowPercent(rule, words);
+        } else if (words.front() == "send_to_threat") {
+            readSendToThreat(rule, words);
         } else if (words.front() == "launch_special") {
             readLaunchSpecial(rule, words);
         } else if (words.front() == "assign_unit") {
@@ -1119,6 +1125,48 @@ private:
         } else {
             rule.squadTarget = words[2] == "ENEMY" ? brains::SquadTarget::ENEMY : brains::SquadTarget::RANDOM_CELL;
         }
+    }
+
+    // a whole number of 0 or more, or a variable
+    static std::optional<Operand> toAmount(const std::string& word)
+    {
+        if (const std::optional<int> amount = toNumber(word); amount && *amount >= 0) return Operand{ScriptValue{*amount}};
+        if (isVariableName(word)) return Operand{brains::VariableName{word}};
+        return std::nullopt;
+    }
+
+    // repair_structure(<percent>) or recall_damaged_units(<percent>)
+    void readBelowPercent(AIRule& rule, const std::vector<std::string>& words)
+    {
+        rule.action = words.front() == "repair_structure" ? RuleAction::REPAIR_STRUCTURE : RuleAction::RECALL_DAMAGED_UNITS;
+        if (words.size() == 4 && words[1] == "(" && words[3] == ")") {
+            rule.belowPercent = toAmount(words[2]);
+        }
+        if (!rule.belowPercent) {
+            fail(std::format("{}() needs a percent of the hit points: a whole number of 0 or more, or a variable", words.front()));
+        }
+    }
+
+    // send_to_threat(<cell>, <count>)
+    void readSendToThreat(AIRule& rule, const std::vector<std::string>& words)
+    {
+        rule.action = RuleAction::SEND_TO_THREAT;
+        std::string arguments;
+        if (words.size() >= 4 && words[1] == "(" && words.back() == ")") {
+            for (std::size_t i = 2; i + 1 < words.size(); i++) {
+                arguments += words[i];
+            }
+        }
+        const std::size_t comma = arguments.find(',');
+        if (comma != std::string::npos) {
+            const std::optional<Operand> cell = toAmount(arguments.substr(0, comma));
+            const std::optional<Operand> count = toAmount(arguments.substr(comma + 1));
+            if (cell && count) {
+                rule.threat = brains::ThreatResponse{*cell, *count};
+                return;
+            }
+        }
+        fail("send_to_threat() needs a cell and a number of units, each a whole number or a variable");
     }
 
     // pause(<ticks>) or pause(chance(<least>, <most>)), not below 0

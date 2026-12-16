@@ -33,6 +33,7 @@
 #include "include/sGameEvent.h"
 #include "utils/RNG.hpp"
 
+#include <algorithm>
 #include <format>
 #include <utility>
 
@@ -290,6 +291,111 @@ void PlayerAICommander::reserveMoney(const BuildItem &item)
     } else {
         m_reservation.reserve(item, infos->getUnitInfo(std::get<unitTypeID>(item)).cost);
     }
+}
+
+bool PlayerAICommander::repairStructures(int belowPercent)
+{
+    bool started = false;
+    for (int structureId : m_player->getAllMyStructuresAsId()) {
+        cAbstractStructure *structure = m_objects->getStructure(structureId);
+        if (!structure || !structure->isValid() || structure->isRepairing()) continue;
+        if (structure->getHitPoints() * 100 >= structure->getMaxHP() * belowPercent) continue;
+
+        structure->startRepairing();
+        started = true;
+    }
+    return started;
+}
+
+// the units of the squad, or all units of the player when there is none
+std::vector<int> PlayerAICommander::unitsOf(std::optional<SquadId> squad) const
+{
+    if (!squad) return m_player->getAllMyUnits();
+
+    std::vector<int> units;
+    for (UnitId member : m_squads.members(*squad)) {
+        units.push_back(std::to_underlying(member));
+    }
+    return units;
+}
+
+bool PlayerAICommander::recallDamagedUnits(int belowPercent, std::optional<SquadId> squad)
+{
+    if (!m_player->hasAtleastOneStructure(structureID::REPAIR)) return false;
+
+    bool recalled = false;
+    for (int unitId : unitsOf(squad)) {
+        cUnit *unit = m_objects->getUnit(unitId);
+        if (!unit->isValid() || unit->isHidden() || !unit->isEligibleForRepair() || unit->isHeadingForRepair()) continue;
+        if (unit->getHealthNormalized() * 100 >= belowPercent) continue;
+
+        const eHeadTowardsStructureResult result =
+            unit->findBestStructureCandidateAndHeadTowardsItOrWait(structureID::REPAIR, true, INTENT_REPAIR);
+        if (result != eHeadTowardsStructureResult::SUCCESS_RETURNING &&
+            result != eHeadTowardsStructureResult::SUCCESS_AWAITING_CARRYALL) continue;
+
+        // else its squad orders it back into the fight once it is idle
+        m_squads.remove(UnitId{unitId});
+        unit->unAssignMission();
+        recalled = true;
+    }
+    return recalled;
+}
+
+// the enemy unit on the cell, on the ground or in the air; nullptr when there is none
+cUnit *PlayerAICommander::enemyOn(int cell) const
+{
+    for (int unitId : {m_objects->getMap()->getCellIdAirUnitLayer(cell), m_objects->getMap()->getCellIdUnitLayer(cell)}) {
+        if (unitId < 0) continue;
+        cUnit *unit = m_objects->getUnit(unitId);
+        if (unit->isValid() && !unit->getPlayer()->isSameTeamAs(m_player)) return unit;
+    }
+    return nullptr;
+}
+
+bool PlayerAICommander::sendToThreat(CellId threatCell, int count, std::optional<SquadId> squad)
+{
+    const int cell = std::to_underlying(threatCell);
+    const MapGeometry *geometry = m_objects->getMapGeometry();
+    if (!geometry->isWithinBoundaries(cell)) return false;
+
+    const cUnit *enemy = enemyOn(cell);
+    const bool isAirThreat = enemy && enemy->isAirbornUnit();
+
+    bool ordered = false;
+    // harvesters under fire drive home, infantry is left to be squished
+    if (enemy && !isAirThreat && !enemy->isInfantryUnit()) {
+        for (int unitId : unitsOf(squad)) {
+            cUnit *unit = m_objects->getUnit(unitId);
+            if (!unit->isValid() || unit->isHidden() || !unit->isHarvester() || !unit->isIdle()) continue;
+            if (geometry->distance(unit->getCell(), cell) > enemy->getUnitInfo().range) continue;
+
+            unit->giveOrder(n_UnloadSpice{.retreatToBaseWhenNoRefinery = true});
+            ordered = true;
+        }
+    }
+
+    std::vector<std::pair<double, cUnit *>> responders;
+    for (int unitId : unitsOf(squad)) {
+        cUnit *unit = m_objects->getUnit(unitId);
+        if (!unit->isValid() || unit->isHidden() || !unit->isIdle() || unit->isUnableToMove() || unit->isHarvester() || unit->isAirbornUnit()) continue;
+        if (!squad && unit->isAssignedAnyMission()) continue;
+        if (isAirThreat ? !unit->canAttackAirUnits() : !unit->isAttackingUnit()) continue;
+
+        responders.emplace_back(geometry->distance(unit->getCell(), cell), unit);
+    }
+    std::ranges::stable_sort(responders, {}, &std::pair<double, cUnit *>::first);
+    responders.resize(std::min(responders.size(), static_cast<std::size_t>(std::max(0, count))));
+
+    for (const auto &[distance, unit] : responders) {
+        if (isAirThreat) {
+            unit->move_to(cell);
+        } else {
+            unit->attackAt(cell);
+        }
+        ordered = true;
+    }
+    return ordered;
 }
 
 bool PlayerAICommander::assignUnit(SquadId squad, unitTypeID type)
