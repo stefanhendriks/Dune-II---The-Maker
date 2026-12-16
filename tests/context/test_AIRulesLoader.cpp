@@ -932,7 +932,7 @@ TEST_CASE("AIRulesLoader reads every example in resources/bin/examples without e
         CHECK(errors.empty());
         count++;
     }
-    CHECK(count == 26); // 01 up to and including 26; a new example is added to docs/ai-rules-examples.md and here
+    CHECK(count == 27); // 01 up to and including 27; a new example is added to docs/ai-rules-examples.md and here
 }
 
 TEST_CASE("AIRulesLoader reads scout()", "[ai][rules]")
@@ -984,6 +984,11 @@ TEST_CASE("AIRulesLoader reads the defence words", "[ai][rules]")
     CHECK(read("send_to_threat(threat_cell, 4)").rules[0].action == RuleAction::SEND_TO_THREAT);
     CHECK(read("recall_damaged_units(35)", "SQUAD 2\n").rules[0].squad == brains::SquadId{2});
     CHECK(read("send_to_threat(12,count)", "SQUAD 2\n").success);
+
+    CHECK(read("set_repair_rate(200)").rules[0].action == RuleAction::SET_REPAIR_RATE);
+    CHECK(read("set_repair_rate(speed)").rules[0].isGameRule());
+    CHECK_FALSE(read("set_repair_rate(0)").success);
+    CHECK_FALSE(read("set_repair_rate()").success);
 
     CHECK_FALSE(read("repair_structure(75)", "SQUAD 2\n").success);
     CHECK_FALSE(read("repair_structure()").success);
