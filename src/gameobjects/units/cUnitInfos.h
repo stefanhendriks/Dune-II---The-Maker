@@ -44,6 +44,7 @@ struct s_UnitInfo {
     int    shadowOffsetX; // shadow draw offset in pixels (unzoomed), ie for flying units
     int    shadowOffsetY;
 
+    int    fixHp = 3;     // hit points a repair facility restores per step, for 1 credit
     int    bmp_width;     // width of each unit frame (in pixels).
     int    bmp_height;    // Height of the unit, for each animating frame.
     int    bmp_frames;

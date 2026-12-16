@@ -68,6 +68,8 @@ public:
 
     bool sendToThreat(CellId cell, int count, std::optional<SquadId> squad) override;
 
+    void setRepairRate(int percent) override;
+
     void reserveMoney(int amount) override;
 
     void reserveMoney(const BuildItem &item) override;

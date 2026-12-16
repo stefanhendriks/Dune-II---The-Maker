@@ -35,6 +35,7 @@ class cRectangle;
 #include "gameobjects/units/cUnitInfos.h"
 #include "utils/HouseColors.h"
 
+#include <algorithm>
 #include <set>
 #include <string>
 #include <vector>
@@ -114,6 +115,10 @@ public:
     void init(int id, std::unique_ptr<brains::cPlayerBrain> brain);
 
     void setBrain(std::unique_ptr<brains::cPlayerBrain> brain);
+
+    // how fast the repair facilities repair the units of this player, in percent; a new brain starts at 100
+    int getRepairRatePercent() const { return m_repairRatePercent; }
+    void setRepairRatePercent(int percent) { m_repairRatePercent = std::clamp(percent, 1, 1000); }
 
     // what the rules of the brain did in the last think(), empty without a brain or rules
     std::optional<brains::RunnerSnapshot> getBrainSnapshot() const;
@@ -665,6 +670,7 @@ private:
 
     void reinforceHarvesterIfNeeded(int cell);
 private:
+    int m_repairRatePercent = 100;
     // graphics resolved once from the pack
     SurfaceID m_surfBuildingFlagLarge = SurfaceID::invalid;
     SurfaceID m_surfBuildingFlagSmall = SurfaceID::invalid;

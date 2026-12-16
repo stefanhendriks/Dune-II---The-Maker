@@ -53,26 +53,23 @@ void cRepairFacility::think_repairUnit()  // must repair...
 //    int maxHpForUnitType = game.m_infoContext->getUnitInfo(unitToRepair->iType).hp;
 
     if (unitToRepair->isDamaged()) {
-        TIMER_repairunit++;
-
-        // TODO: move to structure info? (or unit info?)
-        int REPAIR_SPEED = 15;
-
-        if (TIMER_repairunit < REPAIR_SPEED) return;
-
-        TIMER_repairunit = 0;
-
         cPlayer *pPlayer = getPlayer();
+
+        // counted in percents, so set_repair_rate() changes how long a step takes
+        constexpr int REPAIR_STEP = 15 * 100;
+        TIMER_repairunit += pPlayer->getRepairRatePercent();
+
+        if (TIMER_repairunit < REPAIR_STEP) return;
+
+        TIMER_repairunit -= REPAIR_STEP;
+
         int REPAIR_COST_PER_TICK = 1;
 
         if (pPlayer->hasEnoughCreditsFor(REPAIR_COST_PER_TICK)) {
-            // TODO: Move repair rate per tick (how much hp per tick will be increased?) into unit info?
-            int REPAIR_RATE_HP_PER_TICK = 3; // ie, unit with 300 HP, costs 100 to repair
-
-            unitToRepair->repair(REPAIR_RATE_HP_PER_TICK);
+            unitToRepair->repair(unitToRepair->getUnitInfo().fixHp);
 
             // TODO: Move to unit info
-            // Cost per tick to repair unit for REPAIR_RATE_HP_PER_TICK amount
+            // Cost per tick to repair unit for FixPoints amount
             pPlayer->substractCredits(REPAIR_COST_PER_TICK);
         }
 

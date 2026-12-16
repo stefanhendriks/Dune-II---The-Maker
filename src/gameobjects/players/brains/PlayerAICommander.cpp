@@ -278,6 +278,11 @@ bool PlayerAICommander::scout()
     return true;
 }
 
+void PlayerAICommander::setRepairRate(int percent)
+{
+    m_player->setRepairRatePercent(percent);
+}
+
 void PlayerAICommander::reserveMoney(int amount)
 {
     m_reservation.reserve(amount);

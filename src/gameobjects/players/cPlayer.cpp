@@ -977,6 +977,7 @@ bool cPlayer::isBrainFrozen() const
 void cPlayer::setBrain(std::unique_ptr<brains::cPlayerBrain> brain)
 {
     brain_ = std::move(brain);
+    m_repairRatePercent = 100;
 }
 
 std::optional<brains::RunnerSnapshot> cPlayer::getBrainSnapshot() const

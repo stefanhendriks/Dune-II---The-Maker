@@ -177,6 +177,7 @@ bool UnitInfosLoader::load(const std::string& filename, cUnitInfos& unitInfos) c
         readInt(section, "DieWhenLowerThanHp", info.dieWhenLowerThanHP);
 
         readInt(section, "HitPoints", info.hp);
+        readInt(section, "FixPoints", info.fixHp);
         readInt(section, "Appetite", info.appetite);
         readInt(section, "Cost", info.cost);
         readInt(section, "MoveSpeed", info.speed);

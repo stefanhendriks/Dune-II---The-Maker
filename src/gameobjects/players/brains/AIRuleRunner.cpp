@@ -355,6 +355,7 @@ void perform(const AIRule &rule, UnitId worm, const AIBlackboard &blackboard, Sc
         case RuleAction::REPAIR_STRUCTURE:
         case RuleAction::RECALL_DAMAGED_UNITS:
         case RuleAction::SEND_TO_THREAT:
+        case RuleAction::SET_REPAIR_RATE:
         case RuleAction::PAUSE:
             break; // not an action of a worm, see thinkGameRule
     }
@@ -606,6 +607,13 @@ void AIRuleRunner::runGameRule(ScheduledRule &scheduled, const AIBlackboard &bla
             if (!done) scheduled.ticksLeft = 1;
             return;
         }
+        case RuleAction::SET_REPAIR_RATE:
+            if (const std::optional<ScriptValue> percent = valueOf(*scheduled.rule.repairRate, blackboard, memory, noWorm)) {
+                commander.setRepairRate(static_cast<int>(*percent));
+            } else {
+                scheduled.ticksLeft = 1;
+            }
+            return;
         case RuleAction::PAUSE:
             // the loader allows a whole number of at least 0 or chance() from at least 0, which is never empty
             m_pausedTicks = std::to_underlying(*valueOf(*scheduled.rule.pauseTicks, blackboard, memory, noWorm));
