@@ -77,6 +77,9 @@ public:
     // brain ticks (100 ms each) since the brain of the player started
     virtual int gameTime() const { return 0; }
 
+    // the campaign mission being played, 1 and up; 0 in skirmish
+    virtual int missionLevel() const { return 0; }
+
     // how full the spice storage of the player is, 0 to 100
     virtual int spiceCapacityRatio() const { return 0; }
 

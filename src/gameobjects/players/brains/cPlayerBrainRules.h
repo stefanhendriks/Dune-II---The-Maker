@@ -26,6 +26,8 @@
 
 #include <memory>
 
+struct s_DataCampaign;
+
 namespace brains {
 
 // runs EmptyRules.brn, or CampaignRules.brn when asked for the campaign's rules
@@ -34,7 +36,8 @@ class cPlayerBrainRules : public brains::cPlayerBrain {
 public:
     enum class Rules { EMPTY, CAMPAIGN };
 
-    explicit cPlayerBrainRules(cPlayer *player, Rules rules = Rules::EMPTY);
+    // the campaign is for mission_level()
+    explicit cPlayerBrainRules(cPlayer *player, Rules rules = Rules::EMPTY, const s_DataCampaign *campaign = nullptr);
 
     void serviceInit(sGameServices *services) override;
 
@@ -58,6 +61,7 @@ private:
     Squads m_squads;
     bool m_enemyDetected = false;
     int m_brainTicks = 0; // brain ticks since the brain started, for game_time()
+    const s_DataCampaign *m_campaign;
     std::unique_ptr<PlayerAICommander> m_commander;
 };
 

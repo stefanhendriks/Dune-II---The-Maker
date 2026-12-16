@@ -123,6 +123,7 @@ enum class PlayerSensor {
     ARMY_SIZE, // living units of the player that can attack
     IDLE_ARMY_COUNT, // those that stand idle and are in no squad or mission
     GAME_TIME, // brain ticks since the brain started
+    MISSION_LEVEL, // the campaign mission being played, 0 in skirmish
     SPICE_CAPACITY_RATIO,
     COUNT_BUILDING,
     COUNT_UNIT,

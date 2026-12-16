@@ -28,6 +28,7 @@
 #include "gameobjects/structures/cOrderProcesser.h"
 #include "gameobjects/units/cUnit.h"
 #include "gameobjects/units/UnitTypeID.hpp"
+#include "include/sDataCampaign.h"
 #include "sAiParameters.h"
 #include "sidebar/cBuildingList.h"
 #include "sidebar/cBuildingListItem.h"
@@ -73,7 +74,8 @@ bool isLineFree(const cPlayer &player, eListType listType, int subList)
 
 PlayerAIBlackboard::PlayerAIBlackboard(cPlayer *player, cGameObjectContext *objects, const BasePlan &basePlan,
                                        const Squads &squads, const s_AiMissionParameters &missionParameters,
-                                       const bool &enemyDetected, const EventSensors *sensors, const ScriptMemory *memory, const int *brainTicks) :
+                                       const bool &enemyDetected, const EventSensors *sensors, const ScriptMemory *memory, const int *brainTicks,
+                                       const s_DataCampaign *campaign) :
     m_player(player),
     m_objects(objects),
     m_basePlan(basePlan),
@@ -81,6 +83,7 @@ PlayerAIBlackboard::PlayerAIBlackboard(cPlayer *player, cGameObjectContext *obje
     m_enemyDetected(enemyDetected),
     m_memory(memory),
     m_brainTicks(brainTicks),
+    m_campaign(campaign),
     m_sensors(sensors),
     m_missionParameters(missionParameters)
 {
@@ -148,6 +151,11 @@ int PlayerAIBlackboard::idleArmyCount() const
 int PlayerAIBlackboard::gameTime() const
 {
     return m_brainTicks ? *m_brainTicks : 0;
+}
+
+int PlayerAIBlackboard::missionLevel() const
+{
+    return m_campaign ? m_campaign->mission : 0;
 }
 
 int PlayerAIBlackboard::spiceCapacityRatio() const

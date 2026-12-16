@@ -105,6 +105,7 @@ std::optional<brains::PlayerSensor> toPlayerSensor(const std::string& name)
     if (name == "army_size") return brains::PlayerSensor::ARMY_SIZE;
     if (name == "idle_army_count") return brains::PlayerSensor::IDLE_ARMY_COUNT;
     if (name == "game_time") return brains::PlayerSensor::GAME_TIME;
+    if (name == "mission_level") return brains::PlayerSensor::MISSION_LEVEL;
     if (name == "count_building") return brains::PlayerSensor::COUNT_BUILDING;
     if (name == "count_unit") return brains::PlayerSensor::COUNT_UNIT;
     if (name == "is_building_structure") return brains::PlayerSensor::IS_BUILDING_STRUCTURE;
@@ -301,6 +302,7 @@ std::optional<brains::PlayerValue> toPlayerValue(brains::PlayerSensor sensor, co
         case PlayerSensor::ARMY_SIZE:
         case PlayerSensor::IDLE_ARMY_COUNT:
         case PlayerSensor::GAME_TIME:
+        case PlayerSensor::MISSION_LEVEL:
         case PlayerSensor::SPICE_CAPACITY_RATIO:
         case PlayerSensor::CONSTRUCTION_YARD_IDLE:
         case PlayerSensor::STRUCTURE_AWAITING_PLACEMENT:
