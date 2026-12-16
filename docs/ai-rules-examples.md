@@ -25,5 +25,6 @@ Small example rule files to learn the rule language. Each file teaches one idea 
 | `19_army_size.brn` | `army_size()` and `idle_army_count()`: how many units can attack, and how many of them wait. |
 | `20_game_time.brn` | `game_time()`: rules that change with the time the brain has been thinking. |
 | `21_mission_level.brn` | `mission_level()`: rules that change with the campaign mission. |
+| `22_launch_special.brn` | `launch_special()`: fire the death hand at an enemy or at a cell. |
 
 A test loads every file in the folder, so the examples always match the real rule language.
