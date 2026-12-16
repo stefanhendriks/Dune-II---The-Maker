@@ -1,0 +1,25 @@
+; Example 23: follow an upgrade from offered to done
+; upgrade_available(<upgrade>) is TRUE when it can be started, credits aside; is_upgrading(<upgrade>) while it is
+; in progress; upgrade_applied(<upgrade>) when it is done. Names are those of upgrades.ini.
+
+[Meta]
+name = "Example 23 Upgrade state"
+
+[Rule: Upgrade the light factory when there is money]
+WHEN upgrade_available(LIGHTFCTRY_QUAD) AND 800 < money()
+DO start_upgrade(LIGHTFCTRY_QUAD)
+PRIORITY 2
+COOLDOWN 0
+
+; Hold the tanks while the upgrade runs, to keep the money for it.
+[Rule: Train tanks when no upgrade is running]
+WHEN NOT is_upgrading(LIGHTFCTRY_QUAD) AND factory_idle(HEAVYFACTORY) AND can_afford_entity(TANK)
+DO train_unit(TANK)
+PRIORITY 1
+COOLDOWN 50
+
+[Rule: Train quads once the upgrade is done]
+WHEN upgrade_applied(LIGHTFCTRY_QUAD) AND factory_idle(LIGHTFACTORY) AND can_afford_entity(QUAD)
+DO train_unit(QUAD)
+PRIORITY 1
+COOLDOWN 50
