@@ -26,5 +26,6 @@ Small example rule files to learn the rule language. Each file teaches one idea 
 | `20_game_time.brn` | `game_time()`: rules that change with the time the brain has been thinking. |
 | `21_mission_level.brn` | `mission_level()`: rules that change with the campaign mission. |
 | `22_launch_special.brn` | `launch_special()`: fire the death hand at an enemy or at a cell. |
+| `23_upgrade_state.brn` | `upgrade_available()`, `is_upgrading()` and `upgrade_applied()`: follow an upgrade from offered to done. |
 
 A test loads every file in the folder, so the examples always match the real rule language.
