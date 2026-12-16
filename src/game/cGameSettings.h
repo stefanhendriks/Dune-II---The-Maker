@@ -39,6 +39,9 @@ public:
     bool isDisableWormAi() const {
         return m_disableWormAi;
     }
+    bool isWormsEatFremen() const {
+        return m_wormsEatFremen;
+    }
     bool isDisableReinforcements() const {
         return m_disableReinforcements;
     }
@@ -149,6 +152,7 @@ private:
     bool m_disableAI;  
     bool m_oneAi;      
     bool m_disableWormAi;
+    bool m_wormsEatFremen = true;
     bool m_disableReinforcements;
     bool m_drawUsages;
     bool m_fogOfWarEnabled = false;

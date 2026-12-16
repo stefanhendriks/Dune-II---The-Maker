@@ -43,6 +43,7 @@ struct InitialGameSettings {
     bool disableAI = false;
     bool oneAi = false;
     bool disableWormAi = false;
+    bool wormsEatFremen = true; // false = sandworms leave the units of a Fremen house alone
     bool disableReinforcements = false;
     bool noAiRest = false;
     bool drawUsages = false;

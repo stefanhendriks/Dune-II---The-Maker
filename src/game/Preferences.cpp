@@ -136,6 +136,9 @@ void readSettings(const cSection &section, InitialGameSettings &settings)
     if (section.hasValue("disableWormAi")) {
         settings.disableWormAi = section.getBoolean("disableWormAi");
     }
+    if (section.hasValue("WormsEatFremen")) {
+        settings.wormsEatFremen = section.getBoolean("WormsEatFremen");
+    }
     if (section.hasValue("disableReinforcements")) {
         settings.disableReinforcements = section.getBoolean("disableReinforcements");
     }
@@ -204,6 +207,7 @@ bool save(const std::filesystem::path &file, const InitialGameSettings &settings
     set(ini, "drawUnitDebug", toText(settings.drawUnitDebug));
     set(ini, "oneAi", toText(settings.oneAi));
     set(ini, "disableWormAi", toText(settings.disableWormAi));
+    set(ini, "WormsEatFremen", toText(settings.wormsEatFremen));
     set(ini, "disableReinforcements", toText(settings.disableReinforcements));
     set(ini, "noAiRest", toText(settings.noAiRest));
     set(ini, "drawUsages", toText(settings.drawUsages));

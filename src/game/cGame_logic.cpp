@@ -342,6 +342,7 @@ void cGame::applySettings(std::unique_ptr<InitialGameSettings> gs)
 
     m_gameSettings->m_oneAi = gs->oneAi;
     m_gameSettings->m_disableWormAi = gs->disableWormAi;
+    m_gameSettings->m_wormsEatFremen = gs->wormsEatFremen;
 
     m_gameSettings->m_disableReinforcements = gs->disableReinforcements;
     m_gameSettings->m_noAiRest = gs->noAiRest;
@@ -381,6 +382,7 @@ InitialGameSettings cGame::currentSettings() const
     gs.disableAI = m_gameSettings->m_disableAI;
     gs.oneAi = m_gameSettings->m_oneAi;
     gs.disableWormAi = m_gameSettings->m_disableWormAi;
+    gs.wormsEatFremen = m_gameSettings->m_wormsEatFremen;
     gs.disableReinforcements = m_gameSettings->m_disableReinforcements;
     gs.noAiRest = m_gameSettings->m_noAiRest;
     gs.drawUsages = m_gameSettings->m_drawUsages;

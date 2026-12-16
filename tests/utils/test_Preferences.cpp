@@ -46,6 +46,7 @@ TEST_CASE("Preferences - saved settings load back identical", "[preferences]")
     saved.disableAI = true;
     saved.oneAi = true;
     saved.disableWormAi = true;
+    saved.wormsEatFremen = false;
     saved.disableReinforcements = true;
     saved.noAiRest = true;
     saved.drawUsages = true;
@@ -76,6 +77,7 @@ TEST_CASE("Preferences - saved settings load back identical", "[preferences]")
     REQUIRE(loaded.disableAI);
     REQUIRE(loaded.oneAi);
     REQUIRE(loaded.disableWormAi);
+    REQUIRE_FALSE(loaded.wormsEatFremen);
     REQUIRE(loaded.disableReinforcements);
     REQUIRE(loaded.noAiRest);
     REQUIRE(loaded.drawUsages);

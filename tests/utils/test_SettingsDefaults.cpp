@@ -158,6 +158,7 @@ TEST_CASE("Settings defaults - InitialGameSettings values without any settings.i
     CHECK_FALSE(gs.disableAI);
     CHECK_FALSE(gs.oneAi);
     CHECK_FALSE(gs.disableWormAi);
+    CHECK(gs.wormsEatFremen);
     CHECK_FALSE(gs.disableReinforcements);
     CHECK_FALSE(gs.noAiRest);
     CHECK_FALSE(gs.drawUsages);
