@@ -28,6 +28,7 @@ echo "Creating $APP (version $VERSION, build $BUILD_VERSION)"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp -pR bin "$APP/Contents/Resources/bin"
+cp d2tm.icns "$APP/Contents/Resources/"
 
 # The game resolves settings.ini, data/ and mods/ relative to the working
 # directory, so the launcher must cd into the payload before starting it.
@@ -49,6 +50,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <string>Dune II - The Maker</string>
     <key>CFBundleIdentifier</key>
     <string>com.fundynamic.d2tm</string>
+    <key>CFBundleIconFile</key>
+    <string>d2tm.icns</string>
     <key>CFBundleExecutable</key>
     <string>D2TM</string>
     <key>CFBundlePackageType</key>
