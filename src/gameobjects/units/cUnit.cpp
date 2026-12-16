@@ -3875,6 +3875,7 @@ int cUnit::findNearbyGroundUnitToAttack(int range)
         if (!potentialThreat->isAlive()) continue; // not dead, not in a carry-all or structure
         if (potentialThreat->belongsTo(getPlayer())) continue; // skip own units
         if (potentialThreat->isAirbornUnit()) continue; // skip all airborn units (only focus on ground units)
+        if (iPlayer == AI_CPU5 && potentialThreat->isSandworm()) continue; // palace special Fremen never go after worms
         if (getPlayer()->isSameTeamAs(potentialThreat->getPlayer())) continue; // skip same team players / allies
         if (!m_map->isVisible(potentialThreat->position.iCell, iPlayer)) continue; // skip non-visible potential enemy units
 
