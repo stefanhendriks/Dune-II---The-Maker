@@ -29,7 +29,8 @@ enum class SquadId : int {};
 // where a squad goes
 enum class SquadTarget {
     RANDOM_CELL, // a cell of the map, not near its border
-    ENEMY        // a visible enemy unit or structure, picked as the attack mission picks it
+    ENEMY,       // a visible enemy unit or structure, picked as the attack mission picks it
+    ENEMY_STRUCTURE // a visible enemy structure only
 };
 
 // what a squad has been sent to: a cell to go to, or an enemy to attack
