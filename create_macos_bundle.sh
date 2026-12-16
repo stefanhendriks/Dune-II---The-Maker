@@ -1,6 +1,6 @@
 #!/bin/bash
 # Wraps the packaged ./bin payload (see create_release.sh) into dist/D2TM.app.
-# Usage: ./create_release_macos.sh [git-sha]
+# Usage: ./create_macos_bundle.sh [git-sha]
 set -euo pipefail
 
 VERSION="0.0.0"   # CFBundleVersion must be dotted numbers
