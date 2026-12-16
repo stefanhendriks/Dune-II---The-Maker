@@ -178,6 +178,7 @@ bool UnitInfosLoader::load(const std::string& filename, cUnitInfos& unitInfos) c
 
         readInt(section, "HitPoints", info.hp);
         readInt(section, "FixPoints", info.fixHp);
+        info.fixHp = std::max(1, info.fixHp); // below 1 a repair would charge credits and never finish
         readInt(section, "Appetite", info.appetite);
         readInt(section, "Cost", info.cost);
         readInt(section, "MoveSpeed", info.speed);
