@@ -106,6 +106,7 @@ std::optional<brains::PlayerSensor> toPlayerSensor(const std::string& name)
     if (name == "army_size") return brains::PlayerSensor::ARMY_SIZE;
     if (name == "idle_army_count") return brains::PlayerSensor::IDLE_ARMY_COUNT;
     if (name == "game_time") return brains::PlayerSensor::GAME_TIME;
+    if (name == "reserved_money") return brains::PlayerSensor::RESERVED_MONEY;
     if (name == "mission_level") return brains::PlayerSensor::MISSION_LEVEL;
     if (name == "count_building") return brains::PlayerSensor::COUNT_BUILDING;
     if (name == "count_unit") return brains::PlayerSensor::COUNT_UNIT;
@@ -315,6 +316,7 @@ std::optional<brains::PlayerValue> toPlayerValue(brains::PlayerSensor sensor, co
         case PlayerSensor::IDLE_ARMY_COUNT:
         case PlayerSensor::GAME_TIME:
         case PlayerSensor::MISSION_LEVEL:
+        case PlayerSensor::RESERVED_MONEY:
         case PlayerSensor::SPICE_CAPACITY_RATIO:
         case PlayerSensor::CONSTRUCTION_YARD_IDLE:
         case PlayerSensor::STRUCTURE_AWAITING_PLACEMENT:
@@ -616,9 +618,10 @@ private:
                                   rule.action == RuleAction::SELECT_SQUAD_TARGET || rule.action == RuleAction::MOVE_SQUAD;
         const bool isBuild = rule.action == RuleAction::TRAIN_UNIT || rule.action == RuleAction::BUILD_STRUCTURE ||
                              rule.action == RuleAction::PLACE_STRUCTURE || rule.action == RuleAction::PLACE_NEW_STRUCTURE || rule.action == RuleAction::CANCEL_STRUCTURE || rule.action == RuleAction::ORDER_FROM_STARPORT ||
-                             rule.action == RuleAction::START_UPGRADE || rule.action == RuleAction::LAUNCH_SPECIAL || rule.action == RuleAction::SCOUT || rule.action == RuleAction::PAUSE;
+                             rule.action == RuleAction::START_UPGRADE || rule.action == RuleAction::LAUNCH_SPECIAL || rule.action == RuleAction::SCOUT ||
+                             rule.action == RuleAction::RESERVE_MONEY || rule.action == RuleAction::PAUSE;
         if ((isBuild || isAboutSquad) && brains::hasWormCondition(rule.when)) {
-            fail("train_unit(), build_structure(), place_structure(), place_new_structure(), cancel_structure(), order_from_starport(), start_upgrade(), launch_special(), scout(), pause() and the actions about a squad are not about a worm: no conditions about a worm in WHEN");
+            fail("train_unit(), build_structure(), place_structure(), place_new_structure(), cancel_structure(), order_from_starport(), start_upgrade(), launch_special(), scout(), reserve_money(), pause() and the actions about a squad are not about a worm: no conditions about a worm in WHEN");
         }
         if (isAboutSquad && !rule.squad) {
             fail("an action about a squad needs a line SQUAD <number or template>");
@@ -958,6 +961,8 @@ private:
             readPause(rule, words);
         } else if (words.front() == "start_upgrade") {
             readStartUpgrade(rule, words);
+        } else if (words.front() == "reserve_money") {
+            readReserveMoney(rule, words);
         } else if (words.front() == "launch_special") {
             readLaunchSpecial(rule, words);
         } else if (words.front() == "assign_unit") {
@@ -1009,6 +1014,29 @@ private:
             fail(std::format("start_upgrade() needs an upgrade, '{}' is not one", words[2]));
         } else {
             rule.upgrade = upgrade;
+        }
+    }
+
+    // reserve_money(<amount>), an amount being a whole number or a variable, or reserve_money(<structure or unit>)
+    void readReserveMoney(AIRule& rule, const std::vector<std::string>& words)
+    {
+        rule.action = RuleAction::RESERVE_MONEY;
+        const std::string error = "reserve_money() needs an amount of 0 or more, a variable, a structure or a unit";
+        if (words.size() != 4 || words[1] != "(" || words[3] != ")") {
+            fail(error);
+            return;
+        }
+        const std::string& argument = words[2];
+        if (const std::optional<int> amount = toNumber(argument); amount && *amount >= 0) {
+            rule.reserve = Operand{ScriptValue{*amount}};
+        } else if (const std::optional<structureID> structure = cIniUtils::findStructureType(argument)) {
+            rule.reserve = *structure;
+        } else if (const std::optional<unitTypeID> unit = cIniUtils::findUnitType(argument)) {
+            rule.reserve = *unit;
+        } else if (isVariableName(argument)) {
+            rule.reserve = Operand{brains::VariableName{argument}};
+        } else {
+            fail(error);
         }
     }
 

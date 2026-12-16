@@ -128,6 +128,7 @@ private:
     std::unique_ptr<AIBlackboard> m_blackboard;
     BasePlan m_basePlan;
     Squads m_squads;
+    CreditReservation m_reservation;
     bool m_enemyDetected = false; // follows m_state
     std::unique_ptr<PlayerAICommander> m_commander;
 

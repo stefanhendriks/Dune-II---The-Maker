@@ -62,6 +62,7 @@ enum class RuleAction {
     START_UPGRADE, // see AIRule::upgrade
     LAUNCH_SPECIAL, // see AIRule::launch
     SCOUT, // a unit the engine picks explores the dark part of the map, see AICommander::scout()
+    RESERVE_MONEY, // see AIRule::reserve
     PAUSE // no rule is checked for AIRule::pauseTicks brain ticks
 };
 
@@ -102,6 +103,7 @@ constexpr std::optional<ActionChannel> channelOf(RuleAction action) {
         case RuleAction::START_UPGRADE:
         case RuleAction::LAUNCH_SPECIAL:
         case RuleAction::SCOUT:
+        case RuleAction::RESERVE_MONEY:
         case RuleAction::PAUSE:
             return std::nullopt;
     }
@@ -121,6 +123,7 @@ enum class Cells : int {};
 
 enum class PlayerSensor {
     MONEY,
+    RESERVED_MONEY, // credits kept aside by reserve_money()
     POWER_BALANCE,
     SPICE_WITHIN_RADIUS,
     IDLE_HARVESTER_COUNT,
@@ -288,6 +291,8 @@ struct AIRule {
     std::optional<unitTypeID> unit{}; // of TRAIN_UNIT, ASSIGN_UNIT and ORDER_FROM_STARPORT
     std::optional<upgradeTypeID> upgrade{}; // of START_UPGRADE
     std::optional<SpecialLaunch> launch{}; // of LAUNCH_SPECIAL
+    // of RESERVE_MONEY: an amount (a whole number or a variable), or what to reserve the cost of
+    std::optional<std::variant<Operand, structureID, unitTypeID>> reserve{};
     std::optional<structureID> structure{}; // of BUILD_STRUCTURE and PLACE_NEW_STRUCTURE
     std::optional<SquadId> squad{}; // SQUAD of the rule, for the actions about a squad
     std::optional<SquadComposition> composition{}; // of the squad when it is a template
@@ -304,6 +309,7 @@ struct AIRule {
                 action == RuleAction::TRAIN_MISSING_UNIT || action == RuleAction::ASSIGN_MISSING_UNIT ||
                 action == RuleAction::ORDER_FROM_STARPORT || action == RuleAction::START_UPGRADE ||
                 action == RuleAction::LAUNCH_SPECIAL || action == RuleAction::SCOUT ||
+                action == RuleAction::RESERVE_MONEY ||
                 action == RuleAction::PAUSE) return true;
         if (action != RuleAction::SET || hasWormCondition(when)) return false;
         return !assignment || !std::holds_alternative<RuleCondition>(assignment->value);

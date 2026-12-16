@@ -70,6 +70,8 @@ ScriptValue playerValue(const PlayerValue &value, const AIBlackboard &blackboard
             return ScriptValue{blackboard.idleArmyCount()};
         case PlayerSensor::GAME_TIME:
             return ScriptValue{blackboard.gameTime()};
+        case PlayerSensor::RESERVED_MONEY:
+            return ScriptValue{blackboard.reservedMoney()};
         case PlayerSensor::MISSION_LEVEL:
             return ScriptValue{blackboard.missionLevel()};
         case PlayerSensor::IDLE_HARVESTER_COUNT:
@@ -349,6 +351,7 @@ void perform(const AIRule &rule, UnitId worm, const AIBlackboard &blackboard, Sc
         case RuleAction::START_UPGRADE:
         case RuleAction::LAUNCH_SPECIAL:
         case RuleAction::SCOUT:
+        case RuleAction::RESERVE_MONEY:
         case RuleAction::PAUSE:
             break; // not an action of a worm, see thinkGameRule
     }
@@ -571,6 +574,17 @@ void AIRuleRunner::runGameRule(ScheduledRule &scheduled, const AIBlackboard &bla
         }
         case RuleAction::SCOUT:
             if (!commander.scout()) scheduled.ticksLeft = 1;
+            return;
+        case RuleAction::RESERVE_MONEY:
+            if (const auto *structure = std::get_if<structureID>(&*scheduled.rule.reserve)) {
+                commander.reserveMoney(BuildItem{*structure});
+            } else if (const auto *unit = std::get_if<unitTypeID>(&*scheduled.rule.reserve)) {
+                commander.reserveMoney(BuildItem{*unit});
+            } else if (const std::optional<ScriptValue> amount = valueOf(std::get<Operand>(*scheduled.rule.reserve), blackboard, memory, noWorm)) {
+                commander.reserveMoney(std::max(0, static_cast<int>(*amount)));
+            } else {
+                scheduled.ticksLeft = 1;
+            }
             return;
         case RuleAction::PAUSE:
             // the loader allows a whole number of at least 0 or chance() from at least 0, which is never empty

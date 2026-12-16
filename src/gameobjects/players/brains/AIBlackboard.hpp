@@ -60,6 +60,9 @@ public:
     // credits the player can spend
     virtual int money() const { return 0; }
 
+    // credits kept aside by reserve_money()
+    virtual int reservedMoney() const { return 0; }
+
     // power produced minus power used, negative when short
     virtual int powerBalance() const { return 0; }
 

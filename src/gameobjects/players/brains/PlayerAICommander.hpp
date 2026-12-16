@@ -31,6 +31,7 @@ struct s_AiMissionParameters;
 class PlayerAICommander : public AICommander {
 public:
     PlayerAICommander(cPlayer *player, cGameObjectContext *objects, BasePlan &basePlan, Squads &squads,
+                      CreditReservation &reservation,
                       const s_AiMissionParameters &missionParameters);
 
     bool trainUnit(unitTypeID type) override;
@@ -61,6 +62,10 @@ public:
 
     bool scout() override;
 
+    void reserveMoney(int amount) override;
+
+    void reserveMoney(const BuildItem &item) override;
+
 private:
     static constexpr int MOVE_ASIDE_DISTANCE = 3; // as moveAsideDistance of the skirmish brain
 
@@ -83,6 +88,7 @@ private:
     structureID m_newStructureType = structureID::CONSTYARD;
     int m_scoutTarget = -1; // the dark cell the scout was sent to last
     Squads &m_squads;
+    CreditReservation &m_reservation;
     const s_AiMissionParameters &m_missionParameters;
 };
 

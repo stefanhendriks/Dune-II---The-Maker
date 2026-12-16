@@ -95,6 +95,7 @@ const char *ruleActionName(brains::RuleAction action)
         case RuleAction::START_UPGRADE: return "start_upgrade";
         case RuleAction::LAUNCH_SPECIAL: return "launch_special";
         case RuleAction::SCOUT: return "scout";
+        case RuleAction::RESERVE_MONEY: return "reserve_money";
         case RuleAction::PAUSE: return "pause";
     }
     return "";
