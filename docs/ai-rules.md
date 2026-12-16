@@ -7,7 +7,7 @@ Words you can use in a rule file such as `resources/bin/SandwormRules.brn` (copi
 - The file has the sections `[Meta]`, `[StateVariables]`, one `[SquadTemplate: <name>]` per squad template and one `[Rule: <name>]` per rule (a file may have none of the last two). Any other section is an error. Rule names must be unique.
 - In a rule, one `KEY value` line per key, without `=`. Only `[Meta]` and `[StateVariables]` have `name = value` lines.
 - A line starting with `;` or `#` is a comment (only on its own line).
-- Words in capitals belong to the language: `WHEN`, `DO`, `PRIORITY`, `WEIGHT`, `COOLDOWN`, `SQUAD`, `FOR`, `IN`, `AND`, `NOT`, `SET`, `TO`, `IS`, `TRUE`, `FALSE`, `RANDOM_CELL`, `ENEMY`, `EACH_TEMPLATE`, `THIS_SQUAD`.
+- Words in capitals belong to the language: `WHEN`, `DO`, `PRIORITY`, `WEIGHT`, `COOLDOWN`, `SQUAD`, `FOR`, `IN`, `AND`, `NOT`, `SET`, `TO`, `IS`, `TRUE`, `FALSE`, `RANDOM_CELL`, `ENEMY`, `ENEMY_STRUCTURE`, `ENEMY_UNIT`, `EACH_TEMPLATE`, `THIS_SQUAD`.
 - Lower case with `()` is a function, also without an argument; the `(` follows the name directly (`idle ()` is an error). Lower case without `()` is a variable.
 - All words are case sensitive.
 - The game does not start when a rule has an unknown word, a missing or double key, or uses a variable that is not in `[StateVariables]`.
@@ -201,6 +201,7 @@ Planned: `reserved_money()`, the budget already locked by a rule with a higher p
 | `assign_missing_unit()` | Like `assign_unit()` for the type that the squad of the template lacks next. Only with a `SQUAD` that is a template. Nothing happens when the squad is complete, or when no such unit is idle. |
 | `order_from_starport(<unit>)` | Orders the unit from the starport and pays its starport price, as a human order does; a frigate delivers it. Nothing happens when the starport does not accept orders, does not offer the unit, or the player can not pay for it. |
 | `start_upgrade(<upgrade>)` | Starts the upgrade, as a human does from the upgrade list of a structure. `<upgrade>` is a section name of `upgrades.ini`: `CONSTYARD_SLAB4`, `CONSTYARD_RTURRET`, `LIGHTFCTRY_QUAD`, `HEAVYFCTRY_MVC`, `HEAVYFCTRY_LAUNCHER`, `HEAVYFCTRY_SIEGETANK`, `HEAVYFCTRY_SONICTANK`, `HEAVYFCTRY_DEVIATOR`, `HEAVYFCTRY_DEVASTATOR`, `HITECH_ORNI`, `WOR_TROOPERS`, `WOR_SARDAUKARS`, `WOR_SARDAUKAR` or `BARRACKS_INFANTRY`. Every upgrade the game has is one of these (they grant a structure or a unit); a mistyped name is a loading error. Nothing happens when the upgrade is not on offer (a prerequisite is missing, it was applied already, the house does not get it), its structure is busy building something or already upgrading, or the player has fewer credits than its cost. It has no channel: upgrades of different structures can run side by side, and a rule that does nothing is due again next tick. |
+| `launch_special(<special>)` or `launch_special(<special>, <target>)` | Fires the special that waits for a target (see `special_ready()`): `SABOTEUR`, `FREMEN` or `DEATHHAND`. `<target>` is `ENEMY` (the default: a visible enemy structure, else a visible enemy unit), `ENEMY_STRUCTURE`, `ENEMY_UNIT`, or a cell of the map: a whole number or a variable, such as `threat_cell`. No allies, sandworms or aircraft. Which enemy is picked is random. Only the death hand waits for a target: the saboteur and the fremen arrive by themselves once the palace has made them, so the rule does nothing for them. Nothing happens either when no such enemy is visible or the cell is not on the playable map. As with a human launch, the death hand can land a few cells off. |
 | `pause(<ticks>)` | From the next brain tick on, the brain checks no rule for that many ticks (about 100 ms each), and no `COOLDOWN` counts; then it goes on. The rules after it in this tick still run; when one of them pauses too, the last `pause()` decides the length. Variables still get their start value during a pause. `<ticks>` is a whole number, 0 or more, or `chance(<least>, <most>)` with a least of 0 or more: `pause(chance(0, 24))`. A rule that pauses once only needs a variable that a second rule sets in the same tick, see `SkirmishRules.brn`. |
 | `move_squad()` | The idle units of the squad go to its target, or attack it when it is an enemy. Nothing happens without a target, or when no unit is idle. |
 | `SET <variable> TO <expression>` | Gives the variable a value: `TRUE`, `FALSE`, a whole number, a variable, a function, or arithmetic of them: `SET score TO score + 5`. |
@@ -217,7 +218,7 @@ Every action belongs to a channel: what it occupies. A rule file never names it.
 | tactical | one order per tick for the same worm or squad | `move_to_random_sandworm_cell()`, `die()`, `attack_unit()`, `move_squad()` (one order per tick for a squad) |
 | blackboard | none | `SET` |
 
-So a `SET` rule about a worm does not take that worm's order away: every one that matches runs. `create_worm()`, `assign_unit()`, `assign_missing_unit()`, `release_squad()`, `select_squad_target()` and `pause()` have no channel.
+So a `SET` rule about a worm does not take that worm's order away: every one that matches runs. `create_worm()`, `assign_unit()`, `assign_missing_unit()`, `release_squad()`, `select_squad_target()`, `launch_special()` and `pause()` have no channel.
 
 ## Squad templates
 
@@ -288,7 +289,7 @@ COOLDOWN 0
 
 ## Rules that are not about a worm
 
-A rule with `DO create_worm()`, `train_unit()`, `build_structure()`, `place_structure()`, `place_new_structure()`, `cancel_structure()`, `order_from_starport()`, `start_upgrade()` or `pause()` (these eight do not go with a condition about a worm), or with `DO SET` and no function about a worm (neither in `WHEN` nor after `TO`), runs on its own instead of once per worm. Its `COOLDOWN` only counts while its conditions hold, and `PRIORITY` decides the order among these rules, and `WEIGHT` the chance within one `PRIORITY`. They also run when `DisableWormAi` is on; the rules about a worm do not.
+A rule with `DO create_worm()`, `train_unit()`, `build_structure()`, `place_structure()`, `place_new_structure()`, `cancel_structure()`, `order_from_starport()`, `start_upgrade()`, `launch_special()` or `pause()` (these nine do not go with a condition about a worm), or with `DO SET` and no function about a worm (neither in `WHEN` nor after `TO`), runs on its own instead of once per worm. Its `COOLDOWN` only counts while its conditions hold, and `PRIORITY` decides the order among these rules, and `WEIGHT` the chance within one `PRIORITY`. They also run when `DisableWormAi` is on; the rules about a worm do not.
 
 ## Example
 

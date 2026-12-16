@@ -1,0 +1,30 @@
+; Example 22: fire a special weapon
+; launch_special() fires the special that waits for a target. Only the death hand does: the saboteur and the
+; fremen arrive by themselves. A rule that can not fire is tried again on the next tick.
+;
+; The target is the second argument:
+;   launch_special(DEATHHAND)                   a visible enemy structure, else a visible enemy unit
+;   launch_special(DEATHHAND, ENEMY_STRUCTURE)  a visible enemy structure only
+;   launch_special(DEATHHAND, ENEMY_UNIT)       a visible enemy unit only
+;   launch_special(DEATHHAND, threat_cell)      a cell, here the one of the latest alarm
+
+[Meta]
+name = "Example 22 Launch special"
+
+[StateVariables]
+base_attacked = FALSE
+threat_cell = 0
+
+; Strike back at whoever hits the base.
+[Rule: Fire the death hand at the attacker]
+WHEN special_ready(DEATHHAND) AND base_attacked IS TRUE
+DO launch_special(DEATHHAND, threat_cell)
+PRIORITY 2
+COOLDOWN 0
+
+; Otherwise wait a while, then pick an enemy.
+[Rule: Fire the death hand at an enemy]
+WHEN special_ready(DEATHHAND)
+DO launch_special(DEATHHAND)
+PRIORITY 1
+COOLDOWN 100
