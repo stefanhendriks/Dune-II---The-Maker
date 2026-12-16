@@ -63,6 +63,9 @@ enum class RuleAction {
     LAUNCH_SPECIAL, // see AIRule::launch
     SCOUT, // a unit the engine picks explores the dark part of the map, see AICommander::scout()
     RESERVE_MONEY, // see AIRule::reserve
+    REPAIR_STRUCTURE, // see AIRule::belowPercent
+    RECALL_DAMAGED_UNITS, // see AIRule::belowPercent; of AIRule::squad when there is one
+    SEND_TO_THREAT, // see AIRule::threat; of AIRule::squad when there is one
     PAUSE // no rule is checked for AIRule::pauseTicks brain ticks
 };
 
@@ -104,6 +107,9 @@ constexpr std::optional<ActionChannel> channelOf(RuleAction action) {
         case RuleAction::LAUNCH_SPECIAL:
         case RuleAction::SCOUT:
         case RuleAction::RESERVE_MONEY:
+        case RuleAction::REPAIR_STRUCTURE:
+        case RuleAction::RECALL_DAMAGED_UNITS:
+        case RuleAction::SEND_TO_THREAT:
         case RuleAction::PAUSE:
             return std::nullopt;
     }
@@ -275,6 +281,12 @@ struct Weight {
     }
 };
 
+// of SEND_TO_THREAT: both a whole number or a variable
+struct ThreatResponse {
+    Operand cell;
+    Operand count;
+};
+
 enum class RulePriority : int {};
 enum class BrainTicks : int {};
 
@@ -293,6 +305,8 @@ struct AIRule {
     std::optional<SpecialLaunch> launch{}; // of LAUNCH_SPECIAL
     // of RESERVE_MONEY: an amount (a whole number or a variable), or what to reserve the cost of
     std::optional<std::variant<Operand, structureID, unitTypeID>> reserve{};
+    std::optional<Operand> belowPercent{}; // of REPAIR_STRUCTURE and RECALL_DAMAGED_UNITS: a whole number or a variable
+    std::optional<ThreatResponse> threat{}; // of SEND_TO_THREAT
     std::optional<structureID> structure{}; // of BUILD_STRUCTURE and PLACE_NEW_STRUCTURE
     std::optional<SquadId> squad{}; // SQUAD of the rule, for the actions about a squad
     std::optional<SquadComposition> composition{}; // of the squad when it is a template
@@ -309,7 +323,8 @@ struct AIRule {
                 action == RuleAction::TRAIN_MISSING_UNIT || action == RuleAction::ASSIGN_MISSING_UNIT ||
                 action == RuleAction::ORDER_FROM_STARPORT || action == RuleAction::START_UPGRADE ||
                 action == RuleAction::LAUNCH_SPECIAL || action == RuleAction::SCOUT ||
-                action == RuleAction::RESERVE_MONEY ||
+                action == RuleAction::RESERVE_MONEY || action == RuleAction::REPAIR_STRUCTURE ||
+                action == RuleAction::RECALL_DAMAGED_UNITS || action == RuleAction::SEND_TO_THREAT ||
                 action == RuleAction::PAUSE) return true;
         if (action != RuleAction::SET || hasWormCondition(when)) return false;
         return !assignment || !std::holds_alternative<RuleCondition>(assignment->value);

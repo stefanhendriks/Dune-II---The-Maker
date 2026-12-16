@@ -234,6 +234,21 @@ struct FakeCommander : brains::AICommander {
 
     void reserveMoney(int amount) override { reservedAmounts.push_back(amount); }
     void reserveMoney(const brains::BuildItem &item) override { reservedItems.push_back(item); }
+    bool repairStructures(int belowPercent) override { repairs.push_back(belowPercent); return true; }
+    bool recallDamagedUnits(int belowPercent, std::optional<brains::SquadId> squad) override
+    {
+        recalls.emplace_back(belowPercent, squad);
+        return true;
+    }
+    bool sendToThreat(CellId cell, int count, std::optional<brains::SquadId> squad) override
+    {
+        threats.emplace_back(cell, count, squad);
+        return true;
+    }
+
+    std::vector<int> repairs;
+    std::vector<std::pair<int, std::optional<brains::SquadId>>> recalls;
+    std::vector<std::tuple<CellId, int, std::optional<brains::SquadId>>> threats;
 
     std::vector<int> reservedAmounts;
     std::vector<brains::BuildItem> reservedItems;
@@ -2153,4 +2168,26 @@ TEST_CASE("CreditReservation - others may only spend what is left over, the rese
     reservation.reserve(500);
     reservation.onStarted(structureID::PALACE);
     CHECK(reservation.amount() == 500);
+}
+
+TEST_CASE("Defence rules - the words pass their numbers and squad to the commander", "[ai][rules]")
+{
+    FakeBlackboard blackboard;
+    FakeCommander commander;
+    brains::AIRuleRunner runner(rulesFrom(
+        "[StateVariables]\nthreat_cell = 42\n"
+        "[Rule: repair]\nWHEN money() < 1000000\nDO repair_structure(75)\nPRIORITY 1\nCOOLDOWN 0\n"
+        "[Rule: recall]\nWHEN money() < 1000000\nDO recall_damaged_units(35)\nPRIORITY 1\nCOOLDOWN 0\n"
+        "[Rule: threat]\nWHEN money() < 1000000\nDO send_to_threat(threat_cell, 4)\nSQUAD 2\nPRIORITY 1\nCOOLDOWN 0\n"));
+
+    brains::ScriptMemory memory;
+    memory.setVar("threat_cell", brains::ScriptValue{42});
+    tick(runner, blackboard, commander, 1, true, &memory);
+
+    CHECK(commander.repairs == std::vector<int>{75});
+    REQUIRE(commander.recalls.size() == 1);
+    CHECK(commander.recalls[0].first == 35);
+    CHECK_FALSE(commander.recalls[0].second.has_value());
+    REQUIRE(commander.threats.size() == 1);
+    CHECK(commander.threats[0] == std::tuple{CellId{42}, 4, std::optional<brains::SquadId>{brains::SquadId{2}}});
 }

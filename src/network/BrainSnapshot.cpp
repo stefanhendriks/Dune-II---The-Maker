@@ -96,6 +96,9 @@ const char *ruleActionName(brains::RuleAction action)
         case RuleAction::LAUNCH_SPECIAL: return "launch_special";
         case RuleAction::SCOUT: return "scout";
         case RuleAction::RESERVE_MONEY: return "reserve_money";
+        case RuleAction::REPAIR_STRUCTURE: return "repair_structure";
+        case RuleAction::RECALL_DAMAGED_UNITS: return "recall_damaged_units";
+        case RuleAction::SEND_TO_THREAT: return "send_to_threat";
         case RuleAction::PAUSE: return "pause";
     }
     return "";

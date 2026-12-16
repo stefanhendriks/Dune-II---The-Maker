@@ -62,6 +62,12 @@ public:
 
     bool scout() override;
 
+    bool repairStructures(int belowPercent) override;
+
+    bool recallDamagedUnits(int belowPercent, std::optional<SquadId> squad) override;
+
+    bool sendToThreat(CellId cell, int count, std::optional<SquadId> squad) override;
+
     void reserveMoney(int amount) override;
 
     void reserveMoney(const BuildItem &item) override;
@@ -74,6 +80,8 @@ private:
 
     cUnit *findScout();
     std::optional<int> randomDarkCell() const;
+    std::vector<int> unitsOf(std::optional<SquadId> squad) const;
+    cUnit *enemyOn(int cell) const;
     bool placeAt(int cell, structureID type);
     void moveOwnIdleUnitsAside(int cell, structureID type);
     bool selectEnemyTarget(SquadId squad);
