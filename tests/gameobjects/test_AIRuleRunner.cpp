@@ -48,6 +48,9 @@ struct FakeBlackboard : brains::AIBlackboard {
     std::set<unitTypeID> buildableUnits;
     std::set<structureID> upgradeStructures;
     std::set<unitTypeID> upgradeUnits;
+    std::set<upgradeTypeID> offeredUpgrades;
+    std::set<upgradeTypeID> appliedUpgrades;
+    std::set<upgradeTypeID> runningUpgrades;
     std::set<brains::SpecialType> availableSpecials;
     std::set<brains::SpecialType> readySpecials;
     std::map<structureID, int> lost;
@@ -86,6 +89,9 @@ struct FakeBlackboard : brains::AIBlackboard {
     bool canBuild(unitTypeID type) const override { return buildableUnits.contains(type); }
     bool isUpgradeAvailable(structureID type) const override { return upgradeStructures.contains(type); }
     bool isUpgradeAvailable(unitTypeID type) const override { return upgradeUnits.contains(type); }
+    bool isUpgradeAvailable(upgradeTypeID type) const override { return offeredUpgrades.contains(type); }
+    bool isUpgradeApplied(upgradeTypeID type) const override { return appliedUpgrades.contains(type); }
+    bool isUpgrading(upgradeTypeID type) const override { return runningUpgrades.contains(type); }
     bool isSpecialAvailable(brains::SpecialType special) const override { return availableSpecials.contains(special); }
     bool isSpecialReady(brains::SpecialType special) const override { return readySpecials.contains(special); }
 
@@ -1248,6 +1254,39 @@ TEST_CASE("Upgrade rules - start_upgrade() has no channel, and a rule that does 
     commander.upgradesOffered = {upgradeTypeID::HEAVYFCTRY_LAUNCHER, upgradeTypeID::LIGHTFCTRY_QUAD};
     tick(runner, blackboard, commander, 1);
     REQUIRE(commander.upgradesStarted == std::vector<upgradeTypeID>{upgradeTypeID::LIGHTFCTRY_QUAD, upgradeTypeID::HEAVYFCTRY_LAUNCHER, upgradeTypeID::LIGHTFCTRY_QUAD});
+}
+
+TEST_CASE("Upgrade rules - upgrade_available(), is_upgrading() and upgrade_applied() read the named upgrade", "[ai][upgrade]")
+{
+    FakeBlackboard blackboard;
+    FakeCommander commander;
+    brains::ScriptMemory memory;
+    brains::AIRuleRunner runner(rulesFrom(
+        "[StateVariables]\noffered = 0\nrunning = 0\ndone = 0\n"
+        "[Rule: offered]\nWHEN 0 < 1\nDO SET offered TO upgrade_available(HITECH_ORNI)\nPRIORITY 1\nCOOLDOWN 0\n"
+        "[Rule: running]\nWHEN 0 < 1\nDO SET running TO is_upgrading(HITECH_ORNI)\nPRIORITY 1\nCOOLDOWN 0\n"
+        "[Rule: done]\nWHEN 0 < 1\nDO SET done TO upgrade_applied(HITECH_ORNI)\nPRIORITY 1\nCOOLDOWN 0\n"));
+    const auto read = [&](const char *name) {
+        return std::to_underlying(*memory.getVar(name));
+    };
+
+    blackboard.offeredUpgrades = {upgradeTypeID::HITECH_ORNI};
+    tick(runner, blackboard, commander, 1, true, &memory);
+    CHECK(read("offered") == 1);
+    CHECK(read("running") == 0);
+    CHECK(read("done") == 0);
+
+    blackboard.offeredUpgrades = {};
+    blackboard.runningUpgrades = {upgradeTypeID::HITECH_ORNI};
+    tick(runner, blackboard, commander, 1, true, &memory);
+    CHECK(read("offered") == 0);
+    CHECK(read("running") == 1);
+
+    blackboard.runningUpgrades = {};
+    blackboard.appliedUpgrades = {upgradeTypeID::HITECH_ORNI};
+    tick(runner, blackboard, commander, 1, true, &memory);
+    CHECK(read("running") == 0);
+    CHECK(read("done") == 1);
 }
 
 TEST_CASE("Special rules - launch_special() passes the target on, and is due again while nothing waits", "[ai][special]")

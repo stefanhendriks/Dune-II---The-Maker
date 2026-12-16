@@ -247,6 +247,23 @@ bool PlayerAIBlackboard::isUpgradeAvailable(unitTypeID type) const
     return m_player->isUpgradeAvailableToGrantUnit(type) != nullptr;
 }
 
+bool PlayerAIBlackboard::isUpgradeAvailable(upgradeTypeID type) const
+{
+    cBuildingListItem *item = m_player->getSideBar()->getBuildingListItem(eListType::LIST_UPGRADES, std::to_underlying(type));
+    return item && item->isAvailable() && !item->isBuilding() && !isUpgradeApplied(type);
+}
+
+bool PlayerAIBlackboard::isUpgradeApplied(upgradeTypeID type) const
+{
+    return m_player->isUpgradeApplied(type);
+}
+
+bool PlayerAIBlackboard::isUpgrading(upgradeTypeID type) const
+{
+    cBuildingListItem *item = m_player->getSideBar()->getBuildingListItem(eListType::LIST_UPGRADES, std::to_underlying(type));
+    return item && item->isBuilding();
+}
+
 bool PlayerAIBlackboard::isSpecialAvailable(SpecialType special) const
 {
     return m_player->getSideBar()->getBuildingListItem(eListType::LIST_PALACE, specialId(special)) != nullptr;

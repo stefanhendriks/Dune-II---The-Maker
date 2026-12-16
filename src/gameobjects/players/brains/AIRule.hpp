@@ -135,7 +135,9 @@ enum class PlayerSensor {
     FACTORY_IDLE,
     CAN_AFFORD_ENTITY,
     CAN_BUILD_ENTITY, // the tech tree offers a structure or unit now, credits aside
-    UPGRADE_AVAILABLE, // an upgrade that grants a structure or unit is on offer now
+    UPGRADE_AVAILABLE, // an upgrade that grants a structure or unit, or the named upgrade, is on offer now
+    UPGRADE_APPLIED, // the named upgrade is done
+    IS_UPGRADING, // the named upgrade is in progress
     SPECIAL_AVAILABLE, // the palace offers a special
     SPECIAL_READY, // a special is made and waits for a target
     LOST_STRUCTURE_COUNT,
@@ -163,6 +165,7 @@ inline bool isYesNo(PlayerSensor sensor) {
            sensor == PlayerSensor::CONSTRUCTION_YARD_IDLE || sensor == PlayerSensor::FACTORY_IDLE ||
            sensor == PlayerSensor::CAN_AFFORD_ENTITY || sensor == PlayerSensor::CAN_BUILD_ENTITY ||
            sensor == PlayerSensor::UPGRADE_AVAILABLE || sensor == PlayerSensor::SPECIAL_AVAILABLE ||
+           sensor == PlayerSensor::UPGRADE_APPLIED || sensor == PlayerSensor::IS_UPGRADING ||
            sensor == PlayerSensor::SPECIAL_READY ||
            sensor == PlayerSensor::STRUCTURE_AWAITING_PLACEMENT || sensor == PlayerSensor::PLACEMENT_BLOCKED ||
            sensor == PlayerSensor::SQUAD_HAS_TARGET || sensor == PlayerSensor::SQUAD_ARRIVED ||
@@ -180,7 +183,7 @@ struct NumberRange {
 // a function about the player of the brain: a number
 struct PlayerValue {
     PlayerSensor sensor{};
-    std::variant<std::monostate, Cells, structureID, unitTypeID, SpecialType, SquadId, SquadComposition, NumberRange, VariableName> argument{};
+    std::variant<std::monostate, Cells, structureID, unitTypeID, SpecialType, SquadId, SquadComposition, NumberRange, VariableName, upgradeTypeID> argument{};
 };
 
 struct Arithmetic;

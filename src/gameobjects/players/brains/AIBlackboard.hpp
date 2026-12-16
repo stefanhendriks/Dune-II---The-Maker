@@ -19,6 +19,7 @@
 #include "Squad.hpp"
 #include "SpecialType.hpp"
 #include "gameobjects/structures/StructureID.hpp"
+#include "gameobjects/UpgradeTypeID.hpp"
 #include "gameobjects/units/UnitTypeID.hpp"
 
 #include <optional>
@@ -109,6 +110,13 @@ public:
     // an upgrade is on offer that grants the player this structure or unit
     virtual bool isUpgradeAvailable(structureID /*type*/) const { return false; }
     virtual bool isUpgradeAvailable(unitTypeID /*type*/) const { return false; }
+
+    // the upgrade itself is on offer: not applied and not in progress, credits aside
+    virtual bool isUpgradeAvailable(upgradeTypeID /*type*/) const { return false; }
+
+    virtual bool isUpgradeApplied(upgradeTypeID /*type*/) const { return false; }
+
+    virtual bool isUpgrading(upgradeTypeID /*type*/) const { return false; }
 
     // the palace of the player offers this special
     virtual bool isSpecialAvailable(SpecialType /*special*/) const { return false; }

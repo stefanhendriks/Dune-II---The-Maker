@@ -115,6 +115,8 @@ std::optional<brains::PlayerSensor> toPlayerSensor(const std::string& name)
     if (name == "can_afford_entity") return brains::PlayerSensor::CAN_AFFORD_ENTITY;
     if (name == "can_build_entity") return brains::PlayerSensor::CAN_BUILD_ENTITY;
     if (name == "upgrade_available") return brains::PlayerSensor::UPGRADE_AVAILABLE;
+    if (name == "upgrade_applied") return brains::PlayerSensor::UPGRADE_APPLIED;
+    if (name == "is_upgrading") return brains::PlayerSensor::IS_UPGRADING;
     if (name == "special_available") return brains::PlayerSensor::SPECIAL_AVAILABLE;
     if (name == "special_ready") return brains::PlayerSensor::SPECIAL_READY;
     if (name == "lost_structure_count") return brains::PlayerSensor::LOST_STRUCTURE_COUNT;
@@ -230,12 +232,13 @@ std::optional<brains::SpecialType> toSpecial(const std::string& name)
     return std::nullopt;
 }
 
-// a structure or unit is named as in structures.ini and units.ini
+// a structure, unit or upgrade is named as in structures.ini, units.ini and upgrades.ini
 std::optional<brains::PlayerValue> toPlayerValue(brains::PlayerSensor sensor, const std::string& argument, const SquadNames& names)
 {
     using brains::PlayerSensor;
     const std::optional<structureID> structure = cIniUtils::findStructureType(argument);
     const std::optional<unitTypeID> unit = cIniUtils::findUnitType(argument);
+    const upgradeTypeID upgrade = cIniUtils::findUpgradeType(argument);
     switch (sensor) {
         case PlayerSensor::SPICE_WITHIN_RADIUS:
             if (const std::optional<int> cells = toNumber(argument); cells && *cells >= 0) {
@@ -277,9 +280,17 @@ std::optional<brains::PlayerValue> toPlayerValue(brains::PlayerSensor sensor, co
             break;
         case PlayerSensor::CAN_AFFORD_ENTITY:
         case PlayerSensor::CAN_BUILD_ENTITY:
+            if (structure) return brains::PlayerValue{sensor, *structure};
+            if (unit) return brains::PlayerValue{sensor, *unit};
+            break;
         case PlayerSensor::UPGRADE_AVAILABLE:
             if (structure) return brains::PlayerValue{sensor, *structure};
             if (unit) return brains::PlayerValue{sensor, *unit};
+            if (upgrade != upgradeTypeID::INVALID) return brains::PlayerValue{sensor, upgrade};
+            break;
+        case PlayerSensor::UPGRADE_APPLIED:
+        case PlayerSensor::IS_UPGRADING:
+            if (upgrade != upgradeTypeID::INVALID) return brains::PlayerValue{sensor, upgrade};
             break;
         case PlayerSensor::SPECIAL_AVAILABLE:
         case PlayerSensor::SPECIAL_READY:
@@ -326,7 +337,8 @@ std::string argumentError(const std::string& name)
     if (name == "factory_idle") return "factory_idle() needs BARRACKS, WOR, LIGHTFACTORY, HEAVYFACTORY or HIGHTECH";
     if (name == "can_afford_entity") return "can_afford_entity() needs a structure or a unit";
     if (name == "can_build_entity") return "can_build_entity() needs a structure or a unit";
-    if (name == "upgrade_available") return "upgrade_available() needs a structure or a unit";
+    if (name == "upgrade_available") return "upgrade_available() needs a structure, a unit or an upgrade";
+    if (name == "upgrade_applied" || name == "is_upgrading") return name + "() needs an upgrade, named as in upgrades.ini";
     if (name == "special_available" || name == "special_ready") return name + "() needs SABOTEUR, FREMEN or DEATHHAND";
     if (name == "alarm_ticks_left" || name == "alarm_ticks_since") return name + "() needs the name of an alarm: base_attacked, harvester_attacked or unit_attacked";
     if (name == "chance") return "chance() needs two whole numbers, the first not above the second: chance(1, 100)";

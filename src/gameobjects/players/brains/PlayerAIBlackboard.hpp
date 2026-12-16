@@ -78,6 +78,12 @@ public:
 
     bool isUpgradeAvailable(unitTypeID type) const override;
 
+    bool isUpgradeAvailable(upgradeTypeID type) const override;
+
+    bool isUpgradeApplied(upgradeTypeID type) const override;
+
+    bool isUpgrading(upgradeTypeID type) const override;
+
     bool isSpecialAvailable(SpecialType special) const override;
 
     bool isSpecialReady(SpecialType special) const override;

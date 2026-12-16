@@ -244,6 +244,10 @@ TEST_CASE("AIRulesLoader reads the functions about buildings and units", "[ai][r
     CHECK_FALSE(loads("can_build_entity(NOTHING)"));
     CHECK_FALSE(loads("can_build_entity()"));
     CHECK_FALSE(loads("upgrade_available(NOTHING)"));
+    CHECK(loads("upgrade_available(HITECH_ORNI) AND NOT is_upgrading(HITECH_ORNI) AND NOT upgrade_applied(hitech_orni)"));
+    CHECK_FALSE(loads("is_upgrading(ORNITHOPTER)"));
+    CHECK_FALSE(loads("upgrade_applied()"));
+    CHECK_FALSE(loads("can_build_entity(HITECH_ORNI)"));
 }
 
 TEST_CASE("AIRulesLoader rejects wrong sections", "[ai][rules]")
