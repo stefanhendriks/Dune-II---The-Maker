@@ -1,0 +1,28 @@
+; Example 27: repair rate
+; set_repair_rate() changes how fast the repair facilities repair the units of this player: 100 is normal,
+; 200 twice as fast. A repaired hit point costs the same. The units.ini key FixPoints does this per unit type.
+
+[Meta]
+name = "Example 27 Repair rate"
+
+[StateVariables]
+base_attacked = FALSE
+
+; Under attack: get the units back into the fight sooner.
+[Rule: Hurry repairs]
+WHEN base_attacked IS TRUE
+DO set_repair_rate(200)
+PRIORITY 2
+COOLDOWN 20
+
+[Rule: Calm again]
+WHEN 300 < alarm_ticks_since(base_attacked)
+DO set_repair_rate(100)
+PRIORITY 1
+COOLDOWN 20
+
+[Rule: Alarm noted]
+WHEN base_attacked IS TRUE
+DO SET base_attacked TO FALSE
+PRIORITY 0
+COOLDOWN 0
