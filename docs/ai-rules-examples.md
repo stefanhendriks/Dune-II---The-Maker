@@ -28,5 +28,6 @@ Small example rule files to learn the rule language. Each file teaches one idea 
 | `22_launch_special.brn` | `launch_special()`: fire the death hand at an enemy or at a cell. |
 | `23_upgrade_state.brn` | `upgrade_available()`, `is_upgrading()` and `upgrade_applied()`: follow an upgrade from offered to done. |
 | `24_scout.brn` | `scout()`: the engine picks a unit and lets it explore the dark part of the map. |
+| `25_reserve_money.brn` | `reserve_money()` and `reserved_money()`: save up for a palace while other rules leave those credits alone. |
 
 A test loads every file in the folder, so the examples always match the real rule language.

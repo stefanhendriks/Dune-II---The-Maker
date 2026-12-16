@@ -1,0 +1,33 @@
+; Example 25: reserve money
+; reserve_money() keeps credits aside, so that other rules can not spend them and you can save up for
+; something expensive. Every train, build, upgrade and starport action leaves the reserved credits alone.
+
+[Meta]
+name = "Example 25 Reserve money"
+
+; Keep the price of the palace aside. Building the palace may use it, and that ends the reservation.
+[Rule: Save for the palace]
+WHEN count_building(PALACE) < 1 AND can_build_entity(PALACE) AND NOT is_building_structure(PALACE)
+DO reserve_money(PALACE)
+PRIORITY 3
+COOLDOWN 20
+
+[Rule: Build the palace]
+WHEN count_building(PALACE) < 1 AND construction_yard_idle() AND can_afford_entity(PALACE)
+DO build_structure(PALACE)
+PRIORITY 2
+COOLDOWN 20
+
+; The palace can not be built any more: give the credits back.
+[Rule: Stop saving]
+WHEN 0 < reserved_money() AND NOT can_build_entity(PALACE)
+DO reserve_money(0)
+PRIORITY 2
+COOLDOWN 20
+
+; Only trains when it can be paid from what is not reserved.
+[Rule: Train trikes]
+WHEN count_unit(TRIKE) < 5 AND factory_idle(LIGHTFACTORY) AND can_afford_entity(TRIKE)
+DO train_unit(TRIKE)
+PRIORITY 1
+COOLDOWN 20
