@@ -326,6 +326,7 @@ void AbstractMentat::draw_movie()
 
     // drawing only, circulating is done in think function
     Texture *tmp = gfxmovie->getFrameTexture(iMovieFrame);
+    if (tmp == nullptr) return;
     cRectangle dest = {movieTopleftX, movieTopleftY,tmp->w, tmp->h};
     m_sdlDrawer->renderStrechFullSprite(tmp, dest);
 }
@@ -354,7 +355,8 @@ void AbstractMentat::loadScene(const std::string &scene)
     TIMER_movie = 0;
     iMovieFrame=0;
 
-    if (gfxmovie != nullptr) {
+    // a pack that could not be opened holds no files
+    if (gfxmovie->getNumberOfFiles() > 0) {
         Logger::info(COMP_GAME, "AbstractMentat", "Successful loaded scene [{}]", filename);
         return;
     }
