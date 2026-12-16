@@ -46,7 +46,7 @@ jobs:
               - 'CMakeLists.txt'
               - 'create_release.bat'
               - 'create_release.sh'
-              - 'create_release_macos.sh'
+              - 'create_macos_bundle.sh'
               - 'install_dependencies_macosx.sh'
               - 'install_dependencies_ubuntu.sh'
               - 'rebuildmacos.sh'
@@ -204,7 +204,7 @@ jobs:
       - name: Create app bundle
         run: |
           cd "${{ github.workspace }}"
-          ./create_release_macos.sh "$(git rev-parse --short HEAD)"
+          ./create_macos_bundle.sh "$(git rev-parse --short HEAD)"
       - name: Zip app bundle
         run: |
           cd "${{ github.workspace }}/dist"
