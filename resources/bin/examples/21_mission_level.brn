@@ -1,0 +1,29 @@
+; Example 21: mission level
+; mission_level() is the number of the campaign mission being played, 1 up to and including 9.
+; It is 0 in skirmish, so one file can tell the two apart.
+
+[Meta]
+name = "Example 21 Mission level"
+
+[StateVariables]
+wanted_tanks = 0
+
+; From the fourth mission on: a few tanks.
+[Rule: Want a few tanks in the middle missions]
+WHEN mission_level() > 3 AND wanted_tanks IS 0
+DO SET wanted_tanks TO 3
+PRIORITY 2
+COOLDOWN 10
+
+; The last two missions: more of them.
+[Rule: Want many tanks in the last missions]
+WHEN mission_level() > 7 AND wanted_tanks < 8
+DO SET wanted_tanks TO 8
+PRIORITY 1
+COOLDOWN 10
+
+[Rule: Train the tanks]
+WHEN count_unit(TANK) < wanted_tanks AND factory_idle(HEAVYFACTORY) AND can_afford_entity(TANK)
+DO train_unit(TANK)
+PRIORITY 1
+COOLDOWN 20
