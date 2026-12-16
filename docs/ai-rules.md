@@ -139,6 +139,7 @@ For the brain of a player (`cPlayerBrainRules`, and the skirmish brain for `Skir
 | Function | Meaning |
 |---|---|
 | `money()` | Credits the player can spend. |
+| `reserved_money()` | Credits kept aside by [`reserve_money()`](#actions), 0 when none. `money()` still counts them. |
 | `spice_capacity_ratio()` | How full the spice storage is, a whole number from 0 to 100 (rounded down): the player's credits against what refineries, silos and the construction yard can hold. 100 when there are more credits than fit, 0 without any storage. |
 | `power_balance()` | Power produced minus power used; negative when short. |
 | `spice_within_radius(<cells>)` | Amount of spice cells (spice hills included) at most this many cells from a refinery, measured from its top left cell. A cell near two refineries counts once. Distance only: it does not check that a harvester can get there, and unexplored spice counts too. |
@@ -166,7 +167,7 @@ For the brain of a player (`cPlayerBrainRules`, and the skirmish brain for `Skir
 | `squad_missing_idle(<template>)` | TRUE when the squad lacks a unit, and an idle unit of the type that is missing next can join it (as `idle_unit_count()` counts them). |
 | `squad_missing_training(<template>)` | TRUE when the squad lacks a unit, and the type that is missing next is being produced or is queued (as `is_training_unit()` says). |
 | `can_assemble_squad(<template>)` | TRUE when the units that are in no squad (as `unassigned_unit_count()` counts them) cover every unit of the composition of the template. The units already in the squad are not counted. |
-| `can_afford_entity(<structure or unit>)` | TRUE when the player has the credits for it and the tech tree offers it now. A busy queue does not matter. |
+| `can_afford_entity(<structure or unit>)` | TRUE when the player has the credits for it, not counting those [reserved](#actions) for something else, and the tech tree offers it now. A busy queue does not matter. |
 | `can_build_entity(<structure or unit>)` | TRUE when the tech tree offers it now: the player has what it needs (structures, upgrades). Credits and queues do not matter, so a rule can tell "not enough money" (`can_afford_entity()` is FALSE) from "not available yet". |
 | `special_available(<special>)` | TRUE when the palace of the player offers the special: `SABOTEUR`, `FREMEN` or `DEATHHAND`. Which one the palace offers depends on the house. It is FALSE without a palace. |
 | `special_ready(<special>)` | TRUE when the special is made and waits for a target. It stays TRUE until the special is used. |
@@ -181,7 +182,7 @@ For the brain of a player (`cPlayerBrainRules`, and the skirmish brain for `Skir
 
 Structures and units are named as in `structures.ini` and `units.ini`. The structures are `CONSTYARD` (the construction yard), `WINDTRAP`, `REFINERY`, `SILO`, `RADAR`, `BARRACKS`, `WOR`, `LIGHTFACTORY`, `HEAVYFACTORY`, `HIGHTECH`, `REPAIR`, `IX`, `PALACE`, `STARPORT`, `TURRET`, `ROCKETTURRET`, `SLAB`, `4SLAB` and `WALL`.
 
-Planned: `reserved_money()`, the budget already locked by a rule with a higher priority in the same tick. The build actions below do not lock money yet (like the hardcoded brains, the game takes the credits while the item is being built), so the word does not exist.
+The game takes the credits while an item is being built, not when it is started. A reservation therefore only stops new spending: what is in production already keeps paying, so `money()` can drop below `reserved_money()`.
 
 ## Actions
 
@@ -206,6 +207,7 @@ Planned: `reserved_money()`, the budget already locked by a rule with a higher p
 | `start_upgrade(<upgrade>)` | Starts the upgrade, as a human does from the upgrade list of a structure. `<upgrade>` is a section name of `upgrades.ini`: `CONSTYARD_SLAB4`, `CONSTYARD_RTURRET`, `LIGHTFCTRY_QUAD`, `HEAVYFCTRY_MVC`, `HEAVYFCTRY_LAUNCHER`, `HEAVYFCTRY_SIEGETANK`, `HEAVYFCTRY_SONICTANK`, `HEAVYFCTRY_DEVIATOR`, `HEAVYFCTRY_DEVASTATOR`, `HITECH_ORNI`, `WOR_TROOPERS`, `WOR_SARDAUKARS`, `WOR_SARDAUKAR` or `BARRACKS_INFANTRY`. Every upgrade the game has is one of these (they grant a structure or a unit); a mistyped name is a loading error. Nothing happens when the upgrade is not on offer (a prerequisite is missing, it was applied already, the house does not get it), its structure is busy building something or already upgrading, or the player has fewer credits than its cost. It has no channel: upgrades of different structures can run side by side, and a rule that does nothing is due again next tick. |
 | `launch_special(<special>)` or `launch_special(<special>, <target>)` | Fires the special that waits for a target (see `special_ready()`): `SABOTEUR`, `FREMEN` or `DEATHHAND`. `<target>` is `ENEMY` (the default: a visible enemy structure, else a visible enemy unit), `ENEMY_STRUCTURE`, `ENEMY_UNIT`, or a cell of the map: a whole number or a variable, such as `threat_cell`. No allies, sandworms or aircraft. Which enemy is picked is random. Only the death hand waits for a target: the saboteur and the fremen arrive by themselves once the palace has made them, so the rule does nothing for them. Nothing happens either when no such enemy is visible or the cell is not on the playable map. As with a human launch, the death hand can land a few cells off. |
 | `scout()` | The engine picks one unit and lets it explore: a free, idle unit of the kind the campaign scouts with for this house (trike, quad or raider). It goes to a random cell that is still dark (never explored, away from the map border); once that cell is explored or the unit has stopped, the next time the rule runs sends it to another one. It does not break off an attack. While it scouts no squad can claim it. Nothing happens while it is on its way, when there is no such unit (train one first), or when no dark cell is left, which frees the unit. The rule must keep running for the scout to go on. |
+| `reserve_money(<amount>)` or `reserve_money(<structure or unit>)` | Keeps credits aside, to save up for something expensive: the actions that spend (`train_unit()`, `train_missing_unit()`, `build_structure()`, `start_upgrade()`, `order_from_starport()`) then do nothing unless the credits that are not reserved cover the cost. There is one reservation per player and the last call wins; `reserve_money(0)` ends it. `<amount>` is a whole number, 0 or more, or a variable, and only the rules end it. With a structure or unit its cost is reserved: that item alone may spend it, and the reservation ends when its production starts or it is ordered. A rule that keeps reserving it should ask `NOT is_building_structure()` or `NOT is_training_unit()`, or it reserves the cost again while the item is being built. Only rules are held back, not the built-in behaviour of the skirmish AI. |
 | `pause(<ticks>)` | From the next brain tick on, the brain checks no rule for that many ticks (about 100 ms each), and no `COOLDOWN` counts; then it goes on. The rules after it in this tick still run; when one of them pauses too, the last `pause()` decides the length. Variables still get their start value during a pause. `<ticks>` is a whole number, 0 or more, or `chance(<least>, <most>)` with a least of 0 or more: `pause(chance(0, 24))`. A rule that pauses once only needs a variable that a second rule sets in the same tick, see `SkirmishRules.brn`. |
 | `move_squad()` | The idle units of the squad go to its target, or attack it when it is an enemy. Nothing happens without a target, or when no unit is idle. |
 | `SET <variable> TO <expression>` | Gives the variable a value: `TRUE`, `FALSE`, a whole number, a variable, a function, or arithmetic of them: `SET score TO score + 5`. |
@@ -222,7 +224,7 @@ Every action belongs to a channel: what it occupies. A rule file never names it.
 | tactical | one order per tick for the same worm or squad | `move_to_random_sandworm_cell()`, `die()`, `attack_unit()`, `move_squad()` (one order per tick for a squad) |
 | blackboard | none | `SET` |
 
-So a `SET` rule about a worm does not take that worm's order away: every one that matches runs. `create_worm()`, `assign_unit()`, `assign_missing_unit()`, `release_squad()`, `select_squad_target()`, `launch_special()`, `scout()` and `pause()` have no channel.
+So a `SET` rule about a worm does not take that worm's order away: every one that matches runs. `create_worm()`, `assign_unit()`, `assign_missing_unit()`, `release_squad()`, `select_squad_target()`, `launch_special()`, `scout()`, `reserve_money()` and `pause()` have no channel.
 
 ## Squad templates
 
@@ -293,7 +295,7 @@ COOLDOWN 0
 
 ## Rules that are not about a worm
 
-A rule with `DO create_worm()`, `train_unit()`, `build_structure()`, `place_structure()`, `place_new_structure()`, `cancel_structure()`, `order_from_starport()`, `start_upgrade()`, `launch_special()`, `scout()` or `pause()` (these ten do not go with a condition about a worm), or with `DO SET` and no function about a worm (neither in `WHEN` nor after `TO`), runs on its own instead of once per worm. Its `COOLDOWN` only counts while its conditions hold, and `PRIORITY` decides the order among these rules, and `WEIGHT` the chance within one `PRIORITY`. They also run when `DisableWormAi` is on; the rules about a worm do not.
+A rule with `DO create_worm()`, `train_unit()`, `build_structure()`, `place_structure()`, `place_new_structure()`, `cancel_structure()`, `order_from_starport()`, `start_upgrade()`, `launch_special()`, `scout()`, `reserve_money()` or `pause()` (these eleven do not go with a condition about a worm), or with `DO SET` and no function about a worm (neither in `WHEN` nor after `TO`), runs on its own instead of once per worm. Its `COOLDOWN` only counts while its conditions hold, and `PRIORITY` decides the order among these rules, and `WEIGHT` the chance within one `PRIORITY`. They also run when `DisableWormAi` is on; the rules about a worm do not.
 
 ## Example
 
