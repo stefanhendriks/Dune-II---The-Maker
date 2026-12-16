@@ -27,6 +27,9 @@
 #include "sidebar/cSideBar.h"
 #include "PlacementCheck.hpp"
 #include "sAiParameters.h"
+#include "SpecialId.hpp"
+#include "game/cEventEmitter.h"
+#include "include/sGameEvent.h"
 #include "utils/RNG.hpp"
 
 #include <format>
@@ -163,6 +166,51 @@ bool PlayerAICommander::startUpgrade(upgradeTypeID type)
         m_player->log(std::format("PlayerAICommander::startUpgrade(): started upgrade [{}]", type));
     }
     return started;
+}
+
+// the cell of an enemy that the player sees, or the given cell
+std::optional<int> PlayerAICommander::targetCell(const SpecialDestination &destination) const
+{
+    if (const CellId *cell = std::get_if<CellId>(&destination)) {
+        if (!m_objects->getMapGeometry()->isWithinBoundaries(std::to_underlying(*cell))) return std::nullopt;
+        return std::to_underlying(*cell);
+    }
+
+    const SpecialTarget target = std::get<SpecialTarget>(destination);
+    if (target != SpecialTarget::ENEMY_UNIT) {
+        if (const std::optional<StructureId> structure = findEnemyStructure()) {
+            return m_objects->getStructure(std::to_underlying(*structure))->getCell();
+        }
+    }
+    if (target != SpecialTarget::ENEMY_STRUCTURE) {
+        if (const std::optional<UnitId> unit = findEnemyUnit()) {
+            return m_objects->getUnit(std::to_underlying(*unit))->getCell();
+        }
+    }
+    return std::nullopt;
+}
+
+// the same event as the death hand mission of the campaign brain sends
+bool PlayerAICommander::launchSpecial(SpecialType special, const SpecialDestination &destination)
+{
+    cBuildingListItem *item = m_player->getSpecialAwaitingPlacement();
+    if (!item || item->getBuildId() != specialId(special)) return false;
+
+    const std::optional<int> cell = targetCell(destination);
+    if (!cell) return false;
+
+    const s_GameEvent event {
+        .eventType = eGameEventType::GAME_EVENT_SPECIAL_LAUNCH,
+        .data = LaunchDeathHandEvent {
+            .targetCell = *cell,
+            .itemToLaunch = item,
+            .player = m_player,
+            .playerID = m_player->getId()
+        }
+    };
+    m_player->getEventEmitter()->emit(event);
+    m_player->log(std::format("PlayerAICommander::launchSpecial(): launched special [{}] at cell [{}]", specialId(special), *cell));
+    return true;
 }
 
 bool PlayerAICommander::assignUnit(SquadId squad, unitTypeID type)

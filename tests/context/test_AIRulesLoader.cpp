@@ -559,6 +559,32 @@ TEST_CASE("AIRulesLoader reads start_upgrade() for every upgrade type", "[ai][ru
     CHECK_FALSE(loadRules("[Rule: a]\nWHEN idle()\nDO start_upgrade(HITECH_ORNI)" + tail).success);
 }
 
+TEST_CASE("AIRulesLoader reads launch_special() with and without a target", "[ai][rules]")
+{
+    const std::string tail = "\nPRIORITY 1\nCOOLDOWN 0\n";
+    const auto read = [&](const std::string &call) {
+        return loadRules("[Rule: a]\nWHEN money() > 0\nDO " + call + tail);
+    };
+
+    const LoadResult result = read("launch_special(deathhand)");
+    REQUIRE(result.success);
+    CHECK(result.rules[0].action == RuleAction::LAUNCH_SPECIAL);
+    CHECK(result.rules[0].launch->special == brains::SpecialType::DEATHHAND);
+    CHECK(std::get<brains::SpecialTarget>(result.rules[0].launch->target) == brains::SpecialTarget::ENEMY);
+    CHECK(result.rules[0].isGameRule());
+
+    CHECK(std::get<brains::SpecialTarget>(read("launch_special(DEATHHAND, ENEMY_UNIT)").rules[0].launch->target) == brains::SpecialTarget::ENEMY_UNIT);
+    CHECK(std::get<brains::SpecialTarget>(read("launch_special(DEATHHAND,ENEMY_STRUCTURE)").rules[0].launch->target) == brains::SpecialTarget::ENEMY_STRUCTURE);
+    CHECK(read("launch_special(DEATHHAND, 130)").success);
+    CHECK(read("launch_special(DEATHHAND, threat_cell)").success);
+
+    CHECK_FALSE(read("launch_special()").success);
+    CHECK_FALSE(read("launch_special(NUKE)").success);
+    CHECK_FALSE(read("launch_special(DEATHHAND, -1)").success);
+    CHECK_FALSE(read("launch_special(DEATHHAND, ENEMY, 3)").success);
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN idle()\nDO launch_special(DEATHHAND)" + tail).success);
+}
+
 TEST_CASE("AIRulesLoader reads starport_accepts_orders() and order_from_starport()", "[ai][rules]")
 {
     const std::string tail = "\nPRIORITY 1\nCOOLDOWN 0\n";

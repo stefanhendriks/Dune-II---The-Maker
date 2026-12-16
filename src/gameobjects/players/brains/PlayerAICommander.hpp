@@ -56,6 +56,8 @@ public:
 
     bool startUpgrade(upgradeTypeID type) override;
 
+    bool launchSpecial(SpecialType special, const SpecialDestination &destination) override;
+
 private:
     static constexpr int MOVE_ASIDE_DISTANCE = 3; // as moveAsideDistance of the skirmish brain
 
@@ -64,6 +66,7 @@ private:
     bool selectEnemyTarget(SquadId squad);
     std::optional<StructureId> findEnemyStructure() const;
     std::optional<UnitId> findEnemyUnit() const;
+    std::optional<int> targetCell(const SpecialDestination &destination) const;
 
     cPlayer *m_player;
     cGameObjectContext *m_objects;
