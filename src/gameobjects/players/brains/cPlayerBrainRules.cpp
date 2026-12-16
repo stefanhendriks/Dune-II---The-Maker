@@ -17,6 +17,7 @@
 #include "PlayerAIBlackboard.hpp"
 #include "context/cGameObjectContext.h"
 #include "context/cInfoContext.h"
+#include "game/cGameSettings.h"
 #include "gameobjects/players/cPlayer.h"
 #include "gameobjects/structures/cAbstractStructure.h"
 #include "gameobjects/units/cUnit.h"
@@ -24,7 +25,9 @@
 
 namespace brains {
 
-cPlayerBrainRules::cPlayerBrainRules(cPlayer *player, Rules rules) : cPlayerBrain(player)
+cPlayerBrainRules::cPlayerBrainRules(cPlayer *player, Rules rules, const s_DataCampaign *campaign) :
+    cPlayerBrain(player),
+    m_campaign(campaign)
 {
     // see cPlayerBrain: a player may not have its infos yet
     if (player->getInfos() != nullptr) {
@@ -39,7 +42,9 @@ cPlayerBrainRules::cPlayerBrainRules(cPlayer *player, Rules rules) : cPlayerBrai
 void cPlayerBrainRules::serviceInit(sGameServices *services)
 {
     cPlayerBrain::serviceInit(services);
-    m_blackboard = std::make_unique<PlayerAIBlackboard>(player, m_objects, m_basePlan, m_squads, m_aiParameters.missions, m_enemyDetected, &m_sensors, &m_scriptMemory, &m_brainTicks);
+    // a skirmish has no missions; its setup keeps the tech level in the mission number
+    const s_DataCampaign *campaign = m_settings->isSkirmish() ? nullptr : m_campaign;
+    m_blackboard = std::make_unique<PlayerAIBlackboard>(player, m_objects, m_basePlan, m_squads, m_aiParameters.missions, m_enemyDetected, &m_sensors, &m_scriptMemory, &m_brainTicks, campaign);
     m_commander = std::make_unique<PlayerAICommander>(player, m_objects, m_basePlan, m_squads, m_aiParameters.missions);
 }
 

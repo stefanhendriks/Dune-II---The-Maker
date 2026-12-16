@@ -22,6 +22,7 @@
 
 class cGameObjectContext;
 class cPlayer;
+struct s_DataCampaign;
 
 namespace brains {
 
@@ -32,7 +33,8 @@ class PlayerAIBlackboard : public AIBlackboard {
 public:
     PlayerAIBlackboard(cPlayer *player, cGameObjectContext *objects, const BasePlan &basePlan, const Squads &squads,
                        const s_AiMissionParameters &missionParameters, const bool &enemyDetected, const EventSensors *sensors = nullptr,
-                       const ScriptMemory *memory = nullptr, const int *brainTicks = nullptr);
+                       const ScriptMemory *memory = nullptr, const int *brainTicks = nullptr,
+                       const s_DataCampaign *campaign = nullptr);
 
     int money() const override;
 
@@ -47,6 +49,8 @@ public:
     int idleArmyCount() const override;
 
     int gameTime() const override;
+
+    int missionLevel() const override;
 
     int spiceCapacityRatio() const override;
 
@@ -112,6 +116,7 @@ private:
     const bool &m_enemyDetected;
     const ScriptMemory *m_memory; // with m_sensors, to see that a rule handled an alarm
     const int *m_brainTicks; // of the brain; none: the time is 0
+    const s_DataCampaign *m_campaign; // none when no campaign is played: the mission level is 0
     const EventSensors *m_sensors; // of the brains that have alarms; none: every alarm timer is 0
     const s_AiMissionParameters &m_missionParameters;
 };

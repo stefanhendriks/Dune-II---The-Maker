@@ -34,6 +34,7 @@ struct FakeBlackboard : brains::AIBlackboard {
     int army = 0;
     int idleArmy = 0;
     int time = 0;
+    int mission = 0;
     int storage = 0;
     std::map<structureID, int> structures;
     std::map<unitTypeID, int> units;
@@ -125,6 +126,7 @@ struct FakeBlackboard : brains::AIBlackboard {
     int armySize() const override { return army; }
     int idleArmyCount() const override { return idleArmy; }
     int gameTime() const override { return time; }
+    int missionLevel() const override { return mission; }
     int spiceCapacityRatio() const override { return storage; }
 };
 
@@ -702,12 +704,14 @@ TEST_CASE("AI rules - the functions about buildings and units", "[ai]")
     blackboard.availableSpecials = {brains::SpecialType::DEATHHAND, brains::SpecialType::FREMEN};
     blackboard.readySpecials = {brains::SpecialType::DEATHHAND};
     blackboard.time = 4200;
+    blackboard.mission = 7;
     blackboard.lost = {{structureID::WINDTRAP, 2}};
     blackboard.awaitingPlacement = true;
 
     const std::vector<std::pair<PlayerValue, int>> expected = {
         {{PlayerSensor::COUNT_BUILDING, structureID::REFINERY}, 2},
         {{PlayerSensor::COUNT_UNIT, unitTypeID::TRIKE}, 3},
+        {{PlayerSensor::MISSION_LEVEL}, 7},
         {{PlayerSensor::IS_BUILDING_STRUCTURE, structureID::WINDTRAP}, 1},
         {{PlayerSensor::IS_TRAINING_UNIT, unitTypeID::TRIKE}, 1},
         {{PlayerSensor::CONSTRUCTION_YARD_IDLE}, 1},
