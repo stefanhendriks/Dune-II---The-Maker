@@ -34,5 +34,12 @@ bool TerrainInfoLoader::load(const std::string& filename, s_TerrainInfo& terrain
     terrainInfo.terrainSpiceHillMinSpice = section.getInt("SpiceHillMinSpice", 75);
     terrainInfo.terrainSpiceHillMaxSpice = section.getInt("SpiceHillMaxSpice", 150);
     terrainInfo.terrainWallHp = section.getInt("WallHitPoints", 100);
+    terrainInfo.slowDownSlab = section.getInt("SlowDownSlab", 0);
+    terrainInfo.slowDownRock = section.getInt("SlowDownRock", 1);
+    terrainInfo.slowDownSand = section.getInt("SlowDownSand", 2);
+    terrainInfo.slowDownHill = section.getInt("SlowDownHill", 3);
+    terrainInfo.slowDownSpiceHill = section.getInt("SlowDownSpiceHill", 3);
+    terrainInfo.slowDownMountain = section.getInt("SlowDownMountain", 5);
+    terrainInfo.slowDownOther = section.getInt("SlowDownOther", 1);
     return loaded;
 }

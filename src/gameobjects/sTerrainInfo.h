@@ -22,4 +22,13 @@ struct s_TerrainInfo {
     int terrainSpiceHillMinSpice;   // minimal spice in TERRAIN_SPICEHILL cells
     int terrainSpiceHillMaxSpice;   // maximal spice in TERRAIN_SPICEHILL cells
     int terrainWallHp;              // HP of a terrain WALL
+
+    // Extra ticks a unit needs per pixel on the terrain type
+    int slowDownSlab;
+    int slowDownRock;
+    int slowDownSand;
+    int slowDownHill;
+    int slowDownSpiceHill;
+    int slowDownMountain;
+    int slowDownOther;
 };
