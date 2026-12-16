@@ -434,6 +434,11 @@ bool PlayerAICommander::selectSquadTarget(SquadId squad, SquadTarget target)
             return true;
         case SquadTarget::ENEMY:
             return selectEnemyTarget(squad);
+        case SquadTarget::ENEMY_STRUCTURE: {
+            const std::optional<StructureId> structure = findEnemyStructure();
+            if (structure) m_squads.setTarget(squad, *structure);
+            return structure.has_value();
+        }
     }
     std::unreachable();
 }
