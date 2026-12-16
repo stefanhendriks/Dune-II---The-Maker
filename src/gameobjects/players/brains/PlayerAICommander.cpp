@@ -213,6 +213,60 @@ bool PlayerAICommander::launchSpecial(SpecialType special, const SpecialDestinat
     return true;
 }
 
+// the unit that scouts already, else a free one of the type the campaign brain scouts with, which is then taken
+cUnit *PlayerAICommander::findScout()
+{
+    cUnit *freeUnit = nullptr;
+    for (int unitId : m_player->getAllMyUnitsForType(m_player->getScoutingUnitType())) {
+        cUnit *unit = m_objects->getUnit(unitId);
+        if (!unit->isValid()) continue;
+        if (unit->isAssignedMission(SCOUT_MISSION)) return unit;
+        if (!freeUnit && unit->isIdle() && !unit->isUnableToMove() && !unit->isAssignedAnyMission()) freeUnit = unit;
+    }
+    if (freeUnit) {
+        freeUnit->assignMission(SCOUT_MISSION);
+    }
+    return freeUnit;
+}
+
+// a cell the player has never seen, as far from the map border as the explore mission stays
+std::optional<int> PlayerAICommander::randomDarkCell() const
+{
+    const MapGeometry *geometry = m_objects->getMapGeometry();
+    const int border = m_missionParameters.exploreBorderDistance;
+
+    std::vector<int> cells;
+    for (int y = border; y < geometry->getHeight() - border; y++) {
+        for (int x = border; x < geometry->getWidth() - border; x++) {
+            const int cell = geometry->getCellWithMapBorders(x, y);
+            if (cell >= 0 && !m_objects->getMap()->isVisible(cell, m_player)) {
+                cells.push_back(cell);
+            }
+        }
+    }
+    if (cells.empty()) return std::nullopt;
+    return cells[RNG::rnd(static_cast<int>(cells.size()))];
+}
+
+bool PlayerAICommander::scout()
+{
+    cUnit *unit = findScout();
+    if (!unit) return false;
+
+    // an attacking scout is left to it, a driving one as long as its target is dark
+    const bool isTargetDark = m_scoutTarget >= 0 && !m_objects->getMap()->isVisible(m_scoutTarget, m_player);
+    if (!unit->isIdle() && (!unit->isDriving() || isTargetDark)) return false;
+
+    const std::optional<int> cell = randomDarkCell();
+    if (!cell) {
+        unit->unAssignMission(); // the whole map is explored
+        return false;
+    }
+    m_scoutTarget = *cell;
+    unit->move_to(*cell);
+    return true;
+}
+
 bool PlayerAICommander::assignUnit(SquadId squad, unitTypeID type)
 {
     for (int unitId : m_player->getAllMyUnitsForType(type)) {

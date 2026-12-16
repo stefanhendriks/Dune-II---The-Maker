@@ -61,6 +61,7 @@ enum class RuleAction {
     CANCEL_STRUCTURE, // the structure that waits to be placed is given up, its credits come back
     START_UPGRADE, // see AIRule::upgrade
     LAUNCH_SPECIAL, // see AIRule::launch
+    SCOUT, // a unit the engine picks explores the dark part of the map, see AICommander::scout()
     PAUSE // no rule is checked for AIRule::pauseTicks brain ticks
 };
 
@@ -100,6 +101,7 @@ constexpr std::optional<ActionChannel> channelOf(RuleAction action) {
         case RuleAction::SELECT_SQUAD_TARGET:
         case RuleAction::START_UPGRADE:
         case RuleAction::LAUNCH_SPECIAL:
+        case RuleAction::SCOUT:
         case RuleAction::PAUSE:
             return std::nullopt;
     }
@@ -301,7 +303,7 @@ struct AIRule {
                 action == RuleAction::SELECT_SQUAD_TARGET || action == RuleAction::MOVE_SQUAD ||
                 action == RuleAction::TRAIN_MISSING_UNIT || action == RuleAction::ASSIGN_MISSING_UNIT ||
                 action == RuleAction::ORDER_FROM_STARPORT || action == RuleAction::START_UPGRADE ||
-                action == RuleAction::LAUNCH_SPECIAL ||
+                action == RuleAction::LAUNCH_SPECIAL || action == RuleAction::SCOUT ||
                 action == RuleAction::PAUSE) return true;
         if (action != RuleAction::SET || hasWormCondition(when)) return false;
         return !assignment || !std::holds_alternative<RuleCondition>(assignment->value);

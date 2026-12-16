@@ -94,6 +94,7 @@ const char *ruleActionName(brains::RuleAction action)
         case RuleAction::CANCEL_STRUCTURE: return "cancel_structure";
         case RuleAction::START_UPGRADE: return "start_upgrade";
         case RuleAction::LAUNCH_SPECIAL: return "launch_special";
+        case RuleAction::SCOUT: return "scout";
         case RuleAction::PAUSE: return "pause";
     }
     return "";

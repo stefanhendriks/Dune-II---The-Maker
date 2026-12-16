@@ -21,6 +21,7 @@
 
 class cGameObjectContext;
 class cPlayer;
+class cUnit;
 
 namespace brains {
 
@@ -58,9 +59,16 @@ public:
 
     bool launchSpecial(SpecialType special, const SpecialDestination &destination) override;
 
+    bool scout() override;
+
 private:
     static constexpr int MOVE_ASIDE_DISTANCE = 3; // as moveAsideDistance of the skirmish brain
 
+    // the mission id that marks the scout as taken; above the numbers of squads and squad templates
+    static constexpr int SCOUT_MISSION = 100000;
+
+    cUnit *findScout();
+    std::optional<int> randomDarkCell() const;
     bool placeAt(int cell, structureID type);
     void moveOwnIdleUnitsAside(int cell, structureID type);
     bool selectEnemyTarget(SquadId squad);
@@ -73,6 +81,7 @@ private:
     BasePlan &m_basePlan;
     int m_newStructureCell = -1; // the cell place_new_structure() works on, see placeNewStructure()
     structureID m_newStructureType = structureID::CONSTYARD;
+    int m_scoutTarget = -1; // the dark cell the scout was sent to last
     Squads &m_squads;
     const s_AiMissionParameters &m_missionParameters;
 };

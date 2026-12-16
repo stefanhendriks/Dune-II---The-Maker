@@ -348,6 +348,7 @@ void perform(const AIRule &rule, UnitId worm, const AIBlackboard &blackboard, Sc
         case RuleAction::ORDER_FROM_STARPORT:
         case RuleAction::START_UPGRADE:
         case RuleAction::LAUNCH_SPECIAL:
+        case RuleAction::SCOUT:
         case RuleAction::PAUSE:
             break; // not an action of a worm, see thinkGameRule
     }
@@ -568,6 +569,9 @@ void AIRuleRunner::runGameRule(ScheduledRule &scheduled, const AIBlackboard &bla
             if (!destination || !commander.launchSpecial(launch.special, *destination)) scheduled.ticksLeft = 1;
             return;
         }
+        case RuleAction::SCOUT:
+            if (!commander.scout()) scheduled.ticksLeft = 1;
+            return;
         case RuleAction::PAUSE:
             // the loader allows a whole number of at least 0 or chance() from at least 0, which is never empty
             m_pausedTicks = std::to_underlying(*valueOf(*scheduled.rule.pauseTicks, blackboard, memory, noWorm));
