@@ -957,14 +957,14 @@ int cMap::getCellSlowDown(int iCell)
 {
     int cellType = getCellType(iCell);
 
-    if (cellType == TERRAIN_SAND) return 2;
-    if (cellType == TERRAIN_MOUNTAIN) return 5;
-    if (cellType == TERRAIN_HILL) return 3;
-    if (cellType == TERRAIN_SPICEHILL) return 3;
-    if (cellType == TERRAIN_ROCK) return 1;
-    if (cellType == TERRAIN_SLAB) return 0;
+    if (cellType == TERRAIN_SAND) return m_terrainInfo->slowDownSand;
+    if (cellType == TERRAIN_MOUNTAIN) return m_terrainInfo->slowDownMountain;
+    if (cellType == TERRAIN_HILL) return m_terrainInfo->slowDownHill;
+    if (cellType == TERRAIN_SPICEHILL) return m_terrainInfo->slowDownSpiceHill;
+    if (cellType == TERRAIN_ROCK) return m_terrainInfo->slowDownRock;
+    if (cellType == TERRAIN_SLAB) return m_terrainInfo->slowDownSlab;
 
-    return 1;
+    return m_terrainInfo->slowDownOther;
 }
 
 int cMap::findCloseMapBorderCellRelativelyToDestinationCel(int destinationCell)
