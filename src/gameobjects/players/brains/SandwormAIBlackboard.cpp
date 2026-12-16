@@ -79,6 +79,7 @@ std::optional<UnitId> SandwormAIBlackboard::nearestPreyWithin(UnitId worm, int c
         if (prey->getPlayer()->isSameTeamAs(unit->getPlayer())) continue;
         if (prey->isAirbornUnit()) continue;
         if (prey->isSandworm()) continue; // don't eat other worms
+        if (prey->isIgnoredBySandworms()) continue;
         if (!m_objects->getMap()->isCellPassableForWorm(prey->getCell())) continue;
 
         const double distance = m_objects->getMapGeometry()->distance(unit->getCell(), prey->getCell());

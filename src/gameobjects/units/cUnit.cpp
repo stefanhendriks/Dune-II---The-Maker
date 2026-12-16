@@ -1320,6 +1320,11 @@ bool cUnit::isSandworm() const
     return iType == unitTypeID::SANDWORM;
 }
 
+bool cUnit::isIgnoredBySandworms() const
+{
+    return !m_settings->isWormsEatFremen() && m_objects->getPlayer(iPlayer)->isHouse(houseID::FREMEN);
+}
+
 /**
  * Called every 100ms
  */
@@ -2363,6 +2368,7 @@ void cUnit::aiReactToBeingShotByUnit(cUnit &unitWhoShotMe)
 
     // a sandworm only fights back what it can reach (tough luck otherwise)
     if (isSandworm() && !m_map->isCellPassableForWorm(unitCellWhichShotMe)) return;
+    if (isSandworm() && unitWhoShotMe.isIgnoredBySandworms()) return;
 
     attackUnit(unitWhoShotMe.iID);
 }
@@ -2586,6 +2592,11 @@ void cUnit::think_attack_sandworm()
 
     // no longer valid, dead, or off the map (in carryall/structure)
     if (!attackUnit->isAlive()) {
+        actionGuard();
+        return;
+    }
+
+    if (attackUnit->isIgnoredBySandworms()) {
         actionGuard();
         return;
     }

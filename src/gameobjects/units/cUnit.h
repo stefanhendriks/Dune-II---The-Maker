@@ -369,6 +369,9 @@ public:
      * @deprecated
      */
     bool isSandworm() const;
+
+    // true when sandworms must leave this unit alone (setting WormsEatFremen)
+    bool isIgnoredBySandworms() const;
     [[nodiscard]] bool isRevealedByAttack() const { return revealTimer.get() > 0; }
 
     /**
