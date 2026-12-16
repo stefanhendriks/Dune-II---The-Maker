@@ -934,3 +934,17 @@ TEST_CASE("AIRulesLoader reads every example in resources/bin/examples without e
     }
     CHECK(count == 23); // 01 up to and including 23; a new example is added to docs/ai-rules-examples.md and here
 }
+
+TEST_CASE("AIRulesLoader reads scout()", "[ai][rules]")
+{
+    const std::string tail = "\nPRIORITY 1\nCOOLDOWN 0\n";
+    const LoadResult result = loadRules("[Rule: a]\nWHEN money() > 0\nDO scout()" + tail);
+
+    REQUIRE(result.success);
+    CHECK(result.rules[0].action == RuleAction::SCOUT);
+    CHECK(result.rules[0].isGameRule());
+
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN money() > 0\nDO scout" + tail).success);
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN money() > 0\nDO scout(TRIKE)" + tail).success);
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN idle()\nDO scout()" + tail).success);
+}

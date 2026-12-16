@@ -86,6 +86,11 @@ public:
     // fires the special that waits for a target, as a human does from the palace list. Nothing happens when this
     // special does not wait for a target, there is no such enemy to see, or the cell is not on the playable map.
     virtual bool launchSpecial(SpecialType /*special*/, const SpecialDestination & /*destination*/) { return false; }
+
+    // one unit of the engine's choice explores: it goes to a random cell that is still dark, and on to the next
+    // one once that cell is explored or the unit has stopped. Nothing happens while it is on its way, when there is
+    // no unit to scout with, or no dark cell left.
+    virtual bool scout() { return false; }
 };
 
 }

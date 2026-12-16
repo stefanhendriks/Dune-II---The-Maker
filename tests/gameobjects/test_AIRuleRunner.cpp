@@ -224,6 +224,14 @@ struct FakeCommander : brains::AICommander {
         return true;
     }
 
+    bool scout() override
+    {
+        scoutCalls++;
+        return canScout;
+    }
+
+    bool canScout = false; // whether scout() gives an order
+    int scoutCalls = 0;
     std::set<brains::SpecialType> specialsWaiting; // what launchSpecial() can fire
     std::vector<std::pair<brains::SpecialType, brains::SpecialDestination>> launched;
     std::set<upgradeTypeID> upgradesOffered; // what startUpgrade() can start
@@ -2078,4 +2086,21 @@ TEST_CASE("AI rules - arithmetic that does not fit an int is cut off", "[ai][ari
     tick(runner, blackboard, commander, 1, false, &memory);
     CHECK(memory.getVar("big") == brains::ScriptValue{std::numeric_limits<int>::max()});
     CHECK(memory.getVar("small") == brains::ScriptValue{std::numeric_limits<int>::min()});
+}
+
+TEST_CASE("Scout rules - scout() is retried every tick until it gives an order, then waits for its cooldown", "[ai][scout]")
+{
+    FakeBlackboard blackboard;
+    FakeCommander commander;
+    brains::AIRuleRunner runner(rulesFrom(
+        "[Rule: scout]\nWHEN 0 < money()\nDO scout()\nPRIORITY 1\nCOOLDOWN 10\n"));
+    blackboard.credits = 500;
+
+    // due after its cooldown, and from then on every tick as long as there is no order to give
+    tick(runner, blackboard, commander, 12);
+    REQUIRE(commander.scoutCalls == 3);
+
+    commander.canScout = true;
+    tick(runner, blackboard, commander, 3);
+    REQUIRE(commander.scoutCalls == 4);
 }
