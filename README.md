@@ -116,6 +116,8 @@ Then make sure to (re)load `CmakeLists.txt`
 # Running
 Run `create_release.bat` (Windows) or `./create_release.sh` (Linux/macOS) once after building to produce a complete runnable package in `bin/`, including all required dependencies. Then run the executable from `bin/`.
 
+On macOS, `./create_release_macos.sh` wraps that package into `dist/D2TM.app` (with icon), plus a zip and a drag-to-install DMG; pass `--link` to also make `/Applications/D2TM.app` a symlink to that bundle.
+
 ## Music (MIDI soundfont)
 
 D2TM plays music from MIDI files via FluidSynth. FluidSynth requires a General MIDI soundfont (.sf2) to render audio — without one, music is silent.
