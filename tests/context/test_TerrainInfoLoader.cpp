@@ -23,7 +23,7 @@ std::filesystem::path writeTempFile(const std::string& contents)
 
 TEST_CASE("TerrainInfoLoader reads the values of the TERRAIN section")
 {
-    const auto path = writeTempFile("[TERRAIN]\nBloomTimerDuration=300\nWallHitPoints=7\n");
+    const auto path = writeTempFile("[TERRAIN]\nBloomTimerDuration=300\nWallHitPoints=7\nSlowDownSand=9\n");
     s_TerrainInfo info{};
 
     REQUIRE(TerrainInfoLoader().load(path.string(), info));
@@ -31,6 +31,7 @@ TEST_CASE("TerrainInfoLoader reads the values of the TERRAIN section")
 
     CHECK(info.bloomTimerDuration == 300);
     CHECK(info.terrainWallHp == 7);
+    CHECK(info.slowDownSand == 9);
 }
 
 TEST_CASE("TerrainInfoLoader applies the old defaults for keys that are missing")
@@ -46,6 +47,13 @@ TEST_CASE("TerrainInfoLoader applies the old defaults for keys that are missing"
     CHECK(info.terrainSpiceHillMinSpice == 75);
     CHECK(info.terrainSpiceHillMaxSpice == 150);
     CHECK(info.terrainWallHp == 100);
+    CHECK(info.slowDownSlab == 0);
+    CHECK(info.slowDownRock == 1);
+    CHECK(info.slowDownSand == 2);
+    CHECK(info.slowDownHill == 3);
+    CHECK(info.slowDownSpiceHill == 3);
+    CHECK(info.slowDownMountain == 5);
+    CHECK(info.slowDownOther == 1);
 }
 
 TEST_CASE("TerrainInfoLoader keeps the defaults without a TERRAIN section or file")
@@ -75,4 +83,11 @@ TEST_CASE("The shipped terrain.ini holds the old values")
     CHECK(info.terrainSpiceHillMinSpice == 75);
     CHECK(info.terrainSpiceHillMaxSpice == 150);
     CHECK(info.terrainWallHp == 100);
+    CHECK(info.slowDownSlab == 0);
+    CHECK(info.slowDownRock == 1);
+    CHECK(info.slowDownSand == 2);
+    CHECK(info.slowDownHill == 3);
+    CHECK(info.slowDownSpiceHill == 3);
+    CHECK(info.slowDownMountain == 5);
+    CHECK(info.slowDownOther == 1);
 }
