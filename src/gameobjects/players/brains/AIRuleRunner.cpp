@@ -145,7 +145,14 @@ ScriptValue playerValue(const PlayerValue &value, const AIBlackboard &blackboard
             if (const auto *structure = std::get_if<structureID>(&value.argument)) {
                 return ScriptValue{blackboard.isUpgradeAvailable(*structure)};
             }
+            if (const auto *upgrade = std::get_if<upgradeTypeID>(&value.argument)) {
+                return ScriptValue{blackboard.isUpgradeAvailable(*upgrade)};
+            }
             return ScriptValue{blackboard.isUpgradeAvailable(std::get<unitTypeID>(value.argument))};
+        case PlayerSensor::UPGRADE_APPLIED:
+            return ScriptValue{blackboard.isUpgradeApplied(std::get<upgradeTypeID>(value.argument))};
+        case PlayerSensor::IS_UPGRADING:
+            return ScriptValue{blackboard.isUpgrading(std::get<upgradeTypeID>(value.argument))};
         case PlayerSensor::CAN_AFFORD_ENTITY:
             if (const auto *structure = std::get_if<structureID>(&value.argument)) {
                 return ScriptValue{blackboard.canAfford(*structure)};
