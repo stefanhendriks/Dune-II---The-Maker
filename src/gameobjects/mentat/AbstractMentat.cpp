@@ -346,6 +346,7 @@ void AbstractMentat::setSentence(int i, const std::string &text)
 
 void AbstractMentat::loadScene(const std::string &scene)
 {
+    // Quarter-Master was here.
     gfxmovie = nullptr;
 
     const std::string filename = "data/scenes/sdl_" + scene + ".dat";
