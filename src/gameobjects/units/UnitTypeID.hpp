@@ -48,6 +48,12 @@ enum class unitTypeID : std::uint8_t {
     FREMENTROOPER = 20,
     FREMENTROOPERS = 21,
 
+    // Harkonnen infantry: a trooper and a gunner, each with a squad (names may change, see #1962)
+    HARKONNEN_TROOPER = 24,
+    HARKONNEN_TROOPERS = 25,
+    HARKONNEN_GUNNER = 26,
+    HARKONNEN_GUNNERS = 27,
+
     // Frigate
     FRIGATE = 29, // air unit (should be last!!)
 
