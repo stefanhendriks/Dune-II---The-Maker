@@ -551,7 +551,7 @@ TEST_CASE("AIRulesLoader reads start_upgrade() for every upgrade type", "[ai][ru
 
     for (const char *name : {"CONSTYARD_SLAB4", "CONSTYARD_RTURRET", "LIGHTFCTRY_QUAD", "HEAVYFCTRY_MVC", "HEAVYFCTRY_LAUNCHER",
                              "HEAVYFCTRY_SIEGETANK", "HITECH_ORNI", "WOR_TROOPERS", "BARRACKS_INFANTRY", "HEAVYFCTRY_SONICTANK",
-                             "HEAVYFCTRY_DEVIATOR", "HEAVYFCTRY_DEVASTATOR", "WOR_SARDAUKARS", "WOR_SARDAUKAR"}) {
+                             "HEAVYFCTRY_DEVIATOR", "HEAVYFCTRY_DEVASTATOR", "WOR_SARDAUKARS", "WOR_SARDAUKAR", "WOR_HARKONNEN_TROOPERS", "WOR_HARKONNEN_GUNNERS"}) {
         INFO(name);
         const LoadResult each = loadRules(std::string("[Rule: a]\nWHEN money() > 0\nDO start_upgrade(") + name + ")" + tail);
         REQUIRE(each.success);

@@ -165,7 +165,8 @@ TEST_CASE("The shipped units.ini describes every unit")
     REQUIRE(makeLoader().load(std::string(D2TM_SOURCE_DIR) + "/resources/units.ini.org", infos));
 
     for (const unitTypeID type : {unitTypeID::SOLDIER, unitTypeID::TROOPER, unitTypeID::INFANTRY, unitTypeID::TROOPERS, unitTypeID::TRIKE, unitTypeID::RAIDER, unitTypeID::QUAD, unitTypeID::TANK, unitTypeID::SIEGETANK, unitTypeID::LAUNCHER, unitTypeID::DEVASTATOR, unitTypeID::DEVIATOR,
-                           unitTypeID::SONICTANK, unitTypeID::HARVESTER, unitTypeID::MCV, unitTypeID::CARRYALL, unitTypeID::ORNITHOPTER, unitTypeID::SANDWORM, unitTypeID::SABOTEUR, unitTypeID::FREMENTROOPER, unitTypeID::FREMENTROOPERS, unitTypeID::FRIGATE}) {
+                           unitTypeID::SONICTANK, unitTypeID::HARVESTER, unitTypeID::MCV, unitTypeID::CARRYALL, unitTypeID::ORNITHOPTER, unitTypeID::SANDWORM, unitTypeID::SABOTEUR, unitTypeID::FREMENTROOPER, unitTypeID::FREMENTROOPERS, unitTypeID::FRIGATE,
+                           unitTypeID::HARKONNEN_TROOPER, unitTypeID::HARKONNEN_TROOPERS, unitTypeID::HARKONNEN_GUNNER, unitTypeID::HARKONNEN_GUNNERS}) {
         CHECK(infos[type].configured);
         CHECK(infos[type].bmp != nullptr);
     }

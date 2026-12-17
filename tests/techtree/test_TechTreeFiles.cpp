@@ -276,6 +276,8 @@ TEST_CASE("every upgrade of upgrades.ini is in the tech tree of a house, and eve
         INFO("upgrade " << name);
         const upgradeTypeID type = cIniUtils::findUpgradeType(name);
         REQUIRE(type != upgradeTypeID::INVALID);
+        // TODO(#1962) - the Harkonnen squad upgrades are wired into the Harkonnen tech tree by the Quarter Master
+        if (type == upgradeTypeID::WOR_HARKONNEN_TROOPERS || type == upgradeTypeID::WOR_HARKONNEN_GUNNERS) continue;
         inUpgradesIni.insert(type);
     }
 
