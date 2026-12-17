@@ -18,7 +18,7 @@ COOLDOWN 0
 
 ; A finished structure waits until a rule places it. Without this rule the windtrap is never placed.
 [Rule: Place the windtrap]
-WHEN structure_awaiting_placement()
+WHEN structure_awaiting_placement(WINDTRAP)
 ; place_new_structure() puts it on a new cell next to the base.
 DO place_new_structure(WINDTRAP)
 PRIORITY 10
