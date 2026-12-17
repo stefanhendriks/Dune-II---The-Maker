@@ -142,6 +142,20 @@ TEST_CASE("UpgradeInfosLoader knows the WOR_SARDAUKAR upgrade")
     CHECK(infos[upgradeTypeID::WOR_SARDAUKAR].buildTime == 78);
 }
 
+TEST_CASE("UpgradeInfosLoader knows the Harkonnen trooper and gunner squad upgrades")
+{
+    const auto path = writeTempFile("[WOR_HARKONNEN_TROOPERS]\nBuildTime=61\n[WOR_HARKONNEN_GUNNERS]\nBuildTime=62\n");
+    cUpgradeInfos infos;
+
+    REQUIRE(makeLoader().load(path.string(), infos));
+    std::filesystem::remove(path);
+
+    CHECK(infos[upgradeTypeID::WOR_HARKONNEN_TROOPERS].enabled);
+    CHECK(infos[upgradeTypeID::WOR_HARKONNEN_TROOPERS].buildTime == 61);
+    CHECK(infos[upgradeTypeID::WOR_HARKONNEN_GUNNERS].enabled);
+    CHECK(infos[upgradeTypeID::WOR_HARKONNEN_GUNNERS].buildTime == 62);
+}
+
 TEST_CASE("The shipped upgrades.ini holds the old values")
 {
     cUpgradeInfos infos;
