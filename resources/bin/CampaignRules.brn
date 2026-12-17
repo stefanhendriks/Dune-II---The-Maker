@@ -16,8 +16,9 @@
 [Meta]
 name = "Campaign Rebuild"
 
-[Rule: Place the rebuilt structure]
-WHEN structure_awaiting_placement()
+[Rule: Place the rebuilt $s]
+FOR s IN PALACE, WINDTRAP, HEAVYFACTORY, LIGHTFACTORY, SILO, HIGHTECH, IX, REPAIR, RADAR, REFINERY, WOR, BARRACKS, STARPORT, TURRET, ROCKETTURRET, SLAB, 4SLAB, WALL
+WHEN structure_awaiting_placement($s)
 DO place_structure()
 PRIORITY 10
 COOLDOWN 0

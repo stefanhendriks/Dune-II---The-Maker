@@ -91,7 +91,7 @@ COOLDOWN 0
 ; windtrap and does nothing for any other type. A windtrap that finishes just as the crisis ends is still placed.
 ; A file that also builds other structures needs its own placing rules for them.
 [Rule: Place the windtrap]
-WHEN structure_awaiting_placement()
+WHEN structure_awaiting_placement(WINDTRAP)
 DO place_new_structure(WINDTRAP)
 PRIORITY 10
 COOLDOWN 0
