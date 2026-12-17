@@ -5,8 +5,8 @@ name = "Example 06 Priority and weight"
 
 ; Rules on the construction channel (build_structure and place_*) go one per tick.
 ; The highest PRIORITY goes first. Here, placing always wins from building.
-[Rule: Place what is finished]
-WHEN structure_awaiting_placement()
+[Rule: Place the finished windtrap]
+WHEN structure_awaiting_placement(WINDTRAP)
 DO place_new_structure(WINDTRAP)
 PRIORITY 10
 COOLDOWN 0
