@@ -63,6 +63,9 @@ struct RunnerSnapshot {
 // channel (order_from_starport()). An action that does nothing does not take its channel.
 // pause() stops the rules from the next tick on: none is checked, no cooldown counts, until the pause is over.
 // Variables with a start value still get it during a pause.
+// load_rules() adds the rules of a file to the running ones, at the end of the tick that asked for it. A rule with the
+// same name as a running one replaces it (and starts its COOLDOWN again); all other rules, and all variables, stay as
+// they are. A file that can not be used changes nothing, and the rule that asked waits LOAD_RETRY_TICKS before it asks again.
 class AIRuleRunner {
 public:
     AIRuleRunner() = default;
@@ -71,6 +74,9 @@ public:
 
     // call once every brain tick. Without controlsWorms only the game rules run.
     void think(const AIBlackboard &blackboard, ScriptMemory &memory, AICommander &commander, bool controlsWorms);
+
+    // brain ticks a rule with load_rules() waits after a file that could not be used
+    static constexpr int LOAD_RETRY_TICKS = 100;
 
     // what the rules did in the last think(), with the variables of the memory the runner was given
     RunnerSnapshot snapshot(const ScriptMemory &memory) const;
@@ -96,6 +102,7 @@ private:
     bool m_starportUsed = false; // this tick, the starport channel has one order at most
     std::set<SquadId> m_squadsOrdered; // this tick, a squad gets one order at most
     int m_pausedTicks = 0; // the brain ticks in which no rule is checked, see pause()
+    std::vector<AIRuleSet> m_loaded; // by load_rules() in this tick, put in order at the end of it: m_rules must not change while rules run
 
     // the game rules in the order they are tried this tick: highest PRIORITY first. The rules of one PRIORITY are
     // put in a random order where the chance to go first is the WEIGHT out of the total (the first one of this
@@ -107,6 +114,9 @@ private:
 
     void runGameRule(ScheduledRule &scheduled, const AIBlackboard &blackboard, ScriptMemory &memory,
                      AICommander &commander);
+
+    // adds the rules of the files that load_rules() read in this tick
+    void addLoadedRules();
 
     void thinkWorms(const AIBlackboard &blackboard, ScriptMemory &memory, AICommander &commander);
 };

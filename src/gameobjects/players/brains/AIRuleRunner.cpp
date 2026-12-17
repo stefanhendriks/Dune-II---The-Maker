@@ -357,6 +357,7 @@ void perform(const AIRule &rule, UnitId worm, const AIBlackboard &blackboard, Sc
         case RuleAction::SEND_TO_THREAT:
         case RuleAction::SET_REPAIR_RATE:
         case RuleAction::PAUSE:
+        case RuleAction::LOAD_RULES:
             break; // not an action of a worm, see thinkGameRule
     }
     std::unreachable();
@@ -428,6 +429,31 @@ void AIRuleRunner::think(const AIBlackboard &blackboard, ScriptMemory &memory, A
     if (controlsWorms) {
         thinkWorms(blackboard, memory, commander);
     }
+    addLoadedRules();
+}
+
+void AIRuleRunner::addLoadedRules()
+{
+    if (m_loaded.empty()) return;
+
+    for (AIRuleSet &ruleSet : m_loaded) {
+        // start values never overwrite: a variable that has a value (or a start value) keeps it
+        m_stateVariables.insert(ruleSet.stateVariables.begin(), ruleSet.stateVariables.end());
+        for (AIRule &rule : ruleSet.rules) {
+            const auto same = std::ranges::find(m_rules, rule.name, [](const ScheduledRule &scheduled) {
+                return scheduled.rule.name;
+            });
+            if (same != m_rules.end()) {
+                *same = ScheduledRule{std::move(rule)};
+            } else {
+                m_rules.push_back(ScheduledRule{std::move(rule)});
+            }
+        }
+    }
+    m_loaded.clear();
+    std::ranges::stable_sort(m_rules, std::ranges::greater{}, [](const ScheduledRule &scheduled) {
+        return scheduled.rule.priority;
+    });
 }
 
 std::vector<AIRuleRunner::ScheduledRule *> AIRuleRunner::gameRulesInOrder(const AIBlackboard &blackboard)
@@ -617,6 +643,13 @@ void AIRuleRunner::runGameRule(ScheduledRule &scheduled, const AIBlackboard &bla
         case RuleAction::PAUSE:
             // the loader allows a whole number of at least 0 or chance() from at least 0, which is never empty
             m_pausedTicks = std::to_underlying(*valueOf(*scheduled.rule.pauseTicks, blackboard, memory, noWorm));
+            return;
+        case RuleAction::LOAD_RULES:
+            if (std::optional<AIRuleSet> loaded = commander.loadRules(*scheduled.rule.rulesFile)) {
+                m_loaded.push_back(std::move(*loaded));
+            } else {
+                scheduled.ticksLeft = LOAD_RETRY_TICKS;
+            }
             return;
         case RuleAction::ASSIGN_UNIT:
             if (!commander.assignUnit(*scheduled.rule.squad, *scheduled.rule.unit)) scheduled.ticksLeft = 1;

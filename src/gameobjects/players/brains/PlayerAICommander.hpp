@@ -70,6 +70,10 @@ public:
 
     void setRepairRate(int percent) override;
 
+    // the file is read from the current directory, as the other rule files. A file with squad templates is refused:
+    // their numbers would clash with those of the running rules.
+    std::optional<AIRuleSet> loadRules(const std::string &filename) override;
+
     void reserveMoney(int amount) override;
 
     void reserveMoney(const BuildItem &item) override;

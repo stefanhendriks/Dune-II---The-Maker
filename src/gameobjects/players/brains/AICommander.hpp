@@ -16,6 +16,7 @@
 #pragma once
 
 #include "AIBlackboard.hpp"
+#include "AIRule.hpp"
 #include "CreditReservation.hpp"
 #include "gameobjects/UpgradeTypeID.hpp"
 
@@ -108,6 +109,9 @@ public:
 
     // how fast the repair facilities repair the units of the player: 100 is normal. The last call wins.
     virtual void setRepairRate(int /*percent*/) {}
+
+    // reads a rule file for load_rules(). Says why in the log, and returns nothing, when it can not be used.
+    virtual std::optional<AIRuleSet> loadRules(const std::string & /*filename*/) { return std::nullopt; }
 
     // keeps credits aside: the other spending actions leave them alone. The last call wins, 0 ends it.
     virtual void reserveMoney(int /*amount*/) {}

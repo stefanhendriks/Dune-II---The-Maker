@@ -101,6 +101,7 @@ const char *ruleActionName(brains::RuleAction action)
         case RuleAction::SEND_TO_THREAT: return "send_to_threat";
         case RuleAction::SET_REPAIR_RATE: return "set_repair_rate";
         case RuleAction::PAUSE: return "pause";
+        case RuleAction::LOAD_RULES: return "load_rules";
     }
     return "";
 }
