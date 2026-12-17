@@ -1,0 +1,19 @@
+; Example 29: rules as packages
+; load_rules() reads another rule file while the game runs and ADDS its rules to the running ones. A rule with
+; the same name as a running rule replaces it; nothing else goes away, and variables keep their values.
+; The file is read when the action runs, so you can edit it while the game is on. A file that can not be read
+; (error in it, unknown name) is written to the log and changes nothing; the rule tries again after 100 brain ticks.
+; The path is relative to the directory the game runs in. The package is 29_load_rules_package.brn.
+
+[Meta]
+name = "Example 29 Load rules"
+
+[StateVariables]
+combat_loaded = FALSE
+
+; A rule that loads has to guard itself, or it loads again after every COOLDOWN: the package sets the variable.
+[Rule: Load combat rules]
+WHEN enemy_detected() AND combat_loaded IS FALSE
+DO load_rules("examples/29_load_rules_package.brn")
+PRIORITY 5
+COOLDOWN 10
