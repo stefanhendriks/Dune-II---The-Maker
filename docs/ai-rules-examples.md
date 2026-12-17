@@ -32,5 +32,6 @@ Small example rule files to learn the rule language. Each file teaches one idea 
 | `26_defend_the_base.brn` | `repair_structure()`, `recall_damaged_units()` and `send_to_threat()`: mend what is damaged and answer attacks on the base and the harvesters. |
 | `27_repair_rate.brn` | `set_repair_rate()`: repair units faster while the base is under attack. |
 | `28_saboteur.brn` | `select_squad_target(ENEMY_STRUCTURE)`: walk the saboteur into an enemy structure. |
+| `29_load_rules.brn` | `load_rules()`: load a package of rules while playing (`29_load_rules_package.brn`), and how a rule guards itself from loading again. |
 
 A test loads every file in the folder, so the examples always match the real rule language.
