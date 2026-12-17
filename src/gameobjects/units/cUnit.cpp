@@ -2190,7 +2190,7 @@ void cUnit::shoot(int iTargetCell)
     cUnit *attackUnit = nullptr;
     if (attackUnitId() > -1) {
         attackUnit = m_objects->getUnit(attackUnitId());
-        if (attackUnit && !attackUnit->isValid()) {
+        if (attackUnit && attackUnit->isValid()) {
             // allowing homing bullets towards air units from the ground
             if (iBull > -1 && attackUnit->isAirbornUnit()) {
                 m_objects->getBullets()[iBull].iHoming = attackUnitId();
