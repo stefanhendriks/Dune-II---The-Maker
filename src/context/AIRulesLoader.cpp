@@ -1157,7 +1157,7 @@ private:
         }
     }
 
-    // load_rules("<file>"): the file is read when the action runs, from the same directory as this file
+    // load_rules("<file>"): the file is read when the action runs, from the working directory of the game
     void readLoadRules(AIRule& rule, const std::vector<std::string>& words)
     {
         rule.action = RuleAction::LOAD_RULES;
