@@ -293,6 +293,11 @@ bool PlayerAIBlackboard::isStructureAwaitingPlacement() const
     return m_player->isBuildingStructureAwaitingPlacement();
 }
 
+bool PlayerAIBlackboard::isStructureAwaitingPlacementOfType(structureID type) const
+{
+    return m_player->isBuildingStructureAwaitingPlacement() && m_player->getStructureTypeBeingBuilt() == type;
+}
+
 bool PlayerAIBlackboard::isPlacementBlocked() const
 {
     if (!m_player->isBuildingStructureAwaitingPlacement()) return false;

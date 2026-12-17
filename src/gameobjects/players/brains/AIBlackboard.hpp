@@ -132,6 +132,8 @@ public:
 
     // a structure of the construction yard is finished and waits to be placed
     virtual bool isStructureAwaitingPlacement() const { return false; }
+    // as above, but only when the finished structure is of this type
+    virtual bool isStructureAwaitingPlacementOfType(structureID /*type*/) const { return false; }
 
     // a structure waits to be placed on the cell of its destroyed predecessor, that cell is no good, and there is no other cell
     virtual bool isPlacementBlocked() const { return false; }
