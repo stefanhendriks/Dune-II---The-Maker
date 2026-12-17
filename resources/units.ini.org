@@ -669,6 +669,162 @@ BuildTime=70
 Cost=350
 
 ; -----------------
+; Unit: Harkonnen Trooper
+; -----------------
+[HARKONNEN_TROOPER]
+Name=Harkonnen Trooper
+Width=32
+Height=32
+Bitmap=UNIT_TROOPER
+Icon=ICON_UNIT_TROOPER
+DeathSound=SOUND_SQUISH
+StartPixel=0
+Frames=3
+Bullet=ROCKET_SMALL
+BulletSecondary=BULLET_SMALL
+FireSecondaryWithinRange=2
+ListType=LIST_FOOT_UNITS
+SubListId=SUBLIST_TROOPERS
+IsInfantry=true
+CanSquishInfantry=false
+CanBeSquished=true
+CanGuard=true
+CanAttackUnits=true
+CanAttackAirUnits=true
+CanEnterAndDamageStructure=true
+AttackIsEnterStructure=false
+; Unit properties
+HitPoints=60
+MoveSpeed=6
+TurnSpeed=1
+FireTwice=false
+AttackFrequency=15
+Sight=3
+Range=5
+
+; Build properties + Sidebar
+BuildTime=28
+Cost=80
+DamageOnEnterStructure=12
+
+; -----------------
+; Unit: Harkonnen Trooper Squad
+; -----------------
+[HARKONNEN_TROOPERS]
+Name=Harkonnen Trooper Squad
+Width=32
+Height=32
+Bitmap=UNIT_TROOPERS
+Icon=ICON_UNIT_TROOPERS
+DeathSound=SOUND_SQUISH
+StartPixel=0
+Frames=3
+Bullet=ROCKET_SMALL
+BulletSecondary=BULLET_SMALL
+FireSecondaryWithinRange=2
+ListType=LIST_FOOT_UNITS
+SubListId=SUBLIST_TROOPERS
+IsInfantry=true
+CanSquishInfantry=false
+CanBeSquished=true
+CanGuard=true
+CanAttackUnits=true
+CanAttackAirUnits=true
+CanEnterAndDamageStructure=true
+AttackIsEnterStructure=false
+; Unit properties
+HitPoints=180
+MoveSpeed=6
+TurnSpeed=1
+FireTwice=true
+AttackFrequency=15
+Sight=4
+Range=5
+
+; Build properties + Sidebar
+BuildTime=38
+Cost=175
+DamageOnEnterStructure=35
+
+; -----------------
+; Unit: Harkonnen Gunner
+; -----------------
+[HARKONNEN_GUNNER]
+Name=Harkonnen Gunner
+Width=32
+Height=32
+Bitmap=UNIT_TROOPER
+Icon=ICON_UNIT_TROOPER
+DeathSound=SOUND_SQUISH
+StartPixel=0
+Frames=3
+Bullet=ROCKET_SMALL
+BulletSecondary=BULLET_SMALL
+FireSecondaryWithinRange=2
+ListType=LIST_FOOT_UNITS
+SubListId=SUBLIST_TROOPERS
+IsInfantry=true
+CanSquishInfantry=false
+CanBeSquished=true
+CanGuard=true
+CanAttackUnits=true
+CanAttackAirUnits=true
+CanEnterAndDamageStructure=true
+AttackIsEnterStructure=false
+; Unit properties
+HitPoints=60
+MoveSpeed=6
+TurnSpeed=1
+FireTwice=false
+AttackFrequency=15
+Sight=3
+Range=5
+
+; Build properties + Sidebar
+BuildTime=28
+Cost=80
+DamageOnEnterStructure=12
+
+; -----------------
+; Unit: Harkonnen Gunner Squad
+; -----------------
+[HARKONNEN_GUNNERS]
+Name=Harkonnen Gunner Squad
+Width=32
+Height=32
+Bitmap=UNIT_TROOPERS
+Icon=ICON_UNIT_TROOPERS
+DeathSound=SOUND_SQUISH
+StartPixel=0
+Frames=3
+Bullet=ROCKET_SMALL
+BulletSecondary=BULLET_SMALL
+FireSecondaryWithinRange=2
+ListType=LIST_FOOT_UNITS
+SubListId=SUBLIST_TROOPERS
+IsInfantry=true
+CanSquishInfantry=false
+CanBeSquished=true
+CanGuard=true
+CanAttackUnits=true
+CanAttackAirUnits=true
+CanEnterAndDamageStructure=true
+AttackIsEnterStructure=false
+; Unit properties
+HitPoints=180
+MoveSpeed=6
+TurnSpeed=1
+FireTwice=true
+AttackFrequency=15
+Sight=4
+Range=5
+
+; Build properties + Sidebar
+BuildTime=38
+Cost=175
+DamageOnEnterStructure=35
+
+; -----------------
 ; Unit: Mobile Construction Vehicle
 ; -----------------
 [MCV]
