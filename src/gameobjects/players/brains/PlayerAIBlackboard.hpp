@@ -95,6 +95,7 @@ public:
     int lostStructureCount(structureID type) const override;
 
     bool isStructureAwaitingPlacement() const override;
+    bool isStructureAwaitingPlacementOfType(structureID type) const override;
 
     bool isPlacementBlocked() const override;
 

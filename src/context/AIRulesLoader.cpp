@@ -252,6 +252,10 @@ std::optional<brains::PlayerValue> toPlayerValue(brains::PlayerSensor sensor, co
         case PlayerSensor::IS_BUILDING_STRUCTURE:
             if (structure) return brains::PlayerValue{sensor, *structure};
             break;
+        case PlayerSensor::STRUCTURE_AWAITING_PLACEMENT:
+            if (argument.empty()) return brains::PlayerValue{sensor};
+            if (structure) return brains::PlayerValue{sensor, *structure};
+            break;
         case PlayerSensor::SQUAD_SIZE:
         case PlayerSensor::SQUAD_HAS_TARGET:
         case PlayerSensor::SQUAD_ARRIVED:
@@ -319,7 +323,6 @@ std::optional<brains::PlayerValue> toPlayerValue(brains::PlayerSensor sensor, co
         case PlayerSensor::RESERVED_MONEY:
         case PlayerSensor::SPICE_CAPACITY_RATIO:
         case PlayerSensor::CONSTRUCTION_YARD_IDLE:
-        case PlayerSensor::STRUCTURE_AWAITING_PLACEMENT:
         case PlayerSensor::PLACEMENT_BLOCKED:
         case PlayerSensor::ENEMY_DETECTED:
         case PlayerSensor::STARPORT_ACCEPTS_ORDERS:
@@ -334,6 +337,7 @@ std::string argumentError(const std::string& name)
 {
     if (name == "spice_within_radius") return "spice_within_radius() needs a number of cells";
     if (name == "count_building" || name == "is_building_structure" || name == "lost_structure_count") return name + "() needs a structure";
+    if (name == "structure_awaiting_placement") return "structure_awaiting_placement() needs a structure, or nothing";
     if (name == "squad_size" || name == "squad_has_target" || name == "squad_arrived") return name + "() needs the number or the template of a squad";
     if (name == "squad_complete" || name == "squad_missing_idle" || name == "squad_missing_training" || name == "can_assemble_squad") return name + "() needs the name of a squad template";
     if (name == "count_unit" || name == "is_training_unit" || name == "idle_unit_count" || name == "unassigned_unit_count") return name + "() needs a unit";
