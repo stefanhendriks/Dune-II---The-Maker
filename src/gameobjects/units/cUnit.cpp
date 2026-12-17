@@ -356,11 +356,15 @@ unsigned deathEffectsOf(unitTypeID unitType)
         case unitTypeID::SOLDIER:
         case unitTypeID::FREMENTROOPER:
         case unitTypeID::SARDAUKAR:
+        case unitTypeID::HARKONNEN_TROOPER:
+        case unitTypeID::HARKONNEN_GUNNER:
             return SINGLE_BODY;
         case unitTypeID::TROOPERS:
         case unitTypeID::INFANTRY:
         case unitTypeID::FREMENTROOPERS:
         case unitTypeID::SARDAUKARS:
+        case unitTypeID::HARKONNEN_TROOPERS:
+        case unitTypeID::HARKONNEN_GUNNERS:
             return GROUP_BODY;
         default:
             return NO_EFFECT;
@@ -379,6 +383,10 @@ std::optional<unitTypeID> singleOfSquad(unitTypeID unitType)
             return unitTypeID::FREMENTROOPER;
         case unitTypeID::SARDAUKARS:
             return unitTypeID::SARDAUKAR;
+        case unitTypeID::HARKONNEN_TROOPERS:
+            return unitTypeID::HARKONNEN_TROOPER;
+        case unitTypeID::HARKONNEN_GUNNERS:
+            return unitTypeID::HARKONNEN_GUNNER;
         default:
             return std::nullopt;
     }

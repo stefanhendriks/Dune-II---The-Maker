@@ -44,6 +44,9 @@ enum class upgradeTypeID : std::uint8_t {
     // Barracks: Sardaukar only
     WOR_SARDAUKARS = 13, // upgrade WOR to get Sardaukars
     WOR_SARDAUKAR = 14, // second, separate upgrade slot next to WOR_SARDAUKARS (not an alias), enabled independently
+    // WOR (Harkonnen): squads of the Harkonnen trooper and gunner, separate upgrade slots (see #1962)
+    WOR_HARKONNEN_TROOPERS = 15, // upgrade WOR to get Harkonnen trooper squads
+    WOR_HARKONNEN_GUNNERS = 16, // upgrade WOR to get Harkonnen gunner squads
 
     COUNT = 50, // not an upgrade: the size of an EnumArray<T, upgradeTypeID> (maximum of upgrades), and the first value that is out of range
 
