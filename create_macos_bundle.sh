@@ -75,7 +75,8 @@ PLIST
 # dylibbundler copies every non-system dylib and rewrites the install names.
 mkdir -p "$APP/Contents/Frameworks"
 dylibbundler -od -b -x "$APP/Contents/Resources/bin/d2tm" \
-    -d "$APP/Contents/Frameworks" -p @executable_path/../../Frameworks/
+    -d "$APP/Contents/Frameworks" -p @executable_path/../../Frameworks/ \
+    -s "$(brew --prefix)/lib"
 
 # Rewriting install names invalidates signatures, and arm64 refuses to start unsigned code.
 codesign --force --deep -s - "$APP"
