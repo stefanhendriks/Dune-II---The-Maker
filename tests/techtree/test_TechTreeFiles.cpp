@@ -147,7 +147,14 @@ private:
             m_items.insert("HARVESTER");
         }
         if (type == structureID::BARRACKS) m_items.insert("SOLDIER");
-        else if (type == structureID::WOR) m_items.insert("TROOPER");
+        else if (type == structureID::WOR) {
+            // Harkonnen have their own infantry instead of the normal trooper (#1962)
+            if (house == houseID::HARKONNEN) {
+                m_items.insert({"HARKONNEN_TROOPER", "HARKONNEN_GUNNER"});
+            } else {
+                m_items.insert("TROOPER");
+            }
+        }
 
         if (techLevel >= 7 && owns(structureID::HEAVYFACTORY) && owns(structureID::IX)) {
             if (house == houseID::ATREIDES) {
@@ -276,8 +283,6 @@ TEST_CASE("every upgrade of upgrades.ini is in the tech tree of a house, and eve
         INFO("upgrade " << name);
         const upgradeTypeID type = cIniUtils::findUpgradeType(name);
         REQUIRE(type != upgradeTypeID::INVALID);
-        // TODO(#1962) - the Harkonnen squad upgrades are wired into the Harkonnen tech tree by the Quarter Master
-        if (type == upgradeTypeID::WOR_HARKONNEN_TROOPERS || type == upgradeTypeID::WOR_HARKONNEN_GUNNERS) continue;
         inUpgradesIni.insert(type);
     }
 
@@ -287,7 +292,7 @@ TEST_CASE("every upgrade of upgrades.ini is in the tech tree of a house, and eve
 TEST_CASE("TechTree finds the node of an upgrade")
 {
     const TechTree tree = loadHouse("Harkonnen");
-    const TechNode *node = tree.findUpgrade(upgradeTypeID::WOR_TROOPERS);
+    const TechNode *node = tree.findUpgrade(upgradeTypeID::WOR_HARKONNEN_TROOPERS);
     REQUIRE(node != nullptr);
     CHECK(node->building == structureID::WOR);
     CHECK(tree.findUpgrade(upgradeTypeID::HEAVYFCTRY_SONICTANK) == nullptr);
@@ -411,7 +416,9 @@ int legacyUpgradeLevel(houseID house, upgradeTypeID type)
 
 bool isLevelUpgrade(upgradeTypeID type)
 {
-    return type != upgradeTypeID::HEAVYFCTRY_SONICTANK && type != upgradeTypeID::HEAVYFCTRY_DEVIATOR && type != upgradeTypeID::HEAVYFCTRY_DEVASTATOR;
+    // the Harkonnen squad upgrades are both offered at once, so they are not part of a chain either
+    return type != upgradeTypeID::HEAVYFCTRY_SONICTANK && type != upgradeTypeID::HEAVYFCTRY_DEVIATOR && type != upgradeTypeID::HEAVYFCTRY_DEVASTATOR
+           && type != upgradeTypeID::WOR_HARKONNEN_TROOPERS && type != upgradeTypeID::WOR_HARKONNEN_GUNNERS;
 }
 
 } // namespace
