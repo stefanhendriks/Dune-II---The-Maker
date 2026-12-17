@@ -225,7 +225,9 @@ TEST_CASE("AIRulesLoader reads the functions about buildings and units", "[ai][r
     CHECK_FALSE(loads("factory_idle(STARPORT)"));
     CHECK_FALSE(loads("construction_yard_idle(CONSTYARD)"));
     CHECK_FALSE(loads("lost_structure_count(TRIKE) < 1"));
-    CHECK_FALSE(loads("structure_awaiting_placement(WINDTRAP)"));
+    CHECK(loads("structure_awaiting_placement(WINDTRAP) AND NOT structure_awaiting_placement(RADAR)"));
+    CHECK_FALSE(loads("structure_awaiting_placement(NOTHING)"));
+    CHECK_FALSE(loads("structure_awaiting_placement(TRIKE)"));
     CHECK_FALSE(loads("enemy_detected(1)"));
     CHECK(loads("can_build_entity(RADAR) AND NOT can_build_entity(LAUNCHER)"));
     CHECK(loads("upgrade_available(LAUNCHER) AND NOT upgrade_available(ROCKETTURRET) IS TRUE"));
