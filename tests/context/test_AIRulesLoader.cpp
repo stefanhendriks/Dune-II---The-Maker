@@ -213,7 +213,7 @@ TEST_CASE("AIRulesLoader reads the functions about buildings and units", "[ai][r
 
     CHECK(loads("count_building(REFINERY) < 2 AND count_unit(HARVESTER) < 2"));
     CHECK(loads("construction_yard_idle() AND NOT is_building_structure(WINDTRAP)"));
-    CHECK(loads("lost_structure_count(WINDTRAP) < 1 AND structure_awaiting_placement()"));
+    CHECK(loads("lost_structure_count(WINDTRAP) < 1 AND structure_awaiting_placement(WINDTRAP)"));
     CHECK(loads("NOT enemy_detected()"));
     CHECK(loads("factory_idle(WOR) AND NOT is_training_unit(TROOPER) IS FALSE"));
     CHECK(loads("can_afford_entity(WINDTRAP) AND can_afford_entity(TRIKE) IS TRUE"));
@@ -226,6 +226,7 @@ TEST_CASE("AIRulesLoader reads the functions about buildings and units", "[ai][r
     CHECK_FALSE(loads("construction_yard_idle(CONSTYARD)"));
     CHECK_FALSE(loads("lost_structure_count(TRIKE) < 1"));
     CHECK(loads("structure_awaiting_placement(WINDTRAP) AND NOT structure_awaiting_placement(RADAR)"));
+    CHECK_FALSE(loads("structure_awaiting_placement()"));
     CHECK_FALSE(loads("structure_awaiting_placement(NOTHING)"));
     CHECK_FALSE(loads("structure_awaiting_placement(TRIKE)"));
     CHECK_FALSE(loads("enemy_detected(1)"));
@@ -894,15 +895,15 @@ TEST_CASE("AIRulesLoader reads cancel_structure() and placement_blocked()", "[ai
 
 TEST_CASE("AIRulesLoader reads place_new_structure(<structure>)", "[ai][rules]")
 {
-    const LoadResult result = loadRules("[Rule: a]\nWHEN structure_awaiting_placement()\nDO place_new_structure(WINDTRAP)\nPRIORITY 1\nCOOLDOWN 0\n");
+    const LoadResult result = loadRules("[Rule: a]\nWHEN structure_awaiting_placement(WINDTRAP)\nDO place_new_structure(WINDTRAP)\nPRIORITY 1\nCOOLDOWN 0\n");
     REQUIRE(result.success);
     CHECK(result.rules[0].action == RuleAction::PLACE_NEW_STRUCTURE);
     CHECK(result.rules[0].structure == structureID::WINDTRAP);
     CHECK(result.rules[0].isGameRule());
 
     const std::string tail = "\nPRIORITY 1\nCOOLDOWN 0\n";
-    CHECK_FALSE(loadRules("[Rule: a]\nWHEN structure_awaiting_placement()\nDO place_new_structure()" + tail).success);
-    CHECK_FALSE(loadRules("[Rule: a]\nWHEN structure_awaiting_placement()\nDO place_new_structure(TRIKE)" + tail).success);
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN structure_awaiting_placement(WINDTRAP)\nDO place_new_structure()" + tail).success);
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN structure_awaiting_placement(WINDTRAP)\nDO place_new_structure(TRIKE)" + tail).success);
     CHECK_FALSE(loadRules("[Rule: a]\nWHEN idle()\nDO place_new_structure(WINDTRAP)" + tail).success);
 }
 

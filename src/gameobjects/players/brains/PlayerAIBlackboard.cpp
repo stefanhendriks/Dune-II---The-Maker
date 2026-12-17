@@ -288,12 +288,7 @@ int PlayerAIBlackboard::lostStructureCount(structureID type) const
     return m_basePlan.lostCount(type);
 }
 
-bool PlayerAIBlackboard::isStructureAwaitingPlacement() const
-{
-    return m_player->isBuildingStructureAwaitingPlacement();
-}
-
-bool PlayerAIBlackboard::isStructureAwaitingPlacementOfType(structureID type) const
+bool PlayerAIBlackboard::isStructureAwaitingPlacement(structureID type) const
 {
     return m_player->isBuildingStructureAwaitingPlacement() && m_player->getStructureTypeBeingBuilt() == type;
 }
