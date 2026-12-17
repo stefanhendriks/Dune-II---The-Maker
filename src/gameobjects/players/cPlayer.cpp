@@ -1836,7 +1836,7 @@ unitTypeID cPlayer::getInfantryType()
     // TODO: make this configurable within house props
     switch (house) {
         case houseID::HARKONNEN:
-            return unitTypeID::TROOPERS;
+            return unitTypeID::HARKONNEN_TROOPERS;
         case houseID::ATREIDES:
             return unitTypeID::INFANTRY;
         case houseID::ORDOS:
@@ -1857,7 +1857,7 @@ unitTypeID cPlayer::getSoldierType()
     // TODO: make this configurable within house props
     switch (house) {
         case houseID::HARKONNEN:
-            return unitTypeID::TROOPER;
+            return unitTypeID::HARKONNEN_TROOPER;
         case houseID::ATREIDES:
             return unitTypeID::SOLDIER;
         case houseID::ORDOS:
