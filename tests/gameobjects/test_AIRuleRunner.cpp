@@ -76,9 +76,8 @@ struct FakeBlackboard : brains::AIBlackboard {
     bool isConstructionYardIdle() const override { return yardIdle; }
     bool isFactoryIdle(structureID factory) const override { return idleFactories.contains(factory); }
     int lostStructureCount(structureID type) const override { return lost.contains(type) ? lost.at(type) : 0; }
-    bool isStructureAwaitingPlacement() const override { return awaitingPlacement; }
     structureID awaitingType = structureID::WINDTRAP;
-    bool isStructureAwaitingPlacementOfType(structureID type) const override { return awaitingPlacement && awaitingType == type; }
+    bool isStructureAwaitingPlacement(structureID type) const override { return awaitingPlacement && awaitingType == type; }
     bool isPlacementBlocked() const override { return placementBlocked; }
     bool isEnemyDetected() const override { return enemyDetected; }
     int squadSize(brains::SquadId squad) const override { return squadSizes.contains(squad) ? squadSizes.at(squad) : 0; }
@@ -797,7 +796,6 @@ TEST_CASE("AI rules - the functions about buildings and units", "[ai]")
         {{PlayerSensor::GAME_TIME}, 4200},
         {{PlayerSensor::LOST_STRUCTURE_COUNT, structureID::WINDTRAP}, 2},
         {{PlayerSensor::LOST_STRUCTURE_COUNT, structureID::SILO}, 0},
-        {{PlayerSensor::STRUCTURE_AWAITING_PLACEMENT}, 1},
         {{PlayerSensor::STRUCTURE_AWAITING_PLACEMENT, structureID::WINDTRAP}, 1},
         {{PlayerSensor::STRUCTURE_AWAITING_PLACEMENT, structureID::RADAR}, 0},
     };
