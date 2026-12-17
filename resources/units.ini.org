@@ -694,7 +694,7 @@ CanAttackAirUnits=true
 CanEnterAndDamageStructure=true
 AttackIsEnterStructure=false
 ; Unit properties
-HitPoints=60
+HitPoints=80
 MoveSpeed=6
 TurnSpeed=1
 FireTwice=false
@@ -703,8 +703,8 @@ Sight=3
 Range=5
 
 ; Build properties + Sidebar
-BuildTime=28
-Cost=80
+BuildTime=30
+Cost=90
 DamageOnEnterStructure=12
 
 ; -----------------
@@ -733,7 +733,7 @@ CanAttackAirUnits=true
 CanEnterAndDamageStructure=true
 AttackIsEnterStructure=false
 ; Unit properties
-HitPoints=180
+HitPoints=220
 MoveSpeed=6
 TurnSpeed=1
 FireTwice=true
@@ -742,8 +742,8 @@ Sight=4
 Range=5
 
 ; Build properties + Sidebar
-BuildTime=38
-Cost=175
+BuildTime=40
+Cost=185
 DamageOnEnterStructure=35
 
 ; -----------------
@@ -758,9 +758,7 @@ Icon=Icon_Unit_Gunner
 DeathSound=SOUND_SQUISH
 StartPixel=0
 Frames=3
-Bullet=ROCKET_SMALL
-BulletSecondary=BULLET_SMALL
-FireSecondaryWithinRange=2
+Bullet=BULLET_SMALL
 ListType=LIST_FOOT_UNITS
 SubListId=SUBLIST_TROOPERS
 IsInfantry=true
@@ -768,20 +766,21 @@ CanSquishInfantry=false
 CanBeSquished=true
 CanGuard=true
 CanAttackUnits=true
-CanAttackAirUnits=true
+CanAttackAirUnits=false
 CanEnterAndDamageStructure=true
 AttackIsEnterStructure=false
 ; Unit properties
-HitPoints=60
+HitPoints=80
 MoveSpeed=6
 TurnSpeed=1
 FireTwice=false
-AttackFrequency=15
+AttackFrequency=3
+; NextAttackFrequency=3
 Sight=3
-Range=5
+Range=4
 
 ; Build properties + Sidebar
-BuildTime=28
+BuildTime=30
 Cost=80
 DamageOnEnterStructure=12
 
@@ -797,9 +796,7 @@ Icon=Icon_Unit_Gunners
 DeathSound=SOUND_SQUISH
 StartPixel=0
 Frames=3
-Bullet=ROCKET_SMALL
-BulletSecondary=BULLET_SMALL
-FireSecondaryWithinRange=2
+Bullet=BULLET_SMALL
 ListType=LIST_FOOT_UNITS
 SubListId=SUBLIST_TROOPERS
 IsInfantry=true
@@ -807,21 +804,22 @@ CanSquishInfantry=false
 CanBeSquished=true
 CanGuard=true
 CanAttackUnits=true
-CanAttackAirUnits=true
+CanAttackAirUnits=false
 CanEnterAndDamageStructure=true
 AttackIsEnterStructure=false
 ; Unit properties
-HitPoints=180
+HitPoints=220
 MoveSpeed=6
 TurnSpeed=1
 FireTwice=true
-AttackFrequency=15
+AttackFrequency=2
+NextAttackFrequency=1
 Sight=4
 Range=5
 
 ; Build properties + Sidebar
-BuildTime=38
-Cost=175
+BuildTime=40
+Cost=185
 DamageOnEnterStructure=35
 
 ; -----------------
