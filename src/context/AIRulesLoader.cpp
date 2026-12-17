@@ -620,10 +620,10 @@ private:
         const bool isBuild = rule.action == RuleAction::TRAIN_UNIT || rule.action == RuleAction::BUILD_STRUCTURE ||
                              rule.action == RuleAction::PLACE_STRUCTURE || rule.action == RuleAction::PLACE_NEW_STRUCTURE || rule.action == RuleAction::CANCEL_STRUCTURE || rule.action == RuleAction::ORDER_FROM_STARPORT ||
                              rule.action == RuleAction::START_UPGRADE || rule.action == RuleAction::LAUNCH_SPECIAL || rule.action == RuleAction::SCOUT ||
-                             rule.action == RuleAction::RESERVE_MONEY || rule.action == RuleAction::PAUSE ||
+                             rule.action == RuleAction::RESERVE_MONEY || rule.action == RuleAction::PAUSE || rule.action == RuleAction::LOAD_RULES ||
                              rule.action == RuleAction::REPAIR_STRUCTURE || rule.action == RuleAction::SET_REPAIR_RATE || takesSquad;
         if ((isBuild || isAboutSquad) && brains::hasWormCondition(rule.when)) {
-            fail("train_unit(), build_structure(), place_structure(), place_new_structure(), cancel_structure(), order_from_starport(), start_upgrade(), launch_special(), scout(), reserve_money(), pause(), repair_structure(), recall_damaged_units(), send_to_threat(), set_repair_rate() and the actions about a squad are not about a worm: no conditions about a worm in WHEN");
+            fail("train_unit(), build_structure(), place_structure(), place_new_structure(), cancel_structure(), order_from_starport(), start_upgrade(), launch_special(), scout(), reserve_money(), pause(), repair_structure(), recall_damaged_units(), send_to_threat(), set_repair_rate(), load_rules() and the actions about a squad are not about a worm: no conditions about a worm in WHEN");
         }
         if (isAboutSquad && !rule.squad) {
             fail("an action about a squad needs a line SQUAD <number or template>");
@@ -961,6 +961,8 @@ private:
             readBuild(rule, words);
         } else if (words.front() == "pause") {
             readPause(rule, words);
+        } else if (words.front() == "load_rules") {
+            readLoadRules(rule, words);
         } else if (words.front() == "start_upgrade") {
             readStartUpgrade(rule, words);
         } else if (words.front() == "reserve_money") {
@@ -1152,6 +1154,23 @@ private:
         }
         if (!rule.belowPercent) {
             fail(std::format("{}() needs a percent of the hit points: a whole number of 0 or more, or a variable", words.front()));
+        }
+    }
+
+    // load_rules("<file>"): the file is read when the action runs, from the same directory as this file
+    void readLoadRules(AIRule& rule, const std::vector<std::string>& words)
+    {
+        rule.action = RuleAction::LOAD_RULES;
+        std::string file;
+        if (words.size() >= 4 && words[1] == "(" && words.back() == ")") {
+            for (std::size_t i = 2; i + 1 < words.size(); i++) {
+                file += (file.empty() ? "" : " ") + words[i];
+            }
+        }
+        if (file.size() > 2 && file.front() == '"' && file.back() == '"' && file.find('"', 1) == file.size() - 1) {
+            rule.rulesFile = file.substr(1, file.size() - 2);
+        } else {
+            fail("load_rules() needs the name of a rule file between quotes: load_rules(\"Combat.brn\")");
         }
     }
 

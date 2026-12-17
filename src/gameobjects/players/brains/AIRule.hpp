@@ -67,7 +67,8 @@ enum class RuleAction {
     RECALL_DAMAGED_UNITS, // see AIRule::belowPercent; of AIRule::squad when there is one
     SEND_TO_THREAT, // see AIRule::threat; of AIRule::squad when there is one
     SET_REPAIR_RATE, // see AIRule::repairRate
-    PAUSE // no rule is checked for AIRule::pauseTicks brain ticks
+    PAUSE, // no rule is checked for AIRule::pauseTicks brain ticks
+    LOAD_RULES // the rules of the file AIRule::rulesFile are added, see AIRuleRunner
 };
 
 // what an action occupies; rules on different channels do not block each other
@@ -113,6 +114,7 @@ constexpr std::optional<ActionChannel> channelOf(RuleAction action) {
         case RuleAction::SEND_TO_THREAT:
         case RuleAction::SET_REPAIR_RATE:
         case RuleAction::PAUSE:
+        case RuleAction::LOAD_RULES:
             return std::nullopt;
     }
     return std::nullopt;
@@ -315,6 +317,7 @@ struct AIRule {
     std::optional<SquadComposition> composition{}; // of the squad when it is a template
     std::optional<SquadTarget> squadTarget{}; // of SELECT_SQUAD_TARGET
     std::optional<Operand> pauseTicks{}; // of PAUSE: a whole number or chance()
+    std::optional<std::string> rulesFile{}; // of LOAD_RULES
 
     // a game rule runs once, not for every worm
     bool isGameRule() const {
@@ -329,7 +332,7 @@ struct AIRule {
                 action == RuleAction::RESERVE_MONEY || action == RuleAction::REPAIR_STRUCTURE ||
                 action == RuleAction::RECALL_DAMAGED_UNITS || action == RuleAction::SEND_TO_THREAT ||
                 action == RuleAction::SET_REPAIR_RATE ||
-                action == RuleAction::PAUSE) return true;
+                action == RuleAction::PAUSE || action == RuleAction::LOAD_RULES) return true;
         if (action != RuleAction::SET || hasWormCondition(when)) return false;
         return !assignment || !std::holds_alternative<RuleCondition>(assignment->value);
     }

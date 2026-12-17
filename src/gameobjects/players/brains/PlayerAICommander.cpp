@@ -15,6 +15,7 @@
 
 #include "PlayerAICommander.hpp"
 
+#include "context/AIRulesLoader.hpp"
 #include "context/cGameObjectContext.h"
 #include "context/cInfoContext.h"
 #include "gameobjects/players/cPlayer.h"
@@ -31,6 +32,7 @@
 #include "SpecialId.hpp"
 #include "game/cEventEmitter.h"
 #include "include/sGameEvent.h"
+#include "utils/Log.h"
 #include "utils/RNG.hpp"
 
 #include <algorithm>
@@ -276,6 +278,24 @@ bool PlayerAICommander::scout()
     m_scoutTarget = *cell;
     unit->move_to(*cell);
     return true;
+}
+
+std::optional<AIRuleSet> PlayerAICommander::loadRules(const std::string &filename)
+{
+    AIRuleSet ruleSet;
+    std::vector<std::string> errors;
+    if (!AIRulesLoader().load(filename, ruleSet, errors)) {
+        for (const std::string &error : errors) {
+            Logger::error(COMP_GAMERULES, "PlayerAICommander::loadRules", "{}: {}", filename, error);
+        }
+        return std::nullopt;
+    }
+    if (!ruleSet.squadTemplates.empty()) {
+        Logger::error(COMP_GAMERULES, "PlayerAICommander::loadRules", "{}: a file that is loaded while playing can not have squad templates", filename);
+        return std::nullopt;
+    }
+    Logger::info(COMP_GAMERULES, "PlayerAICommander::loadRules", "{}: {} rules added", filename, ruleSet.rules.size());
+    return ruleSet;
 }
 
 void PlayerAICommander::setRepairRate(int percent)
