@@ -1,0 +1,22 @@
+; Example 29, the package that is loaded by 29_load_rules.brn.
+; A package lists the variables it uses in its own [StateVariables]; one that already has a value keeps it.
+; A package can not have a [SquadTemplate] (squad numbers would clash with the running rules).
+
+[Meta]
+name = "Example 29 Combat package"
+
+[StateVariables]
+combat_loaded = FALSE
+
+; This is what stops 'Load combat rules' from loading again.
+[Rule: Combat loaded]
+WHEN combat_loaded IS FALSE
+DO SET combat_loaded TO TRUE
+PRIORITY 9
+COOLDOWN 0
+
+[Rule: Hurry repairs in combat]
+WHEN combat_loaded IS TRUE
+DO set_repair_rate(200)
+PRIORITY 2
+COOLDOWN 20

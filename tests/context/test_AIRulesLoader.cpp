@@ -933,7 +933,7 @@ TEST_CASE("AIRulesLoader reads every example in resources/bin/examples without e
         CHECK(errors.empty());
         count++;
     }
-    CHECK(count == 28); // 01 up to and including 28; a new example is added to docs/ai-rules-examples.md and here
+    CHECK(count == 30); // 01 up to and including 29, where 29 has a package file; a new example is added to docs/ai-rules-examples.md and here
 }
 
 TEST_CASE("AIRulesLoader reads scout()", "[ai][rules]")
@@ -971,6 +971,25 @@ TEST_CASE("AIRulesLoader reads reserve_money() and reserved_money()", "[ai][rule
     CHECK_FALSE(read("reserve_money(-1)").success);
     CHECK_FALSE(read("reserve_money(NOTHING)").success);
     CHECK_FALSE(loadRules("[Rule: a]\nWHEN idle()\nDO reserve_money(0)" + tail).success);
+}
+
+TEST_CASE("AIRulesLoader reads load_rules() with a file name between quotes", "[ai][rules]")
+{
+    const auto read = [&](const std::string &call) {
+        return loadRules("[Rule: a]\nWHEN money() > 0\nDO " + call + "\nPRIORITY 1\nCOOLDOWN 5\n");
+    };
+
+    const LoadResult result = read("load_rules(\"Combat.brn\")");
+    REQUIRE(result.success);
+    CHECK(result.rules[0].action == RuleAction::LOAD_RULES);
+    CHECK(result.rules[0].rulesFile == "Combat.brn");
+    CHECK(result.rules[0].isGameRule());
+
+    CHECK_FALSE(read("load_rules(Combat.brn)").success);
+    CHECK_FALSE(read("load_rules()").success);
+    CHECK_FALSE(read("load_rules(\"\")").success);
+    CHECK_FALSE(read("load_rules(\"a.brn\", \"b.brn\")").success);
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN idle()\nDO load_rules(\"Combat.brn\")\nPRIORITY 1\nCOOLDOWN 0\n").success);
 }
 
 TEST_CASE("AIRulesLoader reads the defence words", "[ai][rules]")

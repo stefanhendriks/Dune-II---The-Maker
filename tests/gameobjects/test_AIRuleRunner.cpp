@@ -2,7 +2,9 @@
 #include "context/AIRulesLoader.hpp"
 #include "gameobjects/players/brains/AIRuleRunner.hpp"
 
+#include <algorithm>
 #include <filesystem>
+#include <format>
 #include <limits>
 #include <fstream>
 #include <set>
@@ -224,6 +226,16 @@ struct FakeCommander : brains::AICommander {
         if (!specialsWaiting.contains(special)) return false;
         launched.emplace_back(special, destination);
         return true;
+    }
+
+    std::map<std::string, brains::AIRuleSet> files; // what loadRules() can read, by file name
+    std::vector<std::string> filesAsked;
+    std::optional<brains::AIRuleSet> loadRules(const std::string &filename) override
+    {
+        filesAsked.push_back(filename);
+        const auto found = files.find(filename);
+        if (found == files.end()) return std::nullopt;
+        return found->second;
     }
 
     bool scout() override
@@ -2194,4 +2206,105 @@ TEST_CASE("Defence rules - the words pass their numbers and squad to the command
     CHECK_FALSE(commander.recalls[0].second.has_value());
     REQUIRE(commander.threats.size() == 1);
     CHECK(commander.threats[0] == std::tuple{CellId{42}, 4, std::optional<brains::SquadId>{brains::SquadId{2}}});
+}
+
+TEST_CASE("load_rules() - the rules of the file are added, the running rules and variables stay as they are", "[ai][loadrules]")
+{
+    FakeBlackboard blackboard;
+    FakeCommander commander;
+    brains::ScriptMemory memory;
+    commander.files["pack.brn"] = rulesFrom(
+        "[StateVariables]\nloaded = 0\nextra = 0\n"
+        "[Rule: Mark]\nWHEN loaded IS 0\nDO SET loaded TO 1\nPRIORITY 9\nCOOLDOWN 1\n"
+        "[Rule: Extra]\nWHEN loaded IS 1\nDO SET extra TO extra + 1\nPRIORITY 1\nCOOLDOWN 1\n");
+    brains::AIRuleRunner runner(rulesFrom(
+        "[StateVariables]\nloaded = 0\nold_runs = 0\n"
+        "[Rule: Load]\nWHEN loaded IS 0\nDO load_rules(\"pack.brn\")\nPRIORITY 5\nCOOLDOWN 1\n"
+        "[Rule: Old]\nWHEN old_runs < 100\nDO SET old_runs TO old_runs + 1\nPRIORITY 1\nCOOLDOWN 1\n"));
+
+    tick(runner, blackboard, commander, 1, false, &memory);
+    REQUIRE(commander.filesAsked == std::vector<std::string>{"pack.brn"});
+    REQUIRE(runner.snapshot(memory).rules.size() == 4);
+    REQUIRE(memory.getVar("old_runs") == brains::ScriptValue{1});
+
+    // Mark (higher PRIORITY than Load) switches the guard of Load off, Extra starts counting, Old did not lose a tick
+    tick(runner, blackboard, commander, 3, false, &memory);
+    REQUIRE(commander.filesAsked.size() == 1);
+    REQUIRE(memory.getVar("loaded") == brains::ScriptValue{1});
+    REQUIRE(memory.getVar("extra") == brains::ScriptValue{3});
+    REQUIRE(memory.getVar("old_runs") == brains::ScriptValue{4});
+}
+
+TEST_CASE("load_rules() - a rule with the name of a running rule replaces it, in its place of the priority order", "[ai][loadrules]")
+{
+    FakeBlackboard blackboard;
+    FakeCommander commander;
+    brains::ScriptMemory memory;
+    commander.files["pack.brn"] = rulesFrom(
+        "[StateVariables]\nloaded = 0\nwho = 0\n"
+        "[Rule: Who]\nWHEN loaded IS 1\nDO SET who TO 2\nPRIORITY 9\nCOOLDOWN 1\n");
+    brains::AIRuleRunner runner(rulesFrom(
+        "[StateVariables]\nloaded = 0\nwho = 0\n"
+        "[Rule: Load]\nWHEN loaded IS 0\nDO load_rules(\"pack.brn\")\nPRIORITY 5\nCOOLDOWN 1\n"
+        "[Rule: Mark]\nWHEN loaded IS 0\nDO SET loaded TO 1\nPRIORITY 4\nCOOLDOWN 1\n"
+        "[Rule: Who]\nWHEN loaded IS 1\nDO SET who TO 1\nPRIORITY 1\nCOOLDOWN 1\n"));
+
+    tick(runner, blackboard, commander, 1, false, &memory);
+    const brains::RunnerSnapshot snapshot = runner.snapshot(memory);
+    REQUIRE(snapshot.rules.size() == 3); // replaced, not added
+    REQUIRE(snapshot.rules[0].name == "Who"); // priority 9 now goes first
+    REQUIRE(snapshot.rules[0].priority == 9);
+
+    tick(runner, blackboard, commander, 2, false, &memory);
+    REQUIRE(memory.getVar("who") == brains::ScriptValue{2});
+}
+
+TEST_CASE("load_rules() - a file that can not be used changes nothing and is asked for again only after a wait", "[ai][loadrules]")
+{
+    FakeBlackboard blackboard;
+    FakeCommander commander;
+    brains::ScriptMemory memory;
+    brains::AIRuleRunner runner(rulesFrom(
+        "[StateVariables]\nloaded = 0\n"
+        "[Rule: Load]\nWHEN loaded IS 0\nDO load_rules(\"missing.brn\")\nPRIORITY 5\nCOOLDOWN 0\n"));
+
+    tick(runner, blackboard, commander, 1, false, &memory);
+    REQUIRE(commander.filesAsked.size() == 1);
+    REQUIRE(runner.snapshot(memory).rules.size() == 1);
+
+    tick(runner, blackboard, commander, brains::AIRuleRunner::LOAD_RETRY_TICKS - 1, false, &memory);
+    REQUIRE(commander.filesAsked.size() == 1);
+
+    // the modder fixed the file in the meantime
+    commander.files["missing.brn"] = rulesFrom("[Rule: Fixed]\nWHEN loaded IS 1\nDO SET loaded TO 0\nPRIORITY 1\nCOOLDOWN 1\n[StateVariables]\nloaded = 0\n");
+    tick(runner, blackboard, commander, 1, false, &memory);
+    REQUIRE(commander.filesAsked.size() == 2);
+    REQUIRE(runner.snapshot(memory).rules.size() == 2);
+}
+
+TEST_CASE("load_rules() - many rules added in the middle of a tick do not disturb that tick", "[ai][loadrules]")
+{
+    FakeBlackboard blackboard;
+    FakeCommander commander;
+    brains::ScriptMemory memory;
+    std::string pack = "[StateVariables]\nloaded = 0\nhits = 0\n";
+    for (int i = 0; i < 50; i++) {
+        pack += std::format("[Rule: Added{}]\nWHEN loaded IS 1\nDO SET hits TO hits + 1\nPRIORITY {}\nCOOLDOWN 1\n", i, i % 7);
+    }
+    commander.files["pack.brn"] = rulesFrom(pack);
+    brains::AIRuleRunner runner(rulesFrom(
+        "[StateVariables]\nloaded = 0\nhits = 0\n"
+        "[Rule: Load]\nWHEN loaded IS 0\nDO load_rules(\"pack.brn\")\nPRIORITY 9\nCOOLDOWN 1\n"
+        "[Rule: Mark]\nWHEN loaded IS 0\nDO SET loaded TO 1\nPRIORITY 1\nCOOLDOWN 1\n"));
+
+    // Mark still runs after Load in the same tick; the added rules wait for the next tick
+    tick(runner, blackboard, commander, 1, false, &memory);
+    REQUIRE(memory.getVar("loaded") == brains::ScriptValue{1});
+    REQUIRE(memory.getVar("hits") == brains::ScriptValue{0});
+    const brains::RunnerSnapshot snapshot = runner.snapshot(memory);
+    REQUIRE(snapshot.rules.size() == 52);
+    REQUIRE(std::ranges::is_sorted(snapshot.rules, std::ranges::greater{}, &brains::RuleSnapshot::priority));
+
+    tick(runner, blackboard, commander, 1, false, &memory);
+    REQUIRE(memory.getVar("hits") == brains::ScriptValue{50});
 }
