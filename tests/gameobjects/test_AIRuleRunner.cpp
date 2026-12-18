@@ -1232,6 +1232,22 @@ TEST_CASE("Shipped campaign rules - light vehicles attack in mission 3 only", "[
     }
 }
 
+TEST_CASE("Shipped campaign rules - a house without vehicles trains a soldier to scout and one for the attack", "[ai][squad]")
+{
+    FakeBlackboard blackboard;
+    blackboard.mission = 2;
+    blackboard.units = {{unitTypeID::HARVESTER, 2}};
+    blackboard.idleFactories = {structureID::BARRACKS};
+    blackboard.affordableUnits = {unitTypeID::SOLDIER};
+    blackboard.buildableUnits = {unitTypeID::SOLDIER};
+    FakeCommander commander;
+    brains::AIRuleRunner runner(shippedRules("CampaignRules.brn"));
+
+    tick(runner, blackboard, commander, 1);
+
+    CHECK(commander.trained == std::vector<unitTypeID>{unitTypeID::SOLDIER, unitTypeID::SOLDIER});
+}
+
 TEST_CASE("Shipped campaign rules - three tanks are built and gathered, then sent at an enemy", "[ai][squad]")
 {
     FakeBlackboard blackboard;
