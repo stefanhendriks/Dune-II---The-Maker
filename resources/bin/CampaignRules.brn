@@ -4,10 +4,10 @@
 ;    it stood, in the order they were destroyed (here: one rule per structure type, in the order of the file),
 ;  - places a finished structure at once,
 ;  - keeps two harvesters (in code a mission per campaign level, which asks for two to four).
-;  - scouts while no enemy is detected (the explore mission, scout mission 99 in code): one trike goes to a
-;    random cell, and to another one when it arrives, until an enemy is seen. Then the scout is released.
-;    In code the trike is the quad (Harkonnen) or raider (Ordos), and the scout is part of the build order
-;    timers of the mission; here it is a plain trike, built when the light factory is idle.
+;  - scouts while no enemy is detected (the explore mission in code): scout() sends one trike (Atreides),
+;    raider (Ordos) or quad (Harkonnen, Sardaukar) through the dark part of the map. One is trained when
+;    the player has none and the light factory is idle. Without a light factory and vehicles (mission 2,
+;    Sardaukar) one soldier or trooper scouts.
 ;  - attacks with three tanks (an attack mission in code): they are built one at a time when the heavy factory is
 ;    idle, gathered in squad 2, and sent at a visible enemy once all three stand. A new enemy is picked when the
 ;    target is destroyed. Squads that lose tanks are refilled and keep attacking. In code the units and their
@@ -137,45 +137,54 @@ DO train_unit(HARVESTER)
 PRIORITY 1
 COOLDOWN 0
 
-[Rule: Build a scout]
-WHEN NOT enemy_detected() AND squad_size(1) < 1 AND idle_unit_count(TRIKE) < 1 AND NOT is_training_unit(TRIKE) AND factory_idle(LIGHTFACTORY) AND can_afford_entity(TRIKE)
+[Rule: Build a scout (TRIKE)]
+WHEN NOT enemy_detected() AND unassigned_unit_count(TRIKE) < 1 AND NOT is_training_unit(TRIKE) AND factory_idle(LIGHTFACTORY) AND can_afford_entity(TRIKE)
 DO train_unit(TRIKE)
 PRIORITY 1
 COOLDOWN 0
 
-[Rule: Gather the scout]
-WHEN NOT enemy_detected() AND squad_size(1) < 1 AND 0 < idle_unit_count(TRIKE)
-DO assign_unit(TRIKE)
-SQUAD 1
+[Rule: Build a scout (RAIDER)]
+WHEN NOT enemy_detected() AND unassigned_unit_count(RAIDER) < 1 AND NOT is_training_unit(RAIDER) AND factory_idle(LIGHTFACTORY) AND can_afford_entity(RAIDER)
+DO train_unit(RAIDER)
 PRIORITY 1
 COOLDOWN 0
 
-[Rule: Pick a place to scout]
-WHEN NOT enemy_detected() AND 0 < squad_size(1) AND NOT squad_has_target(1)
-DO select_squad_target(RANDOM_CELL)
-SQUAD 1
+; a quad only for the houses that have no trike or raider
+[Rule: Build a scout (QUAD)]
+WHEN NOT enemy_detected() AND unassigned_unit_count(QUAD) < 1 AND NOT can_build_entity(TRIKE) AND NOT can_build_entity(RAIDER) AND NOT is_training_unit(QUAD) AND factory_idle(LIGHTFACTORY) AND can_afford_entity(QUAD)
+DO train_unit(QUAD)
+PRIORITY 1
+COOLDOWN 0
+
+[Rule: Scout]
+WHEN NOT enemy_detected()
+DO scout()
 PRIORITY 2
 COOLDOWN 0
 
-[Rule: Scout another place]
-WHEN NOT enemy_detected() AND squad_arrived(1)
-DO select_squad_target(RANDOM_CELL)
-SQUAD 1
+; Without a light factory and without a vehicle to scout with, one soldier or trooper scouts.
+[Rule: Build a scout (SOLDIER)]
+WHEN NOT enemy_detected() AND count_building(LIGHTFACTORY) < 1 AND count_unit(TRIKE) < 1 AND count_unit(RAIDER) < 1 AND count_unit(QUAD) < 1 AND unassigned_unit_count(SOLDIER) < 1 AND NOT is_training_unit(SOLDIER) AND factory_idle(BARRACKS) AND can_afford_entity(SOLDIER)
+DO train_unit(SOLDIER)
+PRIORITY 1
+COOLDOWN 0
+
+[Rule: Build a scout (TROOPER)]
+WHEN NOT enemy_detected() AND count_building(LIGHTFACTORY) < 1 AND count_unit(TRIKE) < 1 AND count_unit(RAIDER) < 1 AND count_unit(QUAD) < 1 AND NOT can_build_entity(SOLDIER) AND unassigned_unit_count(TROOPER) < 1 AND NOT is_training_unit(TROOPER) AND factory_idle(WOR) AND can_afford_entity(TROOPER)
+DO train_unit(TROOPER)
+PRIORITY 1
+COOLDOWN 0
+
+[Rule: Scout on foot (SOLDIER)]
+WHEN NOT enemy_detected() AND count_building(LIGHTFACTORY) < 1 AND count_unit(TRIKE) < 1 AND count_unit(RAIDER) < 1 AND count_unit(QUAD) < 1
+DO scout(SOLDIER)
 PRIORITY 2
 COOLDOWN 0
 
-[Rule: Send the scout]
-WHEN NOT enemy_detected() AND squad_has_target(1)
-DO move_squad()
-SQUAD 1
-PRIORITY 1
-COOLDOWN 0
-
-[Rule: Call the scout back]
-WHEN enemy_detected() AND 0 < squad_size(1)
-DO release_squad()
-SQUAD 1
-PRIORITY 1
+[Rule: Scout on foot (TROOPER)]
+WHEN NOT enemy_detected() AND count_building(LIGHTFACTORY) < 1 AND count_unit(TRIKE) < 1 AND count_unit(RAIDER) < 1 AND count_unit(QUAD) < 1 AND count_unit(SOLDIER) < 1 AND NOT can_build_entity(SOLDIER)
+DO scout(TROOPER)
+PRIORITY 2
 COOLDOWN 0
 
 [Rule: Build a tank for the attack]

@@ -1065,40 +1065,73 @@ TEST_CASE("Squad rules - a rule can wait for the enemy to be detected", "[ai][sq
     CHECK(commander.moved_squads.size() == 1);
 }
 
-TEST_CASE("Shipped campaign rules - one scout is built, gathered and sent around until an enemy is detected", "[ai][squad]")
+TEST_CASE("Shipped campaign rules - every house trains its own scout when it has none", "[ai][squad]")
+{
+    // what each campaign tech tree offers from the light factory, at the start and from mission 3 on
+    const std::vector<std::pair<std::set<unitTypeID>, unitTypeID>> houses = {
+        {{unitTypeID::TRIKE, unitTypeID::QUAD}, unitTypeID::TRIKE},  // Atreides
+        {{unitTypeID::RAIDER, unitTypeID::QUAD}, unitTypeID::RAIDER}, // Ordos
+        {{unitTypeID::QUAD}, unitTypeID::QUAD},                       // Harkonnen, Sardaukar
+    };
+    for (const auto &[offered, scout] : houses) {
+        FakeBlackboard blackboard;
+        blackboard.units = {{unitTypeID::HARVESTER, 2}};
+        blackboard.structures = {{structureID::LIGHTFACTORY, 1}};
+        blackboard.idleFactories = {structureID::LIGHTFACTORY};
+        blackboard.affordableUnits = offered;
+        blackboard.buildableUnits = offered;
+        FakeCommander commander;
+        brains::AIRuleRunner runner(shippedRules("CampaignRules.brn"));
+
+        tick(runner, blackboard, commander, 1);
+        CHECK(commander.trained == std::vector<unitTypeID>{scout});
+
+        blackboard.unassignedUnits = {{scout, 1}};
+        tick(runner, blackboard, commander, 1);
+        CHECK(commander.trained.size() == 1);
+    }
+}
+
+TEST_CASE("Shipped campaign rules - the scout explores until an enemy is detected", "[ai][squad]")
 {
     FakeBlackboard blackboard;
     blackboard.units = {{unitTypeID::HARVESTER, 2}};
-    blackboard.idleFactories = {structureID::LIGHTFACTORY};
-    blackboard.affordableUnits = {unitTypeID::TRIKE};
+    blackboard.structures = {{structureID::LIGHTFACTORY, 1}};
     FakeCommander commander;
+    commander.canScout = true;
     brains::AIRuleRunner runner(shippedRules("CampaignRules.brn"));
 
-    tick(runner, blackboard, commander, 1);
-    REQUIRE(commander.trained == std::vector<unitTypeID>{unitTypeID::TRIKE});
-
-    blackboard.idleUnits = {{unitTypeID::TRIKE, 1}};
-    tick(runner, blackboard, commander, 1);
-    REQUIRE(commander.assigned.size() == 1);
-
-    blackboard.squadSizes = {{brains::SquadId{1}, 1}};
-    blackboard.idleUnits.clear();
-    tick(runner, blackboard, commander, 1);
-    REQUIRE(commander.selected.size() == 1);
-
-    blackboard.squadTargets = {brains::SquadId{1}};
-    tick(runner, blackboard, commander, 1);
-    REQUIRE(commander.moved_squads.size() == 1);
-
-    blackboard.arrived = {brains::SquadId{1}};
-    tick(runner, blackboard, commander, 1);
-    REQUIRE(commander.selected.size() == 2);
-    REQUIRE(commander.moved_squads.size() == 2); // sent to the new place in the same tick
+    tick(runner, blackboard, commander, 2);
+    REQUIRE(commander.scoutCalls == 2);
 
     blackboard.enemyDetected = true;
     tick(runner, blackboard, commander, 1);
-    REQUIRE(commander.released == std::vector<brains::SquadId>{brains::SquadId{1}});
-    REQUIRE(commander.moved_squads.size() == 2);
+    REQUIRE(commander.scoutCalls == 2);
+}
+
+TEST_CASE("Shipped campaign rules - without vehicles one soldier, or else one trooper, scouts", "[ai][squad]")
+{
+    // mission 2: Atreides and Ordos have a barracks, Harkonnen a WOR
+    const std::vector<std::pair<structureID, unitTypeID>> houses = {
+        {structureID::BARRACKS, unitTypeID::SOLDIER},
+        {structureID::WOR, unitTypeID::TROOPER},
+    };
+    for (const auto &[factory, scout] : houses) {
+        FakeBlackboard blackboard;
+        blackboard.units = {{unitTypeID::HARVESTER, 2}};
+        blackboard.structures = {{factory, 1}};
+        blackboard.idleFactories = {factory};
+        blackboard.affordableUnits = {scout};
+        blackboard.buildableUnits = {scout};
+        FakeCommander commander;
+        commander.canScout = true;
+        brains::AIRuleRunner runner(shippedRules("CampaignRules.brn"));
+
+        tick(runner, blackboard, commander, 1);
+
+        CHECK(commander.trained == std::vector<unitTypeID>{scout});
+        CHECK(std::ranges::count(commander.scoutedWith, std::optional<unitTypeID>{scout}) == 1);
+    }
 }
 
 TEST_CASE("Shipped campaign rules - three tanks are built and gathered, then sent at an enemy", "[ai][squad]")
