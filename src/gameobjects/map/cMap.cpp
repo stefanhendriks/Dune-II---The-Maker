@@ -870,12 +870,14 @@ void cMap::drawHumanUnitHalos() const
         cUnit *pUnit = m_objects->getUnit(i);
         if (!pUnit || !pUnit->isValid() || pUnit->isHidden()) continue;
         if (pUnit->iPlayer != HUMAN || !pUnit->isWithinViewport(m_mapViewport)) continue;
+        if (pUnit->isAirbornUnit()) continue;
 
         const Color color = pUnit->getPlayer()->getMinimapColor();
         const int centerX = pUnit->center_draw_x();
         const int centerY = pUnit->center_draw_y();
         const float outer = pUnit->getMapCamera()->factorZoomLevel(pUnit->getBmpWidth() / 2) * sizeFactor;
-        const float inner = outer * holeFactor;
+        // foot units get a ring, all others a filled circle (inner < 0: no hole, no inner edge)
+        const float inner = pUnit->isInfantryUnit() ? outer * holeFactor : -edgeWidth;
         const int reach = static_cast<int>(std::ceil(outer));
         for (int dy = -reach; dy < reach; dy++) {
             for (int dx = -reach; dx < reach; dx++) {
