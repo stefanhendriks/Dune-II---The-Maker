@@ -164,6 +164,11 @@ int CampaignProgress::highestUnlockedMission(houseID house) const
     return std::min(next, LAST_MISSION);
 }
 
+bool CampaignProgress::isMissionUnlocked(houseID house, int mission) const
+{
+    return mission <= std::max(FIRST_MISSION, highestUnlockedMission(house));
+}
+
 bool CampaignProgress::supportsHouse(houseID house)
 {
     return house == houseID::ATREIDES || house == houseID::HARKONNEN || house == houseID::ORDOS || house == houseID::SARDAUKAR;

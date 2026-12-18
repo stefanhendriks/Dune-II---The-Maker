@@ -40,6 +40,8 @@ public:
 
     int nextMission(houseID house) const;
     int highestUnlockedMission(houseID house) const;
+    // True when real progress has reached this mission (the first one is always open)
+    bool isMissionUnlocked(houseID house, int mission) const;
     static bool supportsHouse(houseID house);
     bool markStarted(houseID house);
     bool recordMissionVictory(houseID house, int mission);

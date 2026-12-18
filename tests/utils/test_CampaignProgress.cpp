@@ -79,6 +79,19 @@ TEST_CASE("CampaignProgress keeps unlocked missions when replaying an earlier mi
     REQUIRE(progress.nextMission(houseID::ORDOS) == 4);
 }
 
+TEST_CASE("CampaignProgress reports which missions real progress has unlocked", "[campaign]")
+{
+    TemporaryDirectory directory;
+    CampaignProgress progress(directory.path() / "progress.ini");
+
+    REQUIRE(progress.isMissionUnlocked(houseID::ATREIDES, CampaignProgress::FIRST_MISSION));
+    REQUIRE_FALSE(progress.isMissionUnlocked(houseID::ATREIDES, 2));
+
+    REQUIRE(progress.recordMissionVictory(houseID::ATREIDES, 3));
+    REQUIRE(progress.isMissionUnlocked(houseID::ATREIDES, 4));
+    REQUIRE_FALSE(progress.isMissionUnlocked(houseID::ATREIDES, 5));
+}
+
 TEST_CASE("CampaignProgress marks the campaign complete and unlocks every mission", "[campaign]")
 {
     TemporaryDirectory directory;
