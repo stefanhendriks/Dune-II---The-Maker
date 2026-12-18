@@ -488,6 +488,9 @@ void cGame::setMissionWon()
     m_missionWasWon = true;
     if (!m_gameSettings->isSkirmish() && m_campaignProgress &&
         CampaignProgress::supportsHouse(m_dataCampaign->housePlayer) &&
+        // a mission only reachable through the unlock cheat does not count as progress
+        (!m_gameSettings->isAllMissionsUnlocked() ||
+         m_campaignProgress->isMissionUnlocked(m_dataCampaign->housePlayer, m_dataCampaign->mission)) &&
         m_campaignProgress->recordMissionVictory(m_dataCampaign->housePlayer, m_dataCampaign->mission)) {
         saveCampaignProgress();
     }
@@ -1115,7 +1118,8 @@ void cGame::prepareMentatToTellAboutHouse(houseID house)
     const int nextMission = m_campaignProgress && CampaignProgress::supportsHouse(house)
         ? m_campaignProgress->nextMission(house)
         : 0;
-    if (nextMission >= CampaignProgress::FIRST_MISSION + 1) {
+    if (nextMission >= CampaignProgress::FIRST_MISSION + 1 ||
+        (m_gameSettings->isAllMissionsUnlocked() && CampaignProgress::supportsHouse(house))) {
         setNextStateToTransitionTo(eGameState::MISSIONSELECT);
         initiateFadingOut();
         return;
@@ -1520,6 +1524,17 @@ void cGame::onKeyDownGame(const cKeyboardEvent &)
 
 void cGame::onKeyPressedGame(const cKeyboardEvent &event)
 {
+    if (m_gameSettings->isDebugMode() && isState(eGameState::MENU)) {
+        if (event.isAction(eKeyAction::DEBUG_WIN)) {
+            m_gameSettings->setAllMissionsUnlocked(true);
+            m_notificationArea->addNotification("All campaign missions unlocked", eNotificationType::NEUTRAL);
+        }
+        if (event.isAction(eKeyAction::DEBUG_LOSE)) {
+            m_gameSettings->setAllMissionsUnlocked(false);
+            m_notificationArea->addNotification("Campaign missions follow your progress", eNotificationType::NEUTRAL);
+        }
+    }
+
     if (event.isAction(eKeyAction::SCREENSHOT)) {
         saveBmpScreenToDisk();
     }

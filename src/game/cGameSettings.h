@@ -134,6 +134,12 @@ public:
     void setAiFrozen(bool value) {
         m_aiFrozen = value;
     }
+    bool isAllMissionsUnlocked() const {
+        return m_allMissionsUnlocked;
+    }
+    void setAllMissionsUnlocked(bool value) {
+        m_allMissionsUnlocked = value;
+    }
     bool isCheatMode() const {
         return m_cheatMode;
     }
@@ -173,6 +179,7 @@ private:
     bool m_playSound;
     bool m_debugMode;
     bool m_aiFrozen = false; // debug mode testing aid
+    bool m_allMissionsUnlocked = false; // debug mode testing aid, never saved
     bool m_cheatMode;
     bool m_windowed;
     //-----------------------

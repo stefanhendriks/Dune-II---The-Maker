@@ -72,6 +72,11 @@ cSelectMissionState::cSelectMissionState(sGameServices* services, eGameState pre
     const int highestUnlockedMission = services->campaignProgress && CampaignProgress::supportsHouse(house)
         ? services->campaignProgress->highestUnlockedMission(house)
         : CampaignProgress::LAST_MISSION;
+    // CONTINUE keeps following real progress, only the mission buttons are affected by the cheat
+    const int continueMission = std::max(CampaignProgress::FIRST_MISSION, highestUnlockedMission);
+    const int selectableMissions = m_settings->isAllMissionsUnlocked()
+        ? CampaignProgress::LAST_MISSION
+        : highestUnlockedMission;
     const bool campaignCompleted = services->campaignProgress &&
         services->campaignProgress->nextMission(house) == CampaignProgress::COMPLETED;
     const int mainMenuFrameX = (m_settings->getScreenW() - 640) / 2;
@@ -114,18 +119,18 @@ cSelectMissionState::cSelectMissionState(sGameServices* services, eGameState pre
         .withTheme(campaignCompleted
                        ? cGuiThemeBuilder().inactive().build()
                        : cGuiThemeBuilder().light().build())
-        .onClick([this, campaignCompleted, highestUnlockedMission]() {
+        .onClick([this, campaignCompleted, continueMission]() {
             if (campaignCompleted) {
                 return;
             }
-            m_missionFlow->jumpToSelectYourNextConquest(highestUnlockedMission);
+            m_missionFlow->jumpToSelectYourNextConquest(continueMission);
             m_stateTransitions->setNextStateWithFade(
-                highestUnlockedMission == CampaignProgress::FIRST_MISSION ? eGameState::BRIEFING : eGameState::REGION);
+                continueMission == CampaignProgress::FIRST_MISSION ? eGameState::BRIEFING : eGameState::REGION);
         })
         .build();
     gui_window->addGuiObject(std::move(continueButton));
 
-    for (int i = 1; i <= highestUnlockedMission; i++) {
+    for (int i = 1; i <= selectableMissions; i++) {
         auto btnMission = GuiButtonBuilder()
             .withRect(cRectangle(
                 rightButtonX,
