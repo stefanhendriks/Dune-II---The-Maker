@@ -324,6 +324,8 @@ void cGame::applySettings(std::unique_ptr<InitialGameSettings> gs)
     m_gamepadScrollThreshold = gs->gamepadScrollThreshold;
     m_windowed = gs->windowed;
     m_scalingMode = gs->scalingMode;
+    m_gameSettings->m_cursorShadowOffset = gs->cursorShadowOffset;
+    m_gameSettings->m_cursorShadowOffsetMountain = gs->cursorShadowOffsetMountain;
 
     m_gameSettings->m_allowRepeatingReinforcements = gs->allowRepeatingReinforcements;
     m_gameSettings->setTurretsDownOnLowPower(gs->turretsDownOnLowPower);
@@ -369,6 +371,8 @@ InitialGameSettings cGame::currentSettings() const
     gs.gamepadScrollThreshold = m_gamepadScrollThreshold;
     gs.windowed = m_windowed;
     gs.scalingMode = m_scalingMode;
+    gs.cursorShadowOffset = m_gameSettings->getCursorShadowOffset();
+    gs.cursorShadowOffsetMountain = m_gameSettings->getCursorShadowOffsetMountain();
     gs.allowRepeatingReinforcements = m_gameSettings->m_allowRepeatingReinforcements;
     gs.turretsDownOnLowPower = m_gameSettings->isTurretsDownOnLowPower();
     gs.rocketTurretsDownOnLowPower = m_gameSettings->isRocketTurretsDownOnLowPower();

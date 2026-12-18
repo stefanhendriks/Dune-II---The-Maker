@@ -31,7 +31,7 @@ class cMouseDrawer {
 public:
     explicit cMouseDrawer(cPlayer *thePlayer, cTextDrawer *textDrawer);
 
-    void draw();
+    void draw(bool overMountain = false);
 
     void drawToolTip();
 

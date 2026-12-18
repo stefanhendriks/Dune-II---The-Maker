@@ -17,6 +17,7 @@
 #include <string>
 
 #include "game/eScalingMode.h"
+#include "utils/cPoint.h"
 
 struct InitialGameSettings {
     int screenW = 800;
@@ -30,6 +31,8 @@ struct InitialGameSettings {
     float gamepadScrollThreshold = 0.5f; // right stick tilt (after the deadzone) at which the map scrolls
     bool windowed = false;
     eScalingMode scalingMode = eScalingMode::INTEGER_SCALE;
+    cPoint cursorShadowOffset{2, 2};         // drop shadow of the mouse cursor, in pixels
+    cPoint cursorShadowOffsetMountain{1, 1}; // same, while the mouse is over a mountain on the map
     bool allowRepeatingReinforcements = false;
     bool turretsDownOnLowPower = false;
     bool rocketTurretsDownOnLowPower = false;

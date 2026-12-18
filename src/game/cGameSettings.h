@@ -16,6 +16,7 @@
 #pragma once
 
 #include "include/definitions.h"
+#include "utils/cPoint.h"
 
 #include <optional>
 
@@ -74,6 +75,12 @@ public:
     }
     void setShowLowPowerIcon(bool value) {
         m_showLowPowerIcon = value;
+    }
+    cPoint getCursorShadowOffset() const {
+        return m_cursorShadowOffset;
+    }
+    cPoint getCursorShadowOffsetMountain() const {
+        return m_cursorShadowOffsetMountain;
     }
     bool isPlayMusic() const {
         return m_playMusic;
@@ -164,6 +171,8 @@ private:
     bool m_turretsDownOnLowPower = false;
     bool m_rocketTurretsDownOnLowPower = false;
     bool m_showLowPowerIcon = false;
+    cPoint m_cursorShadowOffset{2, 2};
+    cPoint m_cursorShadowOffsetMountain{1, 1};
     bool m_playMusic;
     bool m_customMusic = false;
 
