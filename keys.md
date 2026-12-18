@@ -117,6 +117,8 @@ Any right click that removes also ends "forever".
 | Key | State | Action |
 |-----|-------|--------|
 | ESCAPE | Main Menu | Exit game |
+| SHIFT + TAB + F2 | Main Menu (debug mode) | Unlock all campaign missions in mission select, until restored or the game is closed |
+| SHIFT + TAB + F3 | Main Menu (debug mode) | Restore mission select to your campaign progress |
 | ESCAPE | Credits | Return to main menu |
 | ESCAPE | Choose House | Return to main menu |
 | ESCAPE | Setup Skirmish | Return to main menu |
