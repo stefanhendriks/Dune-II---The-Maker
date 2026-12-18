@@ -603,7 +603,7 @@ void AIRuleRunner::runGameRule(ScheduledRule &scheduled, const AIBlackboard &bla
             return;
         }
         case RuleAction::SCOUT:
-            if (!commander.scout()) scheduled.ticksLeft = 1;
+            if (!commander.scout(scheduled.rule.unit)) scheduled.ticksLeft = 1;
             return;
         case RuleAction::RESERVE_MONEY:
             if (const auto *structure = std::get_if<structureID>(&*scheduled.rule.reserve)) {

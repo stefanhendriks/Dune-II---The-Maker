@@ -1,6 +1,7 @@
 ; Example 24: scout
 ; scout() lets the engine pick one unit and send it through the dark (never explored) part of the map.
 ; The unit is a free one of the kind your house scouts with, such as a trike or a quad.
+; Name a unit to scout with something else: DO scout(SOLDIER)
 
 [Meta]
 name = "Example 24 Scout"

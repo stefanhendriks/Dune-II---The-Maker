@@ -239,9 +239,10 @@ struct FakeCommander : brains::AICommander {
         return found->second;
     }
 
-    bool scout() override
+    bool scout(std::optional<unitTypeID> type) override
     {
         scoutCalls++;
+        scoutedWith.push_back(type);
         return canScout;
     }
 
@@ -269,6 +270,7 @@ struct FakeCommander : brains::AICommander {
     std::vector<brains::BuildItem> reservedItems;
     bool canScout = false; // whether scout() gives an order
     int scoutCalls = 0;
+    std::vector<std::optional<unitTypeID>> scoutedWith;
     std::set<brains::SpecialType> specialsWaiting; // what launchSpecial() can fire
     std::vector<std::pair<brains::SpecialType, brains::SpecialDestination>> launched;
     std::set<upgradeTypeID> upgradesOffered; // what startUpgrade() can start
@@ -2309,4 +2311,19 @@ TEST_CASE("load_rules() - many rules added in the middle of a tick do not distur
 
     tick(runner, blackboard, commander, 1, false, &memory);
     REQUIRE(memory.getVar("hits") == brains::ScriptValue{50});
+}
+
+TEST_CASE("Scout rules - scout() passes on the unit of the rule, or none", "[ai][scout]")
+{
+    FakeBlackboard blackboard;
+    blackboard.credits = 1;
+    FakeCommander commander;
+    commander.canScout = true;
+    brains::AIRuleRunner runner(rulesFrom(
+        "[Rule: named]\nWHEN 0 < money()\nDO scout(DEVASTATOR)\nPRIORITY 2\nCOOLDOWN 0\n"
+        "[Rule: default]\nWHEN 0 < money()\nDO scout()\nPRIORITY 1\nCOOLDOWN 0\n"));
+
+    tick(runner, blackboard, commander, 1);
+
+    CHECK(commander.scoutedWith == std::vector<std::optional<unitTypeID>>{unitTypeID::DEVASTATOR, std::nullopt});
 }

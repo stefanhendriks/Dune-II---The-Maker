@@ -15,6 +15,8 @@
 
 #pragma once
 
+#include <map>
+
 #include "AICommander.hpp"
 #include "BasePlan.hpp"
 #include "Squads.hpp"
@@ -60,7 +62,7 @@ public:
 
     bool launchSpecial(SpecialType special, const SpecialDestination &destination) override;
 
-    bool scout() override;
+    bool scout(std::optional<unitTypeID> type) override;
 
     bool repairStructures(int belowPercent) override;
 
@@ -84,7 +86,7 @@ private:
     // the mission id that marks the scout as taken; above the numbers of squads and squad templates
     static constexpr int SCOUT_MISSION = 100000;
 
-    cUnit *findScout();
+    cUnit *findScout(unitTypeID type);
     std::optional<int> randomDarkCell() const;
     std::vector<int> unitsOf(std::optional<SquadId> squad) const;
     cUnit *enemyOn(int cell) const;
@@ -100,7 +102,7 @@ private:
     BasePlan &m_basePlan;
     int m_newStructureCell = -1; // the cell place_new_structure() works on, see placeNewStructure()
     structureID m_newStructureType = structureID::CONSTYARD;
-    int m_scoutTarget = -1; // the dark cell the scout was sent to last
+    std::map<unitTypeID, int> m_scoutTargets; // the dark cell the scout of a type was sent to last
     Squads &m_squads;
     CreditReservation &m_reservation;
     const s_AiMissionParameters &m_missionParameters;

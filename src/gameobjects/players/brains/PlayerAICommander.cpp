@@ -226,11 +226,11 @@ bool PlayerAICommander::launchSpecial(SpecialType special, const SpecialDestinat
     return true;
 }
 
-// the unit that scouts already, else a free one of the type the campaign brain scouts with, which is then taken
-cUnit *PlayerAICommander::findScout()
+// the unit of the type that scouts already, else a free one, which is then taken
+cUnit *PlayerAICommander::findScout(unitTypeID type)
 {
     cUnit *freeUnit = nullptr;
-    for (int unitId : m_player->getAllMyUnitsForType(m_player->getScoutingUnitType())) {
+    for (int unitId : m_player->getAllMyUnitsForType(type)) {
         cUnit *unit = m_objects->getUnit(unitId);
         if (!unit->isValid()) continue;
         if (unit->isAssignedMission(SCOUT_MISSION)) return unit;
@@ -261,13 +261,14 @@ std::optional<int> PlayerAICommander::randomDarkCell() const
     return cells[RNG::rnd(static_cast<int>(cells.size()))];
 }
 
-bool PlayerAICommander::scout()
+bool PlayerAICommander::scout(std::optional<unitTypeID> type)
 {
-    cUnit *unit = findScout();
+    const unitTypeID scoutType = type.value_or(m_player->getScoutingUnitType());
+    cUnit *unit = findScout(scoutType);
     if (!unit) return false;
 
     // an attacking scout is left to it, a driving one as long as its target is dark
-    const bool isTargetDark = m_scoutTarget >= 0 && !m_objects->getMap()->isVisible(m_scoutTarget, m_player);
+    const bool isTargetDark = m_scoutTargets.contains(scoutType) && !m_objects->getMap()->isVisible(m_scoutTargets.at(scoutType), m_player);
     if (!unit->isIdle() && (!unit->isDriving() || isTargetDark)) return false;
 
     const std::optional<int> cell = randomDarkCell();
@@ -275,7 +276,7 @@ bool PlayerAICommander::scout()
         unit->unAssignMission(); // the whole map is explored
         return false;
     }
-    m_scoutTarget = *cell;
+    m_scoutTargets[scoutType] = *cell;
     unit->move_to(*cell);
     return true;
 }
