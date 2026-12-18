@@ -789,6 +789,9 @@ void cMap::draw_units()
 {
     auto *mapViewport = m_mapViewport;
 
+    // demo (#1971): halos go first, so no halo ever covers a unit
+    drawHumanUnitHalos();
+
     // draw all worms first
     for (int i = 0; i < m_objects->getUnitsSize(); i++) {
         cUnit *pUnit = m_objects->getUnit(i);
@@ -852,6 +855,25 @@ void cMap::draw_units()
             if (!pUnit || !pUnit->isValid() || !pUnit->isHidden()) continue;
 
             cUnitDrawer(*pUnit, m_sdlDrawer, m_gfxdata).draw_hidden();
+        }
+    }
+}
+
+void cMap::drawHumanUnitHalos() const
+{
+    constexpr Uint8 haloAlpha = 166; // 65%
+    for (int i = 0; i < m_objects->getUnitsSize(); i++) {
+        cUnit *pUnit = m_objects->getUnit(i);
+        if (!pUnit || !pUnit->isValid() || pUnit->isHidden()) continue;
+        if (pUnit->iPlayer != HUMAN || !pUnit->isWithinViewport(m_mapViewport)) continue;
+
+        const Color color = pUnit->getPlayer()->getMinimapColor();
+        const int centerX = pUnit->center_draw_x();
+        const int centerY = pUnit->center_draw_y();
+        const int radius = pUnit->getMapCamera()->factorZoomLevel(pUnit->getBmpWidth() / 2);
+        for (int dy = -radius; dy < radius; dy++) {
+            const int halfWidth = static_cast<int>(std::sqrt(radius * radius - (dy + 0.5f) * (dy + 0.5f)));
+            m_sdlDrawer->renderRectFillColor(centerX - halfWidth, centerY + dy, halfWidth * 2, 1, color.r, color.g, color.b, haloAlpha);
         }
     }
 }

@@ -520,6 +520,7 @@ private:
     int m_TIMER_scroll;
     int m_iScrollSpeed;
 
+    void drawHumanUnitHalos() const;
     void drawUnitDebug(cUnit *pUnit) const;
 
     // thinking related

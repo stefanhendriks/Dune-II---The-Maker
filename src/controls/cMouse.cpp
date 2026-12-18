@@ -31,6 +31,7 @@
 #include "include/cAssert.h"
 #include "context/GraphicsContext.hpp"
 #include "utils/cRectangle.h"
+#include "include/Texture.hpp"
 
 cMouse::cMouse(GameContext *ctx) :
     m_ctx(ctx),
@@ -469,7 +470,15 @@ void cMouse::draw()
     }
 
     auto gfxdata = m_ctx->getGraphicsContext()->gfxdata;
-    m_sdlDrawer->renderSprite(gfxdata->getTexture(m_tileTextures[static_cast<size_t>(tile)]),mouseDrawX, mouseDrawY);
+    Texture *cursor = gfxdata->getTexture(m_tileTextures[static_cast<size_t>(tile)]);
+
+    // demo: drop shadow, the same sprite in black, half transparent
+    if (cursor != nullptr && cursor->tex) {
+        SDL_SetTextureColorMod(cursor->tex.get(), 0, 0, 0);
+        m_sdlDrawer->renderSprite(cursor, mouseDrawX + 2, mouseDrawY + 2, 128);
+        SDL_SetTextureColorMod(cursor->tex.get(), 255, 255, 255);
+    }
+    m_sdlDrawer->renderSprite(cursor, mouseDrawX, mouseDrawY);
 }
 
 bool cMouse::isNormalRightClick()
