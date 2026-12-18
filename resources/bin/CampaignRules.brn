@@ -12,6 +12,8 @@
 ;    idle, gathered in squad 2, and sent at a visible enemy once all three stand. A new enemy is picked when the
 ;    target is destroyed. Squads that lose tanks are refilled and keep attacking. In code the units and their
 ;    numbers differ per level and house (one to four tanks, launchers, infantry, quads) and are random.
+;  - fires the death hand at a visible enemy structure, else unit, and sends the saboteur (squad 5) into a
+;    visible enemy structure, as the special weapon missions in code do.
 
 [Meta]
 name = "Campaign Rebuild"
@@ -211,5 +213,33 @@ COOLDOWN 0
 WHEN squad_has_target(2)
 DO move_squad()
 SQUAD 2
+PRIORITY 1
+COOLDOWN 0
+
+; The palace makes the special weapons by itself; the fremen need no orders.
+[Rule: Fire the death hand]
+WHEN special_ready(DEATHHAND)
+DO launch_special(DEATHHAND)
+PRIORITY 1
+COOLDOWN 0
+
+[Rule: Take the saboteur]
+WHEN 0 < idle_unit_count(SABOTEUR)
+DO assign_unit(SABOTEUR)
+SQUAD 5
+PRIORITY 2
+COOLDOWN 0
+
+[Rule: Pick a structure for the saboteur]
+WHEN 0 < squad_size(5) AND NOT squad_has_target(5)
+DO select_squad_target(ENEMY_STRUCTURE)
+SQUAD 5
+PRIORITY 2
+COOLDOWN 0
+
+[Rule: Send the saboteur]
+WHEN squad_has_target(5)
+DO move_squad()
+SQUAD 5
 PRIORITY 1
 COOLDOWN 0

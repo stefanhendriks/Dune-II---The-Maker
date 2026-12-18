@@ -1134,6 +1134,46 @@ TEST_CASE("Shipped campaign rules - without vehicles one soldier, or else one tr
     }
 }
 
+TEST_CASE("Shipped campaign rules - the death hand is fired as soon as it is ready", "[ai][special]")
+{
+    FakeBlackboard blackboard;
+    blackboard.units = {{unitTypeID::HARVESTER, 2}};
+    blackboard.enemyDetected = true;
+    FakeCommander commander;
+    brains::AIRuleRunner runner(shippedRules("CampaignRules.brn"));
+
+    tick(runner, blackboard, commander, 1);
+    REQUIRE(commander.launched.empty());
+
+    blackboard.readySpecials = {brains::SpecialType::DEATHHAND};
+    commander.specialsWaiting = {brains::SpecialType::DEATHHAND};
+    tick(runner, blackboard, commander, 1);
+    REQUIRE(commander.launched.size() == 1);
+    CHECK(commander.launched[0].first == brains::SpecialType::DEATHHAND);
+}
+
+TEST_CASE("Shipped campaign rules - the saboteur is sent at an enemy structure", "[ai][special]")
+{
+    FakeBlackboard blackboard;
+    blackboard.units = {{unitTypeID::HARVESTER, 2}};
+    blackboard.enemyDetected = true;
+    blackboard.idleUnits = {{unitTypeID::SABOTEUR, 1}};
+    FakeCommander commander;
+    brains::AIRuleRunner runner(shippedRules("CampaignRules.brn"));
+
+    tick(runner, blackboard, commander, 1);
+    REQUIRE(commander.assigned == std::vector<std::pair<brains::SquadId, unitTypeID>>{{brains::SquadId{5}, unitTypeID::SABOTEUR}});
+
+    blackboard.idleUnits.clear();
+    blackboard.squadSizes = {{brains::SquadId{5}, 1}};
+    tick(runner, blackboard, commander, 1);
+    REQUIRE(commander.selected == std::vector<brains::SquadId>{brains::SquadId{5}});
+
+    blackboard.squadTargets = {brains::SquadId{5}};
+    tick(runner, blackboard, commander, 1);
+    CHECK(commander.moved_squads == std::vector<brains::SquadId>{brains::SquadId{5}});
+}
+
 TEST_CASE("Shipped campaign rules - three tanks are built and gathered, then sent at an enemy", "[ai][squad]")
 {
     FakeBlackboard blackboard;
