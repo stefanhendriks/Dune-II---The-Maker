@@ -861,7 +861,11 @@ void cMap::draw_units()
 
 void cMap::drawHumanUnitHalos() const
 {
-    constexpr Uint8 haloAlpha = 77; // 30%
+    constexpr Uint8 bodyAlpha = 77;  // 30%
+    constexpr Uint8 edgeAlpha = 166; // 65%
+    constexpr float sizeFactor = 1.15f;
+    constexpr float holeFactor = 0.5f; // inner diameter relative to the outer one
+    constexpr float edgeWidth = 2.0f;
     for (int i = 0; i < m_objects->getUnitsSize(); i++) {
         cUnit *pUnit = m_objects->getUnit(i);
         if (!pUnit || !pUnit->isValid() || pUnit->isHidden()) continue;
@@ -870,10 +874,16 @@ void cMap::drawHumanUnitHalos() const
         const Color color = pUnit->getPlayer()->getMinimapColor();
         const int centerX = pUnit->center_draw_x();
         const int centerY = pUnit->center_draw_y();
-        const int radius = pUnit->getMapCamera()->factorZoomLevel(pUnit->getBmpWidth() / 2);
-        for (int dy = -radius; dy < radius; dy++) {
-            const int halfWidth = static_cast<int>(std::sqrt(radius * radius - (dy + 0.5f) * (dy + 0.5f)));
-            m_sdlDrawer->renderRectFillColor(centerX - halfWidth, centerY + dy, halfWidth * 2, 1, color.r, color.g, color.b, haloAlpha);
+        const float outer = pUnit->getMapCamera()->factorZoomLevel(pUnit->getBmpWidth() / 2) * sizeFactor;
+        const float inner = outer * holeFactor;
+        const int reach = static_cast<int>(std::ceil(outer));
+        for (int dy = -reach; dy < reach; dy++) {
+            for (int dx = -reach; dx < reach; dx++) {
+                const float distance = std::hypot(dx + 0.5f, dy + 0.5f);
+                if (distance > outer || distance < inner) continue;
+                const bool onEdge = distance > outer - edgeWidth || distance < inner + edgeWidth;
+                m_sdlDrawer->renderRectFillColor(centerX + dx, centerY + dy, 1, 1, color.r, color.g, color.b, onEdge ? edgeAlpha : bodyAlpha);
+            }
         }
     }
 }
