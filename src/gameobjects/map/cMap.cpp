@@ -861,7 +861,7 @@ void cMap::draw_units()
 
 void cMap::drawHumanUnitHalos() const
 {
-    constexpr Uint8 haloAlpha = 166; // 65%
+    constexpr Uint8 haloAlpha = 77; // 30%
     for (int i = 0; i < m_objects->getUnitsSize(); i++) {
         cUnit *pUnit = m_objects->getUnit(i);
         if (!pUnit || !pUnit->isValid() || pUnit->isHidden()) continue;
