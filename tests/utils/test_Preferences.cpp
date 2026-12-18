@@ -124,3 +124,17 @@ TEST_CASE("Preferences - invalid gamepad values fall back to the defaults", "[pr
     REQUIRE(settings.gamepadScrollThreshold == 0.5f);
     REQUIRE(settings.gamepadCursorSpeed == 300.0f);
 }
+
+TEST_CASE("Preferences - cursor shadow offsets are read as x,y, invalid values keep the defaults", "[preferences]")
+{
+    cIniFile ini;
+    ini.setValue("SETTINGS", "CursorShadowOffset", "4, 3");
+    ini.setValue("SETTINGS", "CursorShadowOffsetMountain", "1");
+    InitialGameSettings settings;
+    Preferences::readSettings(ini.getSection("SETTINGS"), settings);
+
+    CHECK(settings.cursorShadowOffset.x == 4);
+    CHECK(settings.cursorShadowOffset.y == 3);
+    CHECK(settings.cursorShadowOffsetMountain.x == 1);
+    CHECK(settings.cursorShadowOffsetMountain.y == 1);
+}

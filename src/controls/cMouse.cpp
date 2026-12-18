@@ -30,6 +30,7 @@
 #include <iostream>
 #include "include/cAssert.h"
 #include "context/GraphicsContext.hpp"
+#include "include/Texture.hpp"
 #include "utils/cRectangle.h"
 
 cMouse::cMouse(GameContext *ctx) :
@@ -422,7 +423,7 @@ void cMouse::setMouseObserver(cInputObserver *mouseObserver)
 }
 
 
-void cMouse::draw()
+void cMouse::draw(bool overMountain)
 {
     int mouseDrawX = m_coords.x;
     int mouseDrawY = m_coords.y;
@@ -469,7 +470,16 @@ void cMouse::draw()
     }
 
     auto gfxdata = m_ctx->getGraphicsContext()->gfxdata;
-    m_sdlDrawer->renderSprite(gfxdata->getTexture(m_tileTextures[static_cast<size_t>(tile)]),mouseDrawX, mouseDrawY);
+    Texture *cursor = gfxdata->getTexture(m_tileTextures[static_cast<size_t>(tile)]);
+    if (cursor && cursor->tex) {
+        // drop shadow: the same texture tinted black and half transparent
+        const cPoint offset = overMountain ? m_settings->getCursorShadowOffsetMountain()
+                                           : m_settings->getCursorShadowOffset();
+        SDL_SetTextureColorMod(cursor->tex.get(), 0, 0, 0);
+        m_sdlDrawer->renderSprite(cursor, mouseDrawX + offset.x, mouseDrawY + offset.y, 128);
+        SDL_SetTextureColorMod(cursor->tex.get(), 255, 255, 255);
+    }
+    m_sdlDrawer->renderSprite(cursor, mouseDrawX, mouseDrawY);
 }
 
 bool cMouse::isNormalRightClick()

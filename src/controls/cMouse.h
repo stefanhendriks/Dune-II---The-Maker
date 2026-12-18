@@ -106,7 +106,8 @@ public:
 
     bool isTile(eMouseTile value);
 
-    void draw();
+    // overMountain picks the smaller drop shadow offset
+    void draw(bool overMountain = false);
 
     bool isNormalRightClick();
 

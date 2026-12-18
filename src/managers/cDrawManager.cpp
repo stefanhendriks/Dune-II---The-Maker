@@ -38,6 +38,7 @@
 #include "context/cGameObjectContext.h"
 #include "gameobjects/map/cMapCamera.h"
 #include "gameobjects/map/cMap.h"
+#include "gameobjects/map/TerrainTypes.hpp"
 #include "drawers/cSideBarDrawer.h"
 
 #include <SDL3/SDL.h>
@@ -293,9 +294,17 @@ void cDrawManager::drawMessage()
 
 void cDrawManager::drawCombatMouse()
 {
-    drawMouse();
-
     cGameControlsContext *context = m_player->getGameControlsContext();
+
+    // shrouded terrain must not be given away by the shadow
+    bool overMountain = false;
+    if (context->isMouseOnBattleField()) {
+        cMap *map = m_objects->getMap();
+        const int mouseCell = context->getMouseCell();
+        overMountain = map->getCellType(mouseCell) == TERRAIN_MOUNTAIN && map->isVisible(mouseCell, m_player);
+    }
+    m_mouseDrawer->draw(overMountain);
+
     if (m_drawToolTip && context->isMouseOnBattleField() ) {
         m_mouseDrawer->drawToolTip();
     }

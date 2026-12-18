@@ -46,9 +46,9 @@ cMouseDrawer::cMouseDrawer(cPlayer *thePlayer, cTextDrawer *textDrawer) : m_play
     m_textWriter = std::make_unique<cTextWriter>(textDrawer,12);
 }
 
-void cMouseDrawer::draw()
+void cMouseDrawer::draw(bool overMountain)
 {
-    m_mouse->draw();
+    m_mouse->draw(overMountain);
 }
 
 int cMouseDrawer::getDrawXToolTip(int width)

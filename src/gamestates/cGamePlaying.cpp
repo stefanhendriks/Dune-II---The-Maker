@@ -468,7 +468,6 @@ void cGamePlaying::drawCombatMouse() const
         cPoint endPoint = m_mouse->getDragLineEndPoint();
         m_sdlDrawer->renderLine(startPoint.x, startPoint.y, endPoint.x, endPoint.y, m_screenFader->getColorFadeSelectedLimited(Color::White, 0.5f));
     }
-    m_mouse->draw();
 
     if (m_settings->isDebugMode()) {
         int mouseCell = m_objects->getPlayer(HUMAN)->getGameControlsContext()->getMouseCell();

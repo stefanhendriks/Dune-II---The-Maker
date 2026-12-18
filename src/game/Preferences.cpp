@@ -19,6 +19,8 @@
 #include "controls/GamepadMath.hpp"
 #include "utils/cIniFile.h"
 #include "utils/InitialGameSettings.hpp"
+#include <cstdlib>
+#include <sstream>
 
 namespace Preferences {
 
@@ -49,6 +51,18 @@ float readGamepadValue(const cSection &section, const char *key, float min, floa
     } catch (const std::exception &) {
         return fallback;
     }
+}
+
+// "x,y" with both numbers within [-16, 16], anything else gives the fallback
+cPoint readOffset(const cSection &section, const char *key, cPoint fallback)
+{
+    std::istringstream in(section.getStringValue(key));
+    int x = 0;
+    int y = 0;
+    char comma = 0;
+    if (!(in >> x >> comma >> y) || comma != ',' || !(in >> std::ws).eof()) return fallback;
+    if (std::abs(x) > 16 || std::abs(y) > 16) return fallback;
+    return cPoint(x, y);
 }
 
 void set(cIniFile &ini, const char *key, const std::string &value)
@@ -93,6 +107,13 @@ void readSettings(const cSection &section, InitialGameSettings &settings)
         settings.scalingMode = section.getStringValue("ScalingMode") == "Letterbox"
             ? eScalingMode::LETTERBOX
             : eScalingMode::INTEGER_SCALE;
+    }
+    // not written to the preferences file: settings.ini stays the place to tune these
+    if (section.hasValue("CursorShadowOffset")) {
+        settings.cursorShadowOffset = readOffset(section, "CursorShadowOffset", settings.cursorShadowOffset);
+    }
+    if (section.hasValue("CursorShadowOffsetMountain")) {
+        settings.cursorShadowOffsetMountain = readOffset(section, "CursorShadowOffsetMountain", settings.cursorShadowOffsetMountain);
     }
     if (section.hasValue("AllowRepeatingReinforcements")) {
         settings.allowRepeatingReinforcements = section.getBoolean("AllowRepeatingReinforcements");
