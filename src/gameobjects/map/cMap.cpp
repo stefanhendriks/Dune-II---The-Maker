@@ -864,7 +864,7 @@ void cMap::drawHumanUnitHalos() const
     constexpr Uint8 bodyAlpha = 77;  // 30%
     constexpr Uint8 edgeAlpha = 166; // 65%
     constexpr float sizeFactor = 1.30f;
-    constexpr float holeFactor = 0.75f; // inner diameter relative to the outer one
+    constexpr float holeFactor = 0.55f; // inner diameter relative to the outer one
     constexpr float edgeWidth = 2.0f;
     for (int i = 0; i < m_objects->getUnitsSize(); i++) {
         cUnit *pUnit = m_objects->getUnit(i);
