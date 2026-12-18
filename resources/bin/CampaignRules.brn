@@ -12,6 +12,8 @@
 ;    idle, gathered in squad 2, and sent at a visible enemy once all three stand. A new enemy is picked when the
 ;    target is destroyed. Squads that lose tanks are refilled and keep attacking. In code the units and their
 ;    numbers differ per level and house (one to four tanks, launchers, infantry, quads) and are random.
+;  - attacks before mission 4 with three foot soldiers (squad 3), and in mission 3 also with two light
+;    vehicles (squad 4).
 ;  - fires the death hand at a visible enemy structure, else unit, and sends the saboteur (squad 5) into a
 ;    visible enemy structure, as the special weapon missions in code do.
 
@@ -187,6 +189,94 @@ COOLDOWN 0
 WHEN NOT enemy_detected() AND count_building(LIGHTFACTORY) < 1 AND count_unit(TRIKE) < 1 AND count_unit(RAIDER) < 1 AND count_unit(QUAD) < 1 AND count_unit(SOLDIER) < 1 AND NOT can_build_entity(SOLDIER)
 DO scout(TROOPER)
 PRIORITY 2
+COOLDOWN 0
+
+; Before mission 4 there is no heavy factory: three foot soldiers attack, from mission 3 on also two
+; light vehicles.
+[Rule: Build a INFANTRY for the early attack]
+WHEN mission_level() < 4 AND squad_size(3) < 3 AND idle_unit_count(INFANTRY) < 1 AND NOT is_training_unit(INFANTRY) AND factory_idle(BARRACKS) AND can_build_entity(INFANTRY) AND can_afford_entity(INFANTRY)
+DO train_unit(INFANTRY)
+PRIORITY 1
+COOLDOWN 0
+
+[Rule: Build a SOLDIER for the early attack]
+WHEN mission_level() < 4 AND squad_size(3) < 3 AND idle_unit_count(SOLDIER) < 1 AND NOT is_training_unit(SOLDIER) AND NOT can_build_entity(INFANTRY) AND factory_idle(BARRACKS) AND can_build_entity(SOLDIER) AND can_afford_entity(SOLDIER)
+DO train_unit(SOLDIER)
+PRIORITY 1
+COOLDOWN 0
+
+[Rule: Build a TROOPERS for the early attack]
+WHEN mission_level() < 4 AND squad_size(3) < 3 AND idle_unit_count(TROOPERS) < 1 AND NOT is_training_unit(TROOPERS) AND factory_idle(WOR) AND can_build_entity(TROOPERS) AND can_afford_entity(TROOPERS)
+DO train_unit(TROOPERS)
+PRIORITY 1
+COOLDOWN 0
+
+[Rule: Build a TROOPER for the early attack]
+WHEN mission_level() < 4 AND squad_size(3) < 3 AND idle_unit_count(TROOPER) < 1 AND NOT is_training_unit(TROOPER) AND NOT can_build_entity(TROOPERS) AND factory_idle(WOR) AND can_build_entity(TROOPER) AND can_afford_entity(TROOPER)
+DO train_unit(TROOPER)
+PRIORITY 1
+COOLDOWN 0
+
+[Rule: Gather the foot squad $u]
+FOR u IN INFANTRY, TROOPERS, SOLDIER, TROOPER
+WHEN mission_level() < 4 AND squad_size(3) < 3 AND 0 < idle_unit_count($u)
+DO assign_unit($u)
+SQUAD 3
+PRIORITY 1
+COOLDOWN 0
+
+[Rule: Pick a target for the foot squad]
+WHEN 0 < squad_size(3) AND NOT squad_has_target(3) AND NOT squad_size(3) < 3
+DO select_squad_target(ENEMY)
+SQUAD 3
+PRIORITY 2
+COOLDOWN 0
+
+[Rule: Attack with the foot squad]
+WHEN squad_has_target(3)
+DO move_squad()
+SQUAD 3
+PRIORITY 1
+COOLDOWN 0
+
+[Rule: Build a QUAD for the early attack]
+WHEN mission_level() IS 3 AND squad_size(4) < 2 AND idle_unit_count(QUAD) < 1 AND NOT is_training_unit(QUAD) AND factory_idle(LIGHTFACTORY) AND can_build_entity(QUAD) AND can_afford_entity(QUAD)
+DO train_unit(QUAD)
+PRIORITY 1
+COOLDOWN 0
+
+[Rule: Build a TRIKE for the early attack]
+WHEN mission_level() IS 3 AND squad_size(4) < 2 AND idle_unit_count(TRIKE) < 1 AND NOT is_training_unit(TRIKE) AND NOT can_build_entity(QUAD) AND factory_idle(LIGHTFACTORY) AND can_build_entity(TRIKE) AND can_afford_entity(TRIKE)
+DO train_unit(TRIKE)
+PRIORITY 1
+COOLDOWN 0
+
+[Rule: Build a RAIDER for the early attack]
+WHEN mission_level() IS 3 AND squad_size(4) < 2 AND idle_unit_count(RAIDER) < 1 AND NOT is_training_unit(RAIDER) AND NOT can_build_entity(QUAD) AND factory_idle(LIGHTFACTORY) AND can_build_entity(RAIDER) AND can_afford_entity(RAIDER)
+DO train_unit(RAIDER)
+PRIORITY 1
+COOLDOWN 0
+
+[Rule: Gather the light vehicles $u]
+FOR u IN QUAD, TRIKE, RAIDER
+WHEN mission_level() IS 3 AND squad_size(4) < 2 AND 0 < idle_unit_count($u)
+DO assign_unit($u)
+SQUAD 4
+PRIORITY 1
+COOLDOWN 0
+
+[Rule: Pick a target for the light vehicles]
+WHEN 0 < squad_size(4) AND NOT squad_has_target(4) AND NOT squad_size(4) < 2
+DO select_squad_target(ENEMY)
+SQUAD 4
+PRIORITY 2
+COOLDOWN 0
+
+[Rule: Attack with the light vehicles]
+WHEN squad_has_target(4)
+DO move_squad()
+SQUAD 4
+PRIORITY 1
 COOLDOWN 0
 
 [Rule: Build a tank for the attack]

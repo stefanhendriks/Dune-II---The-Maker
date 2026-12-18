@@ -1123,6 +1123,7 @@ TEST_CASE("Shipped campaign rules - without vehicles one soldier, or else one tr
         blackboard.idleFactories = {factory};
         blackboard.affordableUnits = {scout};
         blackboard.buildableUnits = {scout};
+        blackboard.squadSizes = {{brains::SquadId{3}, 3}}; // the attack squad is full
         FakeCommander commander;
         commander.canScout = true;
         brains::AIRuleRunner runner(shippedRules("CampaignRules.brn"));
@@ -1172,6 +1173,63 @@ TEST_CASE("Shipped campaign rules - the saboteur is sent at an enemy structure",
     blackboard.squadTargets = {brains::SquadId{5}};
     tick(runner, blackboard, commander, 1);
     CHECK(commander.moved_squads == std::vector<brains::SquadId>{brains::SquadId{5}});
+}
+
+TEST_CASE("Shipped campaign rules - missions 2 and 3 attack with three of the foot soldiers the house can build", "[ai][squad]")
+{
+    const std::vector<std::pair<structureID, unitTypeID>> houses = {
+        {structureID::BARRACKS, unitTypeID::INFANTRY},
+        {structureID::BARRACKS, unitTypeID::SOLDIER},
+        {structureID::WOR, unitTypeID::TROOPERS},
+        {structureID::WOR, unitTypeID::TROOPER},
+    };
+    for (const auto &[factory, type] : houses) {
+        FakeBlackboard blackboard;
+        blackboard.mission = 2;
+        blackboard.units = {{unitTypeID::HARVESTER, 2}};
+        blackboard.enemyDetected = true;
+        blackboard.idleFactories = {factory};
+        blackboard.affordableUnits = {type};
+        blackboard.buildableUnits = {type};
+        FakeCommander commander;
+        brains::AIRuleRunner runner(shippedRules("CampaignRules.brn"));
+
+        tick(runner, blackboard, commander, 1);
+        REQUIRE(commander.trained == std::vector<unitTypeID>{type});
+
+        blackboard.idleUnits = {{type, 1}};
+        tick(runner, blackboard, commander, 1);
+        REQUIRE(commander.assigned == std::vector<std::pair<brains::SquadId, unitTypeID>>{{brains::SquadId{3}, type}});
+
+        blackboard.idleUnits.clear();
+        blackboard.squadSizes = {{brains::SquadId{3}, 3}};
+        tick(runner, blackboard, commander, 1);
+        REQUIRE(commander.selected == std::vector<brains::SquadId>{brains::SquadId{3}});
+
+        blackboard.squadTargets = {brains::SquadId{3}};
+        tick(runner, blackboard, commander, 1);
+        CHECK(commander.moved_squads == std::vector<brains::SquadId>{brains::SquadId{3}});
+    }
+}
+
+TEST_CASE("Shipped campaign rules - light vehicles attack in mission 3 only", "[ai][squad]")
+{
+    for (int mission : {2, 3, 4}) {
+        FakeBlackboard blackboard;
+        blackboard.mission = mission;
+        blackboard.units = {{unitTypeID::HARVESTER, 2}};
+        blackboard.enemyDetected = true;
+        blackboard.idleUnits = {{unitTypeID::QUAD, 1}};
+        FakeCommander commander;
+        brains::AIRuleRunner runner(shippedRules("CampaignRules.brn"));
+
+        tick(runner, blackboard, commander, 1);
+
+        const std::vector<std::pair<brains::SquadId, unitTypeID>> expected =
+            mission == 3 ? std::vector<std::pair<brains::SquadId, unitTypeID>>{{brains::SquadId{4}, unitTypeID::QUAD}}
+            : std::vector<std::pair<brains::SquadId, unitTypeID>>{};
+        CHECK(commander.assigned == expected);
+    }
 }
 
 TEST_CASE("Shipped campaign rules - three tanks are built and gathered, then sent at an enemy", "[ai][squad]")
