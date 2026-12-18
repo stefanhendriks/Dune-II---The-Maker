@@ -61,7 +61,7 @@ enum class RuleAction {
     CANCEL_STRUCTURE, // the structure that waits to be placed is given up, its credits come back
     START_UPGRADE, // see AIRule::upgrade
     LAUNCH_SPECIAL, // see AIRule::launch
-    SCOUT, // a unit the engine picks explores the dark part of the map, see AICommander::scout()
+    SCOUT, // a unit the engine picks (of the named type, if any) explores the dark part of the map, see AICommander::scout()
     RESERVE_MONEY, // see AIRule::reserve
     REPAIR_STRUCTURE, // see AIRule::belowPercent
     RECALL_DAMAGED_UNITS, // see AIRule::belowPercent; of AIRule::squad when there is one
@@ -304,7 +304,7 @@ struct AIRule {
     BrainTicks maxCooldown{}; // above cooldown: every wait is a random one in between
     std::optional<Cells> unitRange{};
     std::optional<Assignment> assignment{};
-    std::optional<unitTypeID> unit{}; // of TRAIN_UNIT, ASSIGN_UNIT and ORDER_FROM_STARPORT
+    std::optional<unitTypeID> unit{}; // of TRAIN_UNIT, ASSIGN_UNIT, ORDER_FROM_STARPORT and SCOUT
     std::optional<upgradeTypeID> upgrade{}; // of START_UPGRADE
     std::optional<SpecialLaunch> launch{}; // of LAUNCH_SPECIAL
     // of RESERVE_MONEY: an amount (a whole number or a variable), or what to reserve the cost of

@@ -85,7 +85,6 @@ std::optional<RuleAction> toAction(const std::string& word)
     if (word == "move_squad") return RuleAction::MOVE_SQUAD;
     if (word == "train_missing_unit") return RuleAction::TRAIN_MISSING_UNIT;
     if (word == "assign_missing_unit") return RuleAction::ASSIGN_MISSING_UNIT;
-    if (word == "scout") return RuleAction::SCOUT;
     return std::nullopt;
 }
 
@@ -982,6 +981,8 @@ private:
             readAssignUnit(rule, words);
         } else if (words.front() == "select_squad_target") {
             readSelectSquadTarget(rule, words);
+        } else if (words.front() == "scout") {
+            readScout(rule, words);
         } else if (const std::optional<RuleAction> action = toActionCall(words)) {
             rule.action = *action;
         } else {
@@ -1011,6 +1012,19 @@ private:
         } else {
             rule.structure = cIniUtils::findStructureType(words[2]);
             if (!rule.structure) fail(std::format("{}() needs a structure, '{}' is not one", words.front(), words[2]));
+        }
+    }
+
+    // scout() or scout(<unit>), the unit named as in units.ini
+    void readScout(AIRule& rule, const std::vector<std::string>& words)
+    {
+        rule.action = RuleAction::SCOUT;
+        const bool hasUnit = words.size() == 4;
+        if ((words.size() != 3 && !hasUnit) || words[1] != "(" || words.back() != ")") {
+            fail("scout() needs nothing or a unit");
+        } else if (hasUnit) {
+            rule.unit = cIniUtils::findUnitType(words[2]);
+            if (!rule.unit) fail(std::format("scout() needs a unit, '{}' is not one", words[2]));
         }
     }
 

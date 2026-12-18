@@ -91,8 +91,9 @@ public:
 
     // one unit of the engine's choice explores: it goes to a random cell that is still dark, and on to the next
     // one once that cell is explored or the unit has stopped. Nothing happens while it is on its way, when there is
-    // no unit to scout with, or no dark cell left.
-    virtual bool scout() { return false; }
+    // no unit to scout with, or no dark cell left. The unit is of the given type, or else of the kind the house
+    // scouts with; every type has its own scout.
+    virtual bool scout(std::optional<unitTypeID> /*type*/) { return false; }
 
     // The three actions below return whether they did something.
 

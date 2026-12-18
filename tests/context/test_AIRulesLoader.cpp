@@ -947,9 +947,15 @@ TEST_CASE("AIRulesLoader reads scout()", "[ai][rules]")
     REQUIRE(result.success);
     CHECK(result.rules[0].action == RuleAction::SCOUT);
     CHECK(result.rules[0].isGameRule());
+    CHECK_FALSE(result.rules[0].unit);
+
+    const LoadResult named = loadRules("[Rule: a]\nWHEN money() > 0\nDO scout(DEVASTATOR)" + tail);
+    REQUIRE(named.success);
+    CHECK(named.rules[0].unit == unitTypeID::DEVASTATOR);
 
     CHECK_FALSE(loadRules("[Rule: a]\nWHEN money() > 0\nDO scout" + tail).success);
-    CHECK_FALSE(loadRules("[Rule: a]\nWHEN money() > 0\nDO scout(TRIKE)" + tail).success);
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN money() > 0\nDO scout(NOTHING)" + tail).success);
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN money() > 0\nDO scout(TRIKE, QUAD)" + tail).success);
     CHECK_FALSE(loadRules("[Rule: a]\nWHEN idle()\nDO scout()" + tail).success);
 }
 
