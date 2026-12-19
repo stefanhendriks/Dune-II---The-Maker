@@ -150,7 +150,7 @@ private:
         else if (type == structureID::WOR) {
             // Harkonnen have their own infantry instead of the normal trooper (#1962)
             if (house == houseID::HARKONNEN) {
-                m_items.insert({"HARKONNEN_TROOPER", "HARKONNEN_GUNNER"});
+                m_items.insert("HARKONNEN_TROOPER");
             } else {
                 m_items.insert("TROOPER");
             }
@@ -285,6 +285,10 @@ TEST_CASE("every upgrade of upgrades.ini is in the tech tree of a house, and eve
         REQUIRE(type != upgradeTypeID::INVALID);
         inUpgradesIni.insert(type);
     }
+
+    // the Harkonnen Gunner is out of the game until he returns as a tech level 10 unit
+    // TODO(#2091) - put his squad upgrade back in the Harkonnen tech tree
+    inUpgradesIni.erase(upgradeTypeID::WOR_HARKONNEN_GUNNERS);
 
     CHECK(inTrees == inUpgradesIni);
 }
