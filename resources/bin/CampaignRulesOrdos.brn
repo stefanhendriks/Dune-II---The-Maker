@@ -1,0 +1,56 @@
+; The campaign computer player of the Ordos: what differs per house. The rest is in CampaignRulesCommon.brn.
+
+[Meta]
+name = "Campaign Rebuild (Ordos)"
+
+[StateVariables]
+common_loaded = FALSE
+light_phase = 0
+main_phase = 0
+air_phase = 0
+want_quad = 0
+main_tank = 0
+main_siege = 0
+air_orni = 0
+
+[Rule: Load the common campaign rules]
+WHEN common_loaded IS FALSE
+DO load_rules("CampaignRulesCommon.brn")
+PRIORITY 11
+COOLDOWN 0
+
+[Rule: Roll want_quad, mission 3]
+WHEN light_phase IS 0 AND mission_level() IS 3
+DO SET want_quad TO chance(1, 2)
+PRIORITY 8
+COOLDOWN 0
+
+[Rule: Roll want_quad, mission 4]
+WHEN light_phase IS 0 AND mission_level() IS 4
+DO SET want_quad TO chance(1, 3)
+PRIORITY 8
+COOLDOWN 0
+
+[Rule: Roll want_quad, missions 5 to 8]
+WHEN light_phase IS 0 AND 4 < mission_level() AND mission_level() < 9
+DO SET want_quad TO chance(1, 2)
+PRIORITY 8
+COOLDOWN 0
+
+[Rule: Roll main_tank, mission 5]
+WHEN main_phase IS 0 AND mission_level() IS 5
+DO SET main_tank TO chance(4, 5)
+PRIORITY 8
+COOLDOWN 0
+
+[Rule: Roll main_siege, missions 6 to 9]
+WHEN main_phase IS 0 AND 5 < mission_level()
+DO SET main_siege TO chance(3, 5)
+PRIORITY 8
+COOLDOWN 0
+
+[Rule: Roll air_orni, missions 7 to 9]
+WHEN air_phase IS 0 AND 6 < mission_level()
+DO SET air_orni TO chance(1, 2)
+PRIORITY 8
+COOLDOWN 0

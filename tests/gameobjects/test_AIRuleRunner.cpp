@@ -308,6 +308,30 @@ brains::AIRuleSet shippedRules(const std::string &filename = "SandwormRules.brn"
     return rules;
 }
 
+// the name in CampaignRules<name>.brn
+std::string campaignHouseName(houseID house)
+{
+    switch (house) {
+        case houseID::HARKONNEN: return "Harkonnen";
+        case houseID::ORDOS: return "Ordos";
+        case houseID::SARDAUKAR: return "Sardaukar";
+        default: return "Atreides";
+    }
+}
+
+// the campaign rules of a house, after their first tick: that loads the common rules
+brains::AIRuleRunner campaignRunner(houseID house = houseID::ATREIDES)
+{
+    brains::AIRuleRunner runner(shippedRules("CampaignRules" + campaignHouseName(house) + ".brn"));
+    FakeCommander commander;
+    commander.files["CampaignRulesCommon.brn"] = shippedRules("CampaignRulesCommon.brn");
+    FakeBlackboard blackboard;
+    brains::ScriptMemory memory;
+    runner.think(blackboard, memory, commander, false);
+    REQUIRE(commander.filesAsked == std::vector<std::string>{"CampaignRulesCommon.brn"});
+    return runner;
+}
+
 void tick(brains::AIRuleRunner &runner, const FakeBlackboard &blackboard, FakeCommander &commander, int times, bool controlsWorms = true,
           brains::ScriptMemory *memory = nullptr)
 {
@@ -938,7 +962,7 @@ TEST_CASE("Shipped campaign rules - nothing is rebuilt or scouted for 4 minutes,
     blackboard.affordableStructures = {structureID::WINDTRAP};
     FakeCommander commander;
     commander.canScout = true;
-    brains::AIRuleRunner runner(shippedRules("CampaignRules.brn"));
+    brains::AIRuleRunner runner = campaignRunner();
     brains::ScriptMemory memory;
 
     blackboard.time = AFTER_QUIET_START - 1;
@@ -961,7 +985,7 @@ TEST_CASE("Shipped campaign rules - detecting the enemy ends the quiet start", "
     blackboard.affordableStructures = {structureID::WINDTRAP};
     blackboard.enemyDetected = true;
     FakeCommander commander;
-    brains::AIRuleRunner runner(shippedRules("CampaignRules.brn"));
+    brains::AIRuleRunner runner = campaignRunner();
 
     tick(runner, blackboard, commander, 1);
 
@@ -975,7 +999,7 @@ TEST_CASE("Shipped campaign rules - a destroyed structure is rebuilt when the ya
     blackboard.lost = {{structureID::WINDTRAP, 1}};
     blackboard.units = {{unitTypeID::HARVESTER, 2}};
     FakeCommander commander;
-    brains::AIRuleRunner runner(shippedRules("CampaignRules.brn"));
+    brains::AIRuleRunner runner = campaignRunner();
 
     tick(runner, blackboard, commander, 1);
     REQUIRE(commander.built.empty()); // the yard is busy
@@ -999,7 +1023,7 @@ TEST_CASE("Shipped campaign rules - a finished structure is placed, and goes bef
     blackboard.affordableStructures = {structureID::WINDTRAP};
     blackboard.awaitingPlacement = true;
     FakeCommander commander;
-    brains::AIRuleRunner runner(shippedRules("CampaignRules.brn"));
+    brains::AIRuleRunner runner = campaignRunner();
 
     tick(runner, blackboard, commander, 1);
 
@@ -1013,7 +1037,7 @@ TEST_CASE("Shipped campaign rules - an attacked or decaying structure is repaire
         FakeBlackboard blackboard;
         blackboard.units = {{unitTypeID::HARVESTER, 2}};
         FakeCommander commander;
-        brains::AIRuleRunner runner(shippedRules("CampaignRules.brn"));
+        brains::AIRuleRunner runner = campaignRunner();
         brains::ScriptMemory memory;
         memory.setVar(alarm, brains::ScriptValue{1});
 
@@ -1034,7 +1058,7 @@ TEST_CASE("Shipped campaign rules - an attack on a unit recalls the badly damage
     FakeBlackboard blackboard;
     blackboard.units = {{unitTypeID::HARVESTER, 2}};
     FakeCommander commander;
-    brains::AIRuleRunner runner(shippedRules("CampaignRules.brn"));
+    brains::AIRuleRunner runner = campaignRunner();
     brains::ScriptMemory memory;
 
     runner.think(blackboard, memory, commander, true);
@@ -1055,7 +1079,7 @@ TEST_CASE("Shipped campaign rules - idle units answer an attack on a structure o
         blackboard.units = {{unitTypeID::HARVESTER, 2}};
         blackboard.randomResult = 0;
         FakeCommander commander;
-        brains::AIRuleRunner runner(shippedRules("CampaignRules.brn"));
+        brains::AIRuleRunner runner = campaignRunner();
         brains::ScriptMemory memory;
         memory.setVar("threat_cell", brains::ScriptValue{123});
         memory.setVar(alarm, brains::ScriptValue{1});
@@ -1078,7 +1102,7 @@ TEST_CASE("Shipped campaign rules - an attack on the construction yard or repair
         FakeBlackboard blackboard;
         blackboard.units = {{unitTypeID::HARVESTER, 2}};
         FakeCommander commander;
-        brains::AIRuleRunner runner(shippedRules("CampaignRules.brn"));
+        brains::AIRuleRunner runner = campaignRunner();
         brains::ScriptMemory memory;
         memory.setVar("threat_cell", brains::ScriptValue{123});
         memory.setVar(alarm, brains::ScriptValue{1});
@@ -1098,7 +1122,7 @@ TEST_CASE("Shipped campaign rules - harvesters are replaced up to two, one at a 
     blackboard.idleFactories = {structureID::HEAVYFACTORY};
     blackboard.affordableUnits = {unitTypeID::HARVESTER};
     FakeCommander commander;
-    brains::AIRuleRunner runner(shippedRules("CampaignRules.brn"));
+    brains::AIRuleRunner runner = campaignRunner();
 
     tick(runner, blackboard, commander, 1);
     REQUIRE(commander.trained == std::vector<unitTypeID>{unitTypeID::HARVESTER});
@@ -1223,7 +1247,7 @@ TEST_CASE("Shipped campaign rules - every house trains its own scout when it has
         blackboard.affordableUnits = offered;
         blackboard.buildableUnits = offered;
         FakeCommander commander;
-        brains::AIRuleRunner runner(shippedRules("CampaignRules.brn"));
+        brains::AIRuleRunner runner = campaignRunner();
 
         tick(runner, blackboard, commander, 1);
         CHECK(commander.trained == std::vector<unitTypeID>{scout});
@@ -1242,7 +1266,7 @@ TEST_CASE("Shipped campaign rules - the scout explores until an enemy is detecte
     blackboard.structures = {{structureID::LIGHTFACTORY, 1}};
     FakeCommander commander;
     commander.canScout = true;
-    brains::AIRuleRunner runner(shippedRules("CampaignRules.brn"));
+    brains::AIRuleRunner runner = campaignRunner();
 
     tick(runner, blackboard, commander, 2);
     REQUIRE(commander.scoutCalls == 2);
@@ -1270,7 +1294,7 @@ TEST_CASE("Shipped campaign rules - without vehicles one soldier, or else one tr
         blackboard.squadSizes = {{brains::SquadId{3}, 3}}; // the attack squad is full
         FakeCommander commander;
         commander.canScout = true;
-        brains::AIRuleRunner runner(shippedRules("CampaignRules.brn"));
+        brains::AIRuleRunner runner = campaignRunner();
 
         tick(runner, blackboard, commander, 1);
 
@@ -1292,7 +1316,7 @@ TEST_CASE("Shipped campaign rules - harvesters, attack groups and the death hand
     blackboard.readySpecials = {brains::SpecialType::DEATHHAND};
     FakeCommander commander;
     commander.specialsWaiting = {brains::SpecialType::DEATHHAND};
-    brains::AIRuleRunner runner(shippedRules("CampaignRules.brn"));
+    brains::AIRuleRunner runner = campaignRunner();
     brains::ScriptMemory memory;
 
     tick(runner, blackboard, commander, 3, false, &memory);
@@ -1312,7 +1336,7 @@ TEST_CASE("Shipped campaign rules - the death hand is fired as soon as it is rea
     blackboard.units = {{unitTypeID::HARVESTER, 2}};
     blackboard.enemyDetected = true;
     FakeCommander commander;
-    brains::AIRuleRunner runner(shippedRules("CampaignRules.brn"));
+    brains::AIRuleRunner runner = campaignRunner();
 
     tick(runner, blackboard, commander, 1);
     REQUIRE(commander.launched.empty());
@@ -1331,7 +1355,7 @@ TEST_CASE("Shipped campaign rules - the saboteur is sent at an enemy structure",
     blackboard.enemyDetected = true;
     blackboard.idleUnits = {{unitTypeID::SABOTEUR, 1}};
     FakeCommander commander;
-    brains::AIRuleRunner runner(shippedRules("CampaignRules.brn"));
+    brains::AIRuleRunner runner = campaignRunner();
 
     tick(runner, blackboard, commander, 1);
     REQUIRE(commander.assigned == std::vector<std::pair<brains::SquadId, unitTypeID>>{{brains::SquadId{5}, unitTypeID::SABOTEUR}});
@@ -1356,7 +1380,7 @@ TEST_CASE("Shipped campaign rules - a house without vehicles trains a soldier to
     blackboard.affordableUnits = {unitTypeID::SOLDIER};
     blackboard.buildableUnits = {unitTypeID::SOLDIER};
     FakeCommander commander;
-    brains::AIRuleRunner runner(shippedRules("CampaignRules.brn"));
+    brains::AIRuleRunner runner = campaignRunner();
 
     tick(runner, blackboard, commander, 1);
 
@@ -1376,11 +1400,10 @@ std::map<std::string, int> rolledGroups(int mission, houseID house, bool most)
     FakeBlackboard blackboard;
     blackboard.enemyDetected = true;
     blackboard.mission = mission;
-    blackboard.house = house;
     blackboard.highestRolls = most;
     FakeCommander commander;
     brains::ScriptMemory memory;
-    brains::AIRuleRunner runner(shippedRules("CampaignRules.brn"));
+    brains::AIRuleRunner runner = campaignRunner(house);
     tick(runner, blackboard, commander, 1, false, &memory);
 
     std::map<std::string, int> rolled;
@@ -1395,6 +1418,16 @@ std::map<std::string, int> rolledGroups(int mission, houseID house, bool most)
 
 using Groups = std::map<std::string, int>;
 
+}
+
+TEST_CASE("Shipped campaign rules - a house file and the common file have no rule of the same name", "[ai][squad]")
+{
+    // a loaded rule replaces the running rule of the same name
+    for (houseID house : {houseID::ATREIDES, houseID::HARKONNEN, houseID::ORDOS, houseID::SARDAUKAR}) {
+        const std::size_t own = shippedRules("CampaignRules" + campaignHouseName(house) + ".brn").rules.size();
+        const std::size_t common = shippedRules("CampaignRulesCommon.brn").rules.size();
+        CHECK(campaignRunner(house).snapshot({}).rules.size() == own + common);
+    }
 }
 
 TEST_CASE("Shipped campaign rules - the attack groups differ per mission", "[ai][squad]")
@@ -1440,12 +1473,11 @@ TEST_CASE("Shipped campaign rules - foot soldiers are troopers for Harkonnen and
         const bool heavy = house == houseID::HARKONNEN || house == houseID::SARDAUKAR;
         FakeBlackboard blackboard;
         blackboard.mission = 2;
-        blackboard.house = house;
         blackboard.units = {{unitTypeID::HARVESTER, 2}};
         blackboard.enemyDetected = true;
         blackboard.idleUnits = {{unitTypeID::SOLDIER, 1}, {unitTypeID::TROOPER, 1}};
         FakeCommander commander;
-        brains::AIRuleRunner runner(shippedRules("CampaignRules.brn"));
+        brains::AIRuleRunner runner = campaignRunner(house);
 
         tick(runner, blackboard, commander, 1);
 
@@ -1466,7 +1498,7 @@ TEST_CASE("Shipped campaign rules - a group waits for every unit it can build, l
     blackboard.buildableUnits = {unitTypeID::TANK, unitTypeID::QUAD};
     FakeCommander commander;
     brains::ScriptMemory memory;
-    brains::AIRuleRunner runner(shippedRules("CampaignRules.brn"));
+    brains::AIRuleRunner runner = campaignRunner();
     const auto think = [&] { tick(runner, blackboard, commander, 1, false, &memory); };
     const auto selectedMain = [&] { return std::ranges::count(commander.selected, MAIN); };
 

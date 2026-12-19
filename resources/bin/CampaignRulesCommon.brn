@@ -1,3 +1,5 @@
+; The rules all houses of the campaign computer player share. The rules brain runs the file of the house
+; (CampaignRules<House>.brn), which loads this one; what differs per house is in that file.
 ; The campaign computer player, as the rules brain plays it (cPlayerBrainCampaign does the same in code).
 ; The campaign brain has no build order of its own: the base comes with the scenario. It starts quiet:
 ; nothing is rebuilt or scouted for the first 4 minutes (game_time() 2400) or until the enemy is detected,
@@ -27,6 +29,7 @@
 name = "Campaign Rebuild"
 
 [StateVariables]
+common_loaded = FALSE
 base_attacked = FALSE
 structure_decayed = FALSE
 unit_attacked = FALSE
@@ -57,6 +60,13 @@ extra_launcher = 0
 extra_siege = 0
 air_orni = 0
 awake = FALSE
+
+; load_rules() of the house file adds these rules; this keeps it from loading them again
+[Rule: The common campaign rules are loaded]
+WHEN common_loaded IS FALSE
+DO SET common_loaded TO TRUE
+PRIORITY 12
+COOLDOWN 0
 
 ; The quiet start is over after 4 minutes, or once the enemy is detected. There is no OR, hence two rules.
 [Rule: Wake up after 4 minutes]
@@ -245,21 +255,7 @@ COOLDOWN 0
 ; The attack groups, per mission and house as the campaign brain makes them. Each group is a squad with a
 ; phase: 0 roll how many units it wants (until the enemy is detected), 1 gather and train them, 2 attack until the squad is gone.
 ; A unit the player can not build now is not waited for. want_ and _phase variables belong to one group.
-
-[Rule: Foot soldiers of HARKONNEN are troopers]
-WHEN is_house(HARKONNEN)
-DO SET heavy_foot TO TRUE
-PRIORITY 9
-COOLDOWN 0
-
-[Rule: Foot soldiers of SARDAUKAR are troopers]
-WHEN is_house(SARDAUKAR)
-DO SET heavy_foot TO TRUE
-PRIORITY 9
-COOLDOWN 0
-
 ; Foot soldiers: soldiers or troopers (want_sol), infantry or troopers squads (want_inf).
-
 [Rule: Roll want_sol, mission 2]
 WHEN foot_phase IS 0 AND mission_level() IS 2
 DO SET want_sol TO 2
@@ -297,7 +293,6 @@ PRIORITY 8
 COOLDOWN 0
 
 ; Light vehicles: trikes or raiders (want_trike) and quads. Harkonnen and Sardaukar have only quads.
-
 [Rule: Roll want_trike, missions 3 to 8]
 WHEN light_phase IS 0 AND 2 < mission_level() AND mission_level() < 9
 DO SET want_trike TO 1
@@ -310,60 +305,6 @@ DO SET want_trike TO 2
 PRIORITY 8
 COOLDOWN 0
 
-[Rule: Roll want_quad, mission 3]
-WHEN light_phase IS 0 AND mission_level() IS 3
-DO SET want_quad TO chance(1, 2)
-PRIORITY 8
-COOLDOWN 0
-
-[Rule: Roll want_quad, mission 3 (HARKONNEN)]
-WHEN light_phase IS 0 AND mission_level() IS 3 AND is_house(HARKONNEN)
-DO SET want_quad TO chance(2, 4)
-PRIORITY 7
-COOLDOWN 0
-
-[Rule: Roll want_quad, mission 3 (SARDAUKAR)]
-WHEN light_phase IS 0 AND mission_level() IS 3 AND is_house(SARDAUKAR)
-DO SET want_quad TO chance(2, 4)
-PRIORITY 7
-COOLDOWN 0
-
-[Rule: Roll want_quad, mission 4]
-WHEN light_phase IS 0 AND mission_level() IS 4
-DO SET want_quad TO chance(1, 3)
-PRIORITY 8
-COOLDOWN 0
-
-[Rule: Roll want_quad, mission 4 (HARKONNEN)]
-WHEN light_phase IS 0 AND mission_level() IS 4 AND is_house(HARKONNEN)
-DO SET want_quad TO chance(2, 3)
-PRIORITY 7
-COOLDOWN 0
-
-[Rule: Roll want_quad, mission 4 (SARDAUKAR)]
-WHEN light_phase IS 0 AND mission_level() IS 4 AND is_house(SARDAUKAR)
-DO SET want_quad TO chance(2, 3)
-PRIORITY 7
-COOLDOWN 0
-
-[Rule: Roll want_quad, missions 5 to 8]
-WHEN light_phase IS 0 AND 4 < mission_level() AND mission_level() < 9
-DO SET want_quad TO chance(1, 2)
-PRIORITY 8
-COOLDOWN 0
-
-[Rule: Roll want_quad, missions 5 to 8 (HARKONNEN)]
-WHEN light_phase IS 0 AND 4 < mission_level() AND mission_level() < 9 AND is_house(HARKONNEN)
-DO SET want_quad TO chance(1, 3)
-PRIORITY 7
-COOLDOWN 0
-
-[Rule: Roll want_quad, missions 5 to 8 (SARDAUKAR)]
-WHEN light_phase IS 0 AND 4 < mission_level() AND mission_level() < 9 AND is_house(SARDAUKAR)
-DO SET want_quad TO chance(1, 3)
-PRIORITY 7
-COOLDOWN 0
-
 [Rule: Roll want_quad, mission 9]
 WHEN light_phase IS 0 AND mission_level() IS 9
 DO SET want_quad TO 2
@@ -371,7 +312,6 @@ PRIORITY 8
 COOLDOWN 0
 
 ; The main force, from mission 4 on.
-
 [Rule: Roll main_quad, missions 4 to 9]
 WHEN main_phase IS 0 AND 3 < mission_level()
 DO SET main_quad TO 1
@@ -390,34 +330,10 @@ DO SET main_tank TO chance(1, 3)
 PRIORITY 8
 COOLDOWN 0
 
-[Rule: Roll main_tank, mission 5]
-WHEN main_phase IS 0 AND mission_level() IS 5
-DO SET main_tank TO chance(1, 4)
-PRIORITY 8
-COOLDOWN 0
-
-[Rule: Roll main_tank, mission 5 (ORDOS)]
-WHEN main_phase IS 0 AND mission_level() IS 5 AND is_house(ORDOS)
-DO SET main_tank TO chance(4, 5)
-PRIORITY 7
-COOLDOWN 0
-
 [Rule: Roll main_tank, missions 6 to 9]
 WHEN main_phase IS 0 AND 5 < mission_level()
 DO SET main_tank TO chance(2, 5)
 PRIORITY 8
-COOLDOWN 0
-
-[Rule: Leave out main_tank, missions 6 to 8]
-WHEN main_phase IS 0 AND 5 < mission_level() AND mission_level() < 9 AND NOT is_house(ORDOS) AND 75 < chance(1, 100)
-DO SET main_tank TO 0
-PRIORITY 6
-COOLDOWN 0
-
-[Rule: Leave out main_tank, mission 9]
-WHEN main_phase IS 0 AND mission_level() IS 9 AND NOT is_house(ORDOS) AND 35 < chance(1, 100)
-DO SET main_tank TO 0
-PRIORITY 6
 COOLDOWN 0
 
 [Rule: Roll main_launcher, mission 5]
@@ -435,24 +351,6 @@ COOLDOWN 0
 [Rule: Leave out main_launcher, missions 5 to 8]
 WHEN main_phase IS 0 AND 4 < mission_level() AND mission_level() < 9 AND 75 < chance(1, 100)
 DO SET main_launcher TO 0
-PRIORITY 6
-COOLDOWN 0
-
-[Rule: Roll main_siege, missions 6 to 9]
-WHEN main_phase IS 0 AND 5 < mission_level()
-DO SET main_siege TO chance(3, 6)
-PRIORITY 8
-COOLDOWN 0
-
-[Rule: Roll main_siege, missions 6 to 9 (ORDOS)]
-WHEN main_phase IS 0 AND 5 < mission_level() AND is_house(ORDOS)
-DO SET main_siege TO chance(3, 5)
-PRIORITY 7
-COOLDOWN 0
-
-[Rule: Leave out main_siege, missions 6 to 8]
-WHEN main_phase IS 0 AND 5 < mission_level() AND mission_level() < 9 AND NOT is_house(ORDOS) AND 75 < chance(1, 100)
-DO SET main_siege TO 0
 PRIORITY 6
 COOLDOWN 0
 
@@ -475,7 +373,6 @@ PRIORITY 8
 COOLDOWN 0
 
 ; A second force, from mission 5 on.
-
 [Rule: Roll extra_tank, missions 5 to 9]
 WHEN extra_phase IS 0 AND 4 < mission_level()
 DO SET extra_tank TO 2
@@ -506,13 +403,7 @@ DO SET extra_siege TO 0
 PRIORITY 6
 COOLDOWN 0
 
-; Ornithopters from mission 7 on, only for Atreides and Ordos.
-
-[Rule: Roll air_orni, missions 7 to 9]
-WHEN air_phase IS 0 AND 6 < mission_level() AND NOT is_house(SARDAUKAR)
-DO SET air_orni TO chance(1, 2)
-PRIORITY 8
-COOLDOWN 0
+; Ornithopters from mission 7 on (squad 7): the house files roll air_orni, Sardaukar has none.
 
 [Rule: The foot soldiers are rolled]
 WHEN foot_phase IS 0 AND enemy_detected()
@@ -545,7 +436,6 @@ PRIORITY 5
 COOLDOWN 0
 
 ; Squad 3: the foot soldiers.
-
 [Rule: Gather SOLDIER for squad 3]
 WHEN foot_phase IS 1 AND heavy_foot IS FALSE AND squad_size(3, SOLDIER) < want_sol AND 0 < idle_unit_count(SOLDIER)
 DO assign_unit(SOLDIER)
@@ -639,7 +529,6 @@ PRIORITY 3
 COOLDOWN 0
 
 ; Squad 4: the light vehicles.
-
 [Rule: Gather TRIKE for squad 4]
 WHEN light_phase IS 1 AND squad_size(4, TRIKE) < want_trike AND 0 < idle_unit_count(TRIKE)
 DO assign_unit(TRIKE)
@@ -720,7 +609,6 @@ PRIORITY 3
 COOLDOWN 0
 
 ; Squad 2: the main force.
-
 [Rule: Gather QUAD for squad 2]
 WHEN main_phase IS 1 AND squad_size(2, QUAD) < main_quad AND 0 < idle_unit_count(QUAD)
 DO assign_unit(QUAD)
@@ -853,7 +741,6 @@ PRIORITY 3
 COOLDOWN 0
 
 ; Squad 6: the extra force.
-
 [Rule: Gather TANK for squad 6]
 WHEN extra_phase IS 1 AND squad_size(6, TANK) < extra_tank AND 0 < idle_unit_count(TANK)
 DO assign_unit(TANK)
@@ -934,7 +821,6 @@ PRIORITY 3
 COOLDOWN 0
 
 ; Squad 7: the ornithopters.
-
 [Rule: Gather ORNITHOPTER for squad 7]
 WHEN air_phase IS 1 AND squad_size(7, ORNITHOPTER) < air_orni AND 0 < idle_unit_count(ORNITHOPTER)
 DO assign_unit(ORNITHOPTER)
