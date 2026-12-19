@@ -1379,7 +1379,8 @@ void checkOnlyKeyValues(const cSection& section, const std::string& name, std::v
     }
 }
 
-// the INI reader keeps one of the values, the rule file has to say which one is meant
+// the INI reader keeps the last value, the rule file has to say which one is meant.
+// Only for [StateVariables] and [Alarms]: a name given twice elsewhere, like in [Meta], is not checked.
 void checkNoDuplicateNames(const cSection& section, const std::string& name, std::vector<std::string>& errors)
 {
     for (const std::string& key : section.getDuplicateKeys()) {
