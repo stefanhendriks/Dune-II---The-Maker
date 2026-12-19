@@ -24,7 +24,7 @@
 #include "sidebar/cSideBar.h"
 #include "sidebar/cSideBarFactory.h"
 #include "brains/cPlayerBrainSkirmish.h"
-#include "brains/cPlayerBrainCampaign.h"
+#include "brains/cPlayerBrainRules.h"
 #include "brains/superweapon/cPlayerBrainFremenSuperWeapon.h"
 #include "brains/cPlayerBrainSandworm.h"
 #include "game/cGameSettings.h"
@@ -178,7 +178,7 @@ void cPlayers::initPlayers(bool rememberHouse, cGameSettings* gameSettings, s_Da
                         brain = std::make_unique<brains::cPlayerBrainSkirmish>(pPlayer);
                     }
                     else {
-                        brain = std::make_unique<brains::cPlayerBrainCampaign>(pPlayer, dataCampaign);
+                        brain = std::make_unique<brains::cPlayerBrainRules>(pPlayer, brains::cPlayerBrainRules::Rules::CAMPAIGN, dataCampaign);
                         autoSlabStructures = true;  // campaign based AI's autoslab structures...
                     }
                 }
