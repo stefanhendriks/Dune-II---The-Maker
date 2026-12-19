@@ -40,6 +40,11 @@ public:
 
     [[nodiscard]] std::vector<std::string> getKeys() const;
 
+    // Keys that addValue() got more than once, for loaders that reject that
+    [[nodiscard]] const std::vector<std::string> &getDuplicateKeys() const {
+        return m_duplicateKeys;
+    }
+
     bool addData(const std::string &data);
 
     [[nodiscard]] std::string getStringValue(const std::string &key) const;
@@ -76,6 +81,7 @@ private:
     std::string m_sectionName;
     std::vector<std::string> m_dataConfs;
     std::map<std::string, std::string> m_sectionConf;
+    std::vector<std::string> m_duplicateKeys;
 };
 
 class cIniFile {

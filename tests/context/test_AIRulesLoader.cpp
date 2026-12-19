@@ -609,6 +609,11 @@ TEST_CASE("AIRulesLoader reads launch_special() with and without a target", "[ai
 
     CHECK_FALSE(read("launch_special()").success);
     CHECK_FALSE(read("launch_special(NUKE)").success);
+    for (const std::string& arriving : {"SABOTEUR", "FREMEN"}) {
+        const LoadResult refused = read("launch_special(" + arriving + ")");
+        REQUIRE(refused.errors.size() == 1);
+        CHECK(refused.errors.front() == "rule [a]: launch_special() only fires DEATHHAND: the saboteur and the fremen arrive by themselves");
+    }
     CHECK_FALSE(read("launch_special(DEATHHAND, -1)").success);
     CHECK_FALSE(read("launch_special(DEATHHAND, ENEMY, 3)").success);
     CHECK_FALSE(loadRules("[Rule: a]\nWHEN idle()\nDO launch_special(DEATHHAND)" + tail).success);
@@ -1046,4 +1051,17 @@ TEST_CASE("AIRulesLoader reads the defence words", "[ai][rules]")
     CHECK_FALSE(read("send_to_threat(threat_cell)").success);
     CHECK_FALSE(read("send_to_threat(1, 2, 3)").success);
     CHECK_FALSE(loadRules("[Rule: a]\nWHEN idle()\nDO repair_structure(75)\nPRIORITY 1\nCOOLDOWN 0\n").success);
+}
+
+TEST_CASE("AIRulesLoader refuses a name that is given twice in [StateVariables] or [Alarms]", "[ai][rules]")
+{
+    const std::string rule = "[Rule: r]\nWHEN idle()\nDO die()\nPRIORITY 1\nCOOLDOWN 0\n";
+
+    const LoadResult variables = loadRules("[StateVariables]\nflag = TRUE\nflag = FALSE\n" + rule);
+    REQUIRE(variables.errors.size() == 1);
+    CHECK(variables.errors.front() == "section [StateVariables]: 'flag' is given more than once");
+
+    const LoadResult alarms = loadRules("[Alarms]\nbase_attacked = 10\nbase_attacked = 20\n" + rule);
+    REQUIRE(alarms.errors.size() == 1);
+    CHECK(alarms.errors.front() == "section [Alarms]: 'base_attacked' is given more than once");
 }

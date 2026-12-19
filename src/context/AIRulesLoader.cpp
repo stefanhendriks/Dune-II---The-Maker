@@ -1107,7 +1107,7 @@ private:
     void readLaunchSpecial(AIRule& rule, const std::vector<std::string>& words)
     {
         rule.action = RuleAction::LAUNCH_SPECIAL;
-        const std::string error = "launch_special() needs SABOTEUR, FREMEN or DEATHHAND, and optionally a target: ENEMY, ENEMY_STRUCTURE, ENEMY_UNIT, a cell or a variable";
+        const std::string error = "launch_special() needs DEATHHAND, and optionally a target: ENEMY, ENEMY_STRUCTURE, ENEMY_UNIT, a cell or a variable";
         if (words.size() < 4 || words[1] != "(" || words.back() != ")") {
             fail(error);
             return;
@@ -1121,6 +1121,10 @@ private:
         const std::string target = comma == std::string::npos ? "ENEMY" : arguments.substr(comma + 1);
         if (!special) {
             fail(error);
+            return;
+        }
+        if (*special != brains::SpecialType::DEATHHAND) {
+            fail("launch_special() only fires DEATHHAND: the saboteur and the fremen arrive by themselves");
             return;
         }
 
@@ -1375,6 +1379,14 @@ void checkOnlyKeyValues(const cSection& section, const std::string& name, std::v
     }
 }
 
+// the INI reader keeps one of the values, the rule file has to say which one is meant
+void checkNoDuplicateNames(const cSection& section, const std::string& name, std::vector<std::string>& errors)
+{
+    for (const std::string& key : section.getDuplicateKeys()) {
+        errors.push_back(std::format("section [{}]: '{}' is given more than once", name, key));
+    }
+}
+
 void readMeta(const cSection& section, brains::AIRuleSet& ruleSet, std::vector<std::string>& errors)
 {
     checkOnlyKeyValues(section, "Meta", errors);
@@ -1394,6 +1406,7 @@ void readMeta(const cSection& section, brains::AIRuleSet& ruleSet, std::vector<s
 void readAlarms(const cSection& section, brains::AIRuleSet& ruleSet, std::vector<std::string>& errors)
 {
     checkOnlyKeyValues(section, "Alarms", errors);
+    checkNoDuplicateNames(section, "Alarms", errors);
     for (const std::string& name : section.getKeys()) {
         const std::optional<int> ticks = toNumber(section.getStringValue(name));
         if (!brains::EventSensors::isAlarm(name)) {
@@ -1418,6 +1431,7 @@ std::optional<Operand> toStartValue(const std::string& value, const Templates& t
 void readStateVariables(const cSection& section, const Templates& templates, brains::AIRuleSet& ruleSet, std::vector<std::string>& errors)
 {
     checkOnlyKeyValues(section, "StateVariables", errors);
+    checkNoDuplicateNames(section, "StateVariables", errors);
     for (const std::string& name : section.getKeys()) {
         const std::optional<Operand> value = toStartValue(section.getStringValue(name), templates);
         if (!isVariableName(name)) {
