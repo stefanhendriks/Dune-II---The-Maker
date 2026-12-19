@@ -68,15 +68,9 @@ DO SET common_loaded TO TRUE
 PRIORITY 12
 COOLDOWN 0
 
-; The quiet start is over after 4 minutes, or once the enemy is detected. There is no OR, hence two rules.
-[Rule: Wake up after 4 minutes]
-WHEN awake IS FALSE AND game_time() > 2400
-DO SET awake TO TRUE
-PRIORITY 9
-COOLDOWN 0
-
-[Rule: Wake up when the enemy is detected]
-WHEN awake IS FALSE AND enemy_detected()
+; The quiet start is over after 4 minutes, or once the enemy is detected.
+[Rule: Wake up]
+WHEN awake IS FALSE AND (game_time() > 2400 OR enemy_detected())
 DO SET awake TO TRUE
 PRIORITY 9
 COOLDOWN 0
