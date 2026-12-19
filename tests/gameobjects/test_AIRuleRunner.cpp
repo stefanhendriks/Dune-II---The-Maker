@@ -1193,6 +1193,27 @@ TEST_CASE("Shipped campaign rules - harvesters are replaced up to two, one at a 
     REQUIRE(commander.trained.size() == 1);
 }
 
+TEST_CASE("Shipped campaign rules - from mission 6 on harvesters are replaced up to four", "[ai][build]")
+{
+    for (const auto& [mission, kept] : {std::pair{5, 2}, std::pair{6, 4}, std::pair{9, 4}}) {
+        CAPTURE(mission);
+        for (int owned = 1; owned <= 4; owned++) {
+            CAPTURE(owned);
+            FakeBlackboard blackboard;
+            blackboard.mission = mission;
+            blackboard.enemyDetected = true;
+            blackboard.units = {{unitTypeID::HARVESTER, owned}};
+            blackboard.idleFactories = {structureID::HEAVYFACTORY};
+            blackboard.affordableUnits = {unitTypeID::HARVESTER};
+            FakeCommander commander;
+            brains::AIRuleRunner runner = campaignRunner();
+
+            tick(runner, blackboard, commander, 1);
+            CHECK(std::ranges::count(commander.trained, unitTypeID::HARVESTER) == (owned < kept ? 1 : 0));
+        }
+    }
+}
+
 namespace {
 
 brains::AIRule squadRule(brains::RuleAction action, int squad, int priority = 1)
