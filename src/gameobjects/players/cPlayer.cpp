@@ -1809,89 +1809,31 @@ void cPlayer::setAutoSlabStructures(bool value)
     m_autoSlabStructures = value;
 }
 
-unitTypeID cPlayer::getScoutingUnitType()
+static const cHousesInfo& housesOrDefaults(const cHousesInfo* houses)
 {
-    // TODO: make this configurable within house props
-    switch (house) {
-        case houseID::HARKONNEN:
-            return unitTypeID::QUAD;
-        case houseID::ATREIDES:
-            return unitTypeID::TRIKE;
-        case houseID::ORDOS:
-            return unitTypeID::RAIDER;
-        case houseID::SARDAUKAR:
-            return unitTypeID::QUAD;
-        case houseID::FREMEN:
-            return unitTypeID::TRIKE;
-        default:
-            break;
-    }
-
-    return unitTypeID::TRIKE;
+    if (houses) return *houses;
+    static const cHousesInfo defaults;
+    return defaults;
 }
 
+unitTypeID cPlayer::getScoutingUnitType()
+{
+    return housesOrDefaults(m_HousesInfo).getScoutingUnitType(house);
+}
 
 unitTypeID cPlayer::getInfantryType()
 {
-    // TODO: make this configurable within house props
-    switch (house) {
-        case houseID::HARKONNEN:
-            return unitTypeID::HARKONNEN_TROOPERS;
-        case houseID::ATREIDES:
-            return unitTypeID::INFANTRY;
-        case houseID::ORDOS:
-            return unitTypeID::INFANTRY;
-        case houseID::SARDAUKAR:
-            return unitTypeID::TROOPERS;
-        case houseID::FREMEN:
-            return unitTypeID::FREMENTROOPERS;
-        default:
-            break;
-    }
-
-    return unitTypeID::INFANTRY;
+    return housesOrDefaults(m_HousesInfo).getInfantryType(house);
 }
 
 unitTypeID cPlayer::getSoldierType()
 {
-    // TODO: make this configurable within house props
-    switch (house) {
-        case houseID::HARKONNEN:
-            return unitTypeID::HARKONNEN_TROOPER;
-        case houseID::ATREIDES:
-            return unitTypeID::SOLDIER;
-        case houseID::ORDOS:
-            return unitTypeID::SOLDIER;
-        case houseID::SARDAUKAR:
-            return unitTypeID::TROOPER;
-        case houseID::FREMEN:
-            return unitTypeID::FREMENTROOPER;
-        default:
-            break;
-    }
-
-    return unitTypeID::SOLDIER;
+    return housesOrDefaults(m_HousesInfo).getSoldierType(house);
 }
 
 unitTypeID cPlayer::getSpecialUnitType()
 {
-    // TODO: make this configurable within house props
-    switch (house) {
-        case houseID::HARKONNEN:
-            return unitTypeID::DEVASTATOR;
-        case houseID::ATREIDES:
-            return unitTypeID::SONICTANK;
-        case houseID::ORDOS:
-            return unitTypeID::DEVIATOR;
-        case houseID::SARDAUKAR:
-            return unitTypeID::DEVASTATOR;
-        case houseID::FREMEN:
-            return unitTypeID::TRIKE;
-        default:
-            break;
-    }
-
-    return unitTypeID::TRIKE;
+    return housesOrDefaults(m_HousesInfo).getSpecialUnitType(house);
 }
 
 bool cPlayer::hasAnyUnitSelected() {
