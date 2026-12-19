@@ -3,6 +3,10 @@
 ; Each house is defined in its own section, named after the house: [ATREIDES].
 ; House names must be in capitals, otherwise the house is not recognized.
 ;
+; ScoutUnit selects the scout, InfantryUnit the squad, SoldierUnit the individual soldier,
+; and SpecialUnit the house special unit. Unit names are case-insensitive.
+; Missing, empty or unknown names use the original house choice for that role.
+;
 ; MINIMAPCOLOR sets the colour shown on the minimap (r,g,b).
 ; TEAMCOLOR_0 through TEAMCOLOR_6 define the sprite recolor shades, from brightest (0) to darkest (6).
 ; MoveSpeedFactor, BuildSpeedFactor, HarvestSpeedFactor, DumpSpeedFactor and InflictDamageFactor
@@ -11,6 +15,10 @@
 ; ";", "#" or "//" starts a comment. It cannot be used AFTER a line.
 
 [GENERAL]
+ScoutUnit = Trike
+InfantryUnit = Infantry
+SoldierUnit = Soldier
+SpecialUnit = Trike
 MINIMAPCOLOR = 128,128,128
 TEAMCOLOR_0 = 194,194,218
 TEAMCOLOR_1 = 157,157,186
@@ -21,6 +29,10 @@ TEAMCOLOR_5 = 40,40,60
 TEAMCOLOR_6 = 20,20,40
 
 [HARKONNEN]
+ScoutUnit = Quad
+InfantryUnit = HARKONNEN_TROOPERS
+SoldierUnit = HARKONNEN_TROOPER
+SpecialUnit = Devastator
 MINIMAPCOLOR = 255,0,0
 TEAMCOLOR_0 = 214,0,0
 TEAMCOLOR_1 = 182,0,0
@@ -36,6 +48,10 @@ DumpSpeedFactor = 1.1
 InflictDamageFactor = 1.2
 
 [ATREIDES]
+ScoutUnit = Trike
+InfantryUnit = Infantry
+SoldierUnit = Soldier
+SpecialUnit = Sonic Tank
 MINIMAPCOLOR = 0,0,255
 TEAMCOLOR_0 = 80,121,214
 TEAMCOLOR_1 = 52,85,182
@@ -51,6 +67,10 @@ DumpSpeedFactor = 1.0
 InflictDamageFactor = 1.0
 
 [ORDOS]
+ScoutUnit = Raider Trike
+InfantryUnit = Infantry
+SoldierUnit = Soldier
+SpecialUnit = Deviator
 MINIMAPCOLOR = 0,255,0
 TEAMCOLOR_0 = 76,214,76
 TEAMCOLOR_1 = 56,182,56
@@ -66,6 +86,10 @@ DumpSpeedFactor = 0.9
 InflictDamageFactor = 0.8
 
 [MERCENARY]
+ScoutUnit = Trike
+InfantryUnit = Infantry
+SoldierUnit = Soldier
+SpecialUnit = Trike
 MINIMAPCOLOR = 214,121,16
 TEAMCOLOR_0 = 214,121,16
 TEAMCOLOR_1 = 182,97,8
@@ -76,6 +100,10 @@ TEAMCOLOR_5 = 60,24,0
 TEAMCOLOR_6 = 32,12,0
 
 [SARDAUKAR]
+ScoutUnit = Quad
+InfantryUnit = Troopers
+SoldierUnit = Trooper
+SpecialUnit = Devastator
 MINIMAPCOLOR = 101,12,101
 TEAMCOLOR_0 = 242,105,242
 TEAMCOLOR_1 = 206,72,206
@@ -92,6 +120,10 @@ InflictDamageFactor = 1.25
 
 # Fremen is colored as "sand" on the minimap
 [FREMEN]
+ScoutUnit = Trike
+InfantryUnit = FREMENTROOPERS
+SoldierUnit = FREMENTROOPER
+SpecialUnit = Trike
 MINIMAPCOLOR = 194,125,60
 TEAMCOLOR_0 = 214,149,0
 TEAMCOLOR_1 = 182,125,0
@@ -102,6 +134,10 @@ TEAMCOLOR_5 = 60,36,0
 TEAMCOLOR_6 = 32,16,0
 
 [CORRINO]
+ScoutUnit = Trike
+InfantryUnit = Infantry
+SoldierUnit = Soldier
+SpecialUnit = Trike
 MINIMAPCOLOR = 192,192,192
 TEAMCOLOR_0 = 226,182,149
 TEAMCOLOR_1 = 202,161,133

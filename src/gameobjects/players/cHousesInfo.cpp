@@ -22,24 +22,41 @@
 #include "gameobjects/players/cPlayerDifficultySettings.h"
 
 namespace {
-    struct HouseEntry { houseID house; const char* section; };
+    using U = unitTypeID;
+    struct HouseEntry {
+        houseID house;
+        const char* section;
+        unitTypeID scout;
+        unitTypeID infantry;
+        unitTypeID soldier;
+        unitTypeID special;
+
+        void setDefaultUnits(s_HouseInfo& info) const {
+            info.scoutUnit = scout;
+            info.infantryUnit = infantry;
+            info.soldierUnit = soldier;
+            info.specialUnit = special;
+        }
+    };
+
     constexpr HouseEntry kHouses[] = {
-        {houseID::GENERALHOUSE, "GENERAL"},
-        {houseID::HARKONNEN,    "HARKONNEN"},
-        {houseID::ATREIDES,     "ATREIDES"},
-        {houseID::ORDOS,        "ORDOS"},
-        {houseID::SARDAUKAR,    "SARDAUKAR"},
-        {houseID::FREMEN,       "FREMEN"},
-        {houseID::MERCENARY,    "MERCENARY"},
-        {houseID::CORRINO,      "CORRINO"},
+        {houseID::GENERALHOUSE, "GENERAL", U::TRIKE, U::INFANTRY, U::SOLDIER, U::TRIKE},
+        {houseID::HARKONNEN, "HARKONNEN", U::QUAD, U::HARKONNEN_TROOPERS, U::HARKONNEN_TROOPER, U::DEVASTATOR},
+        {houseID::ATREIDES, "ATREIDES", U::TRIKE, U::INFANTRY, U::SOLDIER, U::SONICTANK},
+        {houseID::ORDOS, "ORDOS", U::RAIDER, U::INFANTRY, U::SOLDIER, U::DEVIATOR},
+        {houseID::SARDAUKAR, "SARDAUKAR", U::QUAD, U::TROOPERS, U::TROOPER, U::DEVASTATOR},
+        {houseID::FREMEN, "FREMEN", U::TRIKE, U::FREMENTROOPERS, U::FREMENTROOPER, U::TRIKE},
+        {houseID::MERCENARY, "MERCENARY", U::TRIKE, U::INFANTRY, U::SOLDIER, U::TRIKE},
+        {houseID::CORRINO, "CORRINO", U::TRIKE, U::INFANTRY, U::SOLDIER, U::TRIKE},
     };
 }
 
 cHousesInfo::cHousesInfo()
 {
-    // the original factors are the defaults, [X] in houses.ini can override them
-    for (auto& [house, sectionName] : kHouses) {
-        m_houseInfo[house].difficulty = *cPlayerDifficultySettings::createFromHouse(house);
+    for (const auto& entry : kHouses) {
+        auto& info = m_houseInfo[entry.house];
+        entry.setDefaultUnits(info);
+        info.difficulty = *cPlayerDifficultySettings::createFromHouse(entry.house);
     }
 
     m_houseInfo[houseID::GENERALHOUSE].minimap_color = Color(128,128,128);
@@ -85,24 +102,35 @@ cHousesInfo::cHousesInfo()
 
 void cHousesInfo::installHouses(std::shared_ptr<cIniFile> gameCfg)
 {
-    for (auto& [house, sectionName] : kHouses) {
+    for (const auto& entry : kHouses) {
+        const auto sectionName = entry.section;
+        auto& info = m_houseInfo[entry.house];
+        entry.setDefaultUnits(info);
         if (!gameCfg->hasSection(sectionName)) continue;
         const cSection& section = gameCfg->getSection(sectionName);
-        const cPlayerDifficultySettings& defaults = m_houseInfo[house].difficulty;
-        m_houseInfo[house].difficulty = cPlayerDifficultySettings(
+        auto readUnit = [&section](const char* key, unitTypeID fallback) {
+            return cIniUtils::findUnitType(section.getStringValue(key, "")).value_or(fallback);
+        };
+        info.scoutUnit = readUnit("ScoutUnit", info.scoutUnit);
+        info.infantryUnit = readUnit("InfantryUnit", info.infantryUnit);
+        info.soldierUnit = readUnit("SoldierUnit", info.soldierUnit);
+        info.specialUnit = readUnit("SpecialUnit", info.specialUnit);
+
+        const cPlayerDifficultySettings& defaults = info.difficulty;
+        info.difficulty = cPlayerDifficultySettings(
             static_cast<float>(section.getDouble("MoveSpeedFactor", defaults.getMoveSpeedFactor())),
             static_cast<float>(section.getDouble("BuildSpeedFactor", defaults.getBuildSpeedFactor())),
             static_cast<float>(section.getDouble("HarvestSpeedFactor", defaults.getHarvestSpeedFactor())),
             static_cast<float>(section.getDouble("DumpSpeedFactor", defaults.getDumpSpeedFactor())),
             static_cast<float>(section.getDouble("InflictDamageFactor", defaults.getInflictDamageFactor())));
         if (section.hasValue("MINIMAPCOLOR")) {
-            m_houseInfo[house].minimap_color = cIniUtils::colorFromString(section.getStringValue("MINIMAPCOLOR"));
+            info.minimap_color = cIniUtils::colorFromString(section.getStringValue("MINIMAPCOLOR"));
         }
         if (section.hasValue("TEAMCOLOR_0")) {
-            for (size_t i = 0; i < m_houseInfo[house].colors.size(); i++) {
+            for (size_t i = 0; i < info.colors.size(); i++) {
                 std::string key = "TEAMCOLOR_" + std::to_string(i);
                 if (section.hasValue(key)) {
-                    m_houseInfo[house].colors[i] = cIniUtils::houseColorFromString(section.getStringValue(key));
+                    info.colors[i] = cIniUtils::houseColorFromString(section.getStringValue(key));
                 } else {
                     Logger::warn(COMP_GAMERULES, "cHousesInfo::installHouses", "Missing {} in section [{}], using default", key, sectionName);
                 }

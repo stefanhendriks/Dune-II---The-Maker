@@ -20,6 +20,7 @@ class cIniFile;
 #include <SDL3/SDL.h>
 #include "utils/Color.hpp"
 #include "gameobjects/players/HouseID.hpp"
+#include "gameobjects/units/UnitTypeID.hpp"
 #include "utils/HouseColors.h"
 #include "gameobjects/players/cPlayerDifficultySettings.h"
 #include "utils/cEnumArray.h"
@@ -29,6 +30,10 @@ struct s_HouseInfo {
     Color minimap_color;      // rgb value on minimap
     HouseColors colors;         // 7 RGB entries used to recolor sprites
     cPlayerDifficultySettings difficulty; // speed and damage factors of the house
+    unitTypeID scoutUnit = unitTypeID::TRIKE;
+    unitTypeID infantryUnit = unitTypeID::INFANTRY;
+    unitTypeID soldierUnit = unitTypeID::SOLDIER;
+    unitTypeID specialUnit = unitTypeID::TRIKE;
 };
 
 class cHousesInfo {
@@ -49,9 +54,31 @@ public:
         return m_houseInfo[house].difficulty;
     }
 
+    unitTypeID getScoutingUnitType(houseID house) const {
+        return unitInfo(house).scoutUnit;
+    }
+
+    unitTypeID getInfantryType(houseID house) const {
+        return unitInfo(house).infantryUnit;
+    }
+
+    unitTypeID getSoldierType(houseID house) const {
+        return unitInfo(house).soldierUnit;
+    }
+
+    unitTypeID getSpecialUnitType(houseID house) const {
+        return unitInfo(house).specialUnit;
+    }
+
     void installHouses(std::shared_ptr<cIniFile> gameCfg);
 
 private:
+    const s_HouseInfo& unitInfo(houseID house) const {
+        if (house < houseID::COUNT) return m_houseInfo[house];
+        static const s_HouseInfo defaults{};
+        return defaults;
+    }
+
     EnumArray<s_HouseInfo, houseID> m_houseInfo;
 };
 
