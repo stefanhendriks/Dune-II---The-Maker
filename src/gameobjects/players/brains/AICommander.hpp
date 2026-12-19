@@ -110,6 +110,10 @@ public:
     // the squad when there is one, else all units of the player, also those of a squad or mission that wait.
     virtual bool sendToThreat(CellId /*cell*/, int /*count*/, std::optional<SquadId> /*squad*/) { return false; }
 
+    // the units in a repair facility that can hit the enemy on the cell leave it and attack that enemy; they go back
+    // to be repaired after the fight
+    virtual bool ejectRepairingUnits(CellId /*cell*/) { return false; }
+
     // how fast the repair facilities repair the units of the player: 100 is normal. The last call wins.
     virtual void setRepairRate(int /*percent*/) {}
 

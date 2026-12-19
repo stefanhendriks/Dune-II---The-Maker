@@ -100,6 +100,7 @@ const char *ruleActionName(brains::RuleAction action)
         case RuleAction::RECALL_DAMAGED_UNITS: return "recall_damaged_units";
         case RuleAction::SEND_TO_THREAT: return "send_to_threat";
         case RuleAction::SET_REPAIR_RATE: return "set_repair_rate";
+        case RuleAction::EJECT_REPAIRING_UNITS: return "eject_repairing_units";
         case RuleAction::PAUSE: return "pause";
         case RuleAction::LOAD_RULES: return "load_rules";
     }

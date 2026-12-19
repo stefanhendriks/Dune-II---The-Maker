@@ -78,6 +78,12 @@ void cPlayerBrain::ejectRepairingUnitsToFight(structureID attackedStructureType,
 {
     const bool repairStalled = player->getCredits() <= 0;
     if (!m_aiParameters.shared.ejectRepairingUnitsWhenAttacked(attackedStructureType, repairStalled)) return;
+    ejectRepairingUnits(attacker);
+}
+
+bool cPlayerBrain::ejectRepairingUnits(cUnit *attacker)
+{
+    bool ejected = false;
 
     for (int structureId : player->getAllMyStructuresAsIdForType(structureID::REPAIR)) {
         auto *facility = dynamic_cast<cRepairFacility *>(m_objects->getStructure(structureId));
@@ -91,7 +97,9 @@ void cPlayerBrain::ejectRepairingUnitsToFight(structureID attackedStructureType,
         facility->ejectUnit();
         unit->attackUnit(attacker->iID);
         m_idleTicksOfUnitsEjectedFromRepair[unit->iID] = 0;
+        ejected = true;
     }
+    return ejected;
 }
 
 void cPlayerBrain::thinkUnitsEjectedFromRepair()
