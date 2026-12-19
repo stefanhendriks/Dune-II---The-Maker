@@ -2,6 +2,8 @@
 #include "context/AIRulesLoader.hpp"
 #include "gameobjects/players/HouseID.hpp"
 #include "gameobjects/players/brains/AIRuleRunner.hpp"
+#include "utils/techtree/TechTree.hpp"
+#include "utils/techtree/TechTreeLoader.hpp"
 
 #include <algorithm>
 #include <map>
@@ -2780,4 +2782,175 @@ TEST_CASE("Scout rules - scout() passes on the unit of the rule, or none", "[ai]
     tick(runner, blackboard, commander, 1);
 
     CHECK(commander.scoutedWith == std::vector<std::optional<unitTypeID>>{unitTypeID::DEVASTATOR, std::nullopt});
+}
+
+namespace {
+
+// one computer player of a campaign scenario file, with the structures it starts with
+struct CampaignStart {
+    std::string scenario;
+    houseID house;
+    int mission;
+    std::map<structureID, int> structures;
+};
+
+std::vector<CampaignStart> campaignStarts()
+{
+    const std::map<std::string, houseID> houses = {{"Atreides", houseID::ATREIDES}, {"Harkonnen", houseID::HARKONNEN},
+                                                   {"Ordos", houseID::ORDOS}, {"Sardaukar", houseID::SARDAUKAR}};
+    const std::map<std::string, structureID> names = {
+        {"Const Yard", structureID::CONSTYARD}, {"Windtrap", structureID::WINDTRAP}, {"Refinery", structureID::REFINERY},
+        {"Spice Silo", structureID::SILO}, {"Barracks", structureID::BARRACKS}, {"WOR", structureID::WOR},
+        {"Outpost", structureID::RADAR}, {"Light Fctry", structureID::LIGHTFACTORY}, {"Heavy Fctry", structureID::HEAVYFACTORY},
+        {"Hi-Tech", structureID::HIGHTECH}, {"Palace", structureID::PALACE}, {"Turret", structureID::TURRET},
+        {"R-Turret", structureID::RTURRET}, {"Repair", structureID::REPAIR}, {"IX", structureID::IX}};
+
+    std::vector<CampaignStart> starts;
+    const std::filesystem::path maps = std::filesystem::path(D2TM_SOURCE_DIR) / "resources/bin/campaign/maps";
+    for (const auto &[playerLetter, humanHouse] : {std::pair{'a', "Atreides"}, std::pair{'h', "Harkonnen"}, std::pair{'o', "Ordos"}}) {
+        for (int region = 1; region <= 22; region++) {
+            const std::string scenario = std::format("scen{}{:03}.ini", playerLetter, region);
+            std::ifstream file(maps / scenario);
+            REQUIRE(file);
+            const int mission = region == 1 ? 1 : region == 22 ? 9 : (region - 2) / 3 + 2;
+
+            std::map<std::string, std::map<structureID, int>> perHouse;
+            bool inStructures = false;
+            for (std::string line; std::getline(file, line);) {
+                if (line.starts_with('[')) inStructures = line.starts_with("[STRUCTURES]");
+                if (!inStructures || !line.starts_with("ID")) continue;
+                const auto house = line.find('=') + 1;
+                const auto name = line.find(',', house) + 1;
+                const std::string structure = line.substr(name, line.find(',', name) - name);
+                INFO(scenario << " " << structure);
+                REQUIRE(names.contains(structure));
+                perHouse[line.substr(house, name - house - 1)][names.at(structure)]++;
+            }
+            for (const auto &[house, structures] : perHouse) {
+                if (house == humanHouse) continue;
+                starts.push_back({scenario, houses.at(house), mission, structures});
+            }
+        }
+    }
+    REQUIRE_FALSE(starts.empty());
+    return starts;
+}
+
+// a player with these structures and all the credits it needs, offered what its campaign tech tree offers
+FakeBlackboard blackboardFor(const CampaignStart &start)
+{
+    TechTree techTree;
+    std::vector<std::string> errors;
+    REQUIRE(TechTreeLoader().load(std::string(D2TM_SOURCE_DIR) + "/resources/techtree/" + campaignHouseName(start.house) + "Campaign.ini",
+                                  techTree, errors));
+
+    PlayerTechState state;
+    state.setTechLevel(start.mission);
+    FakeBlackboard blackboard;
+    blackboard.mission = start.mission;
+    blackboard.time = AFTER_QUIET_START;
+    blackboard.credits = 100000;
+    blackboard.structures = start.structures;
+    blackboard.yardIdle = true;
+    for (const auto &[structure, count] : start.structures) {
+        state.onBuildingConstructed(structure);
+        blackboard.idleFactories.insert(structure);
+    }
+    for (const TechNode &node : techTree.getNodes()) {
+        if (!techTree.canProduce(node, state)) continue;
+        if (node.category == NodeCategory::STRUCTURE) {
+            blackboard.buildableStructures.insert(node.structureType);
+            blackboard.affordableStructures.insert(node.structureType);
+        } else if (node.category == NodeCategory::UNIT) {
+            blackboard.buildableUnits.insert(node.unitType);
+            blackboard.affordableUnits.insert(node.unitType);
+        }
+    }
+    return blackboard;
+}
+
+bool canTrainAttackers(const FakeBlackboard &blackboard)
+{
+    return std::ranges::any_of(blackboard.buildableUnits, [](unitTypeID type) {
+        return type != unitTypeID::HARVESTER && type != unitTypeID::CARRYALL && type != unitTypeID::MCV;
+    });
+}
+
+}
+
+TEST_CASE("Shipped campaign rules - every structure a computer player starts with is rebuilt when lost", "[ai][build]")
+{
+    for (const CampaignStart &start : campaignStarts()) {
+        for (const auto &[structure, count] : start.structures) {
+            if (structure == structureID::CONSTYARD) continue; // it is the yard that rebuilds
+            INFO(start.scenario << " " << campaignHouseName(start.house) << " structure " << static_cast<int>(structure));
+            FakeBlackboard blackboard = blackboardFor(start);
+            blackboard.lost = {{structure, 1}};
+            FakeCommander commander;
+            brains::AIRuleRunner runner = campaignRunner(start.house);
+
+            tick(runner, blackboard, commander, 1);
+
+            REQUIRE(commander.built == std::vector<structureID>{structure});
+        }
+    }
+}
+
+TEST_CASE("Shipped campaign rules - every computer player that can train an army sends it at the enemy", "[ai][squad]")
+{
+    for (const CampaignStart &start : campaignStarts()) {
+        FakeBlackboard blackboard = blackboardFor(start);
+        if (!canTrainAttackers(blackboard)) continue;
+        // the lowest and the highest rolls of chance()
+        for (const bool highestRolls : {false, true}) {
+            INFO(start.scenario << " " << campaignHouseName(start.house) << " highest rolls " << highestRolls);
+            FakeBlackboard player = blackboard;
+            player.highestRolls = highestRolls;
+            player.enemyDetected = true;
+            FakeCommander commander;
+            brains::AIRuleRunner runner = campaignRunner(start.house);
+            brains::ScriptMemory memory;
+            std::size_t trained = 0;
+            std::size_t assigned = 0;
+
+            for (int i = 0; i < 2000 && commander.moved_squads.empty(); i++) {
+                runner.think(player, memory, commander, false);
+                // trained units arrive at once, and go where the rules put them
+                for (; trained < commander.trained.size(); trained++) {
+                    player.units[commander.trained[trained]]++;
+                    player.unassignedUnits[commander.trained[trained]]++;
+                    player.idleUnits[commander.trained[trained]]++;
+                }
+                for (; assigned < commander.assigned.size(); assigned++) {
+                    const auto &[squad, type] = commander.assigned[assigned];
+                    player.unassignedUnits[type]--;
+                    player.idleUnits[type]--;
+                    player.squadUnits[{squad, type}]++;
+                    player.squadSizes[squad]++;
+                }
+                for (const brains::SquadId squad : commander.selected) {
+                    player.squadTargets.insert(squad);
+                }
+            }
+
+            REQUIRE_FALSE(commander.moved_squads.empty());
+        }
+    }
+}
+
+TEST_CASE("Shipped campaign rules - every computer player that can train a scout does so", "[ai][build]")
+{
+    const std::vector<unitTypeID> scouts = {unitTypeID::TRIKE, unitTypeID::RAIDER, unitTypeID::QUAD,
+                                            unitTypeID::SOLDIER, unitTypeID::TROOPER};
+    for (const CampaignStart &start : campaignStarts()) {
+        const FakeBlackboard blackboard = blackboardFor(start);
+        if (std::ranges::none_of(scouts, [&](unitTypeID type) { return blackboard.buildableUnits.contains(type); })) continue;
+        INFO(start.scenario << " " << campaignHouseName(start.house));
+        FakeCommander commander;
+        brains::AIRuleRunner runner = campaignRunner(start.house);
+
+        tick(runner, blackboard, commander, 1);
+
+        REQUIRE(std::ranges::any_of(commander.trained, [&](unitTypeID type) { return std::ranges::contains(scouts, type); }));
+    }
 }
