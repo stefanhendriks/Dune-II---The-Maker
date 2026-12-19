@@ -48,11 +48,15 @@ public:
     void onNotifyGameEvent(const s_GameEvent &event) override;
 
 private:
+    // on the first think(): a scenario sets the player's house after its brain is created
+    void loadRules();
     void onEntityDiscovered(const CommonEvent &event);
     void forgetTarget(SquadDestination enemy);
     void onUnitEvent(eGameEventType eventType, const CommonEvent &event);
     void onDamaged(const DamagedEvent &event);
 
+    Rules m_rules;
+    bool m_rulesLoaded = false;
     AIRuleRunner m_ruleRunner;
     ScriptMemory m_scriptMemory;
     EventSensors m_sensors;

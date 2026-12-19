@@ -27,16 +27,19 @@ namespace brains {
 
 cPlayerBrainRules::cPlayerBrainRules(cPlayer *player, Rules rules, const s_DataCampaign *campaign) :
     cPlayerBrain(player),
+    m_rules(rules),
     m_campaign(campaign)
 {
-    // see cPlayerBrain: a player may not have its infos yet
-    if (player->getInfos() != nullptr) {
-        const AIRuleSet &ruleSet = rules == Rules::CAMPAIGN ? player->getInfos()->getCampaignRules(player->getHouse()) : player->getInfos()->getEmptyRules();
-        m_ruleRunner = AIRuleRunner(ruleSet);
-        for (const auto &[alarm, ticks] : ruleSet.alarmTicks) {
-            m_sensors.setTimeout(alarm, ticks);
-        }
+}
+
+void cPlayerBrainRules::loadRules()
+{
+    const AIRuleSet &ruleSet = m_rules == Rules::CAMPAIGN ? player->getInfos()->getCampaignRules(player->getHouse()) : player->getInfos()->getEmptyRules();
+    m_ruleRunner = AIRuleRunner(ruleSet);
+    for (const auto &[alarm, ticks] : ruleSet.alarmTicks) {
+        m_sensors.setTimeout(alarm, ticks);
     }
+    m_rulesLoaded = true;
 }
 
 void cPlayerBrainRules::serviceInit(sGameServices *services)
@@ -50,6 +53,9 @@ void cPlayerBrainRules::serviceInit(sGameServices *services)
 
 void cPlayerBrainRules::think()
 {
+    if (!m_rulesLoaded) {
+        loadRules();
+    }
     m_brainTicks++;
     thinkUnitsEjectedFromRepair();
     m_sensors.think(m_scriptMemory);
