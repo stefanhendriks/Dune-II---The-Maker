@@ -3,6 +3,7 @@
 #include "gameobjects/players/brains/AIRuleRunner.hpp"
 
 #include <algorithm>
+#include <map>
 #include <filesystem>
 #include <format>
 #include <limits>
@@ -121,10 +122,11 @@ struct FakeBlackboard : brains::AIBlackboard {
     }
     int desiredSandworms() const override { return desired; }
     std::optional<CellId> randomSandwormSpawnCell() const override { return spawnCell; }
+    bool highestRolls = false;
     int randomNumberBelow(int number) const override
     {
         randomBelow = number;
-        return randomResult;
+        return highestRolls ? number - 1 : randomResult;
     }
     int reserved = 0;
     int reservedMoney() const override { return reserved; }
@@ -1268,63 +1270,6 @@ TEST_CASE("Shipped campaign rules - the saboteur is sent at an enemy structure",
     CHECK(commander.moved_squads == std::vector<brains::SquadId>{brains::SquadId{5}});
 }
 
-TEST_CASE("Shipped campaign rules - missions 2 and 3 attack with three of the foot soldiers the house can build", "[ai][squad]")
-{
-    const std::vector<std::pair<structureID, unitTypeID>> houses = {
-        {structureID::BARRACKS, unitTypeID::INFANTRY},
-        {structureID::BARRACKS, unitTypeID::SOLDIER},
-        {structureID::WOR, unitTypeID::TROOPERS},
-        {structureID::WOR, unitTypeID::TROOPER},
-    };
-    for (const auto &[factory, type] : houses) {
-        FakeBlackboard blackboard;
-        blackboard.mission = 2;
-        blackboard.units = {{unitTypeID::HARVESTER, 2}};
-        blackboard.enemyDetected = true;
-        blackboard.idleFactories = {factory};
-        blackboard.affordableUnits = {type};
-        blackboard.buildableUnits = {type};
-        FakeCommander commander;
-        brains::AIRuleRunner runner(shippedRules("CampaignRules.brn"));
-
-        tick(runner, blackboard, commander, 1);
-        REQUIRE(commander.trained == std::vector<unitTypeID>{type});
-
-        blackboard.idleUnits = {{type, 1}};
-        tick(runner, blackboard, commander, 1);
-        REQUIRE(commander.assigned == std::vector<std::pair<brains::SquadId, unitTypeID>>{{brains::SquadId{3}, type}});
-
-        blackboard.idleUnits.clear();
-        blackboard.squadSizes = {{brains::SquadId{3}, 3}};
-        tick(runner, blackboard, commander, 1);
-        REQUIRE(commander.selected == std::vector<brains::SquadId>{brains::SquadId{3}});
-
-        blackboard.squadTargets = {brains::SquadId{3}};
-        tick(runner, blackboard, commander, 1);
-        CHECK(commander.moved_squads == std::vector<brains::SquadId>{brains::SquadId{3}});
-    }
-}
-
-TEST_CASE("Shipped campaign rules - light vehicles attack in mission 3 only", "[ai][squad]")
-{
-    for (int mission : {2, 3, 4}) {
-        FakeBlackboard blackboard;
-        blackboard.mission = mission;
-        blackboard.units = {{unitTypeID::HARVESTER, 2}};
-        blackboard.enemyDetected = true;
-        blackboard.idleUnits = {{unitTypeID::QUAD, 1}};
-        FakeCommander commander;
-        brains::AIRuleRunner runner(shippedRules("CampaignRules.brn"));
-
-        tick(runner, blackboard, commander, 1);
-
-        const std::vector<std::pair<brains::SquadId, unitTypeID>> expected =
-            mission == 3 ? std::vector<std::pair<brains::SquadId, unitTypeID>>{{brains::SquadId{4}, unitTypeID::QUAD}}
-            : std::vector<std::pair<brains::SquadId, unitTypeID>>{};
-        CHECK(commander.assigned == expected);
-    }
-}
-
 TEST_CASE("Shipped campaign rules - a house without vehicles trains a soldier to scout and one for the attack", "[ai][squad]")
 {
     FakeBlackboard blackboard;
@@ -1341,33 +1286,134 @@ TEST_CASE("Shipped campaign rules - a house without vehicles trains a soldier to
     CHECK(commander.trained == std::vector<unitTypeID>{unitTypeID::SOLDIER, unitTypeID::SOLDIER});
 }
 
-TEST_CASE("Shipped campaign rules - three tanks are built and gathered, then sent at an enemy", "[ai][squad]")
+namespace {
+
+// the numbers the campaign rules roll for their attack groups; with most, every chance() gives its highest number
+std::map<std::string, int> rolledGroups(int mission, houseID house, bool most)
 {
     FakeBlackboard blackboard;
+    blackboard.mission = mission;
+    blackboard.house = house;
+    blackboard.highestRolls = most;
+    FakeCommander commander;
+    brains::ScriptMemory memory;
+    brains::AIRuleRunner runner(shippedRules("CampaignRules.brn"));
+    tick(runner, blackboard, commander, 1, false, &memory);
+
+    std::map<std::string, int> rolled;
+    for (const auto &name : {"want_sol", "want_inf", "want_trike", "want_quad", "main_quad", "main_tank", "main_launcher",
+                             "main_siege", "main_devastator", "main_sonic", "main_deviator", "extra_tank", "extra_launcher",
+                             "extra_siege", "air_orni"}) {
+        const int value = std::to_underlying(memory.getVar(name).value_or(brains::ScriptValue{0}));
+        if (value != 0) rolled[name] = value;
+    }
+    return rolled;
+}
+
+using Groups = std::map<std::string, int>;
+
+}
+
+TEST_CASE("Shipped campaign rules - the attack groups differ per mission", "[ai][squad]")
+{
+    CHECK(rolledGroups(1, houseID::ATREIDES, true).empty());
+    CHECK(rolledGroups(2, houseID::ATREIDES, true) == Groups{{"want_sol", 2}, {"want_inf", 1}});
+    CHECK(rolledGroups(3, houseID::ATREIDES, true) ==
+          Groups{{"want_sol", 3}, {"want_inf", 2}, {"want_trike", 1}, {"want_quad", 2}});
+    CHECK(rolledGroups(4, houseID::ATREIDES, true) ==
+          Groups{{"want_inf", 5}, {"want_trike", 1}, {"want_quad", 3}, {"main_quad", 1}, {"main_tank", 3}});
+    // the highest roll of a percentage leaves out what is not certain
+    CHECK(rolledGroups(5, houseID::ATREIDES, true) ==
+          Groups{{"want_inf", 5}, {"want_trike", 1}, {"want_quad", 2}, {"main_tank", 4}, {"extra_tank", 2}});
+    CHECK(rolledGroups(5, houseID::ATREIDES, false) ==
+          Groups{{"want_inf", 2}, {"want_trike", 1}, {"want_quad", 1}, {"main_quad", 1}, {"main_tank", 1},
+                 {"main_launcher", 1}, {"extra_tank", 2}, {"extra_launcher", 1}});
+    CHECK(rolledGroups(7, houseID::ATREIDES, false) ==
+          Groups{{"want_inf", 1}, {"want_trike", 1}, {"want_quad", 1}, {"main_quad", 1}, {"main_tank", 2},
+                 {"main_launcher", 1}, {"main_siege", 3}, {"extra_tank", 2}, {"extra_launcher", 1}, {"extra_siege", 1},
+                 {"air_orni", 1}});
+    CHECK(rolledGroups(9, houseID::ATREIDES, true) ==
+          Groups{{"want_inf", 2}, {"want_trike", 2}, {"want_quad", 2}, {"main_launcher", 3}, {"main_siege", 6},
+                 {"main_devastator", 2}, {"main_sonic", 2}, {"main_deviator", 2}, {"extra_tank", 2},
+                 {"extra_launcher", 2}, {"air_orni", 2}});
+}
+
+TEST_CASE("Shipped campaign rules - the attack groups differ per house", "[ai][squad]")
+{
+    CHECK(rolledGroups(3, houseID::HARKONNEN, true).at("want_quad") == 4);
+    CHECK(rolledGroups(4, houseID::SARDAUKAR, false).at("want_quad") == 2);
+    CHECK(rolledGroups(5, houseID::HARKONNEN, true).at("want_quad") == 3);
+    CHECK(rolledGroups(5, houseID::ORDOS, false).at("main_tank") == 4);
+    CHECK(rolledGroups(5, houseID::ORDOS, true).at("main_tank") == 5);
+    CHECK(rolledGroups(7, houseID::ORDOS, true).at("main_tank") == 5);
+    CHECK(rolledGroups(7, houseID::ORDOS, true).at("main_siege") == 5);
+    CHECK(rolledGroups(9, houseID::ORDOS, true).at("main_tank") == 5);
+    CHECK_FALSE(rolledGroups(9, houseID::SARDAUKAR, true).contains("air_orni"));
+}
+
+TEST_CASE("Shipped campaign rules - foot soldiers are troopers for Harkonnen and Sardaukar", "[ai][squad]")
+{
+    for (houseID house : {houseID::ATREIDES, houseID::ORDOS, houseID::HARKONNEN, houseID::SARDAUKAR}) {
+        const bool heavy = house == houseID::HARKONNEN || house == houseID::SARDAUKAR;
+        FakeBlackboard blackboard;
+        blackboard.mission = 2;
+        blackboard.house = house;
+        blackboard.units = {{unitTypeID::HARVESTER, 2}};
+        blackboard.enemyDetected = true;
+        blackboard.idleUnits = {{unitTypeID::SOLDIER, 1}, {unitTypeID::TROOPER, 1}};
+        FakeCommander commander;
+        brains::AIRuleRunner runner(shippedRules("CampaignRules.brn"));
+
+        tick(runner, blackboard, commander, 1);
+
+        CHECK(commander.assigned == std::vector<std::pair<brains::SquadId, unitTypeID>>{
+                  {brains::SquadId{3}, heavy ? unitTypeID::TROOPER : unitTypeID::SOLDIER}});
+    }
+}
+
+TEST_CASE("Shipped campaign rules - a group waits for every unit it can build, leaves, and is made again", "[ai][squad]")
+{
+    const brains::SquadId MAIN{2};
+    FakeBlackboard blackboard;
+    blackboard.mission = 4; // lowest rolls: one quad and one tank
     blackboard.units = {{unitTypeID::HARVESTER, 2}};
     blackboard.enemyDetected = true;
     blackboard.idleFactories = {structureID::HEAVYFACTORY};
     blackboard.affordableUnits = {unitTypeID::TANK};
+    blackboard.buildableUnits = {unitTypeID::TANK, unitTypeID::QUAD};
     FakeCommander commander;
+    brains::ScriptMemory memory;
     brains::AIRuleRunner runner(shippedRules("CampaignRules.brn"));
+    const auto think = [&] { tick(runner, blackboard, commander, 1, false, &memory); };
+    const auto selectedMain = [&] { return std::ranges::count(commander.selected, MAIN); };
 
-    tick(runner, blackboard, commander, 1);
+    think();
     REQUIRE(commander.trained == std::vector<unitTypeID>{unitTypeID::TANK});
 
-    blackboard.idleUnits = {{unitTypeID::TANK, 1}};
-    blackboard.squadSizes = {{brains::SquadId{2}, 2}};
-    tick(runner, blackboard, commander, 1);
-    REQUIRE(commander.assigned == std::vector<std::pair<brains::SquadId, unitTypeID>>{{brains::SquadId{2}, unitTypeID::TANK}});
-    REQUIRE(commander.selected.empty()); // not all three yet
+    blackboard.squadSizes = {{MAIN, 1}};
+    blackboard.squadUnits = {{{MAIN, unitTypeID::TANK}, 1}};
+    think();
+    REQUIRE(selectedMain() == 0); // the quad is missing
 
-    blackboard.idleUnits.clear();
-    blackboard.squadSizes = {{brains::SquadId{2}, 3}};
-    tick(runner, blackboard, commander, 1);
-    REQUIRE(commander.selected == std::vector<brains::SquadId>{brains::SquadId{2}});
+    blackboard.buildableUnits = {unitTypeID::TANK}; // no light factory: leave without the quad
+    think();
+    REQUIRE(selectedMain() == 1);
 
-    blackboard.squadTargets = {brains::SquadId{2}};
-    tick(runner, blackboard, commander, 1);
-    REQUIRE(commander.moved_squads == std::vector<brains::SquadId>{brains::SquadId{2}});
+    blackboard.squadTargets = {MAIN};
+    think();
+    REQUIRE(std::ranges::count(commander.moved_squads, MAIN) == 1);
+    commander.trained.clear();
+
+    blackboard.squadUnits.clear(); // it lost its tank, but the group is not refilled while units are left
+    think();
+    REQUIRE(commander.trained.empty());
+
+    blackboard.squadSizes.clear();
+    blackboard.squadTargets.clear();
+    think();
+    REQUIRE(std::ranges::count(commander.released, MAIN) == 1);
+    think();
+    REQUIRE(commander.trained == std::vector<unitTypeID>{unitTypeID::TANK});
 }
 
 namespace {
