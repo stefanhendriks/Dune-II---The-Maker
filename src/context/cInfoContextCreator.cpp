@@ -151,7 +151,6 @@ brains::s_AiParameters cInfoContextCreator::createAiParameters()
     return aiParameters;
 }
 
-// rule files are read from the current directory, next to AI.ini
 static brains::AIRuleSet loadRules(const std::string& filename) {
     brains::AIRuleSet rules;
     std::vector<std::string> errors;
@@ -165,15 +164,20 @@ static brains::AIRuleSet loadRules(const std::string& filename) {
     return rules;
 }
 
+// rule files are read from the rules directory, like the rules INI files
 void cInfoContextCreator::installAIRules(cInfoContext& infoContext) {
-    infoContext.setSandwormRules(loadRules("SandwormRules.brn"));
-    infoContext.setEmptyRules(loadRules("EmptyRules.brn"));
+    infoContext.setRulesDirectory(m_rulesDirectory);
+    const auto load = [this](const char* file) {
+        return loadRules((std::filesystem::path(m_rulesDirectory) / file).string());
+    };
+    infoContext.setSandwormRules(load("SandwormRules.brn"));
+    infoContext.setEmptyRules(load("EmptyRules.brn"));
     // the house file loads CampaignRulesCommon.brn itself, while the game runs
-    infoContext.setCampaignRules(houseID::ATREIDES, loadRules("CampaignRulesAtreides.brn"));
-    infoContext.setCampaignRules(houseID::HARKONNEN, loadRules("CampaignRulesHarkonnen.brn"));
-    infoContext.setCampaignRules(houseID::ORDOS, loadRules("CampaignRulesOrdos.brn"));
-    infoContext.setCampaignRules(houseID::SARDAUKAR, loadRules("CampaignRulesSardaukar.brn"));
-    infoContext.setSkirmishRules(loadRules("SkirmishRules.brn"));
+    infoContext.setCampaignRules(houseID::ATREIDES, load("CampaignRulesAtreides.brn"));
+    infoContext.setCampaignRules(houseID::HARKONNEN, load("CampaignRulesHarkonnen.brn"));
+    infoContext.setCampaignRules(houseID::ORDOS, load("CampaignRulesOrdos.brn"));
+    infoContext.setCampaignRules(houseID::SARDAUKAR, load("CampaignRulesSardaukar.brn"));
+    infoContext.setSkirmishRules(load("SkirmishRules.brn"));
 }
 
 /********************************
