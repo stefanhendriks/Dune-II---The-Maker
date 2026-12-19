@@ -88,6 +88,8 @@ void cPlayerBrainRules::onNotifyGameEvent(const s_GameEvent &event)
         m_basePlan.structureCreated(structure->getCell(), structure->getType(), structure->getStructureId());
     } else if (event.eventType == eGameEventType::GAME_EVENT_DESTROYED) {
         m_basePlan.structureDestroyed(commonEvent->entityID);
+    } else if (event.eventType == eGameEventType::GAME_EVENT_DECAY) {
+        m_sensors.raise(m_scriptMemory, EventSensors::STRUCTURE_DECAYED);
     }
 }
 

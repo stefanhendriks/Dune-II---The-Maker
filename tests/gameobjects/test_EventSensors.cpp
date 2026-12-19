@@ -176,3 +176,15 @@ TEST_CASE("Every alarm is known as an alarm, the threat cell is not", "[ai][sens
     CHECK_FALSE(EventSensors::isAlarm(EventSensors::THREAT_CELL));
     CHECK_FALSE(EventSensors::isAlarm("money"));
 }
+
+TEST_CASE("EventSensors - an alarm without an attacker keeps the threat cell", "[ai][sensors]")
+{
+    ScriptMemory memory;
+    EventSensors sensors;
+    sensors.raise(memory, EventSensors::BASE_ATTACKED, 123);
+
+    sensors.raise(memory, EventSensors::STRUCTURE_DECAYED);
+
+    REQUIRE(memory.getVar(EventSensors::STRUCTURE_DECAYED) == ScriptValue{1});
+    REQUIRE(memory.getVar(EventSensors::THREAT_CELL) == ScriptValue{123});
+}

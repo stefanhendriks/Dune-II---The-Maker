@@ -345,7 +345,7 @@ std::string argumentError(const std::string& name)
     if (name == "upgrade_available") return "upgrade_available() needs a structure, a unit or an upgrade";
     if (name == "upgrade_applied" || name == "is_upgrading") return name + "() needs an upgrade, named as in upgrades.ini";
     if (name == "special_available" || name == "special_ready") return name + "() needs SABOTEUR, FREMEN or DEATHHAND";
-    if (name == "alarm_ticks_left" || name == "alarm_ticks_since") return name + "() needs the name of an alarm: base_attacked, harvester_attacked or unit_attacked";
+    if (name == "alarm_ticks_left" || name == "alarm_ticks_since") return name + "() needs the name of an alarm: base_attacked, harvester_attacked, unit_attacked or structure_decayed";
     if (name == "chance") return "chance() needs two whole numbers, the first not above the second: chance(1, 100)";
     return std::format("unknown value '{}()'", name);
 }

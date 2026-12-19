@@ -3,6 +3,7 @@
 ;  - rebuilds a destroyed structure, as soon as the yard is free and the credits are there, on the cell where
 ;    it stood, in the order they were destroyed (here: one rule per structure type, in the order of the file),
 ;  - places a finished structure at once,
+;  - repairs a structure that is damaged or decays,
 ;  - keeps two harvesters (in code a mission per campaign level, which asks for two to four).
 ;  - scouts while no enemy is detected (the explore mission in code): scout() sends one trike (Atreides),
 ;    raider (Ordos) or quad (Harkonnen, Sardaukar) through the dark part of the map. One is trained when
@@ -19,6 +20,10 @@
 
 [Meta]
 name = "Campaign Rebuild"
+
+[StateVariables]
+base_attacked = FALSE
+structure_decayed = FALSE
 
 [Rule: Place the rebuilt $s]
 FOR s IN PALACE, WINDTRAP, HEAVYFACTORY, LIGHTFACTORY, SILO, HIGHTECH, IX, REPAIR, RADAR, REFINERY, WOR, BARRACKS, STARPORT, TURRET, ROCKETTURRET, SLAB, 4SLAB, WALL
@@ -332,4 +337,29 @@ WHEN squad_has_target(5)
 DO move_squad()
 SQUAD 5
 PRIORITY 1
+COOLDOWN 0
+
+; A damaged or decaying structure is repaired when below 75% of its hit points and there are 50 credits.
+[Rule: Repair after an attack]
+WHEN base_attacked IS TRUE AND 49 < money()
+DO repair_structure(75)
+PRIORITY 4
+COOLDOWN 0
+
+[Rule: Repair decay]
+WHEN structure_decayed IS TRUE AND 49 < money()
+DO repair_structure(75)
+PRIORITY 4
+COOLDOWN 0
+
+[Rule: Attack on the base handled]
+WHEN base_attacked IS TRUE
+DO SET base_attacked TO FALSE
+PRIORITY 0
+COOLDOWN 0
+
+[Rule: Decay handled]
+WHEN structure_decayed IS TRUE
+DO SET structure_decayed TO FALSE
+PRIORITY 0
 COOLDOWN 0
