@@ -319,6 +319,11 @@ jobs:
         run: |
           cd "${{ github.workspace }}"
           ./create_release.sh
+      - name: Create app bundle and DMG
+        run: |
+          cd "${{ github.workspace }}"
+          ./create_macos_bundle.sh
+          ./create_macos_dmg.sh
       - name: Zip binary
         run: |
           cd "${{ github.workspace }}/bin"
@@ -328,7 +333,8 @@ jobs:
           TAG="${{ needs.Prepare.outputs.tag }}"
           ASSET_TAG="${TAG//./-}"
           cp bin/d2tm.zip bin/d2tm-macos-arm-${ASSET_TAG}.zip
-          gh release upload "$TAG" bin/d2tm-macos-arm-${ASSET_TAG}.zip --clobber
+          cp dist/D2TM.dmg dist/d2tm-macos-arm-${ASSET_TAG}.dmg
+          gh release upload "$TAG" bin/d2tm-macos-arm-${ASSET_TAG}.zip dist/d2tm-macos-arm-${ASSET_TAG}.dmg --clobber
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -364,6 +370,11 @@ jobs:
         run: |
           cd "${{ github.workspace }}"
           ./create_release.sh
+      - name: Create app bundle and DMG
+        run: |
+          cd "${{ github.workspace }}"
+          ./create_macos_bundle.sh
+          ./create_macos_dmg.sh
       - name: Zip binary
         run: |
           cd "${{ github.workspace }}/bin"
@@ -373,7 +384,8 @@ jobs:
           TAG="${{ needs.Prepare.outputs.tag }}"
           ASSET_TAG="${TAG//./-}"
           cp bin/d2tm.zip bin/d2tm-macos-intel-${ASSET_TAG}.zip
-          gh release upload "$TAG" bin/d2tm-macos-intel-${ASSET_TAG}.zip --clobber
+          cp dist/D2TM.dmg dist/d2tm-macos-intel-${ASSET_TAG}.dmg
+          gh release upload "$TAG" bin/d2tm-macos-intel-${ASSET_TAG}.zip dist/d2tm-macos-intel-${ASSET_TAG}.dmg --clobber
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
