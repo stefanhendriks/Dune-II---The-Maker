@@ -152,7 +152,7 @@ public:
     virtual bool squadHasTarget(SquadId /*squad*/) const { return false; }
 
     // a unit of the squad is at, or nearly at, the target of the squad
-    // whether the player has met an enemy (or an enemy has met the player), as the campaign brain notes it
+    // whether the player has met an enemy (or an enemy has met the player)
     virtual bool isEnemyDetected() const { return false; }
 
     virtual bool squadArrived(SquadId /*squad*/) const { return false; }

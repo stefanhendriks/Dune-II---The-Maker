@@ -130,7 +130,7 @@ void cPlayerBrainRules::onDamaged(const DamagedEvent &event)
 }
 
 // the enemy is detected when the player discovers an enemy unit or structure, or an enemy discovers something of the
-// player (worms do not count), the same as the campaign brain notes it
+// player (worms do not count)
 void cPlayerBrainRules::onEntityDiscovered(const CommonEvent &event)
 {
     if (m_enemyDetected) return;

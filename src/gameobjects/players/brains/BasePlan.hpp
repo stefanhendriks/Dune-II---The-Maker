@@ -24,7 +24,6 @@
 namespace brains {
 
 // Where the structures of a player stand, and which ones were destroyed: those get rebuilt on the same cell.
-// Same bookkeeping as the campaign brain does.
 class BasePlan {
 public:
     // a structure of the player was placed. On the cell of a destroyed one, it is the rebuilt one.

@@ -329,7 +329,6 @@ int PlayerAIBlackboard::unassignedUnitCount(unitTypeID type) const
     return count;
 }
 
-// as the campaign brain looks for a unit for a mission
 int PlayerAIBlackboard::idleUnitCount(unitTypeID type) const
 {
     int count = 0;

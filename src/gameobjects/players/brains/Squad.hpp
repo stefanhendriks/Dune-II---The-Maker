@@ -23,7 +23,7 @@ enum class UnitId : int {};
 enum class CellId : int {};
 enum class StructureId : int {};
 
-// the number a rule file gives a group of units: what the campaign brain calls the id of a mission
+// the number a rule file gives a group of units: like the id of a mission
 enum class SquadId : int {};
 
 // where a squad goes

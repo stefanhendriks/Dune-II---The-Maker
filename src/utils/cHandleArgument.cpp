@@ -184,7 +184,7 @@ void cHandleArgument::printInstructions() const
     std::cout << "-nowormai              - Disable worm AI\n";
     std::cout << "-oneai                 - Disable all but one player AI\n";
     std::cout << "-noreinforcements      - Disable reinforcements (Campaign mode)\n";
-    std::cout << "-noairest              - Disable initial delay of player AI before becoming active\n";
+    std::cout << "-noairest              - Disable initial delay of skirmish AI before becoming active\n";
     std::cout << "-usages                - Draw used units, structures, particles, etc.\n";
     std::cout << "\n\n";
     std::cout << "Examples (Windows)\n";
