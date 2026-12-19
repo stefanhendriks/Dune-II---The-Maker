@@ -1,11 +1,10 @@
 ; The rules all houses of the campaign computer player share. The rules brain runs the file of the house
 ; (CampaignRules<House>.brn), which loads this one; what differs per house is in that file.
-; The campaign computer player, as the rules brain plays it (cPlayerBrainCampaign does the same in code).
-; The campaign brain has no build order of its own: the base comes with the scenario. It starts quiet:
+; The campaign computer player has no build order of its own: the base comes with the scenario. It starts quiet:
 ; nothing is rebuilt or scouted for the first 4 minutes (game_time() 2400) or until the enemy is detected,
 ; while repairs and defence react at once. Harvesters, attack groups and the death hand wait for the
 ; enemy to be detected, also after the 4 minutes.
-; The campaign brain also:
+; It also:
 ;  - rebuilds a destroyed structure, as soon as the yard is free and the credits are there, on the cell where
 ;    it stood, in the order they were destroyed (here: one rule per structure type, in a fixed order by
 ;    PRIORITY, see the rebuild rules),
@@ -15,16 +14,16 @@
 ;  - sends idle units at whatever attacks a structure or a harvester, and ejects the units in repair when the
 ;    construction yard or the repair facility is attacked,
 ;  - keeps two harvesters, four from mission 6 on, one trained at a time.
-;  - scouts while no enemy is detected (the explore mission in code): scout() sends one trike (Atreides),
+;  - scouts while no enemy is detected: scout() sends one trike (Atreides),
 ;    raider (Ordos) or quad (Harkonnen, Sardaukar) through the dark part of the map. One is trained when
 ;    the player has none and the light factory is idle. Without a light factory and vehicles (mission 2,
 ;    Sardaukar) one soldier or trooper scouts.
-;  - attacks with the groups of the attack missions in code, which differ per mission and house: foot soldiers
+;  - attacks with groups which differ per mission and house: foot soldiers
 ;    (squad 3), light vehicles (squad 4), a main force (squad 2), a second force (squad 6) and ornithopters
 ;    (squad 7). A group is trained and gathered, sent at a visible enemy once complete (units that can not be
 ;    built are left out), and made again with new numbers once all its units are gone.
 ;  - fires the death hand at a visible enemy structure, else unit, and sends the saboteur (squad 5) into a
-;    visible enemy structure, as the special weapon missions in code do.
+;    visible enemy structure.
 
 [Meta]
 name = "Campaign Rebuild"
@@ -255,7 +254,7 @@ DO scout(TROOPER)
 PRIORITY 2
 COOLDOWN 0
 
-; The attack groups, per mission and house as the campaign brain makes them. Each group is a squad with a
+; The attack groups, per mission and house. Each group is a squad with a
 ; phase: 0 roll how many units it wants (until the enemy is detected), 1 gather and train them, 2 attack until the squad is gone.
 ; A unit the player can not build now is not waited for. want_ and _phase variables belong to one group.
 ; Foot soldiers: soldiers or troopers (want_sol), infantry or troopers squads (want_inf).

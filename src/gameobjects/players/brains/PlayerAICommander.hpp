@@ -48,7 +48,7 @@ public:
 
     bool cancelStructure() override;
 
-    // as a mission of the campaign brain claims a unit: idle, able to move, in no mission
+    // as a mission claims a unit: idle, able to move, in no mission
     bool assignUnit(SquadId squad, unitTypeID type) override;
 
     bool releaseSquad(SquadId squad) override;

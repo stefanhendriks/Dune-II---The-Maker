@@ -206,7 +206,7 @@ std::optional<int> PlayerAICommander::targetCell(const SpecialDestination &desti
     return std::nullopt;
 }
 
-// the same event as the death hand mission of the campaign brain sends
+// the same event as the death hand mission sends
 bool PlayerAICommander::launchSpecial(SpecialType special, const SpecialDestination &destination)
 {
     cBuildingListItem *item = m_player->getSpecialAwaitingPlacement();

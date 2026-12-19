@@ -25,7 +25,7 @@
 
 namespace brains {
 
-// The groups of units a rules brain commands, as the units of a mission of the campaign brain.
+// The groups of units a rules brain commands, like the units of a mission.
 // A unit is in one squad at most. A squad has a target cell once it has been given one.
 class Squads {
 public:

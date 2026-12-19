@@ -142,13 +142,6 @@ bool AiParametersLoader::load(const std::string& filename, brains::s_AiParameter
         p.moveAsideDistance = section.getInt("MoveAsideDistance", p.moveAsideDistance);
     }
     {
-        const cSection section = sectionOrEmpty(file, loaded, "CAMPAIGN");
-        auto &p = parameters.campaign;
-        p.initialRestTime = section.getInt("InitialRestTime", p.initialRestTime);
-        p.scoutMissionDelayRandom = section.getInt("ScoutMissionDelayRandom", p.scoutMissionDelayRandom);
-        p.scoutsPerScoutMission = section.getInt("ScoutsPerScoutMission", p.scoutsPerScoutMission);
-    }
-    {
         const cSection section = sectionOrEmpty(file, loaded, "MISSIONS");
         auto &p = parameters.missions;
         p.buildOrderDefaultWaitTicks = section.getInt("BuildOrderDefaultWaitTicks", p.buildOrderDefaultWaitTicks);
