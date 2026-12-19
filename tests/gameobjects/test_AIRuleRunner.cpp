@@ -66,9 +66,11 @@ struct FakeBlackboard : brains::AIBlackboard {
     std::set<brains::SquadId> squadTargets;
     std::set<brains::SquadId> arrived;
     bool starportOpen = false;
+    houseID house = houseID::ATREIDES;
     mutable int randomBelow = 0; // the number randomNumberBelow() was last asked for
 
     bool starportAcceptsOrders() const override { return starportOpen; }
+    bool isHouse(houseID other) const override { return house == other; }
     int structureCount(structureID type) const override { return structures.contains(type) ? structures.at(type) : 0; }
     int unitCount(unitTypeID type) const override { return units.contains(type) ? units.at(type) : 0; }
     bool isBuildingStructure(structureID type) const override { return beingBuilt.contains(type); }
@@ -779,6 +781,9 @@ TEST_CASE("AI rules - the functions about buildings and units", "[ai]")
         {{PlayerSensor::COUNT_BUILDING, structureID::REFINERY}, 2},
         {{PlayerSensor::COUNT_UNIT, unitTypeID::TRIKE}, 3},
         {{PlayerSensor::MISSION_LEVEL}, 7},
+        {{PlayerSensor::IS_HOUSE, houseID::ATREIDES}, 1},
+        {{PlayerSensor::IS_HOUSE, houseID::ORDOS}, 0},
+        {{PlayerSensor::SQUAD_UNIT_COUNT, brains::SquadUnit{brains::SquadId{2}, unitTypeID::TANK}}, 0},
         {{PlayerSensor::IS_BUILDING_STRUCTURE, structureID::WINDTRAP}, 1},
         {{PlayerSensor::IS_TRAINING_UNIT, unitTypeID::TRIKE}, 1},
         {{PlayerSensor::CONSTRUCTION_YARD_IDLE}, 1},

@@ -56,6 +56,8 @@ public:
 
     int missionLevel() const override;
 
+    bool isHouse(houseID house) const override;
+
     int spiceCapacityRatio() const override;
 
     int structureCount(structureID type) const override;

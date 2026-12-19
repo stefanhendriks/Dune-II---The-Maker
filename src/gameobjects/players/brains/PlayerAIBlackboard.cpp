@@ -165,6 +165,11 @@ int PlayerAIBlackboard::missionLevel() const
     return m_campaign ? m_campaign->mission : 0;
 }
 
+bool PlayerAIBlackboard::isHouse(houseID house) const
+{
+    return m_player->getHouse() == house;
+}
+
 int PlayerAIBlackboard::spiceCapacityRatio() const
 {
     return storagePercentage(m_player->getCredits(), static_cast<int>(m_player->getMaxCredits()));

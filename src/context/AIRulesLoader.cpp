@@ -124,6 +124,7 @@ std::optional<brains::PlayerSensor> toPlayerSensor(const std::string& name)
     if (name == "structure_awaiting_placement") return brains::PlayerSensor::STRUCTURE_AWAITING_PLACEMENT;
     if (name == "placement_blocked") return brains::PlayerSensor::PLACEMENT_BLOCKED;
     if (name == "squad_size") return brains::PlayerSensor::SQUAD_SIZE;
+    if (name == "is_house") return brains::PlayerSensor::IS_HOUSE;
     if (name == "idle_unit_count") return brains::PlayerSensor::IDLE_UNIT_COUNT;
     if (name == "unassigned_unit_count") return brains::PlayerSensor::UNASSIGNED_UNIT_COUNT;
     if (name == "can_assemble_squad") return brains::PlayerSensor::CAN_ASSEMBLE_SQUAD;
@@ -209,15 +210,29 @@ std::optional<SquadComposition> toComposition(const SquadNames& names, const std
     return std::nullopt;
 }
 
+// without the spaces and tabs around it
+std::string trimmed(const std::string& text)
+{
+    const std::size_t start = text.find_first_not_of(" \t");
+    return start == std::string::npos ? std::string{} : text.substr(start, text.find_last_not_of(" \t") + 1 - start);
+}
+
+std::optional<houseID> toHouse(const std::string& name)
+{
+    if (name == "HARKONNEN") return houseID::HARKONNEN;
+    if (name == "ATREIDES") return houseID::ATREIDES;
+    if (name == "ORDOS") return houseID::ORDOS;
+    if (name == "SARDAUKAR") return houseID::SARDAUKAR;
+    if (name == "FREMEN") return houseID::FREMEN;
+    if (name == "MERCENARY") return houseID::MERCENARY;
+    return std::nullopt;
+}
+
 // "<least>, <most>": two whole numbers, the first not above the second
 std::optional<brains::NumberRange> toNumberRange(const std::string& argument)
 {
     const std::size_t comma = argument.find(',');
     if (comma == std::string::npos) return std::nullopt;
-    const auto trimmed = [](const std::string& text) {
-        const std::size_t start = text.find_first_not_of(" \t");
-        return start == std::string::npos ? std::string{} : text.substr(start, text.find_last_not_of(" \t") + 1 - start);
-    };
     const std::optional<int> least = toNumber(trimmed(argument.substr(0, comma)));
     const std::optional<int> most = toNumber(trimmed(argument.substr(comma + 1)));
     if (!least || !most || *least > *most) return std::nullopt;
@@ -255,6 +270,17 @@ std::optional<brains::PlayerValue> toPlayerValue(brains::PlayerSensor sensor, co
             if (structure) return brains::PlayerValue{sensor, *structure};
             break;
         case PlayerSensor::SQUAD_SIZE:
+        case PlayerSensor::SQUAD_UNIT_COUNT:
+            // "squad_size(<squad>)" or "squad_size(<squad>, <unit>)"
+            if (const std::size_t comma = argument.find(','); comma != std::string::npos) {
+                const std::optional<brains::SquadId> squad = toSquad(names, trimmed(argument.substr(0, comma)));
+                const std::optional<unitTypeID> type = cIniUtils::findUnitType(trimmed(argument.substr(comma + 1)));
+                if (squad && type) {
+                    return brains::PlayerValue{brains::PlayerSensor::SQUAD_UNIT_COUNT, brains::SquadUnit{*squad, *type}};
+                }
+                break;
+            }
+            [[fallthrough]];
         case PlayerSensor::SQUAD_HAS_TARGET:
         case PlayerSensor::SQUAD_ARRIVED:
             if (const std::optional<brains::SquadId> squad = toSquad(names, argument)) {
@@ -311,6 +337,11 @@ std::optional<brains::PlayerValue> toPlayerValue(brains::PlayerSensor sensor, co
         case PlayerSensor::ALARM_TICKS_SINCE:
             if (brains::EventSensors::isAlarm(argument)) return brains::PlayerValue{sensor, brains::VariableName{argument}};
             break;
+        case PlayerSensor::IS_HOUSE:
+            if (const std::optional<houseID> house = toHouse(argument)) {
+                return brains::PlayerValue{sensor, *house};
+            }
+            break;
         case PlayerSensor::MONEY:
         case PlayerSensor::POWER_BALANCE:
         case PlayerSensor::IDLE_HARVESTER_COUNT:
@@ -336,7 +367,9 @@ std::string argumentError(const std::string& name)
     if (name == "spice_within_radius") return "spice_within_radius() needs a number of cells";
     if (name == "count_building" || name == "is_building_structure" || name == "lost_structure_count") return name + "() needs a structure";
     if (name == "structure_awaiting_placement") return "structure_awaiting_placement() needs a structure: two structures can be finished at the same time, so name the one to place";
-    if (name == "squad_size" || name == "squad_has_target" || name == "squad_arrived") return name + "() needs the number or the template of a squad";
+    if (name == "squad_size") return "squad_size() needs the number or the template of a squad, and optionally a unit: squad_size(1, TANK)";
+    if (name == "squad_has_target" || name == "squad_arrived") return name + "() needs the number or the template of a squad";
+    if (name == "is_house") return "is_house() needs HARKONNEN, ATREIDES, ORDOS, SARDAUKAR, FREMEN or MERCENARY";
     if (name == "squad_complete" || name == "squad_missing_idle" || name == "squad_missing_training" || name == "can_assemble_squad") return name + "() needs the name of a squad template";
     if (name == "count_unit" || name == "is_training_unit" || name == "idle_unit_count" || name == "unassigned_unit_count") return name + "() needs a unit";
     if (name == "factory_idle") return "factory_idle() needs BARRACKS, WOR, LIGHTFACTORY, HEAVYFACTORY or HIGHTECH";

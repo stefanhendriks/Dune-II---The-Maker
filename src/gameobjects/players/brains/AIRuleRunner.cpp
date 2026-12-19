@@ -98,6 +98,12 @@ ScriptValue playerValue(const PlayerValue &value, const AIBlackboard &blackboard
             return ScriptValue{blackboard.isPlacementBlocked()};
         case PlayerSensor::SQUAD_SIZE:
             return ScriptValue{blackboard.squadSize(std::get<SquadId>(value.argument))};
+        case PlayerSensor::SQUAD_UNIT_COUNT: {
+            const auto [squad, unit] = std::get<SquadUnit>(value.argument);
+            return ScriptValue{blackboard.squadUnitCount(squad, unit)};
+        }
+        case PlayerSensor::IS_HOUSE:
+            return ScriptValue{blackboard.isHouse(std::get<houseID>(value.argument))};
         case PlayerSensor::IDLE_UNIT_COUNT:
             return ScriptValue{blackboard.idleUnitCount(std::get<unitTypeID>(value.argument))};
         case PlayerSensor::UNASSIGNED_UNIT_COUNT:
