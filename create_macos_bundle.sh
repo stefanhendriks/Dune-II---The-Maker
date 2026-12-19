@@ -70,4 +70,22 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 </plist>
 PLIST
 
+# Bundle the SDL libs (and their transitive libs) so the app runs without brew. The game
+# runs from Contents/Resources/bin, so Contents/Frameworks is ../../Frameworks from there.
+# dylibbundler copies every non-system dylib and rewrites the install names.
+mkdir -p "$APP/Contents/Frameworks"
+dylibbundler -od -b -x "$APP/Contents/Resources/bin/d2tm" \
+    -d "$APP/Contents/Frameworks" -p @executable_path/../../Frameworks/ \
+    -s "$(brew --prefix)/lib"
+
+# Rewriting install names invalidates signatures, and arm64 refuses to start unsigned code.
+codesign --force --deep -s - "$APP"
+
+# Fail when anything still points at a brew install
+if otool -L "$APP/Contents/Resources/bin/d2tm" "$APP"/Contents/Frameworks/*.dylib \
+    | grep -E '/opt/homebrew|/usr/local'; then
+    echo "$APP still links to libs outside the bundle" >&2
+    exit 1
+fi
+
 echo "Done: $APP"
