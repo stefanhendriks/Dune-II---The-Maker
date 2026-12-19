@@ -176,7 +176,7 @@ For the brain of a player (`cPlayerBrainRules`, and the skirmish brain for `Skir
 | `is_upgrading(<upgrade>)` | TRUE while the upgrade is in progress. |
 | `upgrade_applied(<upgrade>)` | TRUE when the upgrade is done. It stays TRUE, also when the structure is destroyed later. |
 | `starport_accepts_orders()` | TRUE when the player has a starport and it takes a new order: no order is being delivered. |
-| `alarm_ticks_left(<alarm>)` | Brain ticks (100 ms each) that an [alarm variable](#alarm-variables) stays on when no rule handles it: the full duration (300 unless [Alarms] says otherwise) right after it was raised, counting down to 0. 0 when the alarm is off. `<alarm>` is `base_attacked`, `harvester_attacked` or `unit_attacked`. |
+| `alarm_ticks_left(<alarm>)` | Brain ticks (100 ms each) that an [alarm variable](#alarm-variables) stays on when no rule handles it: the full duration (300 unless [Alarms] says otherwise) right after it was raised, counting down to 0. 0 when the alarm is off. `<alarm>` is `base_attacked`, `harvester_attacked`, `unit_attacked` or `structure_decayed`. |
 | `alarm_ticks_since(<alarm>)` | Brain ticks (100 ms each) since an [alarm variable](#alarm-variables) was last raised: 1 in the first brain tick after the hit, then counting up. Unlike `alarm_ticks_left()` it does not care whether a rule cleared the alarm or it timed out, so it answers "was the base hit in the last 5 seconds" (`alarm_ticks_since(base_attacked) < 50`) for any number of rules, none of which has to clear anything. 1000000 when the alarm was never raised (and when it is that long ago), so such a comparison does not hold. `<alarm>` is as for `alarm_ticks_left()`. |
 | `chance(<least>, <most>)` | A random whole number from the first number to the second, both included: `chance(1, 100)`. The first may not be above the second. A new number every time it is asked, so keep it in a variable (`SET roll TO chance(1, 100)`) when several rules must share one roll. Also works in the sandworm rules. |
 
@@ -279,7 +279,8 @@ Some events are not given to rules. The brain turns them into variables that a r
 | `base_attacked` | A structure of the player is damaged. |
 | `harvester_attacked` | A harvester of the player is damaged. |
 | `unit_attacked` | A unit of the player is damaged, a harvester included. |
-| `threat_cell` | Set together with every alarm above: the cell of the attacker when it is a unit that is still there, else the cell that was hit. A cell number. Start value 0 (it means nothing until an alarm is on). It is not cleared with the alarm. |
+| `structure_decayed` | A structure of the player loses hit points to decay. It does not set `threat_cell`. |
+| `threat_cell` | Set together with every alarm above that is about an attack: the cell of the attacker when it is a unit that is still there, else the cell that was hit. A cell number. Start value 0 (it means nothing until an alarm is on). It is not cleared with the alarm. |
 
 - Damage from a unit of the same team is no alarm.
 - A rule that handled an alarm sets it back to 0 (`SET base_attacked TO FALSE`). The alarm turns 1 again with the next hit.

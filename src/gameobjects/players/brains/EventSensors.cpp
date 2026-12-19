@@ -27,8 +27,13 @@ void EventSensors::setTimeout(std::string_view alarm, int ticks)
 
 void EventSensors::raise(ScriptMemory &memory, std::string_view alarm, int threatCell)
 {
-    memory.setVar(alarm, ScriptValue{1});
     memory.setVar(THREAT_CELL, ScriptValue{threatCell});
+    raise(memory, alarm);
+}
+
+void EventSensors::raise(ScriptMemory &memory, std::string_view alarm)
+{
+    memory.setVar(alarm, ScriptValue{1});
     m_ticksSince.insert_or_assign(std::string(alarm), 0);
     const auto timeout = m_timeouts.find(alarm);
     m_ticksLeft.insert_or_assign(std::string(alarm), timeout == m_timeouts.end() ? ALARM_TIMEOUT_TICKS : timeout->second);

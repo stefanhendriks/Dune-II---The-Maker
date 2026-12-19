@@ -40,6 +40,7 @@ public:
     static constexpr std::string_view BASE_ATTACKED = "base_attacked";
     static constexpr std::string_view HARVESTER_ATTACKED = "harvester_attacked";
     static constexpr std::string_view UNIT_ATTACKED = "unit_attacked";
+    static constexpr std::string_view STRUCTURE_DECAYED = "structure_decayed";
     // where the last alarm came from, a cell number; the timeout does not clear it
     static constexpr std::string_view THREAT_CELL = "threat_cell";
 
@@ -50,8 +51,12 @@ public:
     // the alarm becomes 1 (again, when it was handled) and its timeout starts over; the threat cell is the new one
     void raise(ScriptMemory &memory, std::string_view alarm, int threatCell);
 
+    // an alarm without an attacker: the threat cell stays what it was
+    void raise(ScriptMemory &memory, std::string_view alarm);
+
     // the alarms that have a timer: every alarm above except the threat cell. A new alarm is added here too.
-    static constexpr std::array<std::string_view, 3> ALARMS = {BASE_ATTACKED, HARVESTER_ATTACKED, UNIT_ATTACKED};
+    static constexpr std::array<std::string_view, 4> ALARMS = {BASE_ATTACKED, HARVESTER_ATTACKED, UNIT_ATTACKED,
+                                                           STRUCTURE_DECAYED};
 
     static bool isAlarm(std::string_view name) { return std::ranges::find(ALARMS, name) != ALARMS.end(); }
 

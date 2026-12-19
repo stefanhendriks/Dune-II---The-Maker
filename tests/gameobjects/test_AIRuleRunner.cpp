@@ -950,6 +950,28 @@ TEST_CASE("Shipped campaign rules - a finished structure is placed, and goes bef
     REQUIRE(commander.built.empty());
 }
 
+TEST_CASE("Shipped campaign rules - an attacked or decaying structure is repaired when there are 50 credits", "[ai][defence]")
+{
+    for (const char *alarm : {"base_attacked", "structure_decayed"}) {
+        FakeBlackboard blackboard;
+        blackboard.units = {{unitTypeID::HARVESTER, 2}};
+        FakeCommander commander;
+        brains::AIRuleRunner runner(shippedRules("CampaignRules.brn"));
+        brains::ScriptMemory memory;
+        memory.setVar(alarm, brains::ScriptValue{1});
+
+        blackboard.credits = 49;
+        runner.think(blackboard, memory, commander, true);
+        REQUIRE(commander.repairs.empty());
+
+        blackboard.credits = 50;
+        memory.setVar(alarm, brains::ScriptValue{1});
+        runner.think(blackboard, memory, commander, true);
+        REQUIRE(commander.repairs == std::vector<int>{75});
+        REQUIRE(memory.getVar(alarm) == brains::ScriptValue{0});
+    }
+}
+
 TEST_CASE("Shipped campaign rules - harvesters are replaced up to two, one at a time", "[ai][build]")
 {
     FakeBlackboard blackboard;
