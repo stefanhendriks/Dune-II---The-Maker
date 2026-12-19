@@ -34,6 +34,7 @@ cPlayerBrainRules::cPlayerBrainRules(cPlayer *player, Rules rules, const s_DataC
 
 void cPlayerBrainRules::loadRules()
 {
+    if (player->getInfos() == nullptr) return;
     const AIRuleSet &ruleSet = m_rules == Rules::CAMPAIGN ? player->getInfos()->getCampaignRules(player->getHouse()) : player->getInfos()->getEmptyRules();
     m_ruleRunner = AIRuleRunner(ruleSet);
     for (const auto &[alarm, ticks] : ruleSet.alarmTicks) {
