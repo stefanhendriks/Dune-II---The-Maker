@@ -72,7 +72,8 @@ public:
     // the campaign rules of a house; a house without its own gets those of the Atreides
     void setCampaignRules(houseID house, brains::AIRuleSet rules);
     const brains::AIRuleSet& getCampaignRules(houseID house) const;
-    // the directory the rule files were read from, for the rule files that are loaded while playing
+    // the directory the rule files were read from, for the rule files that are loaded while playing.
+    // "." (the working directory) as long as it is not set.
     void setRulesDirectory(std::string directory) {
         m_rulesDirectory = std::move(directory);
     }
