@@ -124,7 +124,6 @@ std::optional<brains::PlayerSensor> toPlayerSensor(const std::string& name)
     if (name == "structure_awaiting_placement") return brains::PlayerSensor::STRUCTURE_AWAITING_PLACEMENT;
     if (name == "placement_blocked") return brains::PlayerSensor::PLACEMENT_BLOCKED;
     if (name == "squad_size") return brains::PlayerSensor::SQUAD_SIZE;
-    if (name == "is_house") return brains::PlayerSensor::IS_HOUSE;
     if (name == "idle_unit_count") return brains::PlayerSensor::IDLE_UNIT_COUNT;
     if (name == "unassigned_unit_count") return brains::PlayerSensor::UNASSIGNED_UNIT_COUNT;
     if (name == "can_assemble_squad") return brains::PlayerSensor::CAN_ASSEMBLE_SQUAD;
@@ -215,17 +214,6 @@ std::string trimmed(const std::string& text)
 {
     const std::size_t start = text.find_first_not_of(" \t");
     return start == std::string::npos ? std::string{} : text.substr(start, text.find_last_not_of(" \t") + 1 - start);
-}
-
-std::optional<houseID> toHouse(const std::string& name)
-{
-    if (name == "HARKONNEN") return houseID::HARKONNEN;
-    if (name == "ATREIDES") return houseID::ATREIDES;
-    if (name == "ORDOS") return houseID::ORDOS;
-    if (name == "SARDAUKAR") return houseID::SARDAUKAR;
-    if (name == "FREMEN") return houseID::FREMEN;
-    if (name == "MERCENARY") return houseID::MERCENARY;
-    return std::nullopt;
 }
 
 // "<least>, <most>": two whole numbers, the first not above the second
@@ -337,11 +325,6 @@ std::optional<brains::PlayerValue> toPlayerValue(brains::PlayerSensor sensor, co
         case PlayerSensor::ALARM_TICKS_SINCE:
             if (brains::EventSensors::isAlarm(argument)) return brains::PlayerValue{sensor, brains::VariableName{argument}};
             break;
-        case PlayerSensor::IS_HOUSE:
-            if (const std::optional<houseID> house = toHouse(argument)) {
-                return brains::PlayerValue{sensor, *house};
-            }
-            break;
         case PlayerSensor::MONEY:
         case PlayerSensor::POWER_BALANCE:
         case PlayerSensor::IDLE_HARVESTER_COUNT:
@@ -369,7 +352,6 @@ std::string argumentError(const std::string& name)
     if (name == "structure_awaiting_placement") return "structure_awaiting_placement() needs a structure: two structures can be finished at the same time, so name the one to place";
     if (name == "squad_size") return "squad_size() needs the number or the template of a squad, and optionally a unit: squad_size(1, TANK)";
     if (name == "squad_has_target" || name == "squad_arrived") return name + "() needs the number or the template of a squad";
-    if (name == "is_house") return "is_house() needs HARKONNEN, ATREIDES, ORDOS, SARDAUKAR, FREMEN or MERCENARY";
     if (name == "squad_complete" || name == "squad_missing_idle" || name == "squad_missing_training" || name == "can_assemble_squad") return name + "() needs the name of a squad template";
     if (name == "count_unit" || name == "is_training_unit" || name == "idle_unit_count" || name == "unassigned_unit_count") return name + "() needs a unit";
     if (name == "factory_idle") return "factory_idle() needs BARRACKS, WOR, LIGHTFACTORY, HEAVYFACTORY or HIGHTECH";
