@@ -141,16 +141,16 @@ NONE			Default log message (CHANGEME)
 INIT			
 
 ALLEGRO			Allegro init
-			Initializing timer functions
-			Initializing ALFONT
-			Initializing Allegro Keyboard
-			Initializing Allegro Mouse
+			Initialising timer functions
+			Initialising ALFONT
+			Initialising Allegro Keyboard
+			Initialising Allegro Mouse
 			Set up timer related variables
 			Set up window title
 
-SETUP			Initializing
+SETUP			Initialising
 
-VERSION			Initializing
+VERSION			Initialising
 
 SKIRMISHSETUP
 
@@ -229,27 +229,27 @@ ORDER							Starport has ordered units
 
 REPAIRING						Structure is being repaired
 
-Allegro init						Allegro is initializing
+Allegro init						Allegro is initialising
 			Message (E+1)		MSG
 			Outcome (E+2)		OUTC
 
-Initializing timer functions				Allegro timer is initializing
+Initialising timer functions				Allegro timer is initialising
 			Message (E+1)		MSG
 			Outcome (E+2)		OUTC
 
-Initializing ALFONT					ALFONT is initializing
+Initialising ALFONT					ALFONT is initialising
 			Message (E+1)		MSG
 			Outcome (E+2)		OUTC
 
-Initializing Allegro Keyboard				Keyboard is initializing
+Initialising Allegro Keyboard				Keyboard is initialising
 			Message (E+1)		MSG
 			Outcome (E+2)		OUTC
 
-Initializing Allegro Mouse				Mouse is initializing
+Initialising Allegro Mouse				Mouse is initialising
 			Message (E+1)		MSG
 			Outcome (E+2)		OUTC
 
-Set up timer related variables				Timer variables are initializing
+Set up timer related variables				Timer variables are initialising
 			Message (E+1)		MSG
 			Outcome (E+2)		OUTC
 
@@ -257,7 +257,7 @@ Set up window title					Window is getting its title
 			Message (E+1)		MSG
 			Outcome (E+2)		OUTC
 
-Initializing						The subject is initializing
+Initialising						The subject is initialising
 			Message (E+1)		MSG
 			Outcome (E+2)		OUTC
 

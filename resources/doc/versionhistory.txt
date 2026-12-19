@@ -137,18 +137,18 @@ from the Launcher.
 Devastator/Sonic Tank:
 ----------------------
 These units are accessible once you have built the House of IX and upgraded your Heavy Factory. 
-The units deliver more firepower. The Devastator has more armor and is harder to destroy; yet it is 
+The units deliver more firepower. The Devastator has more armour and is harder to destroy; yet it is 
 a slow tank. When destroyed the Devastator will take any surrounding units/structures with it or
 damage them horribly.
 
 The Sonic Tank uses a sonic wave to attack its units. Effective against infantry and troopers! It
-is fast but it lacks armor. Therefor it is easy to destroy.
+is fast but it lacks armour. Therefor it is easy to destroy.
 
 Deviator:
 ---------
 The Deviator acts like a normal Rocket Launcher. However, by firing its nerve gas it will convert
 any unit to its own side. (Unlike Dune 2, the units will STAY that way and not be converted back).
-The unit is fast, light-weighted and has little armor; thus easily to destroy. However, do NOT
+The unit is fast, light-weighted and has little armour; thus easily to destroy. However, do NOT
 underestimate the power and danger of this unit!
 
 

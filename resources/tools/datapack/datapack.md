@@ -10,7 +10,7 @@ As of 1/10/2026, datapacks are uncompressed containers of files, placed end to e
 //
 // A DataPack is composed by an header and data
 //
-// The header is organized like this
+// The header is organised like this
 // - title: on 4 bytes
 // - number of files: on 2 bytes (uint16_t)
 // One line for each file that contains
@@ -19,7 +19,7 @@ As of 1/10/2026, datapacks are uncompressed containers of files, placed end to e
 // - its position in the data : offset on 4 bytes (uint32_t)
 // - the size of the file : sizeFile on 4 bytes (uint32_t)
 //
-// Data are organized like this
+// Data are organised like this
 // file0 offset: 0          to    0+sizeFile0 <-- offset1
 // file1 offset: offset1    to    offset1 + sizeFile1 <--- offset2
 // file2 offset: offset2    to    offset2 + sizeFile2 <--- offset3
@@ -36,7 +36,7 @@ Currently, the DataPack manages image, sound, and music files compatible with th
 
 # next step
 - Open the `main.cpp` file and fill in the vector `std::vector<std::string> tmpFiles` in the order the files should be stored in the container.
-- Modify `const std::string fileName = "data_pack.dat";` if you want to customize output name file.
+- Modify `const std::string fileName = "data_pack.dat";` if you want to customise output name file.
 
 # end step
 - compile `main.cpp` an execute it.
