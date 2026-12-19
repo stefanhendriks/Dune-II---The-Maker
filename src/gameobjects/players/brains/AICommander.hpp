@@ -107,7 +107,7 @@ public:
                                     std::optional<int> /*belowPercentNearFight*/) { return false; }
 
     // sends up to count idle units that can fight, nearest first, to attack-move to the cell. They are the units of
-    // the squad when there is one, else units that are in no squad or mission.
+    // the squad when there is one, else all units of the player, also those of a squad or mission that wait.
     virtual bool sendToThreat(CellId /*cell*/, int /*count*/, std::optional<SquadId> /*squad*/) { return false; }
 
     // how fast the repair facilities repair the units of the player: 100 is normal. The last call wins.
