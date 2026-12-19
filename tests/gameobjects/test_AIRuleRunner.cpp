@@ -1093,6 +1093,7 @@ TEST_CASE("Shipped campaign rules - an attack on the construction yard or repair
 TEST_CASE("Shipped campaign rules - harvesters are replaced up to two, one at a time", "[ai][build]")
 {
     FakeBlackboard blackboard;
+    blackboard.enemyDetected = true;
     blackboard.units = {{unitTypeID::HARVESTER, 1}};
     blackboard.idleFactories = {structureID::HEAVYFACTORY};
     blackboard.affordableUnits = {unitTypeID::HARVESTER};
@@ -1278,6 +1279,33 @@ TEST_CASE("Shipped campaign rules - without vehicles one soldier, or else one tr
     }
 }
 
+TEST_CASE("Shipped campaign rules - harvesters, attack groups and the death hand wait for the enemy to be detected", "[ai][squad]")
+{
+    FakeBlackboard blackboard;
+    blackboard.time = AFTER_QUIET_START;
+    blackboard.mission = 2;
+    blackboard.units = {{unitTypeID::HARVESTER, 1}};
+    blackboard.structures = {{structureID::LIGHTFACTORY, 1}};
+    blackboard.idleFactories = {structureID::HEAVYFACTORY, structureID::BARRACKS};
+    blackboard.affordableUnits = {unitTypeID::HARVESTER, unitTypeID::SOLDIER};
+    blackboard.buildableUnits = {unitTypeID::HARVESTER, unitTypeID::SOLDIER};
+    blackboard.readySpecials = {brains::SpecialType::DEATHHAND};
+    FakeCommander commander;
+    commander.specialsWaiting = {brains::SpecialType::DEATHHAND};
+    brains::AIRuleRunner runner(shippedRules("CampaignRules.brn"));
+    brains::ScriptMemory memory;
+
+    tick(runner, blackboard, commander, 3, false, &memory);
+    REQUIRE(commander.trained.empty());
+    REQUIRE(commander.launched.empty());
+
+    blackboard.enemyDetected = true;
+    tick(runner, blackboard, commander, 1, false, &memory);
+    CHECK(std::ranges::count(commander.trained, unitTypeID::HARVESTER) == 1);
+    CHECK(std::ranges::count(commander.trained, unitTypeID::SOLDIER) == 1);
+    CHECK(commander.launched.size() == 1);
+}
+
 TEST_CASE("Shipped campaign rules - the death hand is fired as soon as it is ready", "[ai][special]")
 {
     FakeBlackboard blackboard;
@@ -1318,7 +1346,7 @@ TEST_CASE("Shipped campaign rules - the saboteur is sent at an enemy structure",
     CHECK(commander.moved_squads == std::vector<brains::SquadId>{brains::SquadId{5}});
 }
 
-TEST_CASE("Shipped campaign rules - a house without vehicles trains a soldier to scout and one for the attack", "[ai][squad]")
+TEST_CASE("Shipped campaign rules - a house without vehicles trains a soldier to scout, then one for the attack", "[ai][squad]")
 {
     FakeBlackboard blackboard;
     blackboard.time = AFTER_QUIET_START;
@@ -1332,6 +1360,11 @@ TEST_CASE("Shipped campaign rules - a house without vehicles trains a soldier to
 
     tick(runner, blackboard, commander, 1);
 
+    CHECK(commander.trained == std::vector<unitTypeID>{unitTypeID::SOLDIER}); // the scout
+
+    blackboard.enemyDetected = true;
+    tick(runner, blackboard, commander, 1);
+
     CHECK(commander.trained == std::vector<unitTypeID>{unitTypeID::SOLDIER, unitTypeID::SOLDIER});
 }
 
@@ -1341,6 +1374,7 @@ namespace {
 std::map<std::string, int> rolledGroups(int mission, houseID house, bool most)
 {
     FakeBlackboard blackboard;
+    blackboard.enemyDetected = true;
     blackboard.mission = mission;
     blackboard.house = house;
     blackboard.highestRolls = most;
