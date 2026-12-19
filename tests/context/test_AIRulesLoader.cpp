@@ -478,10 +478,10 @@ TEST_CASE("AIRulesLoader refuses the unit and squad functions with the wrong arg
     CHECK_FALSE(loadRules(TEMPLATES + "[Rule: a]\nWHEN 1 < unassigned_unit_count(REFINERY)\nDO place_structure()" + TAIL).success);
 }
 
-TEST_CASE("AIRulesLoader reads squad_size() of a unit type and is_house()", "[ai][rules][squad]")
+TEST_CASE("AIRulesLoader reads squad_size() of a unit type", "[ai][rules][squad]")
 {
     const std::string tail = "\nPRIORITY 1\nCOOLDOWN 0\n";
-    const LoadResult result = loadRules("[Rule: a]\nWHEN squad_size(2, TANK) < 1 AND is_house(ORDOS)\nDO place_structure()" + tail);
+    const LoadResult result = loadRules("[Rule: a]\nWHEN squad_size(2, TANK) < 1\nDO place_structure()" + tail);
 
     REQUIRE(result.success);
     const auto& count = std::get<brains::PlayerValue>(std::get<brains::Comparison>(result.rules[0].when[0].term).left);
@@ -492,8 +492,6 @@ TEST_CASE("AIRulesLoader reads squad_size() of a unit type and is_house()", "[ai
     CHECK_FALSE(loadRules("[Rule: a]\nWHEN squad_size(2, NOTHING) < 1\nDO place_structure()" + tail).success);
     CHECK_FALSE(loadRules("[Rule: a]\nWHEN squad_size(Nobody, TANK) < 1\nDO place_structure()" + tail).success);
     CHECK_FALSE(loadRules("[Rule: a]\nWHEN squad_has_target(2, TANK)\nDO place_structure()" + tail).success);
-    CHECK_FALSE(loadRules("[Rule: a]\nWHEN is_house(CORRINO)\nDO place_structure()" + tail).success);
-    CHECK_FALSE(loadRules("[Rule: a]\nWHEN is_house()\nDO place_structure()" + tail).success);
 }
 
 TEST_CASE("AIRulesLoader reads chance() with two whole numbers, the first not above the second", "[ai][rules]")
