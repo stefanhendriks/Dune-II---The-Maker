@@ -2,7 +2,8 @@
 ; The campaign brain has no build order of its own: the base comes with the scenario. It starts quiet:
 ; nothing is rebuilt or scouted for the first 4 minutes (game_time() 2400) or until the enemy is detected,
 ; while repairs and defence react at once. Harvesters, attack groups and the death hand wait for the
-; enemy to be detected, also after the 4 minutes. It
+; enemy to be detected, also after the 4 minutes.
+; The campaign brain also:
 ;  - rebuilds a destroyed structure, as soon as the yard is free and the credits are there, on the cell where
 ;    it stood, in the order they were destroyed (here: one rule per structure type, in the order of the file),
 ;  - places a finished structure at once,
