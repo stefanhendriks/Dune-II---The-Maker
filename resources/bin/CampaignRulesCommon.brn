@@ -14,7 +14,7 @@
 ;  - pulls a badly damaged vehicle back to a repair facility,
 ;  - sends idle units at whatever attacks a structure or a harvester, and ejects the units in repair when the
 ;    construction yard or the repair facility is attacked,
-;  - keeps two harvesters (in code a mission per campaign level, which asks for two to four).
+;  - keeps two harvesters, four from mission 6 on, one trained at a time.
 ;  - scouts while no enemy is detected (the explore mission in code): scout() sends one trike (Atreides),
 ;    raider (Ordos) or quad (Harkonnen, Sardaukar) through the dark part of the map. One is trained when
 ;    the player has none and the light factory is idle. Without a light factory and vehicles (mission 2,
@@ -194,7 +194,13 @@ PRIORITY 0
 COOLDOWN 0
 
 [Rule: Replace a harvester]
-WHEN enemy_detected() AND count_unit(HARVESTER) < 2 AND NOT is_training_unit(HARVESTER) AND factory_idle(HEAVYFACTORY) AND can_afford_entity(HARVESTER)
+WHEN mission_level() < 6 AND enemy_detected() AND count_unit(HARVESTER) < 2 AND NOT is_training_unit(HARVESTER) AND factory_idle(HEAVYFACTORY) AND can_afford_entity(HARVESTER)
+DO train_unit(HARVESTER)
+PRIORITY 1
+COOLDOWN 0
+
+[Rule: Replace a harvester, late missions]
+WHEN 5 < mission_level() AND enemy_detected() AND count_unit(HARVESTER) < 4 AND NOT is_training_unit(HARVESTER) AND factory_idle(HEAVYFACTORY) AND can_afford_entity(HARVESTER)
 DO train_unit(HARVESTER)
 PRIORITY 1
 COOLDOWN 0
