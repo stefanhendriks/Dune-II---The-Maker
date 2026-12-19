@@ -53,6 +53,7 @@ bool cSection::addValue(const std::string &key, const std::string &value)
     if (m_sectionConf.find(key) != m_sectionConf.end()) {
         // disable multiple values in ini files (to many bug with it)
         Logger::info(COMP_GAMERULES, "cSection::addValue", "Key {} already exist on section {}", key, m_sectionName);
+        m_duplicateKeys.push_back(key);
     }
     m_sectionConf[key] = value;
     return true;

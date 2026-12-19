@@ -1801,19 +1801,19 @@ TEST_CASE("Special rules - launch_special() passes the target on, and is due aga
     brains::AIRuleRunner runner(rulesFrom(
         "[StateVariables]\nspot = 42\n"
         "[Rule: hand]\nWHEN 0 < money()\nDO launch_special(DEATHHAND)\nPRIORITY 2\nCOOLDOWN 5\n"
-        "[Rule: fremen]\nWHEN 0 < money()\nDO launch_special(FREMEN, spot)\nPRIORITY 1\nCOOLDOWN 5\n"));
+        "[Rule: cell]\nWHEN 0 < money()\nDO launch_special(DEATHHAND, spot)\nPRIORITY 1\nCOOLDOWN 5\n"));
     blackboard.credits = 500;
 
     tick(runner, blackboard, commander, 5);
     REQUIRE(commander.launched.empty());
 
     // ready after the wait: both go on the next tick, without a new cooldown
-    commander.specialsWaiting = {brains::SpecialType::DEATHHAND, brains::SpecialType::FREMEN};
+    commander.specialsWaiting = {brains::SpecialType::DEATHHAND};
     tick(runner, blackboard, commander, 1);
     REQUIRE(commander.launched.size() == 2);
     CHECK(commander.launched[0].first == brains::SpecialType::DEATHHAND);
     CHECK(commander.launched[0].second == brains::SpecialDestination{brains::SpecialTarget::ENEMY});
-    CHECK(commander.launched[1].first == brains::SpecialType::FREMEN);
+    CHECK(commander.launched[1].first == brains::SpecialType::DEATHHAND);
     CHECK(commander.launched[1].second == brains::SpecialDestination{CellId{42}});
 }
 
