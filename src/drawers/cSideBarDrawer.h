@@ -19,13 +19,17 @@
 #include "cBuildingListDrawer.h"
 #include "cTextDrawer.h"
 class cKeyboardEvent;
+class cPoint;
 #include "observers/cInputObserver.h"
 struct s_MouseEvent;
 
 #include <memory>
+#include <string>
+#include <functional>
 
 class Texture;
 class cPlayer;
+class IconSlotPanel;
 class GameContext;
 class Graphics;
 class SDLDrawer;
@@ -45,6 +49,8 @@ public:
 
     void draw();
 
+    bool isOverPanelIcon(const cPoint &point) const;
+
     cBuildingListDrawer *getBuildingListDrawer() {
         return &m_buildingListDrawer;
     }
@@ -56,6 +62,10 @@ protected:
     void drawCapacities();
 
     void drawCandybar();
+    void drawPanelJunction();
+    void setOrderButton(int slot, const std::string &order, std::function<void(int)> action = {});
+    void clearOrderButton(int slot);
+    void updateOrderButtons(int unitId);
 
     void drawMinimap();
 
@@ -68,6 +78,7 @@ private:
     cMouse* m_mouse = nullptr;
     sGameServices* m_services = nullptr;
     cBuildingListDrawer m_buildingListDrawer;
+    std::unique_ptr<IconSlotPanel> m_iconSlotPanel;
     cSideBar *m_sidebar;
     Color m_sidebarColor;
 
@@ -91,6 +102,9 @@ private:
     TextureID m_texBmpSelectHouseHarkonnen = TextureID::invalid;
     TextureID m_texBmpSelectHouseOrdos = TextureID::invalid;
     TextureID m_texBmpSelectHouseSardaukar = TextureID::invalid;
+    TextureID m_texBmpGeraldCandybarBallTiny = TextureID::invalid;
+    TextureID m_texBmpGeraldCandybarHorizEndLeft = TextureID::invalid;
+    TextureID m_texBmpGeraldCandybarHorizEndRight = TextureID::invalid;
     TextureID m_texBmpGeraldCandybarTop = TextureID::invalid;
     TextureID m_texBmpGeraldCandybarBottom = TextureID::invalid;
     TextureID m_texIconPowerHigh = TextureID::invalid;
