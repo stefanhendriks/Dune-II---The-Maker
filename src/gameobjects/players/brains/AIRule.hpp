@@ -20,6 +20,7 @@
 #include "Squad.hpp"
 #include "SquadTemplate.hpp"
 #include "gameobjects/UpgradeTypeID.hpp"
+#include "gameobjects/players/HouseID.hpp"
 #include "gameobjects/structures/StructureID.hpp"
 #include "gameobjects/units/UnitTypeID.hpp"
 
@@ -173,7 +174,9 @@ enum class PlayerSensor {
     CHANCE, // a random whole number in a NumberRange
     STARPORT_ACCEPTS_ORDERS,
     ALARM_TICKS_LEFT, // brain ticks an alarm variable stays on when nobody handles it
-    ALARM_TICKS_SINCE // brain ticks since an alarm was last raised
+    ALARM_TICKS_SINCE, // brain ticks since an alarm was last raised
+    SQUAD_UNIT_COUNT, // units of one type in a squad: squad_size() with a unit
+    IS_HOUSE // the player is of the named house
 };
 
 // whether the function answers TRUE or FALSE, so it can be a condition on its own
@@ -188,7 +191,8 @@ inline bool isYesNo(PlayerSensor sensor) {
            sensor == PlayerSensor::SQUAD_HAS_TARGET || sensor == PlayerSensor::SQUAD_ARRIVED ||
            sensor == PlayerSensor::ENEMY_DETECTED || sensor == PlayerSensor::SQUAD_COMPLETE ||
            sensor == PlayerSensor::SQUAD_MISSING_IDLE || sensor == PlayerSensor::SQUAD_MISSING_TRAINING ||
-           sensor == PlayerSensor::CAN_ASSEMBLE_SQUAD || sensor == PlayerSensor::STARPORT_ACCEPTS_ORDERS;
+           sensor == PlayerSensor::CAN_ASSEMBLE_SQUAD || sensor == PlayerSensor::STARPORT_ACCEPTS_ORDERS ||
+           sensor == PlayerSensor::IS_HOUSE;
 }
 
 // from least up to and including most
@@ -197,10 +201,16 @@ struct NumberRange {
     int most = 0;
 };
 
+// the units of one type in a squad
+struct SquadUnit {
+    SquadId squad{};
+    unitTypeID unit{};
+};
+
 // a function about the player of the brain: a number
 struct PlayerValue {
     PlayerSensor sensor{};
-    std::variant<std::monostate, Cells, structureID, unitTypeID, SpecialType, SquadId, SquadComposition, NumberRange, VariableName, upgradeTypeID> argument{};
+    std::variant<std::monostate, Cells, structureID, unitTypeID, SpecialType, SquadId, SquadComposition, NumberRange, VariableName, upgradeTypeID, SquadUnit, houseID> argument{};
 };
 
 struct Arithmetic;

@@ -20,6 +20,7 @@
 #include "SpecialType.hpp"
 #include "gameobjects/structures/StructureID.hpp"
 #include "gameobjects/UpgradeTypeID.hpp"
+#include "gameobjects/players/HouseID.hpp"
 #include "gameobjects/units/UnitTypeID.hpp"
 
 #include <optional>
@@ -83,6 +84,8 @@ public:
 
     // the campaign mission being played, 1 and up; 0 in skirmish
     virtual int missionLevel() const { return 0; }
+
+    virtual bool isHouse(houseID /*house*/) const { return false; }
 
     // how full the spice storage of the player is, 0 to 100
     virtual int spiceCapacityRatio() const { return 0; }
