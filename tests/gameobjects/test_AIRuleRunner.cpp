@@ -265,6 +265,8 @@ struct FakeCommander : brains::AICommander {
     std::vector<int> repairs;
     std::vector<int> repairRates;
     void setRepairRate(int percent) override { repairRates.push_back(percent); }
+    std::vector<CellId> ejections;
+    bool ejectRepairingUnits(CellId cell) override { ejections.push_back(cell); return true; }
     std::vector<std::pair<int, std::optional<brains::SquadId>>> recalls;
     std::vector<std::optional<int>> recallsNearFight;
     std::vector<std::tuple<CellId, int, std::optional<brains::SquadId>>> threats;
@@ -1014,6 +1016,24 @@ TEST_CASE("Shipped campaign rules - idle units answer an attack on a structure o
         REQUIRE(cell == CellId{123});
         REQUIRE(count == 3);
         REQUIRE_FALSE(squad.has_value());
+        REQUIRE(memory.getVar(alarm) == brains::ScriptValue{0});
+    }
+}
+
+TEST_CASE("Shipped campaign rules - an attack on the construction yard or repair facility ejects units in repair", "[ai][defence]")
+{
+    for (const char *alarm : {"constyard_attacked", "repair_attacked"}) {
+        FakeBlackboard blackboard;
+        blackboard.units = {{unitTypeID::HARVESTER, 2}};
+        FakeCommander commander;
+        brains::AIRuleRunner runner(shippedRules("CampaignRules.brn"));
+        brains::ScriptMemory memory;
+        memory.setVar("threat_cell", brains::ScriptValue{123});
+        memory.setVar(alarm, brains::ScriptValue{1});
+
+        runner.think(blackboard, memory, commander, true);
+
+        REQUIRE(commander.ejections == std::vector<CellId>{CellId{123}});
         REQUIRE(memory.getVar(alarm) == brains::ScriptValue{0});
     }
 }

@@ -67,6 +67,7 @@ enum class RuleAction {
     RECALL_DAMAGED_UNITS, // see AIRule::belowPercent; of AIRule::squad when there is one
     SEND_TO_THREAT, // see AIRule::threat; of AIRule::squad when there is one
     SET_REPAIR_RATE, // see AIRule::repairRate
+    EJECT_REPAIRING_UNITS, // see AIRule::ejectCell
     PAUSE, // no rule is checked for AIRule::pauseTicks brain ticks
     LOAD_RULES // the rules of the file AIRule::rulesFile are added, see AIRuleRunner
 };
@@ -113,6 +114,7 @@ constexpr std::optional<ActionChannel> channelOf(RuleAction action) {
         case RuleAction::RECALL_DAMAGED_UNITS:
         case RuleAction::SEND_TO_THREAT:
         case RuleAction::SET_REPAIR_RATE:
+        case RuleAction::EJECT_REPAIRING_UNITS:
         case RuleAction::PAUSE:
         case RuleAction::LOAD_RULES:
             return std::nullopt;
@@ -313,6 +315,7 @@ struct AIRule {
     std::optional<Operand> belowPercentNearFight{}; // of RECALL_DAMAGED_UNITS, for a unit that has a friendly fighting near
     std::optional<Operand> repairRate{}; // of SET_REPAIR_RATE: a percent, a whole number or a variable
     std::optional<ThreatResponse> threat{}; // of SEND_TO_THREAT
+    std::optional<Operand> ejectCell{}; // of EJECT_REPAIRING_UNITS: where the attacker is
     std::optional<structureID> structure{}; // of BUILD_STRUCTURE and PLACE_NEW_STRUCTURE
     std::optional<SquadId> squad{}; // SQUAD of the rule, for the actions about a squad
     std::optional<SquadComposition> composition{}; // of the squad when it is a template
@@ -332,7 +335,7 @@ struct AIRule {
                 action == RuleAction::LAUNCH_SPECIAL || action == RuleAction::SCOUT ||
                 action == RuleAction::RESERVE_MONEY || action == RuleAction::REPAIR_STRUCTURE ||
                 action == RuleAction::RECALL_DAMAGED_UNITS || action == RuleAction::SEND_TO_THREAT ||
-                action == RuleAction::SET_REPAIR_RATE ||
+                action == RuleAction::SET_REPAIR_RATE || action == RuleAction::EJECT_REPAIRING_UNITS ||
                 action == RuleAction::PAUSE || action == RuleAction::LOAD_RULES) return true;
         if (action != RuleAction::SET || hasWormCondition(when)) return false;
         return !assignment || !std::holds_alternative<RuleCondition>(assignment->value);

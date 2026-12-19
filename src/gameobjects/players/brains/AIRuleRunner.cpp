@@ -356,6 +356,7 @@ void perform(const AIRule &rule, UnitId worm, const AIBlackboard &blackboard, Sc
         case RuleAction::RECALL_DAMAGED_UNITS:
         case RuleAction::SEND_TO_THREAT:
         case RuleAction::SET_REPAIR_RATE:
+        case RuleAction::EJECT_REPAIRING_UNITS:
         case RuleAction::PAUSE:
         case RuleAction::LOAD_RULES:
             break; // not an action of a worm, see thinkGameRule
@@ -628,6 +629,11 @@ void AIRuleRunner::runGameRule(ScheduledRule &scheduled, const AIBlackboard &bla
                                               ? commander.repairStructures(static_cast<int>(*percent))
                                               : commander.recallDamagedUnits(static_cast<int>(*percent), scheduled.rule.squad, nearFight));
             if (!done) scheduled.ticksLeft = 1;
+            return;
+        }
+        case RuleAction::EJECT_REPAIRING_UNITS: {
+            const std::optional<ScriptValue> cell = valueOf(*scheduled.rule.ejectCell, blackboard, memory, noWorm);
+            if (!cell || !commander.ejectRepairingUnits(CellId{std::to_underlying(*cell)})) scheduled.ticksLeft = 1;
             return;
         }
         case RuleAction::SEND_TO_THREAT: {

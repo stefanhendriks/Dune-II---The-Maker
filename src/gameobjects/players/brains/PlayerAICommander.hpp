@@ -35,7 +35,7 @@ class PlayerAICommander : public AICommander {
 public:
     PlayerAICommander(cPlayer *player, cGameObjectContext *objects, BasePlan &basePlan, Squads &squads,
                       CreditReservation &reservation,
-                      const s_AiMissionParameters &missionParameters, const cPlayerBrain &brain);
+                      const s_AiMissionParameters &missionParameters, cPlayerBrain &brain);
 
     bool trainUnit(unitTypeID type) override;
 
@@ -78,6 +78,8 @@ public:
     // their numbers would clash with those of the running rules.
     std::optional<AIRuleSet> loadRules(const std::string &filename) override;
 
+    bool ejectRepairingUnits(CellId cell) override;
+
     void reserveMoney(int amount) override;
 
     void reserveMoney(const BuildItem &item) override;
@@ -108,7 +110,7 @@ private:
     Squads &m_squads;
     CreditReservation &m_reservation;
     const s_AiMissionParameters &m_missionParameters;
-    const cPlayerBrain &m_brain; // knows which units fight near each other
+    cPlayerBrain &m_brain; // knows which units fight near each other and which were ejected from repair
 };
 
 }

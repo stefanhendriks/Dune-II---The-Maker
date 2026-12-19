@@ -51,6 +51,7 @@ void cPlayerBrainRules::serviceInit(sGameServices *services)
 void cPlayerBrainRules::think()
 {
     m_brainTicks++;
+    thinkUnitsEjectedFromRepair();
     m_sensors.think(m_scriptMemory);
     m_ruleRunner.think(*m_blackboard, m_scriptMemory, *m_commander, true);
 }
@@ -108,6 +109,12 @@ void cPlayerBrainRules::onDamaged(const DamagedEvent &event)
 
     if (event.entityType == eBuildType::STRUCTURE) {
         m_sensors.raise(m_scriptMemory, EventSensors::BASE_ATTACKED, threatCell);
+        const structureID type = toStructureID(event.entitySpecificType);
+        if (type == structureID::CONSTYARD) {
+            m_sensors.raise(m_scriptMemory, EventSensors::CONSTYARD_ATTACKED, threatCell);
+        } else if (type == structureID::REPAIR) {
+            m_sensors.raise(m_scriptMemory, EventSensors::REPAIR_ATTACKED, threatCell);
+        }
     } else if (event.entityType == eBuildType::UNIT && event.entityID > -1) {
         if (m_objects->getUnit(event.entityID)->isHarvester()) {
             m_sensors.raise(m_scriptMemory, EventSensors::HARVESTER_ATTACKED, threatCell);

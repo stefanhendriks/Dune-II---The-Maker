@@ -67,6 +67,14 @@ public:
     // whether a ground unit of the same player attacks within repairRecallSiegeRadius cells of this one
     bool hasFriendlyUnitFightingNear(cUnit *unit) const;
 
+    /**
+     * The units in a Repair Facility that can hit the attacker are ejected and attack it. True when one was.
+     */
+    bool ejectRepairingUnits(cUnit *attacker);
+
+    // ejected to fight and not yet sent back to repair
+    bool isEjectedFromRepair(int unitId) const { return m_idleTicksOfUnitsEjectedFromRepair.contains(unitId); }
+
     const s_AiParameters &getAiParameters() const {
         return m_aiParameters;
     }

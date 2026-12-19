@@ -44,7 +44,7 @@ namespace brains {
 
 PlayerAICommander::PlayerAICommander(cPlayer *player, cGameObjectContext *objects, BasePlan &basePlan, Squads &squads,
                                    CreditReservation &reservation,
-                                   const s_AiMissionParameters &missionParameters, const cPlayerBrain &brain) :
+                                   const s_AiMissionParameters &missionParameters, cPlayerBrain &brain) :
     m_player(player),
     m_objects(objects),
     m_basePlan(basePlan),
@@ -356,6 +356,7 @@ bool PlayerAICommander::recallDamagedUnits(int belowPercent, std::optional<Squad
     for (int unitId : unitsOf(squad)) {
         cUnit *unit = m_objects->getUnit(unitId);
         if (!unit->isValid() || unit->isHidden() || !unit->isEligibleForRepair() || unit->isHeadingForRepair()) continue;
+        if (m_brain.isEjectedFromRepair(unitId)) continue; // it goes back after its fight
         const double health = unit->getHealthNormalized() * 100;
         if (health >= belowPercent) continue;
         // looking for friendly units near this one is not cheap, so asked last
@@ -372,6 +373,14 @@ bool PlayerAICommander::recallDamagedUnits(int belowPercent, std::optional<Squad
         recalled = true;
     }
     return recalled;
+}
+
+bool PlayerAICommander::ejectRepairingUnits(CellId cell)
+{
+    if (!m_objects->getMapGeometry()->isWithinBoundaries(std::to_underlying(cell))) return false;
+
+    cUnit *attacker = enemyOn(std::to_underlying(cell));
+    return attacker && m_brain.ejectRepairingUnits(attacker);
 }
 
 // the enemy unit on the cell, on the ground or in the air; nullptr when there is none
