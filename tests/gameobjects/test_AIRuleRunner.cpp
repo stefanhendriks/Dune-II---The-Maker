@@ -2811,7 +2811,9 @@ std::vector<CampaignStart> campaignStarts()
     // the human player can not be Sardaukar, so there are no scenario files where it is
     for (const auto &[playerLetter, humanHouse] : {std::pair{'a', "Atreides"}, std::pair{'h', "Harkonnen"}, std::pair{'o', "Ordos"}}) {
         for (int region = 1; region <= 22; region++) {
-            const std::string scenario = std::format("scen{}{:03}.ini", playerLetter, region);
+            // not std::format: it makes the Ubuntu coverage job fail on a libstdc++ header
+            const std::string number = std::to_string(region);
+            const std::string scenario = std::string("scen") + playerLetter + std::string(3 - number.size(), '0') + number + ".ini";
             std::ifstream file(maps / scenario);
             REQUIRE(file);
             const int mission = getTechLevelByRegion(region); // as ScenarioLoader does
