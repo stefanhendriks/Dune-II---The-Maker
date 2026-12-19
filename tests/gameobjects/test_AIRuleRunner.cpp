@@ -571,6 +571,30 @@ TEST_CASE("Sandworm rules - parentheses group conditions and can be nested", "[a
     CHECK(diedWith("(worm_count() < 4 AND (NOT idle( ))) AND waiting()") == std::vector<UnitId>{UnitId{3}});
 }
 
+TEST_CASE("Sandworm rules - OR holds when one side holds and binds weaker than AND", "[ai][sandworm]")
+{
+    FakeBlackboard blackboard;
+    blackboard.worms = {UnitId{1}, UnitId{2}, UnitId{3}, UnitId{4}};
+    blackboard.busy = {UnitId{2}, UnitId{4}};
+    blackboard.waiting = {UnitId{3}, UnitId{4}};
+    FakeCommander commander;
+
+    const auto diedWith = [&](const std::string &when) {
+        commander.died.clear();
+        brains::AIRuleRunner runner(rulesFrom("[Rule: r]\nWHEN " + when + "\nDO die()\nPRIORITY 1\nCOOLDOWN 1\n"));
+        tick(runner, blackboard, commander, 1);
+        return commander.died;
+    };
+
+    // worm 1: idle, worm 2: busy, worm 3: idle and waiting, worm 4: busy and waiting
+    CHECK(diedWith("idle() OR waiting()") == std::vector<UnitId>{UnitId{1}, UnitId{3}, UnitId{4}});
+    CHECK(diedWith("waiting() OR idle() AND NOT waiting()") == std::vector<UnitId>{UnitId{1}, UnitId{3}, UnitId{4}});
+    CHECK(diedWith("idle() AND waiting() OR NOT idle()") == std::vector<UnitId>{UnitId{2}, UnitId{3}, UnitId{4}});
+    CHECK(diedWith("(idle() OR waiting()) AND NOT idle()") == std::vector<UnitId>{UnitId{4}});
+    CHECK(diedWith("NOT (idle() OR waiting())") == std::vector<UnitId>{UnitId{2}});
+    CHECK(diedWith("worm_count() < 1 OR worm_count() < 5 AND waiting()") == std::vector<UnitId>{UnitId{3}, UnitId{4}});
+}
+
 TEST_CASE("Sandworm rules - a yes/no function is TRUE or FALSE in a comparison", "[ai][sandworm]")
 {
     FakeBlackboard blackboard;

@@ -662,7 +662,10 @@ private:
     {
         return std::ranges::any_of(conditions, [](const Condition& condition) {
             if (condition.negated) return false;
-            if (const auto* group = std::get_if<std::vector<Condition>>(&condition.term)) return hasTarget(*group);
+            if (const auto* group = std::get_if<std::vector<Condition>>(&condition.term)) {
+                if (!condition.anyOf) return hasTarget(*group);
+                return std::ranges::all_of(*group, [](const Condition& side) { return hasTarget({side}); });
+            }
             const auto* function = std::get_if<RuleCondition>(&condition.term);
             return function && *function == RuleCondition::UNIT_WITHIN;
         });
@@ -734,7 +737,7 @@ private:
         m_at = 0;
         if (m_words.empty() || !checkCalls(value)) return;
 
-        std::optional<std::vector<Condition>> when = readAll(rule);
+        std::optional<std::vector<Condition>> when = readAny(rule);
         if (!when) return;
 
         if (m_at < m_words.size()) {
@@ -744,7 +747,22 @@ private:
         rule.when = std::move(*when);
     }
 
-    // <condition> [AND <condition> ...], up to the end or a ')'
+    // <all> [OR <all> ...], up to the end or a ')': AND binds stronger than OR
+    std::optional<std::vector<Condition>> readAny(AIRule& rule)
+    {
+        std::optional<std::vector<Condition>> first = readAll(rule);
+        if (!first || peek() != "OR") return first;
+
+        std::vector<Condition> sides{Condition{std::move(*first)}};
+        while (accept("OR")) {
+            std::optional<std::vector<Condition>> side = readAll(rule);
+            if (!side) return std::nullopt;
+            sides.push_back(Condition{std::move(*side)});
+        }
+        return std::vector<Condition>{Condition{std::move(sides), false, true}};
+    }
+
+    // <condition> [AND <condition> ...], up to the end, a ')' or an OR
     std::optional<std::vector<Condition>> readAll(AIRule& rule)
     {
         std::vector<Condition> conditions;
@@ -754,8 +772,8 @@ private:
             conditions.push_back(std::move(*condition));
         } while (accept("AND"));
 
-        if (!peek().empty() && peek() != ")") {
-            fail(std::format("expected AND in WHEN, found '{}'", peek()));
+        if (!peek().empty() && peek() != ")" && peek() != "OR") {
+            fail(std::format("expected AND or OR in WHEN, found '{}'", peek()));
             return std::nullopt;
         }
         return conditions;
@@ -765,14 +783,14 @@ private:
     {
         // NOT negates the one condition, or the group in parentheses, after it
         const bool negated = accept("NOT");
-        if (negated && (peek().empty() || peek() == "NOT" || peek() == "AND" || peek() == ")")) {
+        if (negated && (peek().empty() || peek() == "NOT" || peek() == "AND" || peek() == "OR" || peek() == ")")) {
             fail("NOT needs a condition after it");
         } else if (peek().empty()) {
-            fail("WHEN ends with AND");
-        } else if (peek() == "AND" || peek() == ")") {
+            fail(std::format("WHEN ends with {}", m_words[m_at - 1]));
+        } else if (peek() == "AND" || peek() == "OR" || peek() == ")") {
             fail(std::format("expected a condition, found '{}'", peek()));
         } else if (peek() == "(" && !comparesAhead() && accept("(")) {
-            std::optional<std::vector<Condition>> group = readAll(rule);
+            std::optional<std::vector<Condition>> group = readAny(rule);
             if (!group) return std::nullopt;
             if (accept(")")) return Condition{std::move(*group), negated};
             fail("'(' is not closed");
@@ -847,7 +865,7 @@ private:
                 depth--;
             } else if (depth == 0 && toCompareOp(word)) {
                 return true;
-            } else if (depth == 0 && word == "AND") {
+            } else if (depth == 0 && (word == "AND" || word == "OR")) {
                 return false;
             }
         }

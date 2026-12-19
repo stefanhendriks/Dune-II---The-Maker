@@ -91,8 +91,13 @@ TEST_CASE("AIRulesLoader names the rule and the word it does not understand", "[
     CHECK(errorOf("idle()", "die", numbers) == "rule [r]: unknown action 'die'");
     CHECK(errorOf("idle()", "DIE", numbers) == "rule [r]: unknown action 'DIE'");
     CHECK(errorOf("idle()", "die() ELSE die()", numbers) == "rule [r]: unknown action 'die() ELSE die()'");
-    CHECK(errorOf("idle() OR waiting()", "die()", numbers) == "rule [r]: expected AND in WHEN, found 'OR'");
-    CHECK(errorOf("idle() and waiting()", "die()", numbers) == "rule [r]: expected AND in WHEN, found 'and'");
+    CHECK(errorOf("idle() or waiting()", "die()", numbers) == "rule [r]: expected AND or OR in WHEN, found 'or'");
+    CHECK(errorOf("idle() and waiting()", "die()", numbers) == "rule [r]: expected AND or OR in WHEN, found 'and'");
+    CHECK(errorOf("idle() OR", "die()", numbers) == "rule [r]: WHEN ends with OR");
+    CHECK(errorOf("OR idle()", "die()", numbers) == "rule [r]: expected a condition, found 'OR'");
+    CHECK(errorOf("idle() OR AND waiting()", "die()", numbers) == "rule [r]: expected a condition, found 'AND'");
+    CHECK(errorOf("idle() AND NOT OR waiting()", "die()", numbers) == "rule [r]: NOT needs a condition after it");
+    CHECK(errorOf("unit_within(3) OR idle()", "attack_unit()", numbers) == "rule [r]: attack_unit() needs unit_within(<cells>) in WHEN");
     CHECK(errorOf("idle() AND NOT", "die()", numbers) == "rule [r]: NOT needs a condition after it");
     CHECK(errorOf("NOT NOT idle()", "die()", numbers) == "rule [r]: NOT needs a condition after it");
     CHECK(errorOf("(idle() AND waiting()", "die()", numbers) == "rule [r]: '(' is not closed");
