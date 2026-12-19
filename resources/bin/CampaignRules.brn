@@ -4,6 +4,7 @@
 ;    it stood, in the order they were destroyed (here: one rule per structure type, in the order of the file),
 ;  - places a finished structure at once,
 ;  - repairs a structure that is damaged or decays,
+;  - pulls a badly damaged vehicle back to a repair facility,
 ;  - keeps two harvesters (in code a mission per campaign level, which asks for two to four).
 ;  - scouts while no enemy is detected (the explore mission in code): scout() sends one trike (Atreides),
 ;    raider (Ordos) or quad (Harkonnen, Sardaukar) through the dark part of the map. One is trained when
@@ -24,6 +25,7 @@ name = "Campaign Rebuild"
 [StateVariables]
 base_attacked = FALSE
 structure_decayed = FALSE
+unit_attacked = FALSE
 
 [Rule: Place the rebuilt $s]
 FOR s IN PALACE, WINDTRAP, HEAVYFACTORY, LIGHTFACTORY, SILO, HIGHTECH, IX, REPAIR, RADAR, REFINERY, WOR, BARRACKS, STARPORT, TURRET, ROCKETTURRET, SLAB, 4SLAB, WALL
@@ -361,5 +363,19 @@ COOLDOWN 0
 [Rule: Decay handled]
 WHEN structure_decayed IS TRUE
 DO SET structure_decayed TO FALSE
+PRIORITY 0
+COOLDOWN 0
+
+; A damaged ground vehicle goes to a repair facility: below 35% of its hit points, or below 20% when a friendly
+; unit is fighting near it.
+[Rule: Recall damaged units]
+WHEN unit_attacked IS TRUE
+DO recall_damaged_units(35, 20)
+PRIORITY 4
+COOLDOWN 0
+
+[Rule: Attack on a unit handled]
+WHEN unit_attacked IS TRUE
+DO SET unit_attacked TO FALSE
 PRIORITY 0
 COOLDOWN 0

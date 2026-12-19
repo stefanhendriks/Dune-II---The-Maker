@@ -28,13 +28,14 @@ class cUnit;
 namespace brains {
 
 struct s_AiMissionParameters;
+class cPlayerBrain;
 
 // what the brain of a player can do
 class PlayerAICommander : public AICommander {
 public:
     PlayerAICommander(cPlayer *player, cGameObjectContext *objects, BasePlan &basePlan, Squads &squads,
                       CreditReservation &reservation,
-                      const s_AiMissionParameters &missionParameters);
+                      const s_AiMissionParameters &missionParameters, const cPlayerBrain &brain);
 
     bool trainUnit(unitTypeID type) override;
 
@@ -66,7 +67,8 @@ public:
 
     bool repairStructures(int belowPercent) override;
 
-    bool recallDamagedUnits(int belowPercent, std::optional<SquadId> squad) override;
+    bool recallDamagedUnits(int belowPercent, std::optional<SquadId> squad,
+                            std::optional<int> belowPercentNearFight) override;
 
     bool sendToThreat(CellId cell, int count, std::optional<SquadId> squad) override;
 
@@ -106,6 +108,7 @@ private:
     Squads &m_squads;
     CreditReservation &m_reservation;
     const s_AiMissionParameters &m_missionParameters;
+    const cPlayerBrain &m_brain; // knows which units fight near each other
 };
 
 }

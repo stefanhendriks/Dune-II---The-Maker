@@ -249,9 +249,11 @@ struct FakeCommander : brains::AICommander {
     void reserveMoney(int amount) override { reservedAmounts.push_back(amount); }
     void reserveMoney(const brains::BuildItem &item) override { reservedItems.push_back(item); }
     bool repairStructures(int belowPercent) override { repairs.push_back(belowPercent); return true; }
-    bool recallDamagedUnits(int belowPercent, std::optional<brains::SquadId> squad) override
+    bool recallDamagedUnits(int belowPercent, std::optional<brains::SquadId> squad,
+                            std::optional<int> belowPercentNearFight) override
     {
         recalls.emplace_back(belowPercent, squad);
+        recallsNearFight.push_back(belowPercentNearFight);
         return true;
     }
     bool sendToThreat(CellId cell, int count, std::optional<brains::SquadId> squad) override
@@ -264,6 +266,7 @@ struct FakeCommander : brains::AICommander {
     std::vector<int> repairRates;
     void setRepairRate(int percent) override { repairRates.push_back(percent); }
     std::vector<std::pair<int, std::optional<brains::SquadId>>> recalls;
+    std::vector<std::optional<int>> recallsNearFight;
     std::vector<std::tuple<CellId, int, std::optional<brains::SquadId>>> threats;
 
     std::vector<int> reservedAmounts;
@@ -970,6 +973,25 @@ TEST_CASE("Shipped campaign rules - an attacked or decaying structure is repaire
         REQUIRE(commander.repairs == std::vector<int>{75});
         REQUIRE(memory.getVar(alarm) == brains::ScriptValue{0});
     }
+}
+
+TEST_CASE("Shipped campaign rules - an attack on a unit recalls the badly damaged ones", "[ai][defence]")
+{
+    FakeBlackboard blackboard;
+    blackboard.units = {{unitTypeID::HARVESTER, 2}};
+    FakeCommander commander;
+    brains::AIRuleRunner runner(shippedRules("CampaignRules.brn"));
+    brains::ScriptMemory memory;
+
+    runner.think(blackboard, memory, commander, true);
+    REQUIRE(commander.recalls.empty());
+
+    memory.setVar("unit_attacked", brains::ScriptValue{1});
+    runner.think(blackboard, memory, commander, true);
+
+    REQUIRE(commander.recalls == std::vector<std::pair<int, std::optional<brains::SquadId>>>{{35, std::nullopt}});
+    REQUIRE(commander.recallsNearFight == std::vector<std::optional<int>>{20});
+    REQUIRE(memory.getVar("unit_attacked") == brains::ScriptValue{0});
 }
 
 TEST_CASE("Shipped campaign rules - harvesters are replaced up to two, one at a time", "[ai][build]")

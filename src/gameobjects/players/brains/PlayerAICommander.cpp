@@ -28,6 +28,7 @@
 #include "sidebar/cBuildingListItem.h"
 #include "sidebar/cSideBar.h"
 #include "PlacementCheck.hpp"
+#include "cPlayerBrain.h"
 #include "sAiParameters.h"
 #include "SpecialId.hpp"
 #include "game/cEventEmitter.h"
@@ -43,13 +44,14 @@ namespace brains {
 
 PlayerAICommander::PlayerAICommander(cPlayer *player, cGameObjectContext *objects, BasePlan &basePlan, Squads &squads,
                                    CreditReservation &reservation,
-                                   const s_AiMissionParameters &missionParameters) :
+                                   const s_AiMissionParameters &missionParameters, const cPlayerBrain &brain) :
     m_player(player),
     m_objects(objects),
     m_basePlan(basePlan),
     m_squads(squads),
     m_reservation(reservation),
-    m_missionParameters(missionParameters)
+    m_missionParameters(missionParameters),
+    m_brain(brain)
 {
 }
 
@@ -345,7 +347,8 @@ std::vector<int> PlayerAICommander::unitsOf(std::optional<SquadId> squad) const
     return units;
 }
 
-bool PlayerAICommander::recallDamagedUnits(int belowPercent, std::optional<SquadId> squad)
+bool PlayerAICommander::recallDamagedUnits(int belowPercent, std::optional<SquadId> squad,
+                                           std::optional<int> belowPercentNearFight)
 {
     if (!m_player->hasAtleastOneStructure(structureID::REPAIR)) return false;
 
@@ -353,7 +356,10 @@ bool PlayerAICommander::recallDamagedUnits(int belowPercent, std::optional<Squad
     for (int unitId : unitsOf(squad)) {
         cUnit *unit = m_objects->getUnit(unitId);
         if (!unit->isValid() || unit->isHidden() || !unit->isEligibleForRepair() || unit->isHeadingForRepair()) continue;
-        if (unit->getHealthNormalized() * 100 >= belowPercent) continue;
+        const double health = unit->getHealthNormalized() * 100;
+        if (health >= belowPercent) continue;
+        // looking for friendly units near this one is not cheap, so asked last
+        if (belowPercentNearFight && health >= *belowPercentNearFight && m_brain.hasFriendlyUnitFightingNear(unit)) continue;
 
         const eHeadTowardsStructureResult result =
             unit->findBestStructureCandidateAndHeadTowardsItOrWait(structureID::REPAIR, true, INTENT_REPAIR);

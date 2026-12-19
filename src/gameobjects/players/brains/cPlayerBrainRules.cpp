@@ -45,7 +45,7 @@ void cPlayerBrainRules::serviceInit(sGameServices *services)
     // a skirmish has no missions; its setup keeps the tech level in the mission number
     const s_DataCampaign *campaign = m_settings->isSkirmish() ? nullptr : m_campaign;
     m_blackboard = std::make_unique<PlayerAIBlackboard>(player, m_objects, m_basePlan, m_squads, m_reservation, m_aiParameters.missions, m_enemyDetected, &m_sensors, &m_scriptMemory, &m_brainTicks, campaign);
-    m_commander = std::make_unique<PlayerAICommander>(player, m_objects, m_basePlan, m_squads, m_reservation, m_aiParameters.missions);
+    m_commander = std::make_unique<PlayerAICommander>(player, m_objects, m_basePlan, m_squads, m_reservation, m_aiParameters.missions, *this);
 }
 
 void cPlayerBrainRules::think()

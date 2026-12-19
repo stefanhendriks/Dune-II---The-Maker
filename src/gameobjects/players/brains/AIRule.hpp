@@ -310,6 +310,7 @@ struct AIRule {
     // of RESERVE_MONEY: an amount (a whole number or a variable), or what to reserve the cost of
     std::optional<std::variant<Operand, structureID, unitTypeID>> reserve{};
     std::optional<Operand> belowPercent{}; // of REPAIR_STRUCTURE and RECALL_DAMAGED_UNITS: a whole number or a variable
+    std::optional<Operand> belowPercentNearFight{}; // of RECALL_DAMAGED_UNITS, for a unit that has a friendly fighting near
     std::optional<Operand> repairRate{}; // of SET_REPAIR_RATE: a percent, a whole number or a variable
     std::optional<ThreatResponse> threat{}; // of SEND_TO_THREAT
     std::optional<structureID> structure{}; // of BUILD_STRUCTURE and PLACE_NEW_STRUCTURE
