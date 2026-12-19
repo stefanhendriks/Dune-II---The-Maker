@@ -1162,12 +1162,23 @@ private:
         return std::nullopt;
     }
 
-    // repair_structure(<percent>) or recall_damaged_units(<percent>)
+    // repair_structure(<percent>) or recall_damaged_units(<percent>[, <percent near a fight>])
     void readBelowPercent(AIRule& rule, const std::vector<std::string>& words)
     {
         rule.action = words.front() == "repair_structure" ? RuleAction::REPAIR_STRUCTURE : RuleAction::RECALL_DAMAGED_UNITS;
-        if (words.size() == 4 && words[1] == "(" && words[3] == ")") {
-            rule.belowPercent = toAmount(words[2]);
+        std::string arguments;
+        if (words.size() >= 4 && words[1] == "(" && words.back() == ")") {
+            for (std::size_t i = 2; i + 1 < words.size(); i++) {
+                arguments += words[i];
+            }
+        }
+        const std::size_t comma = arguments.find(',');
+        rule.belowPercent = toAmount(arguments.substr(0, comma));
+        if (comma != std::string::npos && rule.action == RuleAction::RECALL_DAMAGED_UNITS) {
+            rule.belowPercentNearFight = toAmount(arguments.substr(comma + 1));
+            if (!rule.belowPercentNearFight) rule.belowPercent.reset();
+        } else if (comma != std::string::npos) {
+            rule.belowPercent.reset();
         }
         if (!rule.belowPercent) {
             fail(std::format("{}() needs a percent of the hit points: a whole number of 0 or more, or a variable", words.front()));

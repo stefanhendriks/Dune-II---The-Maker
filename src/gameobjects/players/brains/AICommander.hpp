@@ -101,8 +101,10 @@ public:
     virtual bool repairStructures(int /*belowPercent*/) { return false; }
 
     // sends the damaged units below this percent of their hit points to a repair facility, and takes them out of their
-    // squad. Only those of the given squad when there is one.
-    virtual bool recallDamagedUnits(int /*belowPercent*/, std::optional<SquadId> /*squad*/) { return false; }
+    // squad. Only those of the given squad when there is one. A unit with a friendly unit fighting near it has to be
+    // below belowPercentNearFight instead, when that is given.
+    virtual bool recallDamagedUnits(int /*belowPercent*/, std::optional<SquadId> /*squad*/,
+                                    std::optional<int> /*belowPercentNearFight*/) { return false; }
 
     // sends up to count idle units that can fight, nearest first, to attack-move to the cell. They are the units of
     // the squad when there is one, else units that are in no squad or mission.

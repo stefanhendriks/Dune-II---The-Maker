@@ -619,9 +619,14 @@ void AIRuleRunner::runGameRule(ScheduledRule &scheduled, const AIBlackboard &bla
         case RuleAction::REPAIR_STRUCTURE:
         case RuleAction::RECALL_DAMAGED_UNITS: {
             const std::optional<ScriptValue> percent = valueOf(*scheduled.rule.belowPercent, blackboard, memory, noWorm);
+            std::optional<int> nearFight;
+            if (scheduled.rule.belowPercentNearFight) {
+                const std::optional<ScriptValue> value = valueOf(*scheduled.rule.belowPercentNearFight, blackboard, memory, noWorm);
+                if (value) nearFight = static_cast<int>(*value);
+            }
             const bool done = percent && (scheduled.rule.action == RuleAction::REPAIR_STRUCTURE
                                               ? commander.repairStructures(static_cast<int>(*percent))
-                                              : commander.recallDamagedUnits(static_cast<int>(*percent), scheduled.rule.squad));
+                                              : commander.recallDamagedUnits(static_cast<int>(*percent), scheduled.rule.squad, nearFight));
             if (!done) scheduled.ticksLeft = 1;
             return;
         }

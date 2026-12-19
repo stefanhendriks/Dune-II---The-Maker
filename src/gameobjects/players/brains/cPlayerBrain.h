@@ -64,6 +64,9 @@ public:
      */
     virtual std::optional<RunnerSnapshot> ruleSnapshot() const { return std::nullopt; }
 
+    // whether a ground unit of the same player attacks within repairRecallSiegeRadius cells of this one
+    bool hasFriendlyUnitFightingNear(cUnit *unit) const;
+
     const s_AiParameters &getAiParameters() const {
         return m_aiParameters;
     }
@@ -96,9 +99,6 @@ protected:
 private:
     // unit id of a unit ejected from a Repair Facility -> brain ticks it has been idle since its fight
     std::map<int, int> m_idleTicksOfUnitsEjectedFromRepair;
-
-    bool hasFriendlyUnitFightingNear(cUnit *unit) const;
-
 
 };
 }
