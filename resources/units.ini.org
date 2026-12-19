@@ -897,7 +897,7 @@ Cost=0
 ; used!)
 ; -----------------
 [FREMENTROOPERS]
-Name=Fremen Squad
+Name=Fedaykin Squad
 Width=32
 Height=32
 Bitmap=UNIT_TRIPLEFREMEN
