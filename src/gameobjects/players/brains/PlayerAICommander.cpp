@@ -37,6 +37,7 @@
 #include "utils/RNG.hpp"
 
 #include <algorithm>
+#include <filesystem>
 #include <format>
 #include <utility>
 
@@ -287,7 +288,8 @@ std::optional<AIRuleSet> PlayerAICommander::loadRules(const std::string &filenam
 {
     AIRuleSet ruleSet;
     std::vector<std::string> errors;
-    if (!AIRulesLoader().load(filename, ruleSet, errors)) {
+    const std::string path = (std::filesystem::path(m_player->getInfos()->getRulesDirectory()) / filename).string();
+    if (!AIRulesLoader().load(path, ruleSet, errors)) {
         for (const std::string &error : errors) {
             Logger::error(COMP_GAMERULES, "PlayerAICommander::loadRules", "{}: {}", filename, error);
         }

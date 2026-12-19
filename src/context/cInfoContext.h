@@ -17,6 +17,7 @@
 
 #include <map>
 #include <memory>
+#include <string>
 #include <utility>
 
 #include "gameobjects/players/brains/sAiParameters.h"
@@ -71,6 +72,13 @@ public:
     // the campaign rules of a house; a house without its own gets those of the Atreides
     void setCampaignRules(houseID house, brains::AIRuleSet rules);
     const brains::AIRuleSet& getCampaignRules(houseID house) const;
+    // the directory the rule files were read from, for the rule files that are loaded while playing
+    void setRulesDirectory(std::string directory) {
+        m_rulesDirectory = std::move(directory);
+    }
+    const std::string& getRulesDirectory() const {
+        return m_rulesDirectory;
+    }
     // the rules the skirmish brain runs next to its own code
     void setSkirmishRules(brains::AIRuleSet rules);
     const brains::AIRuleSet& getSkirmishRules() const;
@@ -90,6 +98,7 @@ public:
     s_UnitInfo& getUnitInfo(unitTypeID i) const;
 
 private:
+    std::string m_rulesDirectory = ".";
     std::unique_ptr<cParticleInfos> m_particleInfos;
     std::unique_ptr<cStructureInfos> m_structureInfos;
     std::unique_ptr<cBulletInfos> m_bulletInfos;
