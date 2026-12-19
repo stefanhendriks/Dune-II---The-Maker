@@ -1,5 +1,7 @@
 ; The campaign computer player, as the rules brain plays it (cPlayerBrainCampaign does the same in code).
-; The campaign brain has no build order of its own: the base comes with the scenario. It
+; The campaign brain has no build order of its own: the base comes with the scenario. It starts quiet:
+; nothing is rebuilt or scouted for the first 4 minutes (game_time() 2400) or until the enemy is detected,
+; while repairs and defence react at once. It
 ;  - rebuilds a destroyed structure, as soon as the yard is free and the credits are there, on the cell where
 ;    it stood, in the order they were destroyed (here: one rule per structure type, in the order of the file),
 ;  - places a finished structure at once,
@@ -52,6 +54,20 @@ extra_tank = 0
 extra_launcher = 0
 extra_siege = 0
 air_orni = 0
+awake = FALSE
+
+; The quiet start is over after 4 minutes, or once the enemy is detected. There is no OR, hence two rules.
+[Rule: Wake up after 4 minutes]
+WHEN awake IS FALSE AND game_time() > 2400
+DO SET awake TO TRUE
+PRIORITY 9
+COOLDOWN 0
+
+[Rule: Wake up when the enemy is detected]
+WHEN awake IS FALSE AND enemy_detected()
+DO SET awake TO TRUE
+PRIORITY 9
+COOLDOWN 0
 
 [Rule: Place the rebuilt $s]
 FOR s IN PALACE, WINDTRAP, HEAVYFACTORY, LIGHTFACTORY, SILO, HIGHTECH, IX, REPAIR, RADAR, REFINERY, WOR, BARRACKS, STARPORT, TURRET, ROCKETTURRET, SLAB, 4SLAB, WALL
@@ -61,109 +77,109 @@ PRIORITY 10
 COOLDOWN 0
 
 [Rule: Rebuild PALACE]
-WHEN 0 < lost_structure_count(PALACE) AND construction_yard_idle() AND can_afford_entity(PALACE)
+WHEN awake IS TRUE AND 0 < lost_structure_count(PALACE) AND construction_yard_idle() AND can_afford_entity(PALACE)
 DO build_structure(PALACE)
 PRIORITY 1
 COOLDOWN 0
 
 [Rule: Rebuild WINDTRAP]
-WHEN 0 < lost_structure_count(WINDTRAP) AND construction_yard_idle() AND can_afford_entity(WINDTRAP)
+WHEN awake IS TRUE AND 0 < lost_structure_count(WINDTRAP) AND construction_yard_idle() AND can_afford_entity(WINDTRAP)
 DO build_structure(WINDTRAP)
 PRIORITY 1
 COOLDOWN 0
 
 [Rule: Rebuild HEAVYFACTORY]
-WHEN 0 < lost_structure_count(HEAVYFACTORY) AND construction_yard_idle() AND can_afford_entity(HEAVYFACTORY)
+WHEN awake IS TRUE AND 0 < lost_structure_count(HEAVYFACTORY) AND construction_yard_idle() AND can_afford_entity(HEAVYFACTORY)
 DO build_structure(HEAVYFACTORY)
 PRIORITY 1
 COOLDOWN 0
 
 [Rule: Rebuild LIGHTFACTORY]
-WHEN 0 < lost_structure_count(LIGHTFACTORY) AND construction_yard_idle() AND can_afford_entity(LIGHTFACTORY)
+WHEN awake IS TRUE AND 0 < lost_structure_count(LIGHTFACTORY) AND construction_yard_idle() AND can_afford_entity(LIGHTFACTORY)
 DO build_structure(LIGHTFACTORY)
 PRIORITY 1
 COOLDOWN 0
 
 [Rule: Rebuild SILO]
-WHEN 0 < lost_structure_count(SILO) AND construction_yard_idle() AND can_afford_entity(SILO)
+WHEN awake IS TRUE AND 0 < lost_structure_count(SILO) AND construction_yard_idle() AND can_afford_entity(SILO)
 DO build_structure(SILO)
 PRIORITY 1
 COOLDOWN 0
 
 [Rule: Rebuild HIGHTECH]
-WHEN 0 < lost_structure_count(HIGHTECH) AND construction_yard_idle() AND can_afford_entity(HIGHTECH)
+WHEN awake IS TRUE AND 0 < lost_structure_count(HIGHTECH) AND construction_yard_idle() AND can_afford_entity(HIGHTECH)
 DO build_structure(HIGHTECH)
 PRIORITY 1
 COOLDOWN 0
 
 [Rule: Rebuild IX]
-WHEN 0 < lost_structure_count(IX) AND construction_yard_idle() AND can_afford_entity(IX)
+WHEN awake IS TRUE AND 0 < lost_structure_count(IX) AND construction_yard_idle() AND can_afford_entity(IX)
 DO build_structure(IX)
 PRIORITY 1
 COOLDOWN 0
 
 [Rule: Rebuild REPAIR]
-WHEN 0 < lost_structure_count(REPAIR) AND construction_yard_idle() AND can_afford_entity(REPAIR)
+WHEN awake IS TRUE AND 0 < lost_structure_count(REPAIR) AND construction_yard_idle() AND can_afford_entity(REPAIR)
 DO build_structure(REPAIR)
 PRIORITY 1
 COOLDOWN 0
 
 [Rule: Rebuild RADAR]
-WHEN 0 < lost_structure_count(RADAR) AND construction_yard_idle() AND can_afford_entity(RADAR)
+WHEN awake IS TRUE AND 0 < lost_structure_count(RADAR) AND construction_yard_idle() AND can_afford_entity(RADAR)
 DO build_structure(RADAR)
 PRIORITY 1
 COOLDOWN 0
 
 [Rule: Rebuild REFINERY]
-WHEN 0 < lost_structure_count(REFINERY) AND construction_yard_idle() AND can_afford_entity(REFINERY)
+WHEN awake IS TRUE AND 0 < lost_structure_count(REFINERY) AND construction_yard_idle() AND can_afford_entity(REFINERY)
 DO build_structure(REFINERY)
 PRIORITY 1
 COOLDOWN 0
 
 [Rule: Rebuild WOR]
-WHEN 0 < lost_structure_count(WOR) AND construction_yard_idle() AND can_afford_entity(WOR)
+WHEN awake IS TRUE AND 0 < lost_structure_count(WOR) AND construction_yard_idle() AND can_afford_entity(WOR)
 DO build_structure(WOR)
 PRIORITY 1
 COOLDOWN 0
 
 [Rule: Rebuild BARRACKS]
-WHEN 0 < lost_structure_count(BARRACKS) AND construction_yard_idle() AND can_afford_entity(BARRACKS)
+WHEN awake IS TRUE AND 0 < lost_structure_count(BARRACKS) AND construction_yard_idle() AND can_afford_entity(BARRACKS)
 DO build_structure(BARRACKS)
 PRIORITY 1
 COOLDOWN 0
 
 [Rule: Rebuild STARPORT]
-WHEN 0 < lost_structure_count(STARPORT) AND construction_yard_idle() AND can_afford_entity(STARPORT)
+WHEN awake IS TRUE AND 0 < lost_structure_count(STARPORT) AND construction_yard_idle() AND can_afford_entity(STARPORT)
 DO build_structure(STARPORT)
 PRIORITY 1
 COOLDOWN 0
 
 [Rule: Rebuild TURRET]
-WHEN 0 < lost_structure_count(TURRET) AND construction_yard_idle() AND can_afford_entity(TURRET)
+WHEN awake IS TRUE AND 0 < lost_structure_count(TURRET) AND construction_yard_idle() AND can_afford_entity(TURRET)
 DO build_structure(TURRET)
 PRIORITY 1
 COOLDOWN 0
 
 [Rule: Rebuild ROCKETTURRET]
-WHEN 0 < lost_structure_count(ROCKETTURRET) AND construction_yard_idle() AND can_afford_entity(ROCKETTURRET)
+WHEN awake IS TRUE AND 0 < lost_structure_count(ROCKETTURRET) AND construction_yard_idle() AND can_afford_entity(ROCKETTURRET)
 DO build_structure(ROCKETTURRET)
 PRIORITY 1
 COOLDOWN 0
 
 [Rule: Rebuild SLAB]
-WHEN 0 < lost_structure_count(SLAB) AND construction_yard_idle() AND can_afford_entity(SLAB)
+WHEN awake IS TRUE AND 0 < lost_structure_count(SLAB) AND construction_yard_idle() AND can_afford_entity(SLAB)
 DO build_structure(SLAB)
 PRIORITY 1
 COOLDOWN 0
 
 [Rule: Rebuild 4SLAB]
-WHEN 0 < lost_structure_count(4SLAB) AND construction_yard_idle() AND can_afford_entity(4SLAB)
+WHEN awake IS TRUE AND 0 < lost_structure_count(4SLAB) AND construction_yard_idle() AND can_afford_entity(4SLAB)
 DO build_structure(4SLAB)
 PRIORITY 1
 COOLDOWN 0
 
 [Rule: Rebuild WALL]
-WHEN 0 < lost_structure_count(WALL) AND construction_yard_idle() AND can_afford_entity(WALL)
+WHEN awake IS TRUE AND 0 < lost_structure_count(WALL) AND construction_yard_idle() AND can_afford_entity(WALL)
 DO build_structure(WALL)
 PRIORITY 1
 COOLDOWN 0
@@ -175,51 +191,51 @@ PRIORITY 1
 COOLDOWN 0
 
 [Rule: Build a scout (TRIKE)]
-WHEN NOT enemy_detected() AND unassigned_unit_count(TRIKE) < 1 AND NOT is_training_unit(TRIKE) AND factory_idle(LIGHTFACTORY) AND can_afford_entity(TRIKE)
+WHEN game_time() > 2400 AND NOT enemy_detected() AND unassigned_unit_count(TRIKE) < 1 AND NOT is_training_unit(TRIKE) AND factory_idle(LIGHTFACTORY) AND can_afford_entity(TRIKE)
 DO train_unit(TRIKE)
 PRIORITY 1
 COOLDOWN 0
 
 [Rule: Build a scout (RAIDER)]
-WHEN NOT enemy_detected() AND unassigned_unit_count(RAIDER) < 1 AND NOT is_training_unit(RAIDER) AND factory_idle(LIGHTFACTORY) AND can_afford_entity(RAIDER)
+WHEN game_time() > 2400 AND NOT enemy_detected() AND unassigned_unit_count(RAIDER) < 1 AND NOT is_training_unit(RAIDER) AND factory_idle(LIGHTFACTORY) AND can_afford_entity(RAIDER)
 DO train_unit(RAIDER)
 PRIORITY 1
 COOLDOWN 0
 
 ; a quad only for the houses that have no trike or raider
 [Rule: Build a scout (QUAD)]
-WHEN NOT enemy_detected() AND unassigned_unit_count(QUAD) < 1 AND NOT can_build_entity(TRIKE) AND NOT can_build_entity(RAIDER) AND NOT is_training_unit(QUAD) AND factory_idle(LIGHTFACTORY) AND can_afford_entity(QUAD)
+WHEN game_time() > 2400 AND NOT enemy_detected() AND unassigned_unit_count(QUAD) < 1 AND NOT can_build_entity(TRIKE) AND NOT can_build_entity(RAIDER) AND NOT is_training_unit(QUAD) AND factory_idle(LIGHTFACTORY) AND can_afford_entity(QUAD)
 DO train_unit(QUAD)
 PRIORITY 1
 COOLDOWN 0
 
 [Rule: Scout]
-WHEN NOT enemy_detected()
+WHEN game_time() > 2400 AND NOT enemy_detected()
 DO scout()
 PRIORITY 2
 COOLDOWN 0
 
 ; Without a light factory and without a vehicle to scout with, one soldier or trooper scouts.
 [Rule: Build a scout (SOLDIER)]
-WHEN NOT enemy_detected() AND count_building(LIGHTFACTORY) < 1 AND count_unit(TRIKE) < 1 AND count_unit(RAIDER) < 1 AND count_unit(QUAD) < 1 AND unassigned_unit_count(SOLDIER) < 1 AND NOT is_training_unit(SOLDIER) AND factory_idle(BARRACKS) AND can_afford_entity(SOLDIER)
+WHEN game_time() > 2400 AND NOT enemy_detected() AND count_building(LIGHTFACTORY) < 1 AND count_unit(TRIKE) < 1 AND count_unit(RAIDER) < 1 AND count_unit(QUAD) < 1 AND unassigned_unit_count(SOLDIER) < 1 AND NOT is_training_unit(SOLDIER) AND factory_idle(BARRACKS) AND can_afford_entity(SOLDIER)
 DO train_unit(SOLDIER)
 PRIORITY 1
 COOLDOWN 0
 
 [Rule: Build a scout (TROOPER)]
-WHEN NOT enemy_detected() AND count_building(LIGHTFACTORY) < 1 AND count_unit(TRIKE) < 1 AND count_unit(RAIDER) < 1 AND count_unit(QUAD) < 1 AND NOT can_build_entity(SOLDIER) AND unassigned_unit_count(TROOPER) < 1 AND NOT is_training_unit(TROOPER) AND factory_idle(WOR) AND can_afford_entity(TROOPER)
+WHEN game_time() > 2400 AND NOT enemy_detected() AND count_building(LIGHTFACTORY) < 1 AND count_unit(TRIKE) < 1 AND count_unit(RAIDER) < 1 AND count_unit(QUAD) < 1 AND NOT can_build_entity(SOLDIER) AND unassigned_unit_count(TROOPER) < 1 AND NOT is_training_unit(TROOPER) AND factory_idle(WOR) AND can_afford_entity(TROOPER)
 DO train_unit(TROOPER)
 PRIORITY 1
 COOLDOWN 0
 
 [Rule: Scout on foot (SOLDIER)]
-WHEN NOT enemy_detected() AND count_building(LIGHTFACTORY) < 1 AND count_unit(TRIKE) < 1 AND count_unit(RAIDER) < 1 AND count_unit(QUAD) < 1
+WHEN game_time() > 2400 AND NOT enemy_detected() AND count_building(LIGHTFACTORY) < 1 AND count_unit(TRIKE) < 1 AND count_unit(RAIDER) < 1 AND count_unit(QUAD) < 1
 DO scout(SOLDIER)
 PRIORITY 2
 COOLDOWN 0
 
 [Rule: Scout on foot (TROOPER)]
-WHEN NOT enemy_detected() AND count_building(LIGHTFACTORY) < 1 AND count_unit(TRIKE) < 1 AND count_unit(RAIDER) < 1 AND count_unit(QUAD) < 1 AND count_unit(SOLDIER) < 1 AND NOT can_build_entity(SOLDIER)
+WHEN game_time() > 2400 AND NOT enemy_detected() AND count_building(LIGHTFACTORY) < 1 AND count_unit(TRIKE) < 1 AND count_unit(RAIDER) < 1 AND count_unit(QUAD) < 1 AND count_unit(SOLDIER) < 1 AND NOT can_build_entity(SOLDIER)
 DO scout(TROOPER)
 PRIORITY 2
 COOLDOWN 0

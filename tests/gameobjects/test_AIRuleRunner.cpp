@@ -925,9 +925,53 @@ TEST_CASE("Build rules - a rule whose action did nothing does not take the chann
     REQUIRE(commander.placed == 1);
 }
 
+// the campaign rules rebuild and scout once game_time() is past 4 minutes
+constexpr int AFTER_QUIET_START = 2401;
+
+TEST_CASE("Shipped campaign rules - nothing is rebuilt or scouted for 4 minutes, unless the enemy is detected", "[ai][build]")
+{
+    FakeBlackboard blackboard;
+    blackboard.lost = {{structureID::WINDTRAP, 1}};
+    blackboard.units = {{unitTypeID::HARVESTER, 2}};
+    blackboard.structures = {{structureID::LIGHTFACTORY, 1}};
+    blackboard.yardIdle = true;
+    blackboard.affordableStructures = {structureID::WINDTRAP};
+    FakeCommander commander;
+    commander.canScout = true;
+    brains::AIRuleRunner runner(shippedRules("CampaignRules.brn"));
+    brains::ScriptMemory memory;
+
+    blackboard.time = AFTER_QUIET_START - 1;
+    tick(runner, blackboard, commander, 1, false, &memory);
+    REQUIRE(commander.built.empty());
+    REQUIRE(commander.scoutCalls == 0);
+
+    blackboard.time = AFTER_QUIET_START;
+    tick(runner, blackboard, commander, 1, false, &memory);
+    REQUIRE(commander.built == std::vector<structureID>{structureID::WINDTRAP});
+    REQUIRE(commander.scoutCalls == 1);
+}
+
+TEST_CASE("Shipped campaign rules - detecting the enemy ends the quiet start", "[ai][build]")
+{
+    FakeBlackboard blackboard;
+    blackboard.lost = {{structureID::WINDTRAP, 1}};
+    blackboard.units = {{unitTypeID::HARVESTER, 2}};
+    blackboard.yardIdle = true;
+    blackboard.affordableStructures = {structureID::WINDTRAP};
+    blackboard.enemyDetected = true;
+    FakeCommander commander;
+    brains::AIRuleRunner runner(shippedRules("CampaignRules.brn"));
+
+    tick(runner, blackboard, commander, 1);
+
+    REQUIRE(commander.built == std::vector<structureID>{structureID::WINDTRAP});
+}
+
 TEST_CASE("Shipped campaign rules - a destroyed structure is rebuilt when the yard is idle and the credits are there", "[ai][build]")
 {
     FakeBlackboard blackboard;
+    blackboard.time = AFTER_QUIET_START;
     blackboard.lost = {{structureID::WINDTRAP, 1}};
     blackboard.units = {{unitTypeID::HARVESTER, 2}};
     FakeCommander commander;
@@ -948,6 +992,7 @@ TEST_CASE("Shipped campaign rules - a destroyed structure is rebuilt when the ya
 TEST_CASE("Shipped campaign rules - a finished structure is placed, and goes before a new one is started", "[ai][build]")
 {
     FakeBlackboard blackboard;
+    blackboard.time = AFTER_QUIET_START;
     blackboard.lost = {{structureID::WINDTRAP, 1}};
     blackboard.units = {{unitTypeID::HARVESTER, 2}};
     blackboard.yardIdle = true;
@@ -1170,6 +1215,7 @@ TEST_CASE("Shipped campaign rules - every house trains its own scout when it has
     };
     for (const auto &[offered, scout] : houses) {
         FakeBlackboard blackboard;
+        blackboard.time = AFTER_QUIET_START;
         blackboard.units = {{unitTypeID::HARVESTER, 2}};
         blackboard.structures = {{structureID::LIGHTFACTORY, 1}};
         blackboard.idleFactories = {structureID::LIGHTFACTORY};
@@ -1190,6 +1236,7 @@ TEST_CASE("Shipped campaign rules - every house trains its own scout when it has
 TEST_CASE("Shipped campaign rules - the scout explores until an enemy is detected", "[ai][squad]")
 {
     FakeBlackboard blackboard;
+    blackboard.time = AFTER_QUIET_START;
     blackboard.units = {{unitTypeID::HARVESTER, 2}};
     blackboard.structures = {{structureID::LIGHTFACTORY, 1}};
     FakeCommander commander;
@@ -1213,6 +1260,7 @@ TEST_CASE("Shipped campaign rules - without vehicles one soldier, or else one tr
     };
     for (const auto &[factory, scout] : houses) {
         FakeBlackboard blackboard;
+        blackboard.time = AFTER_QUIET_START;
         blackboard.units = {{unitTypeID::HARVESTER, 2}};
         blackboard.structures = {{factory, 1}};
         blackboard.idleFactories = {factory};
@@ -1273,6 +1321,7 @@ TEST_CASE("Shipped campaign rules - the saboteur is sent at an enemy structure",
 TEST_CASE("Shipped campaign rules - a house without vehicles trains a soldier to scout and one for the attack", "[ai][squad]")
 {
     FakeBlackboard blackboard;
+    blackboard.time = AFTER_QUIET_START;
     blackboard.mission = 2;
     blackboard.units = {{unitTypeID::HARVESTER, 2}};
     blackboard.idleFactories = {structureID::BARRACKS};
