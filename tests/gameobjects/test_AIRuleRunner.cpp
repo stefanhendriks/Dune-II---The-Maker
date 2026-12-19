@@ -1034,6 +1034,38 @@ TEST_CASE("Shipped campaign rules - a destroyed structure is rebuilt when the ya
     REQUIRE(commander.built == std::vector<structureID>{structureID::WINDTRAP});
 }
 
+TEST_CASE("Shipped campaign rules - windtrap, refinery and factories are rebuilt first, silo and turrets last", "[ai][build]")
+{
+    const std::vector<std::set<structureID>> order = {
+        {structureID::WINDTRAP},
+        {structureID::REFINERY},
+        {structureID::HEAVYFACTORY, structureID::LIGHTFACTORY, structureID::BARRACKS, structureID::WOR},
+        {structureID::HIGHTECH, structureID::IX, structureID::REPAIR, structureID::RADAR, structureID::STARPORT, structureID::PALACE},
+        {structureID::SILO, structureID::TURRET, structureID::RTURRET, structureID::SLAB1, structureID::SLAB4, structureID::WALL}};
+    FakeBlackboard blackboard;
+    blackboard.time = AFTER_QUIET_START;
+    blackboard.units = {{unitTypeID::HARVESTER, 2}};
+    blackboard.yardIdle = true;
+    for (const std::set<structureID> &tier : order) {
+        for (const structureID type : tier) {
+            blackboard.lost[type] = 1;
+            blackboard.affordableStructures.insert(type);
+        }
+    }
+    FakeCommander commander;
+    brains::AIRuleRunner runner = campaignRunner();
+
+    for (const std::set<structureID> &tier : order) {
+        std::set<structureID> rebuilt;
+        for (std::size_t i = 0; i < tier.size(); i++) {
+            tick(runner, blackboard, commander, 1);
+            rebuilt.insert(commander.built.back());
+            blackboard.lost.erase(commander.built.back());
+        }
+        REQUIRE(rebuilt == tier);
+    }
+}
+
 TEST_CASE("Shipped campaign rules - a finished structure is placed, and goes before a new one is started", "[ai][build]")
 {
     FakeBlackboard blackboard;
