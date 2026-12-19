@@ -8,13 +8,13 @@ the degrees using `fDegrees`, and with that you can calculate a `facing angle`.
 From the `facing angle` you can calculate a `drawing index` to be used for a bitmap.
 
 # Degrees between two points
-D2TM considers 2 'points', a 'from' (the center of an imaginary cirlce) and
+D2TM considers 2 'points', a 'from' (the centre of an imaginary cirlce) and
 a 'to' which is at the edge of the circle.
 
 Given these two points you get a `degrees`. You get this by calling `fDegrees`.
 
 It takes `x1,y1` and `x2,y2`. Where `x1,y1` is always considered to be the 'from', ie
-center of the 'circle'.
+centre of the 'circle'.
 
 
 https://user-images.githubusercontent.com/1332066/154132193-3d7eeb5b-79bb-4221-967f-4c14f3981059.mp4

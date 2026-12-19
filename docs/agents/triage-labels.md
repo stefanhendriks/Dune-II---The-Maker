@@ -17,8 +17,8 @@ When a skill mentions a role (e.g. "apply the AFK-ready triage label"), use the 
 
 New reports (from a player, Discord, or a contributor) start at `needs-triage`. From there:
 
-1. **Triage** evaluates the report and routes it to exactly one of: `wontfix`, `needs-info`, `ready-for-agent` (the fix is obvious, no real design question), `ready-for-human`, or `needs-design` (it's real, but *how* to solve it needs a judgment call).
+1. **Triage** evaluates the report and routes it to exactly one of: `wontfix`, `needs-info`, `ready-for-agent` (the fix is obvious, no real design question), `ready-for-human`, or `needs-design` (it's real, but *how* to solve it needs a judgement call).
 2. **Architecture** works the `needs-design` queue. It writes the chosen direction as a comment on the issue (or a linked ADR under `docs/adr/` for anything substantial enough to outlive the ticket), then relabels to `ready-for-agent` — or back to `needs-info`/`ready-for-human` if it turns out an agent shouldn't run with this at all.
-3. **Coding/data agents** only ever self-serve issues labeled `ready-for-agent`. They never pick up `needs-design` themselves. If an agent starts implementing something and discovers real architectural ambiguity mid-task that the label didn't capture, the rule is: stop, relabel the issue back to `needs-design`, and don't guess.
+3. **Coding/data agents** only ever self-serve issues labelled `ready-for-agent`. They never pick up `needs-design` themselves. If an agent starts implementing something and discovers real architectural ambiguity mid-task that the label didn't capture, the rule is: stop, relabel the issue back to `needs-design`, and don't guess.
 
 Edit the right-hand column, and this pipeline description, to match however the vocabulary or process actually evolves.

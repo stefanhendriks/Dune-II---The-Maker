@@ -56,7 +56,7 @@ Note:
 You can press D anytime, also without holding TAB:
 
 D		- Show all non-passable cells (keep key pressed)
-		  Colored: RED = IMPASSABLE TERRAIN
+		  Coloured: RED = IMPASSABLE TERRAIN
 				   BLUE= IMPASSABLE UNIT
 				   GREEN=IMPASSABLE STRUCTURE
 D		- Show ID's of unit/Structures (keep key pressed)

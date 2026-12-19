@@ -21,8 +21,8 @@
 | Key | Action |
 |-----|--------|
 | ESCAPE | Open options menu |
-| H | Center view on player's focus cell |
-| C | Center view on selected structure |
+| H | Centre view on player's focus cell |
+| C | Centre view on selected structure |
 | Z | Reset zoom level |
 | Arrow keys (hold) | Scroll map |
 | T | Track selected units (press again or scroll map to stop) |
@@ -78,7 +78,7 @@ Any right click that removes also ends "forever".
 
 | Key | Action |
 |-----|--------|
-| TAB | Cycle debug visualization mode |
+| TAB | Cycle debug visualisation mode |
 | G (hold) | Show grid overlay |
 | D (hold, + TAB) | Show map without shroud |
 | SHIFT + TAB + F1 | Freeze/unfreeze the AI (sandworms keep moving) |
@@ -141,7 +141,7 @@ Tunable in `settings.ini` (a missing or out of range value falls back to the def
 |---------|---------|-------|---------|
 | `GamepadCursorSpeed` | 600 | 1 to 10000 | Cursor speed in pixels per second at full stick tilt |
 | `GamepadDeadzone` | 0.2 | 0 to 0.9 | Stick tilt that is ignored (both sticks) |
-| `GamepadCursorCurve` | 2 | 0.1 to 5 | Cursor stick response: 1 is linear, higher is more precise near the center |
+| `GamepadCursorCurve` | 2 | 0.1 to 5 | Cursor stick response: 1 is linear, higher is more precise near the centre |
 | `GamepadScrollThreshold` | 0.5 | 0.05 to 0.95 | Right stick tilt (after the deadzone) at which the map scrolls |
 
 | Button | Action |
