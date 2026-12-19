@@ -31,7 +31,7 @@ cPlayerBrainRules::cPlayerBrainRules(cPlayer *player, Rules rules, const s_DataC
 {
     // see cPlayerBrain: a player may not have its infos yet
     if (player->getInfos() != nullptr) {
-        const AIRuleSet &ruleSet = rules == Rules::CAMPAIGN ? player->getInfos()->getCampaignRules() : player->getInfos()->getEmptyRules();
+        const AIRuleSet &ruleSet = rules == Rules::CAMPAIGN ? player->getInfos()->getCampaignRules(player->getHouse()) : player->getInfos()->getEmptyRules();
         m_ruleRunner = AIRuleRunner(ruleSet);
         for (const auto &[alarm, ticks] : ruleSet.alarmTicks) {
             m_sensors.setTimeout(alarm, ticks);

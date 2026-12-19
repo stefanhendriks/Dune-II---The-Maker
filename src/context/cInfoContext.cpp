@@ -190,12 +190,16 @@ const brains::AIRuleSet& cInfoContext::getEmptyRules() const {
     return m_emptyRules;
 }
 
-void cInfoContext::setCampaignRules(brains::AIRuleSet rules) {
-    m_campaignRules = std::move(rules);
+void cInfoContext::setCampaignRules(houseID house, brains::AIRuleSet rules) {
+    m_campaignRules[house] = std::move(rules);
 }
 
-const brains::AIRuleSet& cInfoContext::getCampaignRules() const {
-    return m_campaignRules;
+const brains::AIRuleSet& cInfoContext::getCampaignRules(houseID house) const {
+    auto found = m_campaignRules.find(house);
+    if (found == m_campaignRules.end()) {
+        found = m_campaignRules.find(houseID::ATREIDES);
+    }
+    return found != m_campaignRules.end() ? found->second : m_emptyRules;
 }
 
 void cInfoContext::setSkirmishRules(brains::AIRuleSet rules) {

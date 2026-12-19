@@ -168,7 +168,11 @@ static brains::AIRuleSet loadRules(const std::string& filename) {
 void cInfoContextCreator::installAIRules(cInfoContext& infoContext) {
     infoContext.setSandwormRules(loadRules("SandwormRules.brn"));
     infoContext.setEmptyRules(loadRules("EmptyRules.brn"));
-    infoContext.setCampaignRules(loadRules("CampaignRules.brn"));
+    // the house file loads CampaignRulesCommon.brn itself, while the game runs
+    infoContext.setCampaignRules(houseID::ATREIDES, loadRules("CampaignRulesAtreides.brn"));
+    infoContext.setCampaignRules(houseID::HARKONNEN, loadRules("CampaignRulesHarkonnen.brn"));
+    infoContext.setCampaignRules(houseID::ORDOS, loadRules("CampaignRulesOrdos.brn"));
+    infoContext.setCampaignRules(houseID::SARDAUKAR, loadRules("CampaignRulesSardaukar.brn"));
     infoContext.setSkirmishRules(loadRules("SkirmishRules.brn"));
 }
 

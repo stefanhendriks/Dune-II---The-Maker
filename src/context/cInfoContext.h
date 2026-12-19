@@ -68,8 +68,9 @@ public:
     const brains::AIRuleSet& getSandwormRules() const;
     void setEmptyRules(brains::AIRuleSet rules);
     const brains::AIRuleSet& getEmptyRules() const;
-    void setCampaignRules(brains::AIRuleSet rules);
-    const brains::AIRuleSet& getCampaignRules() const;
+    // the campaign rules of a house; a house without its own gets those of the Atreides
+    void setCampaignRules(houseID house, brains::AIRuleSet rules);
+    const brains::AIRuleSet& getCampaignRules(houseID house) const;
     // the rules the skirmish brain runs next to its own code
     void setSkirmishRules(brains::AIRuleSet rules);
     const brains::AIRuleSet& getSkirmishRules() const;
@@ -100,7 +101,7 @@ private:
     // AI tuning values (AI.ini), the hard-coded defaults until installInfos() loads them
     brains::s_AiParameters m_aiParameters;
     brains::AIRuleSet m_emptyRules{};
-    brains::AIRuleSet m_campaignRules{};
+    std::map<houseID, brains::AIRuleSet> m_campaignRules{};
     brains::AIRuleSet m_skirmishRules{};
     brains::AIRuleSet m_sandwormRules;
 };
