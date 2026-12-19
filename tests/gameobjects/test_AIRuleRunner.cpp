@@ -2,6 +2,7 @@
 #include "context/AIRulesLoader.hpp"
 #include "gameobjects/players/HouseID.hpp"
 #include "gameobjects/players/brains/AIRuleRunner.hpp"
+#include "utils/IniParsing.hpp"
 #include "utils/techtree/TechTree.hpp"
 #include "utils/techtree/TechTreeLoader.hpp"
 
@@ -2807,22 +2808,27 @@ std::vector<CampaignStart> campaignStarts()
 
     std::vector<CampaignStart> starts;
     const std::filesystem::path maps = std::filesystem::path(D2TM_SOURCE_DIR) / "resources/bin/campaign/maps";
+    // the human player can not be Sardaukar, so there are no scenario files where it is
     for (const auto &[playerLetter, humanHouse] : {std::pair{'a', "Atreides"}, std::pair{'h', "Harkonnen"}, std::pair{'o', "Ordos"}}) {
         for (int region = 1; region <= 22; region++) {
             const std::string scenario = std::format("scen{}{:03}.ini", playerLetter, region);
             std::ifstream file(maps / scenario);
             REQUIRE(file);
-            const int mission = region == 1 ? 1 : region == 22 ? 9 : (region - 2) / 3 + 2;
+            const int mission = getTechLevelByRegion(region); // as ScenarioLoader does
 
             std::map<std::string, std::map<structureID, int>> perHouse;
             bool inStructures = false;
             for (std::string line; std::getline(file, line);) {
                 if (line.starts_with('[')) inStructures = line.starts_with("[STRUCTURES]");
                 if (!inStructures || !line.starts_with("ID")) continue;
-                const auto house = line.find('=') + 1;
-                const auto name = line.find(',', house) + 1;
+                INFO(scenario << " " << line);
+                const auto equals = line.find('=');
+                const auto houseEnd = line.find(',', equals);
+                REQUIRE(equals != std::string::npos);
+                REQUIRE(houseEnd != std::string::npos);
+                const auto house = equals + 1;
+                const auto name = houseEnd + 1;
                 const std::string structure = line.substr(name, line.find(',', name) - name);
-                INFO(scenario << " " << structure);
                 REQUIRE(names.contains(structure));
                 perHouse[line.substr(house, name - house - 1)][names.at(structure)]++;
             }
