@@ -1489,7 +1489,7 @@ void cSetupSkirmishState::onMouseRightButtonClickedAtTechLevel()
         techLevel--;
 
         if (techLevel < 2) { // < 2 techlevel is not allowed
-            techLevel = 9; // wrap around to max
+            techLevel = 10; // wrap around to max
         }
     }
 }
@@ -1498,7 +1498,7 @@ void cSetupSkirmishState::onMouseLeftButtonClickedAtTechLevel()
 {
     if (techLevelRect.isPointWithin(m_mouse->getX(), m_mouse->getY())) {
         techLevel++;
-        if (techLevel > 9) {
+        if (techLevel > 10) {
             techLevel = 2;
         }
     }
