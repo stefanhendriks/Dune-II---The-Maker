@@ -7,7 +7,7 @@ Words you can use in a rule file such as `resources/bin/SandwormRules.brn` (copi
 - The file has the sections `[Meta]`, `[StateVariables]`, one `[SquadTemplate: <name>]` per squad template and one `[Rule: <name>]` per rule (a file may have none of the last two). Any other section is an error. Rule names must be unique.
 - In a rule, one `KEY value` line per key, without `=`. Only `[Meta]` and `[StateVariables]` have `name = value` lines.
 - A line starting with `;` or `#` is a comment (only on its own line).
-- Words in capitals belong to the language: `WHEN`, `DO`, `PRIORITY`, `WEIGHT`, `COOLDOWN`, `SQUAD`, `FOR`, `IN`, `AND`, `NOT`, `SET`, `TO`, `IS`, `TRUE`, `FALSE`, `RANDOM_CELL`, `ENEMY`, `ENEMY_STRUCTURE`, `ENEMY_UNIT`, `EACH_TEMPLATE`, `THIS_SQUAD`.
+- Words in capitals belong to the language: `WHEN`, `DO`, `PRIORITY`, `WEIGHT`, `COOLDOWN`, `SQUAD`, `FOR`, `IN`, `AND`, `OR`, `NOT`, `SET`, `TO`, `IS`, `TRUE`, `FALSE`, `RANDOM_CELL`, `ENEMY`, `ENEMY_STRUCTURE`, `ENEMY_UNIT`, `EACH_TEMPLATE`, `THIS_SQUAD`.
 - Lower case with `()` is a function, also without an argument; the `(` follows the name directly (`idle ()` is an error). Lower case without `()` is a variable.
 - All words are case sensitive.
 - The game does not start when a rule has an unknown word, a missing or double key, or uses a variable that is not in `[StateVariables]`.
@@ -35,7 +35,7 @@ One `<variable> = <value>` line per variable, the value being `TRUE`, `FALSE`, a
 
 | Key | Meaning |
 |---|---|
-| `WHEN` | One or more conditions, joined with `AND`. All of them must hold. `NOT` and parentheses: see below. |
+| `WHEN` | One or more conditions, joined with `AND` (all of them must hold) or `OR` (one side must hold). `NOT`, `OR` and parentheses: see below. |
 | `DO` | One action. |
 | `PRIORITY` | Whole number, fixed for the rule: higher goes first. Among rules that are not about a worm, rules of the same `PRIORITY` are rolled by `WEIGHT`, see below. A worm gets one order per tick, from the first rule that matches (equal numbers: file order). See [Action channels](#action-channels). |
 | `WEIGHT` | Optional, only for rules that are not about a worm: a whole number, or numbers and functions about the player added (`+`), subtracted (`-`) and multiplied (`*`, goes before `+` and `-`), for example `20 + 5 * count_unit(TRIKE)`. It is worked out every brain tick and counts as 1 to 100: 1 when left out, below 1 is 1, above 100 is 100. Among the due rules of the same `PRIORITY` each goes first with a chance of its `WEIGHT` out of the total of the weights of those rules. See [Choosing between rules](#choosing-between-rules). |
@@ -71,11 +71,13 @@ A `WEIGHT` can follow the game, so a rule becomes more likely when it matters mo
 
 When rules of one `PRIORITY` must go in a fixed order, give them different priorities.
 
-## NOT and parentheses
+## NOT, OR and parentheses
 
 `NOT <condition>` holds when the condition does not. It works on any condition below, comparisons included, and only on the one right after it (`NOT waiting() AND idle()` is "not waiting, and idle").
 
-Parentheses group conditions and can be nested. A group holds when all of its conditions do, so `NOT (waiting() AND idle())` is "not both waiting and idle". `(NOT waiting()) AND idle()` is the same as without the parentheses. There is no `OR`; `NOT NOT` is not allowed.
+Parentheses group conditions and can be nested. A group holds when all of its conditions do, so `NOT (waiting() AND idle())` is "not both waiting and idle". `(NOT waiting()) AND idle()` is the same as without the parentheses. `NOT NOT` is not allowed.
+
+`<conditions> OR <conditions>` holds when one of the sides does. `AND` binds stronger than `OR`: `a() AND b() OR c()` is `(a() AND b()) OR c()`, so use parentheses for `a() AND (b() OR c())`. `attack_unit()` needs `unit_within()` on every side of an `OR`.
 
 ## Conditions about a worm
 

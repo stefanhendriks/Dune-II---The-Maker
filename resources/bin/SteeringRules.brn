@@ -1,9 +1,8 @@
 ; Steering variables: the first rule file that keeps global state in [StateVariables].
 ; Other rules read these variables (here and, later, in other files) instead of repeating the numbers.
 ;
-; Variables hold TRUE/FALSE or a whole number. There is no >= and no OR, so:
+; Variables hold TRUE/FALSE or a whole number. There is no >=, so:
 ;  - "at least 20" is written as "19 < value",
-;  - OR is one rule per branch, each setting the same value,
 ;  - hysteresis is two rules per variable: one sets the flag at a low threshold, one clears it at a
 ;    higher threshold, so the flag does not flip every tick around one number.
 ;

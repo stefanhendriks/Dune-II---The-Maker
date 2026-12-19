@@ -247,17 +247,21 @@ template <typename WormTest>
 bool allHold(const std::vector<Condition> &conditions, const AIBlackboard &blackboard, const ScriptMemory &memory,
              const WormTest &wormTest)
 {
-    return std::ranges::all_of(conditions, [&](const Condition &condition) {
+    const auto holdsOne = [&](const Condition &condition) {
         bool result = false;
         if (const auto *group = std::get_if<std::vector<Condition>>(&condition.term)) {
-            result = allHold(*group, blackboard, memory, wormTest);
+            // every side of an OR is a group of its own
+            result = condition.anyOf ? std::ranges::any_of(*group, [&](const Condition &side) {
+                return allHold({side}, blackboard, memory, wormTest);
+            }) : allHold(*group, blackboard, memory, wormTest);
         } else if (const auto *comparison = std::get_if<Comparison>(&condition.term)) {
             result = compare(*comparison, blackboard, memory, wormTest);
         } else {
             result = wormTest(std::get<RuleCondition>(condition.term));
         }
         return result != condition.negated;
-    });
+    };
+    return std::ranges::all_of(conditions, holdsOne);
 }
 
 // game rules and [StateVariables] have no functions about a worm

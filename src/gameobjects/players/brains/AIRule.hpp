@@ -242,10 +242,12 @@ struct Comparison {
     Operand right;
 };
 
-// one part of WHEN: a function about a worm, a comparison, or a group in parentheses (all of it must hold)
+// one part of WHEN: a function about a worm, a comparison, or a group of conditions. All of a group must hold, or
+// with anyOf one of them: the sides of an OR
 struct Condition {
     std::variant<RuleCondition, Comparison, std::vector<Condition>> term;
     bool negated = false; // written as NOT
+    bool anyOf = false;
 };
 
 // whether a function about a worm is anywhere in these conditions
@@ -305,7 +307,7 @@ enum class BrainTicks : int {};
 
 struct AIRule {
     std::string name;
-    std::vector<Condition> when; // all of them must hold
+    std::vector<Condition> when; // all of them must hold, an OR is one group in it
     RuleAction action{};
     RulePriority priority{};
     Weight weight; // among due rules of the same priority, the chance to go first, in proportion to the weights
