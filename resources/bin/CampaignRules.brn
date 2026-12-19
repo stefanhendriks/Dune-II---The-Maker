@@ -1,7 +1,8 @@
 ; The campaign computer player, as the rules brain plays it (cPlayerBrainCampaign does the same in code).
 ; The campaign brain has no build order of its own: the base comes with the scenario. It starts quiet:
 ; nothing is rebuilt or scouted for the first 4 minutes (game_time() 2400) or until the enemy is detected,
-; while repairs and defence react at once. It
+; while repairs and defence react at once. Harvesters, attack groups and the death hand wait for the
+; enemy to be detected, also after the 4 minutes. It
 ;  - rebuilds a destroyed structure, as soon as the yard is free and the credits are there, on the cell where
 ;    it stood, in the order they were destroyed (here: one rule per structure type, in the order of the file),
 ;  - places a finished structure at once,
@@ -185,7 +186,7 @@ PRIORITY 1
 COOLDOWN 0
 
 [Rule: Replace a harvester]
-WHEN count_unit(HARVESTER) < 2 AND NOT is_training_unit(HARVESTER) AND factory_idle(HEAVYFACTORY) AND can_afford_entity(HARVESTER)
+WHEN enemy_detected() AND count_unit(HARVESTER) < 2 AND NOT is_training_unit(HARVESTER) AND factory_idle(HEAVYFACTORY) AND can_afford_entity(HARVESTER)
 DO train_unit(HARVESTER)
 PRIORITY 1
 COOLDOWN 0
@@ -241,7 +242,7 @@ PRIORITY 2
 COOLDOWN 0
 
 ; The attack groups, per mission and house as the campaign brain makes them. Each group is a squad with a
-; phase: 0 roll how many units it wants, 1 gather and train them, 2 attack until the squad is gone.
+; phase: 0 roll how many units it wants (until the enemy is detected), 1 gather and train them, 2 attack until the squad is gone.
 ; A unit the player can not build now is not waited for. want_ and _phase variables belong to one group.
 
 [Rule: Foot soldiers of HARKONNEN are troopers]
@@ -513,31 +514,31 @@ PRIORITY 8
 COOLDOWN 0
 
 [Rule: The foot soldiers are rolled]
-WHEN foot_phase IS 0
+WHEN foot_phase IS 0 AND enemy_detected()
 DO SET foot_phase TO 1
 PRIORITY 5
 COOLDOWN 0
 
 [Rule: The light vehicles are rolled]
-WHEN light_phase IS 0
+WHEN light_phase IS 0 AND enemy_detected()
 DO SET light_phase TO 1
 PRIORITY 5
 COOLDOWN 0
 
 [Rule: The main force are rolled]
-WHEN main_phase IS 0
+WHEN main_phase IS 0 AND enemy_detected()
 DO SET main_phase TO 1
 PRIORITY 5
 COOLDOWN 0
 
 [Rule: The extra force are rolled]
-WHEN extra_phase IS 0
+WHEN extra_phase IS 0 AND enemy_detected()
 DO SET extra_phase TO 1
 PRIORITY 5
 COOLDOWN 0
 
 [Rule: The ornithopters are rolled]
-WHEN air_phase IS 0
+WHEN air_phase IS 0 AND enemy_detected()
 DO SET air_phase TO 1
 PRIORITY 5
 COOLDOWN 0
@@ -988,7 +989,7 @@ COOLDOWN 0
 
 ; The palace makes the special weapons by itself; the fremen need no orders.
 [Rule: Fire the death hand]
-WHEN special_ready(DEATHHAND)
+WHEN enemy_detected() AND special_ready(DEATHHAND)
 DO launch_special(DEATHHAND)
 PRIORITY 1
 COOLDOWN 0
