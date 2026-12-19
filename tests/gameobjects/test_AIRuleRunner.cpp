@@ -994,6 +994,30 @@ TEST_CASE("Shipped campaign rules - an attack on a unit recalls the badly damage
     REQUIRE(memory.getVar("unit_attacked") == brains::ScriptValue{0});
 }
 
+TEST_CASE("Shipped campaign rules - idle units answer an attack on a structure or a harvester", "[ai][defence]")
+{
+    for (const char *alarm : {"base_attacked", "harvester_attacked"}) {
+        FakeBlackboard blackboard;
+        blackboard.units = {{unitTypeID::HARVESTER, 2}};
+        blackboard.randomResult = 0;
+        FakeCommander commander;
+        brains::AIRuleRunner runner(shippedRules("CampaignRules.brn"));
+        brains::ScriptMemory memory;
+        memory.setVar("threat_cell", brains::ScriptValue{123});
+        memory.setVar(alarm, brains::ScriptValue{1});
+
+        runner.think(blackboard, memory, commander, true);
+
+        REQUIRE(commander.threats.size() == 1);
+        const auto &[cell, count, squad] = commander.threats.front();
+        CAPTURE(std::to_underlying(cell), count);
+        REQUIRE(cell == CellId{123});
+        REQUIRE(count == 3);
+        REQUIRE_FALSE(squad.has_value());
+        REQUIRE(memory.getVar(alarm) == brains::ScriptValue{0});
+    }
+}
+
 TEST_CASE("Shipped campaign rules - harvesters are replaced up to two, one at a time", "[ai][build]")
 {
     FakeBlackboard blackboard;

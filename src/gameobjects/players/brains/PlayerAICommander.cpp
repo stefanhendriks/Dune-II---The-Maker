@@ -411,7 +411,6 @@ bool PlayerAICommander::sendToThreat(CellId threatCell, int count, std::optional
     for (int unitId : unitsOf(squad)) {
         cUnit *unit = m_objects->getUnit(unitId);
         if (!unit->isValid() || unit->isHidden() || !unit->isIdle() || unit->isUnableToMove() || unit->isHarvester() || unit->isAirbornUnit()) continue;
-        if (!squad && unit->isAssignedAnyMission()) continue;
         if (isAirThreat ? !unit->canAttackAirUnits() : !unit->isAttackingUnit()) continue;
 
         responders.emplace_back(geometry->distance(unit->getCell(), cell), unit);

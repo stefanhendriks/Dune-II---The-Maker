@@ -5,6 +5,7 @@
 ;  - places a finished structure at once,
 ;  - repairs a structure that is damaged or decays,
 ;  - pulls a badly damaged vehicle back to a repair facility,
+;  - sends idle units at whatever attacks a structure or a harvester,
 ;  - keeps two harvesters (in code a mission per campaign level, which asks for two to four).
 ;  - scouts while no enemy is detected (the explore mission in code): scout() sends one trike (Atreides),
 ;    raider (Ordos) or quad (Harkonnen, Sardaukar) through the dark part of the map. One is trained when
@@ -26,6 +27,9 @@ name = "Campaign Rebuild"
 base_attacked = FALSE
 structure_decayed = FALSE
 unit_attacked = FALSE
+harvester_attacked = FALSE
+threat_cell = 0
+responders = 0
 
 [Rule: Place the rebuilt $s]
 FOR s IN PALACE, WINDTRAP, HEAVYFACTORY, LIGHTFACTORY, SILO, HIGHTECH, IX, REPAIR, RADAR, REFINERY, WOR, BARRACKS, STARPORT, TURRET, ROCKETTURRET, SLAB, 4SLAB, WALL
@@ -377,5 +381,36 @@ COOLDOWN 0
 [Rule: Attack on a unit handled]
 WHEN unit_attacked IS TRUE
 DO SET unit_attacked TO FALSE
+PRIORITY 0
+COOLDOWN 0
+
+; Three to five idle units, nearest first, answer an attack on a structure or a harvester.
+[Rule: How many defend the base]
+WHEN base_attacked IS TRUE
+DO SET responders TO chance(3, 5)
+PRIORITY 3
+COOLDOWN 0
+
+[Rule: Defend the base]
+WHEN base_attacked IS TRUE
+DO send_to_threat(threat_cell, responders)
+PRIORITY 2
+COOLDOWN 0
+
+[Rule: How many defend the harvester]
+WHEN harvester_attacked IS TRUE
+DO SET responders TO chance(3, 5)
+PRIORITY 3
+COOLDOWN 0
+
+[Rule: Defend the harvester]
+WHEN harvester_attacked IS TRUE
+DO send_to_threat(threat_cell, responders)
+PRIORITY 2
+COOLDOWN 0
+
+[Rule: Attack on a harvester handled]
+WHEN harvester_attacked IS TRUE
+DO SET harvester_attacked TO FALSE
 PRIORITY 0
 COOLDOWN 0
