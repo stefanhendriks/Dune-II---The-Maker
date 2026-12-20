@@ -30,11 +30,12 @@ struct s_DataCampaign;
 
 namespace brains {
 
-// runs EmptyRules.brn, or, when asked for the campaign's rules, CampaignRules<House>.brn of the player's house
+// runs EmptyRules.brn, or, when asked for them, SkirmishBrainRules.brn or the campaign's CampaignRules<House>.brn of the
+// player's house
 class cPlayerBrainRules : public brains::cPlayerBrain {
 
 public:
-    enum class Rules { EMPTY, CAMPAIGN };
+    enum class Rules { EMPTY, CAMPAIGN, SKIRMISH };
 
     // the campaign is for mission_level()
     explicit cPlayerBrainRules(cPlayer *player, Rules rules = Rules::EMPTY, const s_DataCampaign *campaign = nullptr);

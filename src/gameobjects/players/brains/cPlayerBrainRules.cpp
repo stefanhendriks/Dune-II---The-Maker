@@ -35,7 +35,10 @@ cPlayerBrainRules::cPlayerBrainRules(cPlayer *player, Rules rules, const s_DataC
 void cPlayerBrainRules::loadRules()
 {
     if (player->getInfos() == nullptr) return;
-    const AIRuleSet &ruleSet = m_rules == Rules::CAMPAIGN ? player->getInfos()->getCampaignRules(player->getHouse()) : player->getInfos()->getEmptyRules();
+    const cInfoContext &infos = *player->getInfos();
+    const AIRuleSet &ruleSet = m_rules == Rules::CAMPAIGN ? infos.getCampaignRules(player->getHouse())
+                               : m_rules == Rules::SKIRMISH ? infos.getSkirmishBrainRules()
+                                                            : infos.getEmptyRules();
     m_ruleRunner = AIRuleRunner(ruleSet);
     for (const auto &[alarm, ticks] : ruleSet.alarmTicks) {
         m_sensors.setTimeout(alarm, ticks);

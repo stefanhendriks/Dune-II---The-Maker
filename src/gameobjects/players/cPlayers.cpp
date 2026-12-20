@@ -174,7 +174,10 @@ void cPlayers::initPlayers(bool rememberHouse, cGameSettings* gameSettings, s_Da
             // TODO: playing attribute? (from ai player class?)
             if (!gameSettings->isDisableAI()) {
                 if (maxThinkingAIs > 0) {
-                    if (gameSettings->isSkirmish()) {
+                    if (gameSettings->isSkirmish() && gameSettings->isSkirmishRules()) {
+                        brain = std::make_unique<brains::cPlayerBrainRules>(pPlayer, brains::cPlayerBrainRules::Rules::SKIRMISH);
+                    }
+                    else if (gameSettings->isSkirmish()) {
                         brain = std::make_unique<brains::cPlayerBrainSkirmish>(pPlayer);
                     }
                     else {

@@ -58,6 +58,9 @@ public:
     bool isNoAiRest() const {
         return m_noAiRest;
     }
+    bool isSkirmishRules() const {
+        return m_skirmishRules;
+    }
     bool isTurretsDownOnLowPower() const {
         return m_turretsDownOnLowPower;
     }
@@ -168,6 +171,7 @@ private:
     bool m_playCreditsSound = true;
     bool m_drawUnitDebug;
     bool m_noAiRest;
+    bool m_skirmishRules = false;
     bool m_turretsDownOnLowPower = false;
     bool m_rocketTurretsDownOnLowPower = false;
     bool m_showLowPowerIcon = false;
