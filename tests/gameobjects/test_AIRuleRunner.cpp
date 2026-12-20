@@ -2983,3 +2983,24 @@ TEST_CASE("Shipped campaign rules - every computer player that can train a scout
         REQUIRE(std::ranges::any_of(commander.trained, [&](unitTypeID type) { return std::ranges::contains(scouts, type); }));
     }
 }
+
+TEST_CASE("Snapshot - money, reserved money and the game values the rules use", "[ai][brain]")
+{
+    const brains::AIRuleSet rules = rulesFrom(
+        "[Rule: Scout]\n"
+        "WHEN count_unit(TRIKE) < 2 AND squad_size(1, TRIKE) < 1 AND chance(1, 100) > 0\n"
+        "DO train_unit(TRIKE)\n"
+        "PRIORITY 1\n"
+        "COOLDOWN 1\n");
+    FakeBlackboard blackboard;
+    blackboard.credits = 900;
+    const brains::AIRuleRunner runner(rules);
+
+    const brains::RunnerSnapshot snapshot = runner.snapshot(brains::ScriptMemory{}, &blackboard);
+
+    // chance() is not asked: it would draw a random number
+    const std::vector<std::pair<std::string, int>> expected = {
+        {"money()", 900}, {"reserved_money()", 0}, {"count_unit(TRIKE)", 0}, {"squad_size(1, TRIKE)", 0}};
+    REQUIRE(snapshot.reads == expected);
+    REQUIRE(runner.snapshot(brains::ScriptMemory{}).reads.empty());
+}

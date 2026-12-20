@@ -365,11 +365,29 @@ std::string argumentError(const std::string& name)
     return std::format("unknown value '{}()'", name);
 }
 
+// the argument of a call without the spaces before commas, and with the squad that THIS_SQUAD stands for
+std::string readableArgument(std::string argument, const SquadNames& names)
+{
+    for (std::size_t at = argument.find(" ,"); at != std::string::npos; at = argument.find(" ,")) {
+        argument.erase(at, 1);
+    }
+    const std::size_t at = argument.find(THIS_SQUAD);
+    if (at == std::string::npos || !names.thisSquad) return argument;
+    std::string squad = std::to_string(std::to_underlying(*names.thisSquad));
+    for (const auto& [templateName, composition] : names.templates) {
+        if (composition.squad == *names.thisSquad) squad = templateName;
+    }
+    return argument.replace(at, THIS_SQUAD.size(), squad);
+}
+
 // a function that is not about a worm
 std::optional<Operand> toGameFunction(const std::string& name, const std::string& argument, const SquadNames& names)
 {
     if (const std::optional<brains::PlayerSensor> sensor = toPlayerSensor(name)) {
-        return toPlayerValue(*sensor, argument, names);
+        std::optional<brains::PlayerValue> value = toPlayerValue(*sensor, argument, names);
+        if (!value) return std::nullopt;
+        value->text = std::format("{}({})", name, readableArgument(argument, names));
+        return *value;
     }
     if (!argument.empty()) return std::nullopt;
     if (name == "worm_count") return brains::WormCount{};

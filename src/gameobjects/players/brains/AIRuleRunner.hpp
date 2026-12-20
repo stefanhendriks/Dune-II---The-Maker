@@ -47,11 +47,19 @@ struct RuleSnapshot {
     RuleBlock blocked = RuleBlock::NONE; // was due in the last think(), but did not do its action
 };
 
+struct SquadSnapshot {
+    int id = 0;
+    std::string units; // such as "Trike x1, Quad x2"
+    std::string target; // such as "cell 1204", empty without one
+};
+
 struct RunnerSnapshot {
     std::string brainName;
     int pausedTicks = 0;
     std::vector<std::pair<std::string, int>> vars; // of the brain, by name
     std::vector<RuleSnapshot> rules; // highest priority first
+    std::vector<std::pair<std::string, int>> reads; // game values by call: money, reserved money and those the rules use
+    std::vector<SquadSnapshot> squads; // filled by the brain that has them
 };
 
 // Runs the rules of a brain.
@@ -79,7 +87,8 @@ public:
     static constexpr int LOAD_RETRY_TICKS = 100;
 
     // what the rules did in the last think(), with the variables of the memory the runner was given
-    RunnerSnapshot snapshot(const ScriptMemory &memory) const;
+    // With a blackboard it also reads the game values. Values that draw a random number are left out.
+    RunnerSnapshot snapshot(const ScriptMemory &memory, const AIBlackboard *blackboard = nullptr) const;
 
 private:
     struct ScheduledRule {

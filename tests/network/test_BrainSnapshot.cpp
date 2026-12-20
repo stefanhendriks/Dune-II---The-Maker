@@ -37,7 +37,7 @@ TEST_CASE("brainToLine - a worm rule and a variable make the documented line", "
     REQUIRE(brainToLine(snapshot) ==
             R"({"v":1,"tick":812,"player":3,"brain":"Sandworm Classic","paused":0,"vars":{"eat_count":2},)"
             R"("rules":[{"name":"Hunt","prio":5,"action":"attack_unit","game_rule":false,"weight":1,"cooldown":10,)"
-            R"("cooldown_max":10,"left":4,"when":true,"fired":false,"blocked":""}]})");
+            R"("cooldown_max":10,"left":4,"when":true,"fired":false,"blocked":""}],"reads":{},"squads":[]})");
 }
 
 TEST_CASE("brainToLine - several rules, blocked reasons and text that needs escaping", "[network][brain]")
@@ -74,5 +74,16 @@ TEST_CASE("brainToLine - no variables and no rules", "[network][brain]")
 {
     BrainSnapshot snapshot;
     snapshot.brain = "Empty";
-    REQUIRE(brainToLine(snapshot) == R"({"v":1,"tick":0,"player":-1,"brain":"Empty","paused":0,"vars":{},"rules":[]})");
+    REQUIRE(brainToLine(snapshot) == R"({"v":1,"tick":0,"player":-1,"brain":"Empty","paused":0,"vars":{},"rules":[],"reads":{},"squads":[]})");
+}
+
+TEST_CASE("brainToLine - the game values and the squads", "[network][brain]")
+{
+    BrainSnapshot snapshot;
+    snapshot.reads = {{"money()", 900}, {"reserved_money()", 300}};
+    snapshot.squads = {{1, "Trike x1, Quad x2", "cell 1204"}, {2, "", ""}};
+
+    CHECK(brainToLine(snapshot).ends_with(
+        R"x("rules":[],"reads":{"money()":900,"reserved_money()":300},)x"
+        R"x("squads":[{"id":1,"units":"Trike x1, Quad x2","target":"cell 1204"},{"id":2,"units":"","target":""}]})x"));
 }

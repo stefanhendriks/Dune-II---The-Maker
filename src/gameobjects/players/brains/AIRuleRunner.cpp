@@ -372,6 +372,62 @@ void perform(const AIRule &rule, UnitId worm, const AIBlackboard &blackboard, Sc
     std::unreachable();
 }
 
+// chance() draws a random number, and so does placement_blocked() when it looks for a free cell: asking for them
+// would change what the game does next
+bool drawsRandomNumber(PlayerSensor sensor)
+{
+    return sensor == PlayerSensor::CHANCE || sensor == PlayerSensor::PLACEMENT_BLOCKED;
+}
+
+using PlayerValues = std::map<std::string, const PlayerValue *>; // by the call
+
+void collect(const Operand &operand, PlayerValues &values)
+{
+    if (const auto *value = std::get_if<PlayerValue>(&operand)) {
+        if (!value->text.empty() && !drawsRandomNumber(value->sensor)) values.emplace(value->text, value);
+    } else if (const auto *arithmetic = std::get_if<std::shared_ptr<const Arithmetic>>(&operand)) {
+        collect((*arithmetic)->left, values);
+        collect((*arithmetic)->right, values);
+    }
+}
+
+void collect(const std::vector<Condition> &conditions, PlayerValues &values)
+{
+    for (const Condition &condition : conditions) {
+        if (const auto *group = std::get_if<std::vector<Condition>>(&condition.term)) {
+            collect(*group, values);
+        } else if (const auto *comparison = std::get_if<Comparison>(&condition.term)) {
+            collect(comparison->left, values);
+            collect(comparison->right, values);
+        }
+    }
+}
+
+// every function about the player that is anywhere in the rule
+void collect(const AIRule &rule, PlayerValues &values)
+{
+    collect(rule.when, values);
+    for (const WeightTerm &term : rule.weight.terms) {
+        for (const Operand &factor : term.factors) {
+            collect(factor, values);
+        }
+    }
+    if (rule.assignment) collect(rule.assignment->value, values);
+    if (rule.launch) {
+        if (const auto *cell = std::get_if<Operand>(&rule.launch->target)) collect(*cell, values);
+    }
+    if (rule.reserve) {
+        if (const auto *amount = std::get_if<Operand>(&*rule.reserve)) collect(*amount, values);
+    }
+    for (const auto *operand : {&rule.belowPercent, &rule.belowPercentNearFight, &rule.repairRate, &rule.ejectCell, &rule.pauseTicks}) {
+        if (*operand) collect(**operand, values);
+    }
+    if (rule.threat) {
+        collect(rule.threat->cell, values);
+        collect(rule.threat->count, values);
+    }
+}
+
 } // namespace
 
 AIRuleRunner::AIRuleRunner(const AIRuleSet &ruleSet) :
@@ -387,7 +443,7 @@ AIRuleRunner::AIRuleRunner(const AIRuleSet &ruleSet) :
     });
 }
 
-RunnerSnapshot AIRuleRunner::snapshot(const ScriptMemory &memory) const
+RunnerSnapshot AIRuleRunner::snapshot(const ScriptMemory &memory, const AIBlackboard *blackboard) const
 {
     RunnerSnapshot result;
     result.brainName = m_name;
@@ -409,6 +465,18 @@ RunnerSnapshot AIRuleRunner::snapshot(const ScriptMemory &memory) const
         out.when = scheduled.when;
         out.fired = scheduled.fired;
         out.blocked = scheduled.blocked;
+    }
+    if (blackboard) {
+        result.reads = {{"money()", blackboard->money()}, {"reserved_money()", blackboard->reservedMoney()}};
+        PlayerValues values;
+        for (const ScheduledRule &scheduled : m_rules) {
+            collect(scheduled.rule, values);
+        }
+        values.erase("money()");
+        values.erase("reserved_money()");
+        for (const auto &[call, value] : values) {
+            result.reads.emplace_back(call, std::to_underlying(playerValue(*value, *blackboard)));
+        }
     }
     return result;
 }
