@@ -63,6 +63,13 @@ void cPlayerBrainRules::think()
     m_ruleRunner.think(*m_blackboard, m_scriptMemory, *m_commander, true);
 }
 
+std::optional<RunnerSnapshot> cPlayerBrainRules::ruleSnapshot() const
+{
+    RunnerSnapshot snapshot = m_ruleRunner.snapshot(m_scriptMemory, m_blackboard.get());
+    snapshot.squads = squadSnapshots(m_squads);
+    return snapshot;
+}
+
 // the structures of the player that stand and fall, for rebuilding them, and the units that leave a squad
 void cPlayerBrainRules::onNotifyGameEvent(const s_GameEvent &event)
 {

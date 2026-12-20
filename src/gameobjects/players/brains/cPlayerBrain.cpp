@@ -14,6 +14,7 @@
  */
 
 #include "cPlayerBrain.h"
+#include "Squads.hpp"
 #include "gameobjects/structures/StructureID.hpp"
 #include "context/cGameObjectContext.h"
 #include "context/cInfoContext.h"
@@ -29,10 +30,43 @@
 
 #include <algorithm>
 #include <cstdlib>
+#include <format>
+#include <map>
+#include <utility>
 
 namespace brains {
 
 cPlayerBrain::~cPlayerBrain() = default;
+
+std::vector<SquadSnapshot> cPlayerBrain::squadSnapshots(const Squads &squads) const
+{
+    std::vector<SquadSnapshot> result;
+    for (const SquadId squad : squads.ids()) {
+        SquadSnapshot &out = result.emplace_back();
+        out.id = std::to_underlying(squad);
+
+        std::map<unitTypeID, int> amounts;
+        for (const UnitId member : squads.members(squad)) {
+            const cUnit *unit = m_objects->getUnit(std::to_underlying(member));
+            if (unit->isValid()) amounts[unit->getType()]++;
+        }
+        for (const auto &[type, amount] : amounts) {
+            if (!out.units.empty()) out.units += ", ";
+            out.units += std::format("{} x{}", m_info->getUnitInfo(type).name, amount);
+        }
+
+        const std::optional<SquadDestination> target = squads.target(squad);
+        if (!target) continue;
+        if (const CellId *cell = std::get_if<CellId>(&*target)) {
+            out.target = std::format("cell {}", std::to_underlying(*cell));
+        } else if (const UnitId *unit = std::get_if<UnitId>(&*target)) {
+            out.target = std::format("unit {}", std::to_underlying(*unit));
+        } else {
+            out.target = std::format("structure {}", std::to_underlying(std::get<StructureId>(*target)));
+        }
+    }
+    return result;
+}
 
 cPlayerBrain::cPlayerBrain(cPlayer *player) : player(player)
 {

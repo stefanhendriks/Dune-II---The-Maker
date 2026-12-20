@@ -71,7 +71,7 @@ public:
 
     void think() override;
 
-    std::optional<RunnerSnapshot> ruleSnapshot() const override { return m_ruleRunner.snapshot(m_scriptMemory); }
+    std::optional<RunnerSnapshot> ruleSnapshot() const override;
 
     void thinkFast() override;
 

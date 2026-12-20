@@ -208,6 +208,7 @@ struct SquadUnit {
 struct PlayerValue {
     PlayerSensor sensor{};
     std::variant<std::monostate, Cells, structureID, unitTypeID, SpecialType, SquadId, SquadComposition, NumberRange, VariableName, upgradeTypeID, SquadUnit> argument{};
+    std::string text{}; // the call as the rule wrote it, such as "count_unit(TRIKE)", for a debug viewer
 };
 
 struct Arithmetic;

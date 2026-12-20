@@ -101,6 +101,13 @@ cPlayerBrainSkirmish::~cPlayerBrainSkirmish()
     m_missions.clear();
 }
 
+std::optional<RunnerSnapshot> cPlayerBrainSkirmish::ruleSnapshot() const
+{
+    RunnerSnapshot snapshot = m_ruleRunner.snapshot(m_scriptMemory, m_blackboard.get());
+    snapshot.squads = squadSnapshots(m_squads);
+    return snapshot;
+}
+
 void cPlayerBrainSkirmish::think()
 {
     thinkUnitsEjectedFromRepair();

@@ -133,6 +133,25 @@ std::string brainToLine(const BrainSnapshot &snapshot)
                ",\"left\":" + std::to_string(rule.left) + ",\"when\":" + boolName(rule.when) +
                ",\"fired\":" + boolName(rule.fired) + ",\"blocked\":\"" + blockedName(rule.blocked) + "\"}";
     }
+    out += "],\"reads\":{";
+    first = true;
+    for (const auto &[call, value] : snapshot.reads) {
+        if (!first) out += ',';
+        first = false;
+        appendString(out, call);
+        out += ':' + std::to_string(value);
+    }
+    out += "},\"squads\":[";
+    first = true;
+    for (const brains::SquadSnapshot &squad : snapshot.squads) {
+        if (!first) out += ',';
+        first = false;
+        out += "{\"id\":" + std::to_string(squad.id) + ",\"units\":";
+        appendString(out, squad.units);
+        out += ",\"target\":";
+        appendString(out, squad.target);
+        out += '}';
+    }
     out += "]}";
     return out;
 }

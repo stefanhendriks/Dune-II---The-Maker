@@ -29,7 +29,7 @@ BrainSnapshot snapshotOf(int player)
 std::string line(int tick, int player)
 {
     return R"({"v":1,"tick":)" + std::to_string(tick) + R"(,"player":)" + std::to_string(player) +
-           R"(,"brain":"Test","paused":0,"vars":{},"rules":[]})";
+           R"(,"brain":"Test","paused":0,"vars":{},"rules":[],"reads":{},"squads":[]})";
 }
 }
 

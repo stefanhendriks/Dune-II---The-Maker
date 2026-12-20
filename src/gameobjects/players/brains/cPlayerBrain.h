@@ -34,6 +34,7 @@ struct sGameServices;
 
 namespace brains {
 
+class Squads;
 struct s_buildOrder;
 
 class cPlayerBrain : public cScenarioObserver {
@@ -86,6 +87,9 @@ protected:
     cGameSettings *m_settings = nullptr;
     cEventEmitter *m_eventEmitter = nullptr;
     s_AiParameters m_aiParameters;
+
+    // the squads with their units and target, for the debug feed
+    std::vector<SquadSnapshot> squadSnapshots(const Squads &squads) const;
 
     /**
      * Sends a damaged ground vehicle to a Repair Facility once its health drops below the recall threshold

@@ -1317,6 +1317,8 @@ std::optional<BrainSnapshot> cGame::collectBrain(int playerIndex)
     snapshot.paused = runner->pausedTicks;
     snapshot.vars = std::move(runner->vars);
     snapshot.rules = std::move(runner->rules);
+    snapshot.reads = std::move(runner->reads);
+    snapshot.squads = std::move(runner->squads);
     return snapshot;
 }
 

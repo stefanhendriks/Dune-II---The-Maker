@@ -52,6 +52,15 @@ public:
         return found == m_squads.end() ? std::vector<UnitId>{} : found->second.units;
     }
 
+    // the squads that have or had units or a target, in order of their number
+    std::vector<SquadId> ids() const {
+        std::vector<SquadId> found;
+        for (const auto &[squad, data] : m_squads) {
+            found.push_back(squad);
+        }
+        return found;
+    }
+
     int size(SquadId squad) const {
         return static_cast<int>(members(squad).size());
     }
