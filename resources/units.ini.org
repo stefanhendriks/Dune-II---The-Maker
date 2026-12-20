@@ -521,13 +521,12 @@ DamageOnEnterStructure=25
 
 ; -----------------
 ; Unit: Fremen soldier
-; placeholder stats (copy of SOLDIER) and placeholder art, see #2091
 ; -----------------
 [FREMEN_SOLDIER]
-Name=Fremen Soldier
+Name=Wali
 Width=32
 Height=32
-Bitmap=UNIT_SINGLEFREMEN
+Bitmap=UNIT_SINGLEFREMENSOLDIER
 Icon=ICON_UNIT_SOLDIER
 DeathSound=SOUND_SQUISH
 StartPixel=0
@@ -543,8 +542,8 @@ CanAttackUnits=true
 CanEnterAndDamageStructure=true
 AttackIsEnterStructure=false
 ; Unit properties
-HitPoints=40
-MoveSpeed=5
+HitPoints=60
+MoveSpeed=3
 TurnSpeed=1
 FireTwice=false
 AttackFrequency=6
@@ -553,18 +552,17 @@ Range=2
 
 ; Build properties + Sidebar
 BuildTime=12
-Cost=60
+Cost=80
 DamageOnEnterStructure=10
 
 ; -----------------
 ; Unit: Fremen soldier squad
-; placeholder stats (copy of INFANTRY) and placeholder art, see #2091
 ; -----------------
 [FREMEN_SOLDIERS]
-Name=Fremen Soldiers
+Name=Razzia
 Width=32
 Height=32
-Bitmap=UNIT_TRIPLEFREMEN
+Bitmap=UNIT_TRIPLEFREMENSOLDIER
 Icon=ICON_UNIT_INFANTRY
 DeathSound=SOUND_SQUISH
 StartPixel=0
@@ -580,8 +578,8 @@ CanAttackUnits=true
 CanEnterAndDamageStructure=true
 AttackIsEnterStructure=false
 ; Unit properties
-HitPoints=120
-MoveSpeed=5
+HitPoints=160
+MoveSpeed=3
 TurnSpeed=1
 FireTwice=true
 AttackFrequency=6
@@ -590,7 +588,7 @@ Range=2
 
 ; Build properties + Sidebar
 BuildTime=20
-Cost=100
+Cost=140
 DamageOnEnterStructure=25
 
 ; -----------------
@@ -954,7 +952,7 @@ CanAttackAirUnits=true
 ; Unit properties
 HitPoints=120
 MoveSpeed=4
-TurnSpeed=2
+TurnSpeed=1
 AttackFrequency=14
 Sight=6
 Range=6
@@ -962,8 +960,8 @@ Range=6
 ; changing build time or cost here will not do anything
 ; this is stored in a separate entry, a so called "Special". These are not yet
 ; supported in this file yet
-BuildTime=1000
-Cost=0
+BuildTime=60
+Cost=180
 
 ; -----------------
 ; Unit: Triple fremen (Atreides)
@@ -971,7 +969,7 @@ Cost=0
 ; used!)
 ; -----------------
 [FREMENTROOPERS]
-Name=Fedaykin Squad
+Name=Fedaykin
 Width=32
 Height=32
 Bitmap=UNIT_TRIPLEFREMEN
@@ -989,7 +987,7 @@ CanAttackAirUnits=true
 ; Unit properties
 HitPoints=450
 MoveSpeed=4
-TurnSpeed=2
+TurnSpeed=1
 FireTwice=true
 AttackFrequency=14
 Sight=6
@@ -998,8 +996,8 @@ Range=6
 ; changing build time or cost here will not do anything
 ; this is stored in a separate entry, a so called "Special". These are not yet
 ; supported in this file yet
-BuildTime=1000
-Cost=0
+BuildTime=100
+Cost=440
 
 ; -----------------
 ; Unit: SABOTEUR (ordos specific stuff)
