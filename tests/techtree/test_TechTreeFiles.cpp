@@ -264,7 +264,9 @@ TEST_CASE("the Fremen soldier and squad need their upgrades, which Atreides get 
     state.setTechLevel(10);
     state.onBuildingConstructed(structureID::BARRACKS);
 
+    REQUIRE(atreides.findUpgrade(upgradeTypeID::BARRACKS_FREMEN_SOLDIER) != nullptr);
     CHECK(atreides.findUpgrade(upgradeTypeID::BARRACKS_FREMEN_SOLDIER)->techLevel == 10);
+    REQUIRE(atreides.findUpgrade(upgradeTypeID::BARRACKS_FREMEN_SOLDIERS) != nullptr);
     CHECK(atreides.findUpgrade(upgradeTypeID::BARRACKS_FREMEN_SOLDIERS)->techLevel == 10);
     CHECK_FALSE(offeredByTree(atreides, state).contains("FREMEN_SOLDIER"));
 
@@ -277,6 +279,7 @@ TEST_CASE("the Fremen soldier and squad need their upgrades, which Atreides get 
 
     const TechTree fremen = loadHouse("Fremen");
     CHECK(fremen.findUpgrade(upgradeTypeID::BARRACKS_FREMEN_SOLDIER) == nullptr);
+    REQUIRE(fremen.findUpgrade(upgradeTypeID::BARRACKS_FREMEN_SOLDIERS) != nullptr);
     CHECK(fremen.findUpgrade(upgradeTypeID::BARRACKS_FREMEN_SOLDIERS)->techLevel == 3);
 }
 
