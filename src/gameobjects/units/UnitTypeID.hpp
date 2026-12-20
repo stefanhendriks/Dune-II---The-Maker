@@ -40,6 +40,10 @@ enum class unitTypeID : std::uint8_t {
     ORNITHOPTER = 16, // air unit
     SANDWORM = 17,
 
+    // Fremen soldier and squad, separate from the palace Fremen (FREMENTROOPER/S), see #2091
+    FREMEN_SOLDIER = 18,
+    FREMEN_SOLDIERS = 28,
+
     SARDAUKAR =22,
     SARDAUKARS = 23,
 

@@ -99,4 +99,6 @@ TEST_CASE("findUnitType - knows the Sardaukar unit names", "[unit_names]")
     REQUIRE(cIniUtils::findUnitType("HARKONNEN_TROOPERS") == unitTypeID::HARKONNEN_TROOPERS);
     REQUIRE(cIniUtils::findUnitType("HARKONNEN_GUNNER") == unitTypeID::HARKONNEN_GUNNER);
     REQUIRE(cIniUtils::findUnitType("HARKONNEN_GUNNERS") == unitTypeID::HARKONNEN_GUNNERS);
+    REQUIRE(cIniUtils::findUnitType("FREMEN_SOLDIER") == unitTypeID::FREMEN_SOLDIER);
+    REQUIRE(cIniUtils::findUnitType("FREMEN_SOLDIERS") == unitTypeID::FREMEN_SOLDIERS);
 }
