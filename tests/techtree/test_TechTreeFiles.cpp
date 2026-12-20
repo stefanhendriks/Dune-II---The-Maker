@@ -146,7 +146,11 @@ private:
             m_items.insert("TANK");
             m_items.insert("HARVESTER");
         }
-        if (type == structureID::BARRACKS) m_items.insert("SOLDIER");
+        if (type == structureID::BARRACKS) {
+            m_items.insert("SOLDIER");
+            // the Fremen have their own soldier next to it from the start (#2091)
+            if (house == houseID::FREMEN) m_items.insert("FREMEN_SOLDIER");
+        }
         else if (type == structureID::WOR) {
             // Harkonnen have their own infantry instead of the normal trooper (#1962)
             if (house == houseID::HARKONNEN) {
@@ -251,6 +255,29 @@ TEST_CASE("the tech tree files offer a rebuilt construction yard the same as the
         state.onUpgradeCompleted(upgradeTypeID::HEAVYFCTRY_DEVIATOR);
         CHECK(offeredByTree(tree, state) == legacy.items());
     }
+}
+
+TEST_CASE("the Fremen soldier and squad need their upgrades, which Atreides get at tech level 10")
+{
+    const TechTree atreides = loadHouse("Atreides");
+    PlayerTechState state;
+    state.setTechLevel(10);
+    state.onBuildingConstructed(structureID::BARRACKS);
+
+    CHECK(atreides.findUpgrade(upgradeTypeID::BARRACKS_FREMEN_SOLDIER)->techLevel == 10);
+    CHECK(atreides.findUpgrade(upgradeTypeID::BARRACKS_FREMEN_SOLDIERS)->techLevel == 10);
+    CHECK_FALSE(offeredByTree(atreides, state).contains("FREMEN_SOLDIER"));
+
+    state.onUpgradeCompleted(upgradeTypeID::BARRACKS_FREMEN_SOLDIER);
+    CHECK(offeredByTree(atreides, state).contains("FREMEN_SOLDIER"));
+    CHECK_FALSE(offeredByTree(atreides, state).contains("FREMEN_SOLDIERS"));
+
+    state.onUpgradeCompleted(upgradeTypeID::BARRACKS_FREMEN_SOLDIERS);
+    CHECK(offeredByTree(atreides, state).contains("FREMEN_SOLDIERS"));
+
+    const TechTree fremen = loadHouse("Fremen");
+    CHECK(fremen.findUpgrade(upgradeTypeID::BARRACKS_FREMEN_SOLDIER) == nullptr);
+    CHECK(fremen.findUpgrade(upgradeTypeID::BARRACKS_FREMEN_SOLDIERS)->techLevel == 3);
 }
 
 TEST_CASE("the super tank of a house leaves the tech tree when the House of IX is lost")
