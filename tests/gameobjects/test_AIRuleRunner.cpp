@@ -3048,6 +3048,40 @@ TEST_CASE("Shipped skirmish brain rules - short on power, a windtrap goes first"
     REQUIRE(rules.commander.built.front() == structureID::WINDTRAP);
 }
 
+TEST_CASE("Shipped skirmish brain rules - a windtrap is built below a power margin of 30", "[ai][skirmish]")
+{
+    ShippedSkirmishBrainRules rules;
+    rules.blackboard.power = 30;
+    rules.ticks(1);
+    REQUIRE_FALSE(std::ranges::contains(rules.commander.built, structureID::WINDTRAP));
+
+    rules.blackboard.power = 29;
+    rules.ticks(1);
+    REQUIRE(std::ranges::contains(rules.commander.built, structureID::WINDTRAP));
+}
+
+TEST_CASE("Shipped skirmish brain rules - above 1500 and 2500 credits waves get a bigger bonus", "[ai][skirmish]")
+{
+    ShippedSkirmishBrainRules rules;
+    for (const auto &[credits, bonus] : {std::pair{1500, 0}, std::pair{1501, 1}, std::pair{2501, 2}, std::pair{800, 0}}) {
+        rules.blackboard.credits = credits;
+        rules.ticks(1);
+        REQUIRE(rules.memory.getVar("money_bonus") == brains::ScriptValue{bonus});
+    }
+}
+
+TEST_CASE("Shipped skirmish brain rules - extra units come after three minutes, when money is not short", "[ai][skirmish]")
+{
+    ShippedSkirmishBrainRules rules;
+    rules.blackboard.time = 1800;
+    rules.ticks(300);
+    REQUIRE(rules.commander.trained.empty());
+
+    rules.blackboard.time = 1801;
+    rules.ticks(300);
+    REQUIRE(std::ranges::contains(rules.commander.trained, unitTypeID::SIEGETANK));
+}
+
 TEST_CASE("Shipped skirmish brain rules - the light factory follows two refineries", "[ai][skirmish]")
 {
     ShippedSkirmishBrainRules rules;
