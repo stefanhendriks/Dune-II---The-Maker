@@ -63,3 +63,17 @@ TEST_CASE("BasePlan - a rebuild can move to another cell and is then done when a
     plan.relocateRebuild(structureID::SILO, 5); // nothing lost of that type: nothing changes
     CHECK(plan.lostCount(structureID::SILO) == 0);
 }
+
+TEST_CASE("BasePlan - another type of structure on the cell of a destroyed one does not rebuild it", "[ai][build]")
+{
+    brains::BasePlan plan;
+    plan.structureCreated(100, structureID::WINDTRAP, 1);
+    plan.structureDestroyed(1);
+
+    plan.structureCreated(100, structureID::SILO, 2);
+    CHECK(plan.lostCount(structureID::WINDTRAP) == 1);
+    CHECK(plan.cellToRebuild(structureID::WINDTRAP) == 100);
+
+    plan.structureDestroyed(2);
+    CHECK(plan.lostCount(structureID::SILO) == 1);
+}
