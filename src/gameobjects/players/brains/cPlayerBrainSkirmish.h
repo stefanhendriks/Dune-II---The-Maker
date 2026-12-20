@@ -265,4 +265,7 @@ private:
     int calculateEconomyScore();
 };
 
+// the brain of a computer player in a skirmish: the skirmish brain, or the rules brain with SkirmishBrainRules.brn
+std::unique_ptr<cPlayerBrain> createSkirmishBrain(cPlayer *player, bool fromRules);
+
 }

@@ -15,6 +15,7 @@
 
 #include "cPlayerBrainSkirmish.h"
 #include "PlayerAIBlackboard.hpp"
+#include "cPlayerBrainRules.h"
 #include "gameobjects/structures/StructureID.hpp"
 #include "context/cInfoContext.h"
 #include "context/cGameObjectContext.h"
@@ -44,6 +45,14 @@
 #include "gameobjects/units/UnitTypeID.hpp"
 
 namespace brains {
+
+std::unique_ptr<cPlayerBrain> createSkirmishBrain(cPlayer *player, bool fromRules)
+{
+    if (fromRules) {
+        return std::make_unique<cPlayerBrainRules>(player, cPlayerBrainRules::Rules::SKIRMISH);
+    }
+    return std::make_unique<cPlayerBrainSkirmish>(player);
+}
 
 cPlayerBrainSkirmish::cPlayerBrainSkirmish(cPlayer *player) :
     cPlayerBrain(player),
