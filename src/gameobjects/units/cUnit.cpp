@@ -355,6 +355,7 @@ unsigned deathEffectsOf(unitTypeID unitType)
         case unitTypeID::TROOPER:
         case unitTypeID::SOLDIER:
         case unitTypeID::FREMENTROOPER:
+        case unitTypeID::FREMEN_SOLDIER:
         case unitTypeID::SARDAUKAR:
         case unitTypeID::HARKONNEN_TROOPER:
         case unitTypeID::HARKONNEN_GUNNER:
@@ -362,6 +363,7 @@ unsigned deathEffectsOf(unitTypeID unitType)
         case unitTypeID::TROOPERS:
         case unitTypeID::INFANTRY:
         case unitTypeID::FREMENTROOPERS:
+        case unitTypeID::FREMEN_SOLDIERS:
         case unitTypeID::SARDAUKARS:
         case unitTypeID::HARKONNEN_TROOPERS:
         case unitTypeID::HARKONNEN_GUNNERS:
@@ -381,6 +383,8 @@ std::optional<unitTypeID> singleOfSquad(unitTypeID unitType)
             return unitTypeID::TROOPER;
         case unitTypeID::FREMENTROOPERS:
             return unitTypeID::FREMENTROOPER;
+        case unitTypeID::FREMEN_SOLDIERS:
+            return unitTypeID::FREMEN_SOLDIER;
         case unitTypeID::SARDAUKARS:
             return unitTypeID::SARDAUKAR;
         case unitTypeID::HARKONNEN_TROOPERS:
