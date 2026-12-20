@@ -26,11 +26,11 @@ namespace brains {
 // Where the structures of a player stand, and which ones were destroyed: those get rebuilt on the same cell.
 class BasePlan {
 public:
-    // a structure of the player was placed. On the cell of a destroyed one, it is the rebuilt one.
+    // a structure of the player was placed. On the cell of a destroyed one of the same type, it is the rebuilt one.
     void structureCreated(int cell, structureID type, int structureId)
     {
         const auto lost = std::ranges::find_if(m_structures, [&](const Entry &entry) {
-            return entry.isDestroyed && entry.cell == cell;
+            return entry.isDestroyed && entry.cell == cell && entry.type == type;
         });
         if (lost != m_structures.end()) {
             lost->structureId = structureId;
