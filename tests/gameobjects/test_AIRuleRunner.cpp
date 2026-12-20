@@ -3004,3 +3004,104 @@ TEST_CASE("Snapshot - money, reserved money and the game values the rules use", 
     REQUIRE(snapshot.reads == expected);
     REQUIRE(runner.snapshot(brains::ScriptMemory{}).reads.empty());
 }
+
+namespace {
+
+// the rules of a whole skirmish game; every roll is the lowest and the start pause is over
+struct ShippedSkirmishBrainRules {
+    FakeBlackboard blackboard;
+    FakeCommander commander;
+    brains::ScriptMemory memory;
+    brains::AIRuleRunner runner{shippedRules("SkirmishBrainRules.brn")};
+
+    ShippedSkirmishBrainRules()
+    {
+        blackboard.yardIdle = true;
+        blackboard.credits = 800;
+        blackboard.power = 100;
+        blackboard.structures[structureID::CONSTYARD] = 1;
+        blackboard.buildableStructures = {structureID::WINDTRAP, structureID::REFINERY, structureID::LIGHTFACTORY,
+                                          structureID::RADAR, structureID::HEAVYFACTORY};
+        ticks(1);
+        commander.built.clear();
+    }
+
+    void ticks(int times) { tick(runner, blackboard, commander, times, false, &memory); }
+};
+
+}
+
+TEST_CASE("Shipped skirmish brain rules - a base starts with a refinery", "[ai][skirmish]")
+{
+    ShippedSkirmishBrainRules rules;
+    rules.ticks(1);
+    REQUIRE_FALSE(rules.commander.built.empty());
+    REQUIRE(rules.commander.built.front() == structureID::REFINERY);
+}
+
+TEST_CASE("Shipped skirmish brain rules - short on power, a windtrap goes first", "[ai][skirmish]")
+{
+    ShippedSkirmishBrainRules rules;
+    rules.blackboard.power = 0;
+    rules.ticks(1);
+    REQUIRE_FALSE(rules.commander.built.empty());
+    REQUIRE(rules.commander.built.front() == structureID::WINDTRAP);
+}
+
+TEST_CASE("Shipped skirmish brain rules - the light factory follows two refineries", "[ai][skirmish]")
+{
+    ShippedSkirmishBrainRules rules;
+    rules.blackboard.structures[structureID::REFINERY] = 2;
+    rules.blackboard.storage = 10;
+    rules.ticks(1);
+    REQUIRE_FALSE(rules.commander.built.empty());
+    REQUIRE(rules.commander.built.front() == structureID::LIGHTFACTORY);
+}
+
+TEST_CASE("Shipped skirmish brain rules - a lucky roll orders from the starport", "[ai][skirmish][starport]")
+{
+    ShippedSkirmishBrainRules rules;
+    rules.blackboard.starportOpen = true;
+    rules.blackboard.credits = 1500;
+    rules.commander.starportOffers = {unitTypeID::LAUNCHER, unitTypeID::QUAD};
+    rules.ticks(15); // the roll comes every 15 ticks
+    REQUIRE(rules.commander.ordered == std::vector<unitTypeID>{unitTypeID::LAUNCHER});
+}
+
+TEST_CASE("Shipped skirmish brain rules - a complete wave is sent to the enemy", "[ai][skirmish]")
+{
+    ShippedSkirmishBrainRules rules;
+    rules.blackboard.enemyDetected = true;
+    rules.blackboard.buildableUnits = {unitTypeID::SIEGETANK};
+    rules.blackboard.idleFactories = {structureID::HEAVYFACTORY};
+
+    rules.ticks(15); // a wave starts after a delay of at least 10 ticks
+    REQUIRE(std::ranges::contains(rules.commander.trained, unitTypeID::SIEGETANK));
+    REQUIRE(rules.commander.selected.empty());
+
+    for (int number = 1; number <= 4; number++) {
+        const brains::SquadId wave{number};
+        rules.blackboard.squadSizes[wave] = 1;
+        rules.blackboard.squadUnits[{wave, unitTypeID::SIEGETANK}] = 1;
+    }
+    rules.ticks(1);
+    REQUIRE(rules.commander.selected.size() == 4);
+}
+
+TEST_CASE("Shipped skirmish brain rules - the death hand is fired when ready", "[ai][skirmish]")
+{
+    ShippedSkirmishBrainRules rules;
+    rules.blackboard.readySpecials = {brains::SpecialType::DEATHHAND};
+    rules.commander.specialsWaiting = {brains::SpecialType::DEATHHAND};
+    rules.ticks(1);
+    REQUIRE(rules.commander.launched.size() == 1);
+}
+
+TEST_CASE("Shipped skirmish brain rules - without a construction yard the idle units attack", "[ai][skirmish]")
+{
+    ShippedSkirmishBrainRules rules;
+    rules.blackboard.structures.erase(structureID::CONSTYARD);
+    rules.blackboard.idleUnits[unitTypeID::TANK] = 1;
+    rules.ticks(1);
+    REQUIRE(std::ranges::contains(rules.commander.assigned, std::pair<brains::SquadId, unitTypeID>{brains::SquadId{7}, unitTypeID::TANK}));
+}
