@@ -209,3 +209,11 @@ void cInfoContext::setSkirmishRules(brains::AIRuleSet rules) {
 const brains::AIRuleSet& cInfoContext::getSkirmishRules() const {
     return m_skirmishRules;
 }
+
+void cInfoContext::setSkirmishBrainRules(brains::AIRuleSet rules) {
+    m_skirmishBrainRules = std::move(rules);
+}
+
+const brains::AIRuleSet& cInfoContext::getSkirmishBrainRules() const {
+    return m_skirmishBrainRules;
+}

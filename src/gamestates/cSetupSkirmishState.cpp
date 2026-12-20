@@ -28,6 +28,7 @@
 #include "gameobjects/map/cRandomMapGenerator.h"
 #include "gameobjects/map/cPreviewMaps.h"
 #include "gameobjects/map/SkirmishMapText.hpp"
+#include "gameobjects/players/brains/cPlayerBrainRules.h"
 #include "gameobjects/players/brains/cPlayerBrainSandworm.h"
 #include "gameobjects/players/brains/cPlayerBrainSkirmish.h"
 #include "gameobjects/players/brains/superweapon/cPlayerBrainFremenSuperWeapon.h"
@@ -861,7 +862,12 @@ void cSetupSkirmishState::prepareSkirmishGameToPlayAndTransitionToCombatState(in
         }
         else {
             if (maxThinkingAIs > 0) {
-                auto brain = std::make_unique<brains::cPlayerBrainSkirmish>(pPlayer);
+                std::unique_ptr<brains::cPlayerBrain> brain;
+                if (m_settings->isSkirmishRules()) {
+                    brain = std::make_unique<brains::cPlayerBrainRules>(pPlayer, brains::cPlayerBrainRules::Rules::SKIRMISH);
+                } else {
+                    brain = std::make_unique<brains::cPlayerBrainSkirmish>(pPlayer);
+                }
                 brain->serviceInit(m_services);
                 pPlayer->init(p, std::move(brain));
                 maxThinkingAIs--;

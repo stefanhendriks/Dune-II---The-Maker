@@ -48,6 +48,7 @@ struct InitialGameSettings {
     bool disableWormAi = false;
     bool disableReinforcements = false;
     bool noAiRest = false;
+    bool skirmishRules = false;
     bool drawUsages = false;
     bool fogOfWarEnabled = false;
     bool pauseWhenLosingFocus = false;

@@ -45,6 +45,7 @@ private:
         NOWORMAI,
         NOREINFORCEMENTS,
         NOAIREST,
+        SKIRMISHRULES,
         USAGES,
         PAUSE_WHEN_LOSING_FOCUS,
         FOG_OF_WAR,

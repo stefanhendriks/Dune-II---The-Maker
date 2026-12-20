@@ -178,6 +178,7 @@ void cInfoContextCreator::installAIRules(cInfoContext& infoContext) {
     infoContext.setCampaignRules(houseID::ORDOS, load("CampaignRulesOrdos.brn"));
     infoContext.setCampaignRules(houseID::SARDAUKAR, load("CampaignRulesSardaukar.brn"));
     infoContext.setSkirmishRules(load("SkirmishRules.brn"));
+    infoContext.setSkirmishBrainRules(load("SkirmishBrainRules.brn"));
 }
 
 /********************************

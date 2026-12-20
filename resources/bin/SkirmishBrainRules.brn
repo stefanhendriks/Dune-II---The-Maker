@@ -1,0 +1,1121 @@
+;
+; The skirmish computer player, written entirely as rules. The rules brain (cPlayerBrainRules) runs this file when
+; the game is started with -skirmishrules; without it the computer player is still the skirmish brain
+; (cPlayerBrainSkirmish), which runs SkirmishRules.brn next to its own code. These rules come close to that brain,
+; they are not identical. All words are listed in docs/ai-rules.md of the source repository.
+;
+; A tick is about 100 ms. Rules run highest PRIORITY first. The construction yard takes one order per tick, so in
+; the build order the PRIORITY is the order: a rule that can not act (or whose dice roll fails) leaves it to the next.
+;
+; Squads: 1 to 4 are attack waves, 5 is the guard, 6 the ornithopters, 7 everything that is left in the end game.
+;
+
+[Meta]
+name = "Skirmish Brain"
+
+[StateVariables]
+started = 0
+starport_roll = 100
+
+; economy: 1 bad, 2 has to improve, 3 normal, 4 good
+economy = 3
+; how this player likes its base, rolled once at the start
+ideal_refineries = 2
+refinery_moment = 1
+extra_harvester = 0
+ideal_orni = 0
+; TRUE once the light factory, radar and heavy factory stand (or are not offered)
+basics = FALSE
+
+; alarms
+base_attacked = FALSE
+structure_decayed = FALSE
+unit_attacked = FALSE
+constyard_attacked = FALSE
+repair_attacked = FALSE
+harvester_attacked = FALSE
+threat_cell = 0
+responders = 2
+
+; dice for the extra units, 100 means no try
+dice_sonic = 100
+dice_deviator = 100
+dice_devastator = 100
+dice_siege = 100
+dice_launcher = 100
+dice_quad = 100
+dice_tank = 100
+dice_orni = 100
+dice_harvester = 100
+dice_carryall = 100
+
+; attack waves: phase 0 roll, 1 gather and train, 2 attack, 9 end game
+money_bonus = 0
+phase_1 = 0
+phase_2 = 0
+phase_3 = 0
+phase_4 = 0
+want_siege_1 = 0
+want_siege_2 = 0
+want_siege_3 = 0
+want_siege_4 = 0
+want_trooper_1 = 0
+want_trooper_2 = 0
+want_trooper_3 = 0
+want_trooper_4 = 0
+want_infantry_1 = 0
+want_infantry_2 = 0
+want_infantry_3 = 0
+want_infantry_4 = 0
+want_launcher_1 = 0
+want_launcher_2 = 0
+want_launcher_3 = 0
+want_launcher_4 = 0
+want_tank_1 = 0
+want_tank_2 = 0
+want_tank_3 = 0
+want_tank_4 = 0
+want_scout_1 = 0
+want_scout_2 = 0
+want_scout_3 = 0
+want_scout_4 = 0
+want_quad_1 = 0
+want_quad_2 = 0
+want_quad_3 = 0
+want_quad_4 = 0
+want_special_1 = 0
+want_special_2 = 0
+want_special_3 = 0
+want_special_4 = 0
+air_phase = 0
+want_orni = 0
+
+; ---------------------------------------------------------------------------------------------------------------
+; Start: rest a random 0 to 24 ticks, and roll how this player likes its base.
+; ---------------------------------------------------------------------------------------------------------------
+[Rule: Start_Pause]
+WHEN started IS 0
+DO pause(chance(0, 24))
+PRIORITY 100
+COOLDOWN 0
+
+[Rule: Start_Roll_ideal_refineries]
+WHEN started IS 0
+DO SET ideal_refineries TO chance(2, 3)
+PRIORITY 99
+COOLDOWN 0
+
+[Rule: Start_Roll_refinery_moment]
+WHEN started IS 0
+DO SET refinery_moment TO chance(1, 3)
+PRIORITY 99
+COOLDOWN 0
+
+[Rule: Start_Roll_extra_harvester]
+WHEN started IS 0
+DO SET extra_harvester TO chance(0, 1)
+PRIORITY 99
+COOLDOWN 0
+
+[Rule: Start_Roll_ideal_orni]
+WHEN started IS 0
+DO SET ideal_orni TO chance(0, 5)
+PRIORITY 99
+COOLDOWN 0
+
+[Rule: Start_Done]
+WHEN started IS 0
+DO SET started TO 1
+PRIORITY 98
+COOLDOWN 0
+
+; ---------------------------------------------------------------------------------------------------------------
+; Economy: judged by the money in the bank. The cooldown keeps it from changing back and forth.
+; ---------------------------------------------------------------------------------------------------------------
+[Rule: Economy is bad]
+WHEN 0 < count_building(REFINERY) AND money() < 225 AND NOT economy IS 1
+DO SET economy TO 1
+PRIORITY 90
+COOLDOWN 50
+
+[Rule: Economy has to improve]
+WHEN 0 < count_building(REFINERY) AND NOT money() < 225 AND money() < 450 AND NOT economy IS 2
+DO SET economy TO 2
+PRIORITY 90
+COOLDOWN 50
+
+[Rule: Economy is normal]
+WHEN NOT money() < 450 AND money() < 1051 AND NOT economy IS 3
+DO SET economy TO 3
+PRIORITY 90
+COOLDOWN 50
+
+[Rule: Economy is good]
+WHEN 1050 < money() AND NOT economy IS 4
+DO SET economy TO 4
+PRIORITY 90
+COOLDOWN 50
+
+[Rule: The basics stand]
+WHEN basics IS FALSE AND (0 < count_building(LIGHTFACTORY) OR NOT can_build_entity(LIGHTFACTORY)) AND (0 < count_building(RADAR) OR NOT can_build_entity(RADAR)) AND (0 < count_building(HEAVYFACTORY) OR NOT can_build_entity(HEAVYFACTORY))
+DO SET basics TO TRUE
+PRIORITY 89
+COOLDOWN 0
+
+[Rule: A basic building is gone]
+WHEN basics IS TRUE AND ((count_building(LIGHTFACTORY) < 1 AND can_build_entity(LIGHTFACTORY)) OR (count_building(RADAR) < 1 AND can_build_entity(RADAR)) OR (count_building(HEAVYFACTORY) < 1 AND can_build_entity(HEAVYFACTORY)))
+DO SET basics TO FALSE
+PRIORITY 89
+COOLDOWN 0
+
+; ---------------------------------------------------------------------------------------------------------------
+; Construction: place what is finished, keep the power up, rebuild what was destroyed, then the
+; build order. No concrete is laid, as the skirmish brain lays none.
+; ---------------------------------------------------------------------------------------------------------------
+[Rule: Put back the $s]
+FOR s IN WINDTRAP, REFINERY, SILO, RADAR, BARRACKS, WOR, LIGHTFACTORY, HEAVYFACTORY, HIGHTECH, REPAIR, IX, PALACE, STARPORT, TURRET, ROCKETTURRET
+WHEN structure_awaiting_placement($s) AND 0 < lost_structure_count($s)
+DO place_structure()
+PRIORITY 61
+COOLDOWN 0
+
+[Rule: Place the new $s]
+FOR s IN WINDTRAP, REFINERY, SILO, RADAR, BARRACKS, WOR, LIGHTFACTORY, HEAVYFACTORY, HIGHTECH, REPAIR, IX, PALACE, STARPORT, TURRET, ROCKETTURRET
+WHEN structure_awaiting_placement($s)
+DO place_new_structure($s)
+PRIORITY 60
+COOLDOWN 0
+
+[Rule: Power]
+WHEN construction_yard_idle() AND power_balance() < 30
+DO build_structure(WINDTRAP)
+PRIORITY 50
+COOLDOWN 0
+
+[Rule: Rebuild the $s]
+FOR s IN REFINERY, WINDTRAP, HEAVYFACTORY, LIGHTFACTORY, BARRACKS, WOR, HIGHTECH, IX, REPAIR, RADAR, STARPORT, PALACE, SILO, TURRET, ROCKETTURRET
+WHEN 0 < lost_structure_count($s) AND construction_yard_idle() AND can_afford_entity($s)
+DO build_structure($s)
+PRIORITY 45
+COOLDOWN 0
+
+; rocket turrets need two upgrades of the construction yard
+[Rule: Upgrade the yard for concrete]
+WHEN basics IS TRUE AND 1 < economy AND upgrade_available(CONSTYARD_SLAB4)
+DO start_upgrade(CONSTYARD_SLAB4)
+PRIORITY 42
+COOLDOWN 0
+
+[Rule: Upgrade the yard for rocket turrets]
+WHEN basics IS TRUE AND 1 < economy AND upgrade_available(CONSTYARD_RTURRET)
+DO start_upgrade(CONSTYARD_RTURRET)
+PRIORITY 42
+COOLDOWN 0
+
+[Rule: First refinery]
+WHEN construction_yard_idle() AND count_building(REFINERY) < 1
+DO build_structure(REFINERY)
+PRIORITY 40
+COOLDOWN 0
+
+[Rule: Second refinery when money is short]
+WHEN construction_yard_idle() AND economy < 3 AND count_building(REFINERY) < 2
+DO build_structure(REFINERY)
+PRIORITY 39
+COOLDOWN 0
+
+[Rule: Another refinery later on]
+WHEN construction_yard_idle() AND 1 < economy AND count_building(REFINERY) < ideal_refineries AND refinery_moment * 300 < game_time() AND chance(1, 100) < 51
+DO build_structure(REFINERY)
+PRIORITY 38
+COOLDOWN 0
+
+[Rule: Silo when the storage is nearly full]
+WHEN construction_yard_idle() AND 1 < economy AND 80 < spice_capacity_ratio() AND chance(1, 100) < 16
+DO build_structure(SILO)
+PRIORITY 37
+COOLDOWN 0
+
+[Rule: First light factory]
+WHEN construction_yard_idle() AND 1 < economy AND count_building(LIGHTFACTORY) < 1
+DO build_structure(LIGHTFACTORY)
+PRIORITY 36
+COOLDOWN 0
+
+; radar or heavy factory first: a coin toss
+[Rule: Radar before the heavy factory]
+WHEN construction_yard_idle() AND 1 < economy AND count_building(RADAR) < 1 AND count_building(HEAVYFACTORY) < 1 AND chance(1, 100) < 51
+DO build_structure(RADAR)
+PRIORITY 35
+COOLDOWN 0
+
+[Rule: First heavy factory]
+WHEN construction_yard_idle() AND 1 < economy AND count_building(HEAVYFACTORY) < 1
+DO build_structure(HEAVYFACTORY)
+PRIORITY 34
+COOLDOWN 0
+
+[Rule: First radar]
+WHEN construction_yard_idle() AND 1 < economy AND count_building(RADAR) < 1
+DO build_structure(RADAR)
+PRIORITY 33
+COOLDOWN 0
+
+[Rule: Early WOR]
+WHEN construction_yard_idle() AND basics IS TRUE AND 1 < economy AND count_building(WOR) < 1 AND chance(1, 100) < 16
+DO build_structure(WOR)
+PRIORITY 32
+COOLDOWN 0
+
+[Rule: Early barracks]
+WHEN construction_yard_idle() AND basics IS TRUE AND 1 < economy AND count_building(BARRACKS) < 1 AND chance(1, 100) < 16
+DO build_structure(BARRACKS)
+PRIORITY 31
+COOLDOWN 0
+
+[Rule: Early palace]
+WHEN construction_yard_idle() AND basics IS TRUE AND 1 < economy AND count_building(PALACE) < 1 AND chance(1, 100) < 6
+DO build_structure(PALACE)
+PRIORITY 30
+COOLDOWN 0
+
+[Rule: Early turret]
+WHEN construction_yard_idle() AND basics IS TRUE AND 1 < economy AND count_building(TURRET) < 2 AND chance(1, 100) < 36
+DO build_structure(TURRET)
+PRIORITY 29
+COOLDOWN 0
+
+[Rule: Early hi-tech]
+WHEN construction_yard_idle() AND basics IS TRUE AND 1 < economy AND count_building(HIGHTECH) < 1 AND chance(1, 100) < 41
+DO build_structure(HIGHTECH)
+PRIORITY 28
+COOLDOWN 0
+
+; the more turrets there are, the smaller the chance of another
+[Rule: Rocket turret by chance]
+WHEN construction_yard_idle() AND basics IS TRUE AND 1 < economy AND chance(1, 100) + count_building(ROCKETTURRET) * 10 < 61
+DO build_structure(ROCKETTURRET)
+PRIORITY 27
+COOLDOWN 0
+
+[Rule: Gun turret by chance]
+WHEN construction_yard_idle() AND basics IS TRUE AND 1 < economy AND chance(1, 100) + count_building(TURRET) * 5 < 41
+DO build_structure(TURRET)
+PRIORITY 26
+COOLDOWN 0
+
+[Rule: Hi-tech]
+WHEN construction_yard_idle() AND basics IS TRUE AND 1 < economy AND count_building(HIGHTECH) < 1
+DO build_structure(HIGHTECH)
+PRIORITY 25
+COOLDOWN 0
+
+[Rule: Starport]
+WHEN construction_yard_idle() AND basics IS TRUE AND 1 < economy AND count_building(STARPORT) < 1
+DO build_structure(STARPORT)
+PRIORITY 24
+COOLDOWN 0
+
+[Rule: Palace before IX]
+WHEN construction_yard_idle() AND basics IS TRUE AND 1 < economy AND count_building(PALACE) < 1 AND chance(1, 100) < 16
+DO build_structure(PALACE)
+PRIORITY 23
+COOLDOWN 0
+
+[Rule: IX]
+WHEN construction_yard_idle() AND basics IS TRUE AND 1 < economy AND count_building(IX) < 1
+DO build_structure(IX)
+PRIORITY 22
+COOLDOWN 0
+
+[Rule: Palace after IX]
+WHEN construction_yard_idle() AND basics IS TRUE AND 1 < economy AND count_building(PALACE) < 1 AND chance(1, 100) < 16
+DO build_structure(PALACE)
+PRIORITY 21
+COOLDOWN 0
+
+[Rule: Fill up the rocket turrets]
+WHEN construction_yard_idle() AND basics IS TRUE AND 1 < economy AND count_building(ROCKETTURRET) < 8
+DO build_structure(ROCKETTURRET)
+PRIORITY 20
+COOLDOWN 0
+
+[Rule: Palace after the turrets]
+WHEN construction_yard_idle() AND basics IS TRUE AND 1 < economy AND count_building(PALACE) < 1 AND chance(1, 100) < 16
+DO build_structure(PALACE)
+PRIORITY 19
+COOLDOWN 0
+
+[Rule: Repair facility]
+WHEN construction_yard_idle() AND basics IS TRUE AND 1 < economy AND count_building(REPAIR) < 1
+DO build_structure(REPAIR)
+PRIORITY 18
+COOLDOWN 0
+
+; with money to spare: more production
+[Rule: Extra heavy factory by chance]
+WHEN construction_yard_idle() AND basics IS TRUE AND 2 < economy AND count_building(HEAVYFACTORY) < 2 AND chance(1, 100) < 31
+DO build_structure(HEAVYFACTORY)
+PRIORITY 17
+COOLDOWN 0
+
+[Rule: Palace at last]
+WHEN construction_yard_idle() AND basics IS TRUE AND 2 < economy AND count_building(PALACE) < 1
+DO build_structure(PALACE)
+PRIORITY 16
+COOLDOWN 0
+
+[Rule: A second $s]
+FOR s IN HEAVYFACTORY, LIGHTFACTORY, WOR, BARRACKS
+WHEN construction_yard_idle() AND basics IS TRUE AND 2 < economy AND count_building($s) < 2
+DO build_structure($s)
+PRIORITY 12
+COOLDOWN 0
+
+[Rule: Another silo]
+WHEN construction_yard_idle() AND basics IS TRUE AND 2 < economy AND 80 < spice_capacity_ratio()
+DO build_structure(SILO)
+PRIORITY 11
+COOLDOWN 0
+
+; ---------------------------------------------------------------------------------------------------------------
+; Unit upgrades, in the order of the list, with 500 credits or more and money not short.
+; ---------------------------------------------------------------------------------------------------------------
+[Rule: Upgrade $u]
+FOR u IN LIGHTFCTRY_QUAD, WOR_TROOPERS, BARRACKS_INFANTRY, HEAVYFCTRY_MVC, HEAVYFCTRY_LAUNCHER, HEAVYFCTRY_SIEGETANK, HITECH_ORNI, HEAVYFCTRY_SONICTANK, HEAVYFCTRY_DEVIATOR, HEAVYFCTRY_DEVASTATOR
+WHEN 499 < money() AND 2 < economy AND upgrade_available($u)
+DO start_upgrade($u)
+PRIORITY 8
+COOLDOWN 0
+
+; ---------------------------------------------------------------------------------------------------------------
+; Starport: as SkirmishRules.brn. Every 15 ticks that the starport takes an order, roll 1 to 100;
+; below 36 and with 1500 credits or more, order the first of these that is offered and can be paid.
+; ---------------------------------------------------------------------------------------------------------------
+[Rule: Starport_Roll]
+WHEN starport_accepts_orders()
+DO SET starport_roll TO chance(1, 100)
+PRIORITY 5
+COOLDOWN 15
+
+[Rule: Starport_SiegeTank]
+WHEN starport_roll < 36 AND NOT money() < 1500
+DO order_from_starport(SIEGETANK)
+PRIORITY 4
+COOLDOWN 0
+
+[Rule: Starport_Launcher]
+WHEN starport_roll < 36 AND NOT money() < 1500
+DO order_from_starport(LAUNCHER)
+PRIORITY 3
+COOLDOWN 0
+
+[Rule: Starport_Tank]
+WHEN starport_roll < 36 AND NOT money() < 1500
+DO order_from_starport(TANK)
+PRIORITY 2
+COOLDOWN 0
+
+[Rule: Starport_Quad]
+WHEN starport_roll < 36 AND NOT money() < 1500
+DO order_from_starport(QUAD)
+PRIORITY 1
+COOLDOWN 0
+
+[Rule: Starport_Forget_Roll]
+WHEN starport_roll < 100
+DO SET starport_roll TO 100
+PRIORITY 0
+COOLDOWN 0
+
+; ---------------------------------------------------------------------------------------------------------------
+; Harvesters and carry-alls.
+; ---------------------------------------------------------------------------------------------------------------
+[Rule: Never below two harvesters]
+WHEN count_unit(HARVESTER) < 2 AND NOT is_training_unit(HARVESTER) AND factory_idle(HEAVYFACTORY)
+DO train_unit(HARVESTER)
+PRIORITY 7
+COOLDOWN 0
+
+[Rule: More harvesters when money is short]
+WHEN economy IS 2 AND count_unit(HARVESTER) < count_building(REFINERY) * 2 AND NOT is_training_unit(HARVESTER) AND factory_idle(HEAVYFACTORY)
+DO train_unit(HARVESTER)
+PRIORITY 6
+COOLDOWN 0
+
+[Rule: A carry-all when money is short]
+WHEN economy < 3 AND count_unit(CARRYALL) < 1 AND NOT is_training_unit(CARRYALL) AND factory_idle(HIGHTECH)
+DO train_unit(CARRYALL)
+PRIORITY 6
+COOLDOWN 0
+
+; ---------------------------------------------------------------------------------------------------------------
+; Extra units, after the first three minutes: now and then dice are thrown per kind. These units
+; join no wave.
+; ---------------------------------------------------------------------------------------------------------------
+[Rule: Throw the dice for $u]
+FOR u IN sonic, deviator, devastator, siege, launcher, quad, tank, orni, harvester, carryall
+WHEN 1800 < game_time() AND 2 < economy
+DO SET dice_$u TO chance(1, 100)
+PRIORITY 4
+COOLDOWN 100 TO 250
+
+[Rule: Extra sonic tank]
+WHEN dice_sonic < 26 AND NOT is_training_unit(SONICTANK)
+DO train_unit(SONICTANK)
+PRIORITY 3
+COOLDOWN 0
+
+[Rule: Extra deviator]
+WHEN dice_deviator < 26 AND NOT is_training_unit(DEVIATOR)
+DO train_unit(DEVIATOR)
+PRIORITY 3
+COOLDOWN 0
+
+[Rule: Extra devastator]
+WHEN dice_devastator < 26 AND NOT is_training_unit(DEVASTATOR)
+DO train_unit(DEVASTATOR)
+PRIORITY 3
+COOLDOWN 0
+
+[Rule: Extra siege tank]
+WHEN dice_siege < 26 AND count_unit(SIEGETANK) < 8 AND NOT is_training_unit(SIEGETANK)
+DO train_unit(SIEGETANK)
+PRIORITY 3
+COOLDOWN 0
+
+[Rule: Extra launcher]
+WHEN dice_launcher < 26 AND count_unit(LAUNCHER) < 6 AND NOT is_training_unit(LAUNCHER)
+DO train_unit(LAUNCHER)
+PRIORITY 3
+COOLDOWN 0
+
+[Rule: Extra quad]
+WHEN dice_quad < 26 AND count_unit(QUAD) < 5 AND NOT is_training_unit(QUAD)
+DO train_unit(QUAD)
+PRIORITY 3
+COOLDOWN 0
+
+[Rule: Extra tank]
+WHEN dice_tank < 26 AND count_unit(TANK) < 4 AND NOT is_training_unit(TANK)
+DO train_unit(TANK)
+PRIORITY 3
+COOLDOWN 0
+
+[Rule: Extra ornithopter]
+WHEN dice_orni < 26 AND count_unit(ORNITHOPTER) < ideal_orni AND NOT is_training_unit(ORNITHOPTER)
+DO train_unit(ORNITHOPTER)
+PRIORITY 3
+COOLDOWN 0
+
+[Rule: Extra harvester]
+WHEN dice_harvester < 26 AND count_unit(HARVESTER) < count_building(REFINERY) * 2 + extra_harvester AND NOT is_training_unit(HARVESTER)
+DO train_unit(HARVESTER)
+PRIORITY 3
+COOLDOWN 0
+
+[Rule: Extra carry-all]
+WHEN dice_carryall < 26 AND count_unit(CARRYALL) < 2 AND NOT is_training_unit(CARRYALL)
+DO train_unit(CARRYALL)
+PRIORITY 3
+COOLDOWN 0
+
+[Rule: Forget the dice of $u]
+FOR u IN sonic, deviator, devastator, siege, launcher, quad, tank, orni, harvester, carryall
+WHEN dice_$u < 100
+DO SET dice_$u TO 100
+PRIORITY 0
+COOLDOWN 0
+
+; ---------------------------------------------------------------------------------------------------------------
+; Scouting and the guard (squad 5: one quad and two tanks that stay home).
+; ---------------------------------------------------------------------------------------------------------------
+[Rule: Train a $u to scout]
+FOR u IN TRIKE, RAIDER
+WHEN NOT enemy_detected() AND count_unit($u) < 1 AND NOT is_training_unit($u) AND factory_idle(LIGHTFACTORY)
+DO train_unit($u)
+PRIORITY 2
+COOLDOWN 0
+
+[Rule: Train a quad to scout]
+WHEN NOT enemy_detected() AND count_unit(QUAD) < 1 AND NOT can_build_entity(TRIKE) AND NOT can_build_entity(RAIDER) AND NOT is_training_unit(QUAD) AND factory_idle(LIGHTFACTORY)
+DO train_unit(QUAD)
+PRIORITY 2
+COOLDOWN 0
+
+[Rule: Scout]
+WHEN NOT enemy_detected()
+DO scout()
+PRIORITY 2
+COOLDOWN 0
+
+[Rule: Guard takes a QUAD]
+WHEN 0 < count_building(CONSTYARD) AND squad_size(5, QUAD) < 1 AND 0 < idle_unit_count(QUAD) AND can_build_entity(TANK)
+DO assign_unit(QUAD)
+SQUAD 5
+PRIORITY 7
+COOLDOWN 0
+
+[Rule: Guard trains a QUAD]
+WHEN 0 < count_building(CONSTYARD) AND squad_size(5, QUAD) < 1 AND idle_unit_count(QUAD) < 1 AND can_build_entity(TANK) AND NOT is_training_unit(QUAD) AND factory_idle(LIGHTFACTORY)
+DO train_unit(QUAD)
+PRIORITY 2
+COOLDOWN 0
+
+[Rule: Guard takes a TANK]
+WHEN 0 < count_building(CONSTYARD) AND squad_size(5, TANK) < 2 AND 0 < idle_unit_count(TANK) AND can_build_entity(QUAD)
+DO assign_unit(TANK)
+SQUAD 5
+PRIORITY 7
+COOLDOWN 0
+
+[Rule: Guard trains a TANK]
+WHEN 0 < count_building(CONSTYARD) AND squad_size(5, TANK) < 2 AND idle_unit_count(TANK) < 1 AND can_build_entity(QUAD) AND NOT is_training_unit(TANK) AND factory_idle(HEAVYFACTORY)
+DO train_unit(TANK)
+PRIORITY 2
+COOLDOWN 0
+
+; ---------------------------------------------------------------------------------------------------------------
+; Attack waves (squads 1 to 4), once the enemy is detected. Each wave rolls how many of each unit it
+; wants (with a better chance per kind the more money there is), gathers or trains them, and attacks
+; when it is complete.
+; ---------------------------------------------------------------------------------------------------------------
+[Rule: Money for bigger waves, none]
+WHEN money() < 1501 AND NOT money_bonus IS 0
+DO SET money_bonus TO 0
+PRIORITY 10
+COOLDOWN 0
+
+[Rule: Money for bigger waves, some]
+WHEN 1500 < money() AND money() < 2501 AND NOT money_bonus IS 1
+DO SET money_bonus TO 1
+PRIORITY 10
+COOLDOWN 0
+
+[Rule: Money for bigger waves, plenty]
+WHEN 2500 < money() AND NOT money_bonus IS 2
+DO SET money_bonus TO 2
+PRIORITY 10
+COOLDOWN 0
+
+[Rule: Wave $w wants siege tanks]
+FOR w IN 1, 2, 3, 4
+WHEN phase_$w IS 0 AND enemy_detected()
+DO SET want_siege_$w TO chance(1, 4)
+PRIORITY 9
+COOLDOWN 0
+
+[Rule: Wave $w wants troopers]
+FOR w IN 1, 2, 3, 4
+WHEN phase_$w IS 0 AND enemy_detected()
+DO SET want_trooper_$w TO chance(1, 2)
+PRIORITY 9
+COOLDOWN 0
+
+[Rule: Wave $w wants infantry]
+FOR w IN 1, 2, 3, 4
+WHEN phase_$w IS 0 AND enemy_detected()
+DO SET want_infantry_$w TO chance(1, 2)
+PRIORITY 9
+COOLDOWN 0
+
+[Rule: Wave $w wants launchers]
+FOR w IN 1, 2, 3, 4
+WHEN phase_$w IS 0 AND enemy_detected()
+DO SET want_launcher_$w TO chance(1, 3)
+PRIORITY 9
+COOLDOWN 0
+
+[Rule: Wave $w wants tanks]
+FOR w IN 1, 2, 3, 4
+WHEN phase_$w IS 0 AND enemy_detected()
+DO SET want_tank_$w TO chance(1, 4)
+PRIORITY 9
+COOLDOWN 0
+
+[Rule: Wave $w wants scouts]
+FOR w IN 1, 2, 3, 4
+WHEN phase_$w IS 0 AND enemy_detected()
+DO SET want_scout_$w TO chance(1, 2)
+PRIORITY 9
+COOLDOWN 0
+
+[Rule: Wave $w wants quads]
+FOR w IN 1, 2, 3, 4
+WHEN phase_$w IS 0 AND enemy_detected()
+DO SET want_quad_$w TO chance(1, 3)
+PRIORITY 9
+COOLDOWN 0
+
+[Rule: Wave $w wants special tanks]
+FOR w IN 1, 2, 3, 4
+WHEN phase_$w IS 0 AND enemy_detected()
+DO SET want_special_$w TO chance(1, 2)
+PRIORITY 9
+COOLDOWN 0
+
+; leave kinds out again: without extra money siege tanks, quads and special tanks stay in one wave in two,
+; launchers and tanks in three of four, the others in one of seven
+[Rule: Wave $w leaves out siege tanks]
+FOR w IN 1, 2, 3, 4
+WHEN phase_$w IS 0 AND 50 + money_bonus * 12 < chance(1, 100)
+DO SET want_siege_$w TO 0
+PRIORITY 8
+COOLDOWN 0
+
+[Rule: Wave $w leaves out troopers]
+FOR w IN 1, 2, 3, 4
+WHEN phase_$w IS 0 AND 15 + money_bonus * 3 < chance(1, 100)
+DO SET want_trooper_$w TO 0
+PRIORITY 8
+COOLDOWN 0
+
+[Rule: Wave $w leaves out infantry]
+FOR w IN 1, 2, 3, 4
+WHEN phase_$w IS 0 AND 15 + money_bonus * 3 < chance(1, 100)
+DO SET want_infantry_$w TO 0
+PRIORITY 8
+COOLDOWN 0
+
+[Rule: Wave $w leaves out launchers]
+FOR w IN 1, 2, 3, 4
+WHEN phase_$w IS 0 AND 75 + money_bonus * 18 < chance(1, 100)
+DO SET want_launcher_$w TO 0
+PRIORITY 8
+COOLDOWN 0
+
+[Rule: Wave $w leaves out tanks]
+FOR w IN 1, 2, 3, 4
+WHEN phase_$w IS 0 AND 75 + money_bonus * 18 < chance(1, 100)
+DO SET want_tank_$w TO 0
+PRIORITY 8
+COOLDOWN 0
+
+[Rule: Wave $w leaves out scouts]
+FOR w IN 1, 2, 3, 4
+WHEN phase_$w IS 0 AND 15 + money_bonus * 3 < chance(1, 100)
+DO SET want_scout_$w TO 0
+PRIORITY 8
+COOLDOWN 0
+
+[Rule: Wave $w leaves out quads]
+FOR w IN 1, 2, 3, 4
+WHEN phase_$w IS 0 AND 50 + money_bonus * 12 < chance(1, 100)
+DO SET want_quad_$w TO 0
+PRIORITY 8
+COOLDOWN 0
+
+[Rule: Wave $w leaves out special tanks]
+FOR w IN 1, 2, 3, 4
+WHEN phase_$w IS 0 AND 50 + money_bonus * 12 < chance(1, 100)
+DO SET want_special_$w TO 0
+PRIORITY 8
+COOLDOWN 0
+
+[Rule: Wave $w is rolled]
+FOR w IN 1, 2, 3, 4
+WHEN phase_$w IS 0 AND enemy_detected()
+DO SET phase_$w TO 1
+PRIORITY 7
+COOLDOWN 10 TO 150
+
+[Rule: Wave $w takes a siege tank]
+FOR w IN 1, 2, 3, 4
+WHEN phase_$w IS 1 AND squad_size($w, SIEGETANK) < want_siege_$w AND 0 < idle_unit_count(SIEGETANK)
+DO assign_unit(SIEGETANK)
+SQUAD $w
+PRIORITY 6
+COOLDOWN 0
+
+[Rule: Wave $w takes troopers]
+FOR w IN 1, 2, 3, 4
+WHEN phase_$w IS 1 AND squad_size($w, TROOPERS) < want_trooper_$w AND 0 < idle_unit_count(TROOPERS)
+DO assign_unit(TROOPERS)
+SQUAD $w
+PRIORITY 6
+COOLDOWN 0
+
+[Rule: Wave $w takes a trooper]
+FOR w IN 1, 2, 3, 4
+WHEN phase_$w IS 1 AND NOT can_build_entity(TROOPERS) AND squad_size($w, TROOPER) < want_trooper_$w AND 0 < idle_unit_count(TROOPER)
+DO assign_unit(TROOPER)
+SQUAD $w
+PRIORITY 6
+COOLDOWN 0
+
+[Rule: Wave $w takes infantry]
+FOR w IN 1, 2, 3, 4
+WHEN phase_$w IS 1 AND squad_size($w, INFANTRY) < want_infantry_$w AND 0 < idle_unit_count(INFANTRY)
+DO assign_unit(INFANTRY)
+SQUAD $w
+PRIORITY 6
+COOLDOWN 0
+
+[Rule: Wave $w takes a launcher]
+FOR w IN 1, 2, 3, 4
+WHEN phase_$w IS 1 AND squad_size($w, LAUNCHER) < want_launcher_$w AND 0 < idle_unit_count(LAUNCHER)
+DO assign_unit(LAUNCHER)
+SQUAD $w
+PRIORITY 6
+COOLDOWN 0
+
+[Rule: Wave $w takes a tank]
+FOR w IN 1, 2, 3, 4
+WHEN phase_$w IS 1 AND squad_size($w, TANK) < want_tank_$w AND 0 < idle_unit_count(TANK)
+DO assign_unit(TANK)
+SQUAD $w
+PRIORITY 6
+COOLDOWN 0
+
+[Rule: Wave $w takes a trike]
+FOR w IN 1, 2, 3, 4
+WHEN phase_$w IS 1 AND squad_size($w, TRIKE) < want_scout_$w AND 0 < idle_unit_count(TRIKE)
+DO assign_unit(TRIKE)
+SQUAD $w
+PRIORITY 6
+COOLDOWN 0
+
+[Rule: Wave $w takes a raider]
+FOR w IN 1, 2, 3, 4
+WHEN phase_$w IS 1 AND squad_size($w, RAIDER) < want_scout_$w AND 0 < idle_unit_count(RAIDER)
+DO assign_unit(RAIDER)
+SQUAD $w
+PRIORITY 6
+COOLDOWN 0
+
+[Rule: Wave $w takes a quad]
+FOR w IN 1, 2, 3, 4
+WHEN phase_$w IS 1 AND squad_size($w, QUAD) < want_quad_$w AND 0 < idle_unit_count(QUAD)
+DO assign_unit(QUAD)
+SQUAD $w
+PRIORITY 6
+COOLDOWN 0
+
+[Rule: Wave $w takes a sonic tank]
+FOR w IN 1, 2, 3, 4
+WHEN phase_$w IS 1 AND squad_size($w, SONICTANK) < want_special_$w AND 0 < idle_unit_count(SONICTANK)
+DO assign_unit(SONICTANK)
+SQUAD $w
+PRIORITY 6
+COOLDOWN 0
+
+[Rule: Wave $w takes a devastator]
+FOR w IN 1, 2, 3, 4
+WHEN phase_$w IS 1 AND squad_size($w, DEVASTATOR) < want_special_$w AND 0 < idle_unit_count(DEVASTATOR)
+DO assign_unit(DEVASTATOR)
+SQUAD $w
+PRIORITY 6
+COOLDOWN 0
+
+[Rule: Wave $w takes a deviator]
+FOR w IN 1, 2, 3, 4
+WHEN phase_$w IS 1 AND squad_size($w, DEVIATOR) < want_special_$w AND 0 < idle_unit_count(DEVIATOR)
+DO assign_unit(DEVIATOR)
+SQUAD $w
+PRIORITY 6
+COOLDOWN 0
+
+[Rule: Wave $w trains a siege tank]
+FOR w IN 1, 2, 3, 4
+WHEN phase_$w IS 1 AND squad_size($w, SIEGETANK) < want_siege_$w AND idle_unit_count(SIEGETANK) < 1 AND NOT is_training_unit(SIEGETANK) AND factory_idle(HEAVYFACTORY)
+DO train_unit(SIEGETANK)
+PRIORITY 2
+COOLDOWN 0
+
+[Rule: Wave $w trains troopers]
+FOR w IN 1, 2, 3, 4
+WHEN phase_$w IS 1 AND squad_size($w, TROOPERS) < want_trooper_$w AND idle_unit_count(TROOPERS) < 1 AND NOT is_training_unit(TROOPERS) AND factory_idle(WOR)
+DO train_unit(TROOPERS)
+PRIORITY 2
+COOLDOWN 0
+
+[Rule: Wave $w trains a trooper]
+FOR w IN 1, 2, 3, 4
+WHEN phase_$w IS 1 AND NOT can_build_entity(TROOPERS) AND squad_size($w, TROOPER) < want_trooper_$w AND idle_unit_count(TROOPER) < 1 AND NOT is_training_unit(TROOPER) AND factory_idle(WOR)
+DO train_unit(TROOPER)
+PRIORITY 2
+COOLDOWN 0
+
+[Rule: Wave $w trains infantry]
+FOR w IN 1, 2, 3, 4
+WHEN phase_$w IS 1 AND squad_size($w, INFANTRY) < want_infantry_$w AND idle_unit_count(INFANTRY) < 1 AND NOT is_training_unit(INFANTRY) AND factory_idle(BARRACKS)
+DO train_unit(INFANTRY)
+PRIORITY 2
+COOLDOWN 0
+
+[Rule: Wave $w trains a launcher]
+FOR w IN 1, 2, 3, 4
+WHEN phase_$w IS 1 AND squad_size($w, LAUNCHER) < want_launcher_$w AND idle_unit_count(LAUNCHER) < 1 AND NOT is_training_unit(LAUNCHER) AND factory_idle(HEAVYFACTORY)
+DO train_unit(LAUNCHER)
+PRIORITY 2
+COOLDOWN 0
+
+[Rule: Wave $w trains a tank]
+FOR w IN 1, 2, 3, 4
+WHEN phase_$w IS 1 AND squad_size($w, TANK) < want_tank_$w AND idle_unit_count(TANK) < 1 AND NOT is_training_unit(TANK) AND factory_idle(HEAVYFACTORY)
+DO train_unit(TANK)
+PRIORITY 1
+COOLDOWN 0
+
+[Rule: Wave $w trains a trike]
+FOR w IN 1, 2, 3, 4
+WHEN phase_$w IS 1 AND squad_size($w, TRIKE) < want_scout_$w AND idle_unit_count(TRIKE) < 1 AND NOT is_training_unit(TRIKE) AND factory_idle(LIGHTFACTORY)
+DO train_unit(TRIKE)
+PRIORITY 2
+COOLDOWN 0
+
+[Rule: Wave $w trains a raider]
+FOR w IN 1, 2, 3, 4
+WHEN phase_$w IS 1 AND squad_size($w, RAIDER) < want_scout_$w AND idle_unit_count(RAIDER) < 1 AND NOT is_training_unit(RAIDER) AND factory_idle(LIGHTFACTORY)
+DO train_unit(RAIDER)
+PRIORITY 2
+COOLDOWN 0
+
+[Rule: Wave $w trains a quad]
+FOR w IN 1, 2, 3, 4
+WHEN phase_$w IS 1 AND squad_size($w, QUAD) < want_quad_$w AND idle_unit_count(QUAD) < 1 AND NOT is_training_unit(QUAD) AND factory_idle(LIGHTFACTORY)
+DO train_unit(QUAD)
+PRIORITY 1
+COOLDOWN 0
+
+[Rule: Wave $w trains a sonic tank]
+FOR w IN 1, 2, 3, 4
+WHEN phase_$w IS 1 AND squad_size($w, SONICTANK) < want_special_$w AND idle_unit_count(SONICTANK) < 1 AND NOT is_training_unit(SONICTANK) AND factory_idle(HEAVYFACTORY)
+DO train_unit(SONICTANK)
+PRIORITY 2
+COOLDOWN 0
+
+[Rule: Wave $w trains a devastator]
+FOR w IN 1, 2, 3, 4
+WHEN phase_$w IS 1 AND squad_size($w, DEVASTATOR) < want_special_$w AND idle_unit_count(DEVASTATOR) < 1 AND NOT is_training_unit(DEVASTATOR) AND factory_idle(HEAVYFACTORY)
+DO train_unit(DEVASTATOR)
+PRIORITY 2
+COOLDOWN 0
+
+[Rule: Wave $w trains a deviator]
+FOR w IN 1, 2, 3, 4
+WHEN phase_$w IS 1 AND squad_size($w, DEVIATOR) < want_special_$w AND idle_unit_count(DEVIATOR) < 1 AND NOT is_training_unit(DEVIATOR) AND factory_idle(HEAVYFACTORY)
+DO train_unit(DEVIATOR)
+PRIORITY 2
+COOLDOWN 0
+
+; A wave is complete when nothing it wants and can get is missing.
+[Rule: Wave $w sets off]
+FOR w IN 1, 2, 3, 4
+WHEN phase_$w IS 1 AND 0 < squad_size($w) AND NOT squad_has_target($w) AND NOT (can_build_entity(SIEGETANK) AND squad_size($w, SIEGETANK) < want_siege_$w) AND NOT (can_build_entity(TROOPERS) AND squad_size($w, TROOPERS) < want_trooper_$w) AND NOT (NOT can_build_entity(TROOPERS) AND can_build_entity(TROOPER) AND squad_size($w, TROOPER) < want_trooper_$w) AND NOT (can_build_entity(INFANTRY) AND squad_size($w, INFANTRY) < want_infantry_$w) AND NOT (can_build_entity(LAUNCHER) AND squad_size($w, LAUNCHER) < want_launcher_$w) AND NOT (can_build_entity(TANK) AND squad_size($w, TANK) < want_tank_$w) AND NOT (can_build_entity(TRIKE) AND squad_size($w, TRIKE) < want_scout_$w) AND NOT (can_build_entity(RAIDER) AND squad_size($w, RAIDER) < want_scout_$w) AND NOT (can_build_entity(QUAD) AND squad_size($w, QUAD) < want_quad_$w) AND NOT (can_build_entity(SONICTANK) AND squad_size($w, SONICTANK) < want_special_$w) AND NOT (can_build_entity(DEVASTATOR) AND squad_size($w, DEVASTATOR) < want_special_$w) AND NOT (can_build_entity(DEVIATOR) AND squad_size($w, DEVIATOR) < want_special_$w)
+DO select_squad_target(ENEMY)
+SQUAD $w
+PRIORITY 4
+COOLDOWN 0
+
+[Rule: Wave $w is under way]
+FOR w IN 1, 2, 3, 4
+WHEN phase_$w IS 1 AND squad_has_target($w)
+DO SET phase_$w TO 2
+PRIORITY 3
+COOLDOWN 0
+
+[Rule: Wave $w looks for the next target]
+FOR w IN 1, 2, 3, 4
+WHEN phase_$w IS 2 AND 0 < squad_size($w) AND NOT squad_has_target($w)
+DO select_squad_target(ENEMY)
+SQUAD $w
+PRIORITY 4
+COOLDOWN 0
+
+[Rule: Wave $w attacks]
+FOR w IN 1, 2, 3, 4
+WHEN squad_has_target($w)
+DO move_squad()
+SQUAD $w
+PRIORITY 2
+COOLDOWN 0
+
+[Rule: Wave $w has fallen]
+FOR w IN 1, 2, 3, 4
+WHEN phase_$w IS 2 AND squad_size($w) IS 0
+DO SET phase_$w TO 0
+PRIORITY 3
+COOLDOWN 0
+
+; a wave that wants nothing it can get rolls again
+[Rule: Wave $w rolls again]
+FOR w IN 1, 2, 3, 4
+WHEN phase_$w IS 1 AND squad_size($w) IS 0 AND NOT (can_build_entity(SIEGETANK) AND squad_size($w, SIEGETANK) < want_siege_$w) AND NOT (can_build_entity(TROOPERS) AND squad_size($w, TROOPERS) < want_trooper_$w) AND NOT (NOT can_build_entity(TROOPERS) AND can_build_entity(TROOPER) AND squad_size($w, TROOPER) < want_trooper_$w) AND NOT (can_build_entity(INFANTRY) AND squad_size($w, INFANTRY) < want_infantry_$w) AND NOT (can_build_entity(LAUNCHER) AND squad_size($w, LAUNCHER) < want_launcher_$w) AND NOT (can_build_entity(TANK) AND squad_size($w, TANK) < want_tank_$w) AND NOT (can_build_entity(TRIKE) AND squad_size($w, TRIKE) < want_scout_$w) AND NOT (can_build_entity(RAIDER) AND squad_size($w, RAIDER) < want_scout_$w) AND NOT (can_build_entity(QUAD) AND squad_size($w, QUAD) < want_quad_$w) AND NOT (can_build_entity(SONICTANK) AND squad_size($w, SONICTANK) < want_special_$w) AND NOT (can_build_entity(DEVASTATOR) AND squad_size($w, DEVASTATOR) < want_special_$w) AND NOT (can_build_entity(DEVIATOR) AND squad_size($w, DEVIATOR) < want_special_$w)
+DO SET phase_$w TO 0
+PRIORITY 3
+COOLDOWN 0
+
+; ---------------------------------------------------------------------------------------------------------------
+; Air attack (squad 6): one to three ornithopters.
+; ---------------------------------------------------------------------------------------------------------------
+[Rule: Roll the ornithopters]
+WHEN air_phase IS 0 AND enemy_detected()
+DO SET want_orni TO chance(1, 3)
+PRIORITY 9
+COOLDOWN 0
+
+[Rule: The ornithopters are rolled]
+WHEN air_phase IS 0 AND enemy_detected()
+DO SET air_phase TO 1
+PRIORITY 7
+COOLDOWN 10 TO 150
+
+[Rule: Gather an ornithopter]
+WHEN air_phase IS 1 AND squad_size(6, ORNITHOPTER) < want_orni AND 0 < idle_unit_count(ORNITHOPTER)
+DO assign_unit(ORNITHOPTER)
+SQUAD 6
+PRIORITY 6
+COOLDOWN 0
+
+[Rule: Train an ornithopter]
+WHEN air_phase IS 1 AND squad_size(6, ORNITHOPTER) < want_orni AND idle_unit_count(ORNITHOPTER) < 1 AND NOT is_training_unit(ORNITHOPTER) AND factory_idle(HIGHTECH)
+DO train_unit(ORNITHOPTER)
+PRIORITY 2
+COOLDOWN 0
+
+[Rule: Pick a target from the air]
+WHEN air_phase IS 1 AND NOT squad_size(6, ORNITHOPTER) < want_orni AND NOT squad_has_target(6)
+DO select_squad_target(ENEMY)
+SQUAD 6
+PRIORITY 4
+COOLDOWN 0
+
+[Rule: The air attack is under way]
+WHEN air_phase IS 1 AND squad_has_target(6)
+DO SET air_phase TO 2
+PRIORITY 3
+COOLDOWN 0
+
+[Rule: The air attack looks for the next target]
+WHEN air_phase IS 2 AND 0 < squad_size(6) AND NOT squad_has_target(6)
+DO select_squad_target(ENEMY)
+SQUAD 6
+PRIORITY 4
+COOLDOWN 0
+
+[Rule: The air attack attacks]
+WHEN squad_has_target(6)
+DO move_squad()
+SQUAD 6
+PRIORITY 2
+COOLDOWN 0
+
+[Rule: The air attack has fallen]
+WHEN air_phase IS 2 AND squad_size(6) IS 0
+DO SET air_phase TO 0
+PRIORITY 3
+COOLDOWN 0
+
+; ---------------------------------------------------------------------------------------------------------------
+; Superweapon. The saboteur and the fremen of the palace arrive by themselves.
+; ---------------------------------------------------------------------------------------------------------------
+[Rule: Death Hand]
+WHEN special_ready(DEATHHAND)
+DO launch_special(DEATHHAND)
+PRIORITY 6
+COOLDOWN 0
+
+; ---------------------------------------------------------------------------------------------------------------
+; Defence and repairs. An alarm is switched off once it has been handled.
+; ---------------------------------------------------------------------------------------------------------------
+[Rule: Repair under attack]
+WHEN base_attacked IS TRUE AND NOT money() < 50
+DO repair_structure(75)
+PRIORITY 30
+COOLDOWN 0
+
+[Rule: Repair decay]
+WHEN structure_decayed IS TRUE AND NOT money() < 50
+DO repair_structure(75)
+PRIORITY 30
+COOLDOWN 0
+
+[Rule: Pull back the badly damaged]
+WHEN unit_attacked IS TRUE
+DO recall_damaged_units(35, 20)
+PRIORITY 30
+COOLDOWN 0
+
+[Rule: Yard attacked, eject repairs]
+WHEN constyard_attacked IS TRUE
+DO eject_repairing_units(threat_cell)
+PRIORITY 30
+COOLDOWN 0
+
+[Rule: Repair facility attacked, eject repairs]
+WHEN repair_attacked IS TRUE
+DO eject_repairing_units(threat_cell)
+PRIORITY 30
+COOLDOWN 0
+
+[Rule: How many defenders]
+WHEN base_attacked IS TRUE OR harvester_attacked IS TRUE
+DO SET responders TO chance(2, 5)
+PRIORITY 29
+COOLDOWN 0
+
+[Rule: Defend the base]
+WHEN base_attacked IS TRUE
+DO send_to_threat(threat_cell, responders)
+PRIORITY 28
+COOLDOWN 0
+
+[Rule: Defend the harvester]
+WHEN harvester_attacked IS TRUE
+DO send_to_threat(threat_cell, responders)
+PRIORITY 28
+COOLDOWN 0
+
+[Rule: Alarm handled, $a]
+FOR a IN base_attacked, structure_decayed, unit_attacked, constyard_attacked, repair_attacked, harvester_attacked
+WHEN $a IS TRUE
+DO SET $a TO FALSE
+PRIORITY 27
+COOLDOWN 0
+
+; ---------------------------------------------------------------------------------------------------------------
+; End game: without a construction yard everything that can fight goes for the enemy.
+; ---------------------------------------------------------------------------------------------------------------
+[Rule: End game, stop wave $w]
+FOR w IN 1, 2, 3, 4
+WHEN count_building(CONSTYARD) IS 0 AND NOT phase_$w IS 9
+DO SET phase_$w TO 9
+PRIORITY 70
+COOLDOWN 0
+
+[Rule: End game, stop the air attack]
+WHEN count_building(CONSTYARD) IS 0 AND NOT air_phase IS 9
+DO SET air_phase TO 9
+PRIORITY 70
+COOLDOWN 0
+
+[Rule: End game, disband squad $w]
+FOR w IN 1, 2, 3, 4, 5, 6
+WHEN count_building(CONSTYARD) IS 0 AND 0 < squad_size($w)
+DO release_squad()
+SQUAD $w
+PRIORITY 69
+COOLDOWN 0
+
+[Rule: End game, call up $u]
+FOR u IN SOLDIER, INFANTRY, TROOPER, TROOPERS, SARDAUKAR, SARDAUKARS, TRIKE, RAIDER, QUAD, TANK, SIEGETANK, LAUNCHER, DEVASTATOR, SONICTANK, DEVIATOR, ORNITHOPTER
+WHEN count_building(CONSTYARD) IS 0 AND 0 < idle_unit_count($u)
+DO assign_unit($u)
+SQUAD 7
+PRIORITY 68
+COOLDOWN 0
+
+[Rule: End game, pick a target]
+WHEN count_building(CONSTYARD) IS 0 AND 0 < squad_size(7) AND NOT squad_has_target(7)
+DO select_squad_target(ENEMY)
+SQUAD 7
+PRIORITY 67
+COOLDOWN 0
+
+[Rule: End game, attack]
+WHEN count_building(CONSTYARD) IS 0 AND squad_has_target(7)
+DO move_squad()
+SQUAD 7
+PRIORITY 66
+COOLDOWN 0
