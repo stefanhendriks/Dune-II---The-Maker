@@ -133,6 +133,8 @@ struct VariableName {
 
 enum class Cells : int {};
 
+// A new one whose answer draws a random number or changes anything must be added to drawsRandomNumber() in
+// AIRuleRunner.cpp, or a debug viewer that reads it changes the game
 enum class PlayerSensor {
     MONEY,
     RESERVED_MONEY, // credits kept aside by reserve_money()
