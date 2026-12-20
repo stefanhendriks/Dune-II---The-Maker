@@ -644,6 +644,17 @@ TEST_CASE("AIRulesLoader reads the shipped SkirmishRules.brn without errors", "[
     CHECK(errors.empty());
 }
 
+TEST_CASE("AIRulesLoader reads the shipped SkirmishBrainRules.brn without errors", "[ai][rules]")
+{
+    brains::AIRuleSet rules;
+    std::vector<std::string> errors;
+    CHECK(AIRulesLoader().load(std::string(D2TM_SOURCE_DIR) + "/resources/bin/SkirmishBrainRules.brn", rules, errors));
+    for (const std::string& error : errors) {
+        UNSCOPED_INFO(error);
+    }
+    CHECK(errors.empty());
+}
+
 TEST_CASE("AIRulesLoader reads the shipped SteeringRules.brn without errors", "[ai][rules]")
 {
     brains::AIRuleSet rules;
