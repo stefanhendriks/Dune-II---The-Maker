@@ -52,6 +52,7 @@ struct InitialGameSettings {
     bool autoTest = false;
     int autoTestMinutes = 15; // game time per game
     int autoTestGames = 5;
+    bool autoTestNoDraw = false;
     bool drawUsages = false;
     bool fogOfWarEnabled = false;
     bool pauseWhenLosingFocus = false;
