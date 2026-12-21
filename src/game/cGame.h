@@ -15,6 +15,7 @@
 
 #pragma once
 
+class cSetupSkirmishState;
 class cMouse;
 #include "controls/Gamepad.hpp"
 #include "gameobjects/players/HouseID.hpp"
@@ -142,7 +143,7 @@ public:
     // void loadSkirmishMaps() const;
     void loadScenario();
 
-    void runAutoTest();
+    void runAutoTest(cSetupSkirmishState &setup);
     void run();			            // run the game (MAIN LOOP)
 
     void initiateFadingOut();        // fade out with current screen_bmp, this is a little game loop itself!

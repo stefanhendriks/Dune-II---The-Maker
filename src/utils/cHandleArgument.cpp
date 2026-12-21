@@ -188,7 +188,7 @@ void cHandleArgument::printInstructions() const
     std::cout << "---------\n\n";
     std::cout << "-debug                 - Run in debug mode\n";
     std::cout << "-debug-units           - Draw additional debug info about units\n";
-    std::cout << "--auto-test            - With -debug: play 5 computer-only skirmishes as fast as possible, write perf_*.csv, exit\n";
+    std::cout << "--auto-test            - With -debug: the skirmish you start is replayed 5 times without you, as fast as possible, writing perf_*.csv, then exit\n";
     std::cout << "-noai                  - Disable player AI's\n";
     std::cout << "-nowormai              - Disable worm AI\n";
     std::cout << "-oneai                 - Disable all but one player AI\n";
