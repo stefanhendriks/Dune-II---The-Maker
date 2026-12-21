@@ -120,6 +120,7 @@ private:
     Graphics *m_gfxinter;
     SDLDrawer *m_sdlDrawer;
 
+    cGameSettings *m_settings;
     eMinimapStatus m_status;
 
     int m_iStaticFrame; // frame counter of the static animation, 0 = none

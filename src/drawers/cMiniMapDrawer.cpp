@@ -67,6 +67,7 @@ cMiniMapDrawer::cMiniMapDrawer(GameContext *ctx, cGameSettings *settings, cMap *
     m_ctx(ctx),
     m_gfxinter(ctx->getGraphicsContext()->gfxinter.get()),
     m_sdlDrawer(ctx->getSDLDrawer()),
+    m_settings(settings),
     m_status(eMinimapStatus::NOTAVAILABLE),
     m_iStaticFrame(kStaticStartFrame),
     m_iTrans(0)
@@ -182,6 +183,11 @@ void cMiniMapDrawer::init()
 // TODO: Respond to game events instead of using the "think" function (tell, don't ask)
 void cMiniMapDrawer::think()
 {
+    if (m_settings->isSpectator()) {
+        m_status = eMinimapStatus::RENDERMAP; // a spectator needs no radar
+        return;
+    }
+
     if (m_player->hasAtleastOneStructure(structureID::RADAR)) {
         if (m_status == eMinimapStatus::NOTAVAILABLE) {
             // Route through POWERDOWN instead of jumping straight to POWERUP, so the

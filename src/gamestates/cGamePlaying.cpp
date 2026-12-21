@@ -431,7 +431,9 @@ void cGamePlaying::evaluatePlayerStatus()
 {
     // checked before the defeat evaluation: the win/lose screen keeps the last drawn frame as its
     // background, so frames must be drawn after a defeated player is recoloured
-    m_missionFlow->checkWinOrFail();
+    if (!m_settings->isSpectator()) {
+        m_missionFlow->checkWinOrFail(); // a spectator cannot win or lose
+    }
 
     if (m_TIMER_evaluatePlayerStatus > 0) {
         m_TIMER_evaluatePlayerStatus--;

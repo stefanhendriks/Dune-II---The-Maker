@@ -108,6 +108,7 @@ private:
     int iSkirmishMap;			            // what map is selected
 
     int spawnWorms;
+    bool m_spectator = false;
     bool spawnBlooms;
     bool detonateBlooms;
     int iStartingPoints;
@@ -168,6 +169,10 @@ private:
     std::vector<unitTypeID> getEligibleStartingUnitTypes(int forTechLevel) const;
 
     void surpriseMe();
+
+    // amount of rows in the player list: the human and the computer players
+    int getPlayerRows() const;
+    void toggleSpectator();
 
     void onMouseLeftButtonClicked(const s_MouseEvent &event);
     void onMouseRightButtonClicked(const s_MouseEvent &event);    
