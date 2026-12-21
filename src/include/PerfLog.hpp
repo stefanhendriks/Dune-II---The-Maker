@@ -27,7 +27,8 @@
 #include <system_error>
 
 // CPU time measurement of a skirmish: PerfScope times a piece of code, PerfLog adds the times up per player and part
-// and writes them to a CSV file once per second. Only for the main thread. Nothing is recorded until start().
+// and writes them to a CSV file once per whole second.
+// A part that did not run in a second has no row. Only for the main thread. Nothing is recorded until start().
 namespace perf {
 
 enum class Part {
@@ -75,9 +76,10 @@ public:
         }
         m_file.open(path);
         m_path = path;
-        m_file << "elapsed_s,brain,player,part,calls,total_ms,self_ms,avg_ms,max_ms,units,structures\n";
+        m_file << "game,elapsed_s,brain,player,part,calls,total_ms,self_ms,avg_ms,max_ms,units,structures\n";
         m_entries = {};
-        m_start = m_intervalStart = clockNow();
+        // game time starts at zero with the game, so every file of an auto-test has the same seconds
+        m_start = m_intervalStart = m_gameTime ? Clock::time_point{} : clockNow();
     }
 
     void stop() { m_file.close(); }
@@ -114,13 +116,15 @@ public:
 
     // game: the counts of all players; players: the counts of each player
     void write(const Context &game, const std::array<Context, PLAYERS> &players) {
-        const double elapsed = std::chrono::duration<double>(clockNow() - m_start).count();
+        const auto elapsed = std::chrono::floor<std::chrono::seconds>(clockNow() - m_start);
+        const int gameNumber = m_gameNumber.value_or(1);
         for (int player = GAME; player < PLAYERS; player++) {
             const Context &context = player == GAME ? game : players[player];
             for (int part = 0; part < static_cast<int>(Part::COUNT); part++) {
                 const Entry &entry = m_entries[player + 1][part];
                 if (entry.calls == 0) continue;
-                m_file << std::format("{:.1f},{},{},{},{},{:.4f},{:.4f},{:.5f},{:.4f},{},{}\n", elapsed, m_brain,
+                m_file << std::format("{},{},{},{},{},{},{:.4f},{:.4f},{:.5f},{:.4f},{},{}\n", gameNumber,
+                                      elapsed.count(), m_brain,
                                       player == GAME ? std::string() : std::to_string(player), PART_NAMES[part],
                                       entry.calls, entry.totalMs, entry.selfMs, entry.totalMs / entry.calls,
                                       entry.maxMs, context.units, context.structures);
@@ -128,7 +132,7 @@ public:
         }
         m_file.flush();
         m_entries = {};
-        m_intervalStart = clockNow();
+        m_intervalStart = m_start + elapsed; // the next row is for the next whole second
     }
 
 private:
