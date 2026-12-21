@@ -1099,6 +1099,7 @@ COOLDOWN 0
 
 ; ---------------------------------------------------------------------------------------------------------------
 ; End game: without a construction yard everything that can fight goes for the enemy.
+; The saboteur squad (8) is left as it is: it goes for an enemy structure already.
 ; ---------------------------------------------------------------------------------------------------------------
 [Rule: End game, stop wave $w]
 FOR w IN 1, 2, 3, 4
