@@ -978,6 +978,12 @@ TEST_CASE("Build rules - a rule whose action did nothing does not take the chann
 // the campaign rules rebuild and scout once game_time() is past 4 minutes
 constexpr int AFTER_QUIET_START = 2401;
 
+// the rebuild rules are loaded by the rule that wakes the player up, in the tick after the wake-up condition holds
+void canLoadAwakeRules(FakeCommander &commander)
+{
+    commander.files["AwakeCommon.brn"] = shippedRules("AwakeCommon.brn");
+}
+
 TEST_CASE("Shipped campaign rules - nothing is rebuilt or scouted for 4 minutes, unless the enemy is detected", "[ai][build]")
 {
     FakeBlackboard blackboard;
@@ -988,6 +994,7 @@ TEST_CASE("Shipped campaign rules - nothing is rebuilt or scouted for 4 minutes,
     blackboard.affordableStructures = {structureID::WINDTRAP};
     FakeCommander commander;
     commander.canScout = true;
+    canLoadAwakeRules(commander);
     brains::AIRuleRunner runner = campaignRunner();
     brains::ScriptMemory memory;
 
@@ -998,8 +1005,10 @@ TEST_CASE("Shipped campaign rules - nothing is rebuilt or scouted for 4 minutes,
 
     blackboard.time = AFTER_QUIET_START;
     tick(runner, blackboard, commander, 1, false, &memory);
-    REQUIRE(commander.built == std::vector<structureID>{structureID::WINDTRAP});
+    REQUIRE(commander.built.empty()); // this tick loads the rebuild rules
     REQUIRE(commander.scoutCalls == 1);
+    tick(runner, blackboard, commander, 1, false, &memory);
+    REQUIRE(commander.built == std::vector<structureID>{structureID::WINDTRAP});
 }
 
 TEST_CASE("Shipped campaign rules - detecting the enemy ends the quiet start", "[ai][build]")
@@ -1011,8 +1020,11 @@ TEST_CASE("Shipped campaign rules - detecting the enemy ends the quiet start", "
     blackboard.affordableStructures = {structureID::WINDTRAP};
     blackboard.enemyDetected = true;
     FakeCommander commander;
+    canLoadAwakeRules(commander);
     brains::AIRuleRunner runner = campaignRunner();
 
+    tick(runner, blackboard, commander, 1);
+    REQUIRE(commander.built.empty()); // the rebuild rules are loaded in this tick
     tick(runner, blackboard, commander, 1);
 
     REQUIRE(commander.built == std::vector<structureID>{structureID::WINDTRAP});
@@ -1025,9 +1037,10 @@ TEST_CASE("Shipped campaign rules - a destroyed structure is rebuilt when the ya
     blackboard.lost = {{structureID::WINDTRAP, 1}};
     blackboard.units = {{unitTypeID::HARVESTER, 2}};
     FakeCommander commander;
+    canLoadAwakeRules(commander);
     brains::AIRuleRunner runner = campaignRunner();
 
-    tick(runner, blackboard, commander, 1);
+    tick(runner, blackboard, commander, 2); // the first loads the rebuild rules
     REQUIRE(commander.built.empty()); // the yard is busy
 
     blackboard.yardIdle = true;
@@ -1058,8 +1071,10 @@ TEST_CASE("Shipped campaign rules - windtrap, refinery and factories are rebuilt
         }
     }
     FakeCommander commander;
+    canLoadAwakeRules(commander);
     brains::AIRuleRunner runner = campaignRunner();
 
+    tick(runner, blackboard, commander, 1); // loads the rebuild rules
     for (const std::set<structureID> &tier : order) {
         std::set<structureID> rebuilt;
         for (std::size_t i = 0; i < tier.size(); i++) {
@@ -1506,6 +1521,48 @@ TEST_CASE("Shipped campaign rules - a house file and the common file have no rul
         const std::size_t own = shippedRules("CampaignRules" + campaignHouseName(house) + ".brn").rules.size();
         const std::size_t common = shippedRules("CampaignRulesCommon.brn").rules.size();
         CHECK(campaignRunner(house).snapshot({}).rules.size() == own + common);
+    }
+}
+
+// a campaign runner, ticked until the common rules are loaded, with what the awake rules need to be loaded as well
+struct AwakeCampaign {
+    brains::AIRuleRunner runner;
+    FakeCommander commander;
+    FakeBlackboard blackboard;
+    brains::ScriptMemory memory;
+
+    explicit AwakeCampaign(houseID house) : runner(shippedRules("CampaignRules" + campaignHouseName(house) + ".brn"))
+    {
+        commander.files["CampaignRulesCommon.brn"] = shippedRules("CampaignRulesCommon.brn");
+        commander.files["AwakeCommon.brn"] = shippedRules("AwakeCommon.brn");
+    }
+
+    std::size_t ruleCount() const { return runner.snapshot(memory).rules.size(); }
+};
+
+TEST_CASE("Shipped campaign rules - the rebuild rules wait for the game time or the enemy, then load once", "[ai][once]")
+{
+    for (houseID house : {houseID::ATREIDES, houseID::HARKONNEN, houseID::ORDOS, houseID::SARDAUKAR}) {
+        const std::size_t awake = shippedRules("AwakeCommon.brn").rules.size();
+        REQUIRE(awake == 18);
+
+        AwakeCampaign quiet(house);
+        quiet.blackboard.time = 2400;
+        tick(quiet.runner, quiet.blackboard, quiet.commander, 5, false, &quiet.memory);
+        CHECK(quiet.commander.filesAsked == std::vector<std::string>{"CampaignRulesCommon.brn"});
+        const std::size_t before = quiet.ruleCount();
+
+        quiet.blackboard.time = 2401;
+        tick(quiet.runner, quiet.blackboard, quiet.commander, 5, false, &quiet.memory);
+        CHECK(quiet.commander.filesAsked == std::vector<std::string>{"CampaignRulesCommon.brn", "AwakeCommon.brn"});
+        // the rules came and the rule that loads them went
+        CHECK(quiet.ruleCount() == before + awake - 1);
+
+        AwakeCampaign attacked(house);
+        attacked.blackboard.enemyDetected = true;
+        tick(attacked.runner, attacked.blackboard, attacked.commander, 5, false, &attacked.memory);
+        CHECK(attacked.commander.filesAsked == std::vector<std::string>{"CampaignRulesCommon.brn", "AwakeCommon.brn"});
+        CHECK(attacked.ruleCount() == before + awake - 1);
     }
 }
 
@@ -2918,9 +2975,10 @@ TEST_CASE("Shipped campaign rules - every structure a computer player starts wit
             FakeBlackboard blackboard = blackboardFor(start);
             blackboard.lost = {{structure, 1}};
             FakeCommander commander;
+            canLoadAwakeRules(commander);
             brains::AIRuleRunner runner = campaignRunner(start.house);
 
-            tick(runner, blackboard, commander, 1);
+            tick(runner, blackboard, commander, 2); // the first loads the rebuild rules
 
             REQUIRE(commander.built == std::vector<structureID>{structure});
         }
