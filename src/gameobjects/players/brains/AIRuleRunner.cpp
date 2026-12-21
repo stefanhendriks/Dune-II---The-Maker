@@ -588,7 +588,17 @@ void AIRuleRunner::think(const AIBlackboard &blackboard, ScriptMemory &memory, A
     if (controlsWorms) {
         thinkWorms(blackboard, memory, commander);
     }
+    removeFinishedOnceRules();
     addLoadedRules();
+}
+
+void AIRuleRunner::removeFinishedOnceRules()
+{
+    // a rule that is blocked or whose action did nothing has not fired: it stays. This runs before addLoadedRules(), so
+    // a ONCE rule that loads a file with a rule of its own name is replaced by that rule.
+    std::erase_if(m_rules, [](const ScheduledRule &scheduled) {
+        return scheduled.rule.once && scheduled.fired;
+    });
 }
 
 void AIRuleRunner::addLoadedRules()

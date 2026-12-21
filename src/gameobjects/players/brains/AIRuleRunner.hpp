@@ -69,6 +69,10 @@ struct RunnerSnapshot {
 // worm) runs on its own: its COOLDOWN only counts while its conditions hold. The construction channel takes one
 // action per tick: of the rules that are due, the one with the highest PRIORITY goes first. So does the starport
 // channel (order_from_starport()). An action that does nothing does not take its channel.
+// A rule with ONCE is removed from the running rules at the end of the tick in which it did its action, so it is never
+// checked again; load_rules() with the same file brings it back. A rule whose action was not done (the channel was taken,
+// the commander could not do it) stays. A rule about worms does its action for every worm that matches in that tick, and
+// is removed after it. Every copy of a FOR rule is a rule of its own: each is removed after its own action.
 // pause() stops the rules from the next tick on: none is checked, no cooldown counts, until the pause is over.
 // Variables with a start value still get it during a pause.
 // load_rules() adds the rules of a file to the running ones, at the end of the tick that asked for it. A rule with the
@@ -130,6 +134,9 @@ private:
 
     // puts the mission level into the start values
     void settleStartValues();
+
+    // takes the ONCE rules that did their action in this think() out of the rules
+    void removeFinishedOnceRules();
 
     // adds the rules of the files that load_rules() read in this tick
     void addLoadedRules();
