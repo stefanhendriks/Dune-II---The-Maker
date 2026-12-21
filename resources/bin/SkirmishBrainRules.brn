@@ -1166,7 +1166,7 @@ COOLDOWN 0
 
 [Rule: End game, pick a target]
 WHEN count_building(CONSTYARD) IS 0 AND 0 < squad_size(7) AND NOT squad_has_target(7)
-DO select_squad_target(ENEMY)
+DO select_squad_target(ANY_ENEMY)
 SQUAD 7
 PRIORITY 67
 COOLDOWN 0

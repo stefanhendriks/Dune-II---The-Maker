@@ -194,12 +194,12 @@ std::optional<int> PlayerAICommander::targetCell(const SpecialDestination &desti
 
     const SpecialTarget target = std::get<SpecialTarget>(destination);
     if (target != SpecialTarget::ENEMY_UNIT) {
-        if (const std::optional<StructureId> structure = findEnemyStructure()) {
+        if (const std::optional<StructureId> structure = findEnemyStructure(true)) {
             return m_objects->getStructure(std::to_underlying(*structure))->getCell();
         }
     }
     if (target != SpecialTarget::ENEMY_STRUCTURE) {
-        if (const std::optional<UnitId> unit = findEnemyUnit()) {
+        if (const std::optional<UnitId> unit = findEnemyUnit(true)) {
             return m_objects->getUnit(std::to_underlying(*unit))->getCell();
         }
     }
@@ -470,9 +470,11 @@ bool PlayerAICommander::selectSquadTarget(SquadId squad, SquadTarget target)
                                          m_missionParameters.exploreBorderDistance)});
             return true;
         case SquadTarget::ENEMY:
-            return selectEnemyTarget(squad);
+            return selectEnemyTarget(squad, true);
+        case SquadTarget::ANY_ENEMY:
+            return selectEnemyTarget(squad, false);
         case SquadTarget::ENEMY_STRUCTURE: {
-            const std::optional<StructureId> structure = findEnemyStructure();
+            const std::optional<StructureId> structure = findEnemyStructure(true);
             if (structure) {
                 m_squads.setTarget(squad, *structure);
             }
@@ -483,14 +485,14 @@ bool PlayerAICommander::selectSquadTarget(SquadId squad, SquadTarget target)
 }
 
 // the first of the enemies is the target, unless the roll to pick a next one succeeds, as the attack mission does
-std::optional<StructureId> PlayerAICommander::findEnemyStructure() const
+std::optional<StructureId> PlayerAICommander::findEnemyStructure(bool seenOnly) const
 {
     std::optional<StructureId> target;
     for (int i = 0; i < MAX_STRUCTURES; i++) {
         cAbstractStructure *structure = m_objects->getStructure(i);
         if (!structure || !structure->isValid()) continue;
         if (structure->getPlayer() == m_player || structure->getPlayer()->isSameTeamAs(m_player)) continue;
-        if (!m_objects->getMap()->isStructureVisible(structure, m_player)) continue;
+        if (seenOnly && !m_objects->getMap()->isStructureVisible(structure, m_player)) continue;
 
         target = StructureId{structure->getStructureId()};
         if (RNG::rnd(100) < m_missionParameters.attackPickStructureChance) break;
@@ -498,14 +500,14 @@ std::optional<StructureId> PlayerAICommander::findEnemyStructure() const
     return target;
 }
 
-std::optional<UnitId> PlayerAICommander::findEnemyUnit() const
+std::optional<UnitId> PlayerAICommander::findEnemyUnit(bool seenOnly) const
 {
     std::optional<UnitId> target;
     for (int i = 0; i < m_objects->getUnitsSize(); i++) {
         cUnit *unit = m_objects->getUnit(i);
         if (!unit->isValid()) continue;
         if (unit->getPlayer() == m_player || unit->getPlayer()->isSameTeamAs(m_player)) continue;
-        if (!m_objects->getMap()->isVisible(unit->getCell(), m_player)) continue;
+        if (seenOnly && !m_objects->getMap()->isVisible(unit->getCell(), m_player)) continue;
         if (unit->isSandworm() || unit->isAirbornUnit()) continue;
 
         target = UnitId{i};
@@ -514,17 +516,17 @@ std::optional<UnitId> PlayerAICommander::findEnemyUnit() const
     return target;
 }
 
-// a unit or a structure, the one looked for first is decided by a roll. False when there is no enemy to see.
-bool PlayerAICommander::selectEnemyTarget(SquadId squad)
+// a unit or a structure, the one looked for first is decided by a roll. False when there is no enemy to pick.
+bool PlayerAICommander::selectEnemyTarget(SquadId squad, bool seenOnly)
 {
     std::optional<UnitId> unit;
     std::optional<StructureId> structure;
     if (RNG::rnd(100) < m_missionParameters.attackTargetUnitFirstChance) {
-        unit = findEnemyUnit();
-        if (!unit) structure = findEnemyStructure();
+        unit = findEnemyUnit(seenOnly);
+        if (!unit) structure = findEnemyStructure(seenOnly);
     } else {
-        structure = findEnemyStructure();
-        if (!structure) unit = findEnemyUnit();
+        structure = findEnemyStructure(seenOnly);
+        if (!structure) unit = findEnemyUnit(seenOnly);
     }
 
     if (unit) {

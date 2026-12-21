@@ -203,9 +203,10 @@ struct FakeCommander : brains::AICommander {
         released.push_back(squad);
         return true;
     }
-    bool selectSquadTarget(brains::SquadId squad, brains::SquadTarget) override
+    bool selectSquadTarget(brains::SquadId squad, brains::SquadTarget target) override
     {
         selected.push_back(squad);
+        targets.push_back(target);
         return true;
     }
     bool moveSquad(brains::SquadId squad) override
@@ -292,6 +293,7 @@ struct FakeCommander : brains::AICommander {
     std::vector<std::pair<brains::SquadId, unitTypeID>> assigned;
     std::vector<brains::SquadId> released;
     std::vector<brains::SquadId> selected;
+    std::vector<brains::SquadTarget> targets;
     std::vector<brains::SquadId> moved_squads;
 
     bool canDo = true;    // false: train_unit() and place_structure() do nothing
@@ -3170,6 +3172,15 @@ TEST_CASE("Shipped skirmish brain rules - a wave nobody joined in time starts ov
     rules.blackboard.time = 100000;
     rules.ticks(1);
     REQUIRE(rules.memory.getVar("phase_1") == brains::ScriptValue{0});
+}
+
+TEST_CASE("Shipped skirmish brain rules - the end game goes for an enemy that was never seen", "[ai][skirmish]")
+{
+    ShippedSkirmishBrainRules rules;
+    rules.blackboard.structures[structureID::CONSTYARD] = 0;
+    rules.blackboard.squadSizes[brains::SquadId{7}] = 1;
+    rules.ticks(2);
+    REQUIRE(std::ranges::contains(rules.commander.targets, brains::SquadTarget::ANY_ENEMY));
 }
 
 TEST_CASE("Shipped skirmish brain rules - the death hand is fired when ready", "[ai][skirmish]")
