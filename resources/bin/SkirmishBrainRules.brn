@@ -7,7 +7,8 @@
 ; A tick is about 100 ms. Rules run highest PRIORITY first. The construction yard takes one order per tick, so in
 ; the build order the PRIORITY is the order: a rule that can not act (or whose dice roll fails) leaves it to the next.
 ;
-; Squads: 1 to 4 are attack waves, 5 is the guard, 6 the ornithopters, 7 everything that is left in the end game.
+; Squads: 1 to 4 are attack waves, 5 is the guard, 6 the ornithopters, 7 everything that is left in the end game,
+; 8 the saboteur.
 ;
 
 [Meta]
@@ -1008,12 +1009,34 @@ PRIORITY 3
 COOLDOWN 0
 
 ; ---------------------------------------------------------------------------------------------------------------
-; Superweapon. The saboteur and the fremen of the palace arrive by themselves.
+; Superweapon. The saboteur and the fremen of the palace arrive by themselves. The saboteur (squad 8) is sent to an
+; enemy structure that can be seen.
 ; ---------------------------------------------------------------------------------------------------------------
 [Rule: Death Hand]
 WHEN special_ready(DEATHHAND)
 DO launch_special(DEATHHAND)
 PRIORITY 6
+COOLDOWN 0
+
+[Rule: Take the saboteur]
+WHEN 0 < idle_unit_count(SABOTEUR)
+DO assign_unit(SABOTEUR)
+SQUAD 8
+PRIORITY 6
+COOLDOWN 0
+
+[Rule: Pick a target for the saboteur]
+WHEN 0 < squad_size(8) AND NOT squad_has_target(8)
+DO select_squad_target(ENEMY_STRUCTURE)
+SQUAD 8
+PRIORITY 5
+COOLDOWN 0
+
+[Rule: The saboteur attacks]
+WHEN squad_has_target(8)
+DO move_squad()
+SQUAD 8
+PRIORITY 2
 COOLDOWN 0
 
 ; ---------------------------------------------------------------------------------------------------------------
