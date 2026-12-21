@@ -3158,6 +3158,20 @@ TEST_CASE("Shipped skirmish brain rules - an incomplete wave attacks after its w
     REQUIRE(std::ranges::contains(rules.commander.selected, wave));
 }
 
+TEST_CASE("Shipped skirmish brain rules - a wave nobody joined in time starts over", "[ai][skirmish]")
+{
+    ShippedSkirmishBrainRules rules;
+    rules.blackboard.enemyDetected = true;
+    rules.blackboard.buildableUnits = {unitTypeID::SIEGETANK, unitTypeID::TANK};
+    rules.blackboard.time = 100;
+    rules.ticks(15); // a wave starts after a delay of at least 10 ticks
+    REQUIRE(rules.memory.getVar("phase_1") == brains::ScriptValue{1});
+
+    rules.blackboard.time = 100000;
+    rules.ticks(1);
+    REQUIRE(rules.memory.getVar("phase_1") == brains::ScriptValue{0});
+}
+
 TEST_CASE("Shipped skirmish brain rules - the death hand is fired when ready", "[ai][skirmish]")
 {
     ShippedSkirmishBrainRules rules;
