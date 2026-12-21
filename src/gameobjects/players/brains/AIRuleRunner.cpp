@@ -13,6 +13,7 @@
  * This is a non-commercial educational project.
  */
 
+#include "include/PerfLog.hpp"
 #include "AIRuleRunner.hpp"
 
 #include <algorithm>
@@ -615,7 +616,12 @@ void AIRuleRunner::think(const AIBlackboard &blackboard, ScriptMemory &memory, A
         m_queueWasIdle[index] = idle;
         if (m_queueSleep[index] > 0) m_queueSleep[index]--;
     }
-    thinkQueues(gameRulesInOrder(blackboard), blackboard, memory, commander);
+    std::vector<ScheduledRule *> gameRules;
+    {
+        const perf::PerfScope perfScope(perf::Part::BrainSense, perf::PLAYER_OF_PARENT);
+        gameRules = gameRulesInOrder(blackboard);
+    }
+    thinkQueues(gameRules, blackboard, memory, commander);
     if (controlsWorms) {
         thinkWorms(blackboard, memory, commander);
     }
@@ -825,7 +831,10 @@ void AIRuleRunner::thinkGameRule(ScheduledRule &scheduled, const AIBlackboard &b
         scheduled.throttled = true;
         return;
     }
-    scheduled.when = gameRuleHolds(scheduled.rule, blackboard, memory);
+    {
+        const perf::PerfScope perfScope(perf::Part::BrainSense, perf::PLAYER_OF_PARENT);
+        scheduled.when = gameRuleHolds(scheduled.rule, blackboard, memory);
+    }
     if (!scheduled.when) {
         scheduled.inactive = std::to_underlying(scheduled.rule.throttle);
         scheduled.throttled = true;
@@ -1074,9 +1083,13 @@ void AIRuleRunner::thinkWorms(const AIBlackboard &blackboard, ScriptMemory &memo
                 continue;
             }
 
-            const bool matches = allHold(rule->when, blackboard, memory, [&](RuleCondition condition) {
-                return holds(condition, *rule, worm, blackboard, cell);
-            });
+            bool matches = false;
+            {
+                const perf::PerfScope perfScope(perf::Part::BrainSense, perf::PLAYER_OF_PARENT);
+                matches = allHold(rule->when, blackboard, memory, [&](RuleCondition condition) {
+                    return holds(condition, *rule, worm, blackboard, cell);
+                });
+            }
             scheduled->when = scheduled->when || matches;
             if (!matches) continue;
 
