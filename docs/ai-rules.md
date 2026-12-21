@@ -154,7 +154,7 @@ For the brain of a player (`cPlayerBrainRules`, and the skirmish brain for `Skir
 | `army_size()` | Living units of the player that can attack units or air units. Harvesters, Carry-Alls, the MCV and the like do not count. |
 | `idle_army_count()` | The units of `army_size()` that stand still, can move and are in no mission or squad. |
 | `game_time()` | Brain ticks (100 ms each, so 10 a second) since the brain of the player started, 1 in the first tick. It is the time the brain has been thinking, not the clock of the game: `game_time() > 6000` is "after ten minutes". |
-| `mission_level()` | The campaign mission being played, 1 up to and including 9. 0 in skirmish. |
+| `mission_level()` | The campaign mission being played, 1 up to and including 9. 0 in skirmish. It is settled when the rules are loaded: a rule that can never hold in this mission is left out, and a condition that always holds is not checked again (rules with a function about a worm keep their conditions). |
 | `count_building(<structure>)` | Structures of this type that the player has. |
 | `count_unit(<unit>)` | Living units of this type that the player has. |
 | `construction_yard_idle()` | TRUE when there is a construction yard and its one building queue is empty: nothing being built, waiting to be placed or upgrading. |
