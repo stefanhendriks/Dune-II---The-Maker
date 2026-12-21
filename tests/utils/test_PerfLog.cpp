@@ -1,0 +1,77 @@
+/**
+ * @file test_PerfLog.cpp
+ *
+ * Dune 2 - The Maker
+ *
+ * @author Stefan Hendriks & the D2TM Team
+ * @www http://www.dune2themaker.com
+ * @copyright Copyright (c) 2002 - 2026 Stefan Hendriks and contributors
+ * @license This software is released under the MIT License. See LICENSE.md.
+ *
+ * Note: Dune 2 is a trademark of Westwood Studios/Electronic Arts.
+ *
+ * This is a non-commercial educational project.
+ */
+
+#include <catch2/catch_test_macros.hpp>
+
+#include "include/PerfLog.hpp"
+
+#include <vector>
+
+namespace {
+
+// one game of one second with one measured part
+void playGame(perf::PerfLog &log, int number, const std::string &result) {
+    log.useGameTime(number, false);
+    log.start(false);
+    log.add(perf::GAME, perf::Part::Draw, 1.0, 1.0);
+    log.setGameTime(std::chrono::seconds(1));
+    log.write({}, {});
+    log.stop(result);
+}
+
+std::vector<std::string> readLines(const std::filesystem::path &path) {
+    std::ifstream file(path);
+    std::vector<std::string> lines;
+    for (std::string line; std::getline(file, line);) {
+        lines.push_back(line);
+    }
+    return lines;
+}
+
+}
+
+TEST_CASE("PerfLog: games of the same setup share one file", "[perflog]") {
+    const auto previous = std::filesystem::current_path();
+    const auto directory = std::filesystem::temp_directory_path() / "d2tm_test_perflog";
+    std::filesystem::remove_all(directory);
+    std::filesystem::create_directory(directory);
+    std::filesystem::current_path(directory);
+
+    for (const auto *settings : {"a", "a", "b"}) {
+        perf::PerfLog log; // every run of the program has its own
+        log.setSetup("My map!", settings);
+        playGame(log, 1, "p1-won");
+        playGame(log, 2, "timeout");
+    }
+
+    std::vector<std::filesystem::path> files;
+    for (const auto &entry : std::filesystem::directory_iterator(directory)) {
+        files.push_back(entry.path());
+    }
+    std::ranges::sort(files);
+    REQUIRE(files.size() == 2);
+    CHECK(files[0].filename().string().starts_with("perf_old_My-map-_"));
+
+    const auto first = readLines(files[0]);
+    const auto second = readLines(files[1]);
+    const auto &shared = first.size() > second.size() ? first : second;
+    REQUIRE(shared.size() == 5); // one header, two games of two runs
+    CHECK(shared[0].starts_with("run,game,result,elapsed_s,"));
+    CHECK(shared[1].find(",1,p1-won,1,old,,draw,") != std::string::npos);
+    CHECK(shared[4].find(",2,timeout,1,old,,draw,") != std::string::npos);
+
+    std::filesystem::current_path(previous);
+    std::filesystem::remove_all(directory);
+}
