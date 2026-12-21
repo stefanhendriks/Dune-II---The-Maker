@@ -487,13 +487,10 @@ std::optional<bool> fold(Condition &condition)
 }
 
 // Puts the mission level into the rule and removes the conditions that always hold. False: the rule can never hold.
-// The conditions of a rule with a function about a worm stay as they are: which worms are asked, and what
-// ready_to_hunt() ends, depend on them.
+// Functions about a worm are never folded, they stay in the rule.
 bool settleRule(AIRule &rule, int missionLevel)
 {
     forEachRuleOperand(rule, [&](Operand &operand) { settle(operand, missionLevel); });
-    if (hasWormCondition(rule.when)) return true;
-
     Condition all{rule.when};
     const std::optional<bool> answer = fold(all);
     if (!answer) {
