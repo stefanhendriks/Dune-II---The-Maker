@@ -31,6 +31,7 @@
 //   DO <function>()                             or DO SET <variable> <value>
 //   PRIORITY <number>
 //   COOLDOWN <brain ticks> [TO <brain ticks>]
+//   ONCE                                        optional: the rule is removed after it did its action one time
 class AIRulesLoader {
 public:
     // Returns false, and says why in errors, when the file or any of its sections can not be read
