@@ -78,7 +78,10 @@ class AIRuleRunner {
 public:
     AIRuleRunner() = default;
 
-    explicit AIRuleRunner(const AIRuleSet &ruleSet);
+    // missionLevel: the campaign mission, 0 in skirmish. It is put into the rules once, also into those that
+    // load_rules() adds: rules that can never hold are left out, conditions that always hold are removed (rules with a
+    // function about a worm keep their conditions). Without one, mission_level() is asked while the rules run.
+    explicit AIRuleRunner(const AIRuleSet &ruleSet, std::optional<int> missionLevel = std::nullopt);
 
     // call once every brain tick. Without controlsWorms only the game rules run.
     void think(const AIBlackboard &blackboard, ScriptMemory &memory, AICommander &commander, bool controlsWorms);
@@ -106,6 +109,7 @@ private:
     std::string m_name; // of the rule set
     std::vector<ScheduledRule> m_rules; // highest priority first
     std::map<std::string, Operand> m_stateVariables; // start values
+    std::optional<int> m_missionLevel;
 
     bool m_constructionUsed = false; // this tick, the construction channel has one action at most
     bool m_starportUsed = false; // this tick, the starport channel has one order at most
@@ -123,6 +127,9 @@ private:
 
     void runGameRule(ScheduledRule &scheduled, const AIBlackboard &blackboard, ScriptMemory &memory,
                      AICommander &commander);
+
+    // puts the mission level into the start values
+    void settleStartValues();
 
     // adds the rules of the files that load_rules() read in this tick
     void addLoadedRules();

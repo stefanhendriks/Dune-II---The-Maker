@@ -224,6 +224,19 @@ std::optional<ScriptValue> valueOf(const Operand &operand, const AIBlackboard &b
     return ScriptValue{blackboard.sandwormCount()};
 }
 
+bool holdsFor(ScriptValue left, CompareOp op, ScriptValue right)
+{
+    switch (op) {
+        case CompareOp::LESS:
+            return left < right;
+        case CompareOp::GREATER:
+            return right < left;
+        case CompareOp::EQUAL:
+            return left == right;
+    }
+    return false;
+}
+
 // a comparison with a variable that was never set does not hold
 template <typename WormTest>
 bool compare(const Comparison &comparison, const AIBlackboard &blackboard, const ScriptMemory &memory,
@@ -231,16 +244,7 @@ bool compare(const Comparison &comparison, const AIBlackboard &blackboard, const
 {
     const std::optional<ScriptValue> left = valueOf(comparison.left, blackboard, memory, wormTest);
     const std::optional<ScriptValue> right = valueOf(comparison.right, blackboard, memory, wormTest);
-    if (!left || !right) return false;
-    switch (comparison.op) {
-        case CompareOp::LESS:
-            return *left < *right;
-        case CompareOp::GREATER:
-            return *right < *left;
-        case CompareOp::EQUAL:
-            return *left == *right;
-    }
-    return false;
+    return left && right && holdsFor(*left, comparison.op, *right);
 }
 
 template <typename WormTest>
@@ -391,51 +395,132 @@ void collect(const Operand &operand, PlayerValues &values)
     }
 }
 
-void collect(const std::vector<Condition> &conditions, PlayerValues &values)
+// every operand in the conditions; Conditions and Visit are const or not, as the caller needs
+template <typename Conditions, typename Visit>
+void forEachOperand(Conditions &conditions, const Visit &visit)
 {
-    for (const Condition &condition : conditions) {
-        if (const auto *group = std::get_if<std::vector<Condition>>(&condition.term)) {
-            collect(*group, values);
-        } else if (const auto *comparison = std::get_if<Comparison>(&condition.term)) {
-            collect(comparison->left, values);
-            collect(comparison->right, values);
+    for (auto &condition : conditions) {
+        if (auto *group = std::get_if<std::vector<Condition>>(&condition.term)) {
+            forEachOperand(*group, visit);
+        } else if (auto *comparison = std::get_if<Comparison>(&condition.term)) {
+            visit(comparison->left);
+            visit(comparison->right);
         }
     }
+}
+
+// every operand that is anywhere in the rule
+template <typename Rule, typename Visit>
+void forEachRuleOperand(Rule &rule, const Visit &visit)
+{
+    forEachOperand(rule.when, visit);
+    for (auto &term : rule.weight.terms) {
+        for (auto &factor : term.factors) {
+            visit(factor);
+        }
+    }
+    if (rule.assignment) visit(rule.assignment->value);
+    if (rule.launch) {
+        if (auto *cell = std::get_if<Operand>(&rule.launch->target)) visit(*cell);
+    }
+    if (rule.reserve) {
+        if (auto *amount = std::get_if<Operand>(&*rule.reserve)) visit(*amount);
+    }
+    for (auto *operand : {&rule.belowPercent, &rule.belowPercentNearFight, &rule.repairRate, &rule.ejectCell, &rule.pauseTicks}) {
+        if (*operand) visit(**operand);
+    }
+    if (rule.threat) {
+        visit(rule.threat->cell);
+        visit(rule.threat->count);
+    }
+}
+
+// mission_level() does not change during a game: it becomes its number, and so does arithmetic on numbers only
+void settle(Operand &operand, int missionLevel)
+{
+    if (const auto *value = std::get_if<PlayerValue>(&operand)) {
+        if (value->sensor == PlayerSensor::MISSION_LEVEL) operand = ScriptValue{missionLevel};
+    } else if (const auto *arithmetic = std::get_if<std::shared_ptr<const Arithmetic>>(&operand)) {
+        Arithmetic settled = **arithmetic;
+        settle(settled.left, missionLevel);
+        settle(settled.right, missionLevel);
+        const auto *left = std::get_if<ScriptValue>(&settled.left);
+        const auto *right = std::get_if<ScriptValue>(&settled.right);
+        if (left && right) {
+            operand = calculate(*left, settled.op, *right);
+        } else {
+            operand = std::make_shared<const Arithmetic>(std::move(settled));
+        }
+    }
+}
+
+// The answer of a condition when it is the same for the whole game, else empty. A group loses the parts that can not
+// change its answer.
+std::optional<bool> fold(Condition &condition)
+{
+    std::optional<bool> answer;
+    if (auto *group = std::get_if<std::vector<Condition>>(&condition.term)) {
+        std::vector<Condition> open; // the parts that are not known
+        bool decided = false; // by a false part of an AND, or a true side of an OR
+        for (Condition &part : *group) {
+            const std::optional<bool> known = fold(part);
+            if (!known) {
+                open.push_back(std::move(part));
+            } else if (*known == condition.anyOf) {
+                decided = true;
+            }
+        }
+        if (decided) {
+            answer = condition.anyOf;
+        } else if (open.empty()) {
+            answer = !condition.anyOf;
+        } else {
+            *group = std::move(open);
+        }
+    } else if (const auto *comparison = std::get_if<Comparison>(&condition.term)) {
+        const auto *left = std::get_if<ScriptValue>(&comparison->left);
+        const auto *right = std::get_if<ScriptValue>(&comparison->right);
+        if (left && right) answer = holdsFor(*left, comparison->op, *right);
+    }
+    if (!answer) return std::nullopt;
+    return *answer != condition.negated;
+}
+
+// Puts the mission level into the rule and removes the conditions that always hold. False: the rule can never hold.
+// The conditions of a rule with a function about a worm stay as they are: which worms are asked, and what
+// ready_to_hunt() ends, depend on them.
+bool settleRule(AIRule &rule, int missionLevel)
+{
+    forEachRuleOperand(rule, [&](Operand &operand) { settle(operand, missionLevel); });
+    if (hasWormCondition(rule.when)) return true;
+
+    Condition all{rule.when};
+    const std::optional<bool> answer = fold(all);
+    if (!answer) {
+        rule.when = std::move(std::get<std::vector<Condition>>(all.term));
+        return true;
+    }
+    rule.when.clear();
+    return *answer;
 }
 
 // every function about the player that is anywhere in the rule
 void collect(const AIRule &rule, PlayerValues &values)
 {
-    collect(rule.when, values);
-    for (const WeightTerm &term : rule.weight.terms) {
-        for (const Operand &factor : term.factors) {
-            collect(factor, values);
-        }
-    }
-    if (rule.assignment) collect(rule.assignment->value, values);
-    if (rule.launch) {
-        if (const auto *cell = std::get_if<Operand>(&rule.launch->target)) collect(*cell, values);
-    }
-    if (rule.reserve) {
-        if (const auto *amount = std::get_if<Operand>(&*rule.reserve)) collect(*amount, values);
-    }
-    for (const auto *operand : {&rule.belowPercent, &rule.belowPercentNearFight, &rule.repairRate, &rule.ejectCell, &rule.pauseTicks}) {
-        if (*operand) collect(**operand, values);
-    }
-    if (rule.threat) {
-        collect(rule.threat->cell, values);
-        collect(rule.threat->count, values);
-    }
+    forEachRuleOperand(rule, [&](const Operand &operand) { collect(operand, values); });
 }
 
 } // namespace
 
-AIRuleRunner::AIRuleRunner(const AIRuleSet &ruleSet) :
+AIRuleRunner::AIRuleRunner(const AIRuleSet &ruleSet, std::optional<int> missionLevel) :
     m_name(ruleSet.name),
-    m_stateVariables(ruleSet.stateVariables)
+    m_stateVariables(ruleSet.stateVariables),
+    m_missionLevel(missionLevel)
 {
-    for (const AIRule &rule : ruleSet.rules) {
-        m_rules.push_back({rule});
+    settleStartValues();
+    for (AIRule rule : ruleSet.rules) {
+        if (m_missionLevel && !settleRule(rule, *m_missionLevel)) continue;
+        m_rules.push_back({std::move(rule)});
     }
     // stable: rules with the same priority keep the order of the file
     std::ranges::stable_sort(m_rules, std::ranges::greater{}, [](const ScheduledRule &scheduled) {
@@ -517,10 +602,13 @@ void AIRuleRunner::addLoadedRules()
         // start values never overwrite: a variable that has a value (or a start value) keeps it
         m_stateVariables.insert(ruleSet.stateVariables.begin(), ruleSet.stateVariables.end());
         for (AIRule &rule : ruleSet.rules) {
+            const bool canHold = !m_missionLevel || settleRule(rule, *m_missionLevel);
             const auto same = std::ranges::find(m_rules, rule.name, [](const ScheduledRule &scheduled) {
                 return scheduled.rule.name;
             });
-            if (same != m_rules.end()) {
+            if (!canHold) {
+                if (same != m_rules.end()) m_rules.erase(same); // replaced by a rule that never runs
+            } else if (same != m_rules.end()) {
                 *same = ScheduledRule{std::move(rule)};
             } else {
                 m_rules.push_back(ScheduledRule{std::move(rule)});
@@ -528,9 +616,19 @@ void AIRuleRunner::addLoadedRules()
         }
     }
     m_loaded.clear();
+    settleStartValues();
     std::ranges::stable_sort(m_rules, std::ranges::greater{}, [](const ScheduledRule &scheduled) {
         return scheduled.rule.priority;
     });
+}
+
+void AIRuleRunner::settleStartValues()
+{
+    if (!m_missionLevel) return;
+
+    for (auto &[name, value] : m_stateVariables) {
+        settle(value, *m_missionLevel);
+    }
 }
 
 std::vector<AIRuleRunner::ScheduledRule *> AIRuleRunner::gameRulesInOrder(const AIBlackboard &blackboard)
