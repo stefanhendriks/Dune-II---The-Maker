@@ -778,8 +778,10 @@ void cSetupSkirmishState::prepareSkirmishGameToPlayAndTransitionToCombatState(in
         }
     }
 
-    Logger::info(COMP_SKIRMISHSETUP, "cSetupSkirmishState", "Shuffling starting positions");
-    std::shuffle(iStartPositions.begin(), iStartPositions.end(), RNG::getGenerator());
+    if (!m_settings->isAutoTest()) { // an auto-test keeps every player on the same start position
+        Logger::info(COMP_SKIRMISHSETUP, "cSetupSkirmishState", "Shuffling starting positions");
+        std::shuffle(iStartPositions.begin(), iStartPositions.end(), RNG::getGenerator());
+    }
 
     if (m_settings->isDebugMode()) {
         Logger::info(COMP_SKIRMISHSETUP, "cSetupSkirmishState", "Starting positions after shuffling:");
@@ -880,7 +882,9 @@ void cSetupSkirmishState::prepareSkirmishGameToPlayAndTransitionToCombatState(in
         // from here, ignore non playable factions
         if (!playableFaction) continue;
 
-        pPlayer->setFocusCell(iStartPositions[p]);
+        // the auto-test has 3 computer players on a map with 3 start positions: the watcher takes none
+        const int startIndex = (m_settings->isAutoTest() && p != HUMAN) ? p - 1 : p;
+        pPlayer->setFocusCell(iStartPositions[startIndex]);
 
         // Set map position
         if (p == HUMAN) {
@@ -1320,6 +1324,41 @@ void cSetupSkirmishState::onMouseLeftButtonClickedAtMapList(const cRectangle &se
             iDrawY += mapItemButtonHeight + 15;
         }
     }
+}
+
+bool cSetupSkirmishState::startAutoTestGame()
+{
+    // the same configuration for every game, so the games (and the two skirmish brains) can be compared
+    static constexpr const char *MAP_TITLE = "Focal Point";
+    static constexpr std::array HOUSES = {houseID::ATREIDES, houseID::HARKONNEN, houseID::ORDOS};
+
+    iSkirmishMap = -1;
+    for (int i = 1; i <= m_previewMaps->getMapCount(); i++) {
+        const s_PreviewMap *map = m_previewMaps->getMap(i);
+        if (map->validMap && map->name == MAP_TITLE) {
+            iSkirmishMap = i;
+        }
+    }
+    if (iSkirmishMap < 0) return false;
+
+    iStartingPoints = 3;
+    m_spectator = true;
+    for (int p = 1; p < AI_CPU5; p++) {
+        s_SkirmishPlayer &player = skirmishPlayer[p];
+        player.bPlaying = p <= static_cast<int>(HOUSES.size());
+        if (!player.bPlaying) continue;
+        player.iHouse = HOUSES[p - 1];
+        player.iCredits = 5000;
+        player.startingUnits = 3;
+        player.team = p + 1;
+    }
+    spawnWorms = 2;
+    spawnBlooms = true;
+    detonateBlooms = true;
+    techLevel = 9;
+
+    prepareSkirmishGameToPlayAndTransitionToCombatState(iSkirmishMap);
+    return true;
 }
 
 void cSetupSkirmishState::surpriseMe()

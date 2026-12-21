@@ -22,7 +22,9 @@
 #include <filesystem>
 #include <format>
 #include <fstream>
+#include <optional>
 #include <string>
+#include <system_error>
 
 // CPU time measurement of a skirmish: PerfScope times a piece of code, PerfLog adds the times up per player and part
 // and writes them to a CSV file once per second. Only for the main thread. Nothing is recorded until start().
@@ -66,17 +68,38 @@ public:
         char stamp[32] = {};
         std::strftime(stamp, sizeof(stamp), "%Y%m%d-%H%M%S", std::localtime(&now));
 
-        std::string path = std::format("perf_{}_{}.csv", m_brain, stamp);
+        const std::string game = m_gameNumber ? std::format("game{}_", *m_gameNumber) : std::string();
+        std::string path = std::format("perf_{}_{}{}.csv", m_brain, game, stamp);
         for (int i = 2; std::filesystem::exists(path); i++) {
-            path = std::format("perf_{}_{}_{}.csv", m_brain, stamp, i);
+            path = std::format("perf_{}_{}{}_{}.csv", m_brain, game, stamp, i);
         }
         m_file.open(path);
+        m_path = path;
         m_file << "elapsed_s,brain,player,part,calls,total_ms,self_ms,avg_ms,max_ms,units,structures\n";
         m_entries = {};
-        m_start = m_intervalStart = Clock::now();
+        m_start = m_intervalStart = clockNow();
     }
 
     void stop() { m_file.close(); }
+
+    // as above, and appends how the game ended to the file name
+    void stop(const std::string &result) {
+        if (!isActive()) return;
+        m_file.close();
+        std::filesystem::path renamed = m_path;
+        renamed.replace_filename(std::format("{}_{}.csv", m_path.stem().string(), result));
+        std::error_code error; // keeps the old name when renaming fails
+        std::filesystem::rename(m_path, renamed, error);
+    }
+
+    // for a simulation that runs faster than real time: the file name gets the game number, and elapsed_s
+    // and the intervals follow the game time set with setGameTime()
+    void useGameTime(int gameNumber) {
+        m_gameNumber = gameNumber;
+        m_gameTime = Clock::time_point{};
+    }
+
+    void setGameTime(std::chrono::milliseconds sinceStart) { m_gameTime = Clock::time_point{} + sinceStart; }
 
     void add(int player, Part part, double totalMs, double selfMs) {
         if (player < GAME || player >= PLAYERS) return;
@@ -87,11 +110,11 @@ public:
         entry.maxMs = std::max(entry.maxMs, totalMs);
     }
 
-    bool isIntervalOver() const { return isActive() && Clock::now() - m_intervalStart >= std::chrono::seconds(1); }
+    bool isIntervalOver() const { return isActive() && clockNow() - m_intervalStart >= std::chrono::seconds(1); }
 
     // game: the counts of all players; players: the counts of each player
     void write(const Context &game, const std::array<Context, PLAYERS> &players) {
-        const double elapsed = std::chrono::duration<double>(Clock::now() - m_start).count();
+        const double elapsed = std::chrono::duration<double>(clockNow() - m_start).count();
         for (int player = GAME; player < PLAYERS; player++) {
             const Context &context = player == GAME ? game : players[player];
             for (int part = 0; part < static_cast<int>(Part::COUNT); part++) {
@@ -105,10 +128,12 @@ public:
         }
         m_file.flush();
         m_entries = {};
-        m_intervalStart = Clock::now();
+        m_intervalStart = clockNow();
     }
 
 private:
+    Clock::time_point clockNow() const { return m_gameTime.value_or(Clock::now()); }
+
     struct Entry {
         int calls = 0;
         double totalMs = 0;
@@ -121,6 +146,9 @@ private:
     std::string m_brain;
     Clock::time_point m_start;
     Clock::time_point m_intervalStart;
+    std::filesystem::path m_path;
+    std::optional<int> m_gameNumber;
+    std::optional<Clock::time_point> m_gameTime;
 };
 
 class PerfScope {

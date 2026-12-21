@@ -349,6 +349,7 @@ void cGame::applySettings(std::unique_ptr<InitialGameSettings> gs)
     m_gameSettings->m_disableReinforcements = gs->disableReinforcements;
     m_gameSettings->m_noAiRest = gs->noAiRest;
     m_gameSettings->m_skirmishRules = gs->skirmishRules;
+    m_gameSettings->m_autoTest = gs->autoTest;
     m_gameSettings->m_drawUsages = gs->drawUsages;
     m_gameSettings->m_fogOfWarEnabled = gs->fogOfWarEnabled;
     m_gameSettings->m_playCreditsSound = gs->playCreditsSound;
@@ -602,6 +603,10 @@ void cGame::run()
     screenTexture = m_sdlDrawer->createRenderTargetTexture(m_gameSettings->m_screenW, m_gameSettings->m_screenH);
     m_services->screenTexture = screenTexture;
     startNetworkIfRequested();
+    if (m_gameSettings->isAutoTest()) {
+        runAutoTest();
+        return;
+    }
     SDL_Event event;
     while (m_gameSettings->m_playing) {
         if (m_focusManager->isGameWindowActive()) {
@@ -669,6 +674,78 @@ void cGame::run()
         m_sdlDrawer->renderSprite(actualRenderer, m_screenShake->getX(), m_screenShake->getY());
         SDL_RenderPresent(renderer);
         m_timeManager->waitForCPU(); // wait for CPU to catch up, so we don't run too fast
+    }
+}
+
+/**
+ * Plays computer-only skirmishes one after the other, as fast as the machine can: every frame advances the game
+ * time as far as a frame at 60 FPS does. The frames are drawn, as game logic may depend on that, but never shown,
+ * so there is no waiting for vsync or the clock.
+ */
+void cGame::runAutoTest()
+{
+    static constexpr int GAMES = 5;
+    static constexpr uint64_t FRAME_MS = 16;
+    static constexpr uint64_t TIME_LIMIT_MS = 15 * 60 * 1000; // game time
+
+    perf::PerfLog &perfLog = perf::PerfLog::instance();
+    uint64_t now = SDL_GetTicks();
+    m_timeManager->setGlobalSpeed(5);
+    m_timeManager->processTime(now);
+
+    for (int game = 1; game <= GAMES && m_gameSettings->m_playing; game++) {
+        missionInit();
+        perfLog.useGameTime(game);
+        setState(eGameState::SETUPSKIRMISH);
+        auto *setup = dynamic_cast<cSetupSkirmishState *>(m_stateMachine->getCurrentState());
+        if (setup == nullptr || !setup->startAutoTestGame()) {
+            Logger::error(COMP_GAME, "runAutoTest", "Could not start the skirmish of the auto-test");
+            return;
+        }
+        transitionStateIfRequired();
+
+        const uint64_t start = now;
+        std::string result = "aborted";
+        while (m_gameSettings->m_playing) {
+            SDL_Event event;
+            while (SDL_PollEvent(&event)) {
+                if (event.type == SDL_EVENT_QUIT) m_gameSettings->m_playing = false;
+            }
+
+            now += FRAME_MS;
+            perfLog.setGameTime(std::chrono::milliseconds(now - start));
+            m_timeManager->processTime(now);
+            m_stateMachine->getCurrentState()->update();
+
+            m_sdlDrawer->beginDrawingToTexture(actualRenderer);
+            m_sdlDrawer->renderClearToColor();
+            drawState();
+            transitionStateIfRequired();
+            shakeScreenAndBlitBuffer();
+            m_sdlDrawer->endDrawingToTexture();
+            SDL_FlushRenderer(renderer);
+
+            // AI players only, the human is a spectator
+            int alive = 0;
+            std::string winner = "nobody";
+            for (int p = 1; p < AI_CPU5; p++) {
+                cPlayer *player = m_gameObjectsContext->getPlayer(p);
+                if (player->isAlive()) {
+                    alive++;
+                    winner = std::format("p{}", p);
+                }
+            }
+            if (alive <= 1) {
+                result = winner + "-won";
+                break;
+            }
+            if (now - start >= TIME_LIMIT_MS) {
+                result = "timeout";
+                break;
+            }
+        }
+        Logger::info(COMP_GAME, "runAutoTest", "Game {} ended: {} after {} s game time", game, result, (now - start) / 1000);
+        perfLog.stop(result);
     }
 }
 

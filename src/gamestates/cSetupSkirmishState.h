@@ -63,6 +63,9 @@ struct s_SkirmishPlayer {
 class cSetupSkirmishState : public cGameState {
 
 public:
+    // sets up and starts the fixed skirmish of the auto-test, false when its map is missing
+    bool startAutoTestGame();
+
     explicit cSetupSkirmishState(sGameServices* services, cPreviewMaps* previewMaps, s_DataCampaign* dataCompaign);
     ~cSetupSkirmishState() override;
 
