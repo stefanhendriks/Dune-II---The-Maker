@@ -47,6 +47,8 @@ private:
         NOAIREST,
         NORULES,
         AUTOTEST,
+        IN_GAME_DURATION,
+        NUMBER_PARTY,
         USAGES,
         PAUSE_WHEN_LOSING_FOCUS,
         FOG_OF_WAR,

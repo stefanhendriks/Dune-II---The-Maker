@@ -51,6 +51,8 @@ struct InitialGameSettings {
     // TODO(#2069) - remove -norules and the old brain pipeline once the ECA rules replace it
     bool noRules = false;
     bool autoTest = false;
+    int autoTestMinutes = 15; // game time per game
+    int autoTestGames = 5;
     bool drawUsages = false;
     bool fogOfWarEnabled = false;
     bool pauseWhenLosingFocus = false;

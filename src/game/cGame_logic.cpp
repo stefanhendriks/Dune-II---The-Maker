@@ -350,6 +350,8 @@ void cGame::applySettings(std::unique_ptr<InitialGameSettings> gs)
     m_gameSettings->m_noAiRest = gs->noAiRest;
     m_gameSettings->m_noRules = gs->noRules;
     m_gameSettings->m_autoTest = gs->autoTest;
+    m_gameSettings->m_autoTestMinutes = gs->autoTestMinutes;
+    m_gameSettings->m_autoTestGames = gs->autoTestGames;
     m_gameSettings->m_drawUsages = gs->drawUsages;
     m_gameSettings->m_fogOfWarEnabled = gs->fogOfWarEnabled;
     m_gameSettings->m_playCreditsSound = gs->playCreditsSound;
@@ -689,15 +691,15 @@ void cGame::run()
  */
 void cGame::runAutoTest(cSetupSkirmishState &setup)
 {
-    static constexpr int GAMES = 5;
+    const int games = m_gameSettings->getAutoTestGames();
     static constexpr uint64_t FRAME_MS = 16;
-    static constexpr uint64_t TIME_LIMIT_MS = 15 * 60 * 1000; // game time
+    const uint64_t timeLimitMs = m_gameSettings->getAutoTestMinutes() * 60ULL * 1000; // game time
 
     perf::PerfLog &perfLog = perf::PerfLog::instance();
     uint64_t now = SDL_GetTicks();
     m_timeManager->setGlobalSpeed(5);
 
-    for (int game = 1; game <= GAMES && m_gameSettings->m_playing; game++) {
+    for (int game = 1; game <= games && m_gameSettings->m_playing; game++) {
         // every game, also the first, starts from the menu so that all of them begin the same way. The setup screen
         // is kept, with the configuration the player made
         setState(eGameState::MENU);
@@ -741,7 +743,7 @@ void cGame::runAutoTest(cSetupSkirmishState &setup)
                 result = winner + "-won";
                 break;
             }
-            if (now - start >= TIME_LIMIT_MS) {
+            if (now - start >= timeLimitMs) {
                 result = "timeout";
                 break;
             }
