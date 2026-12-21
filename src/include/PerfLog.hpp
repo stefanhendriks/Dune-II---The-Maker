@@ -69,7 +69,7 @@ public:
         char stamp[32] = {};
         std::strftime(stamp, sizeof(stamp), "%Y%m%d-%H%M%S", std::localtime(&now));
 
-        const std::string game = m_gameNumber ? std::format("game{}_", *m_gameNumber) : std::string();
+        const std::string game = m_gameNumber ? std::format("{}game{}_", m_noDraw ? "nodraw_" : "", *m_gameNumber) : std::string();
         std::string path = std::format("perf_{}_{}{}.csv", m_brain, game, stamp);
         for (int i = 2; std::filesystem::exists(path); i++) {
             path = std::format("perf_{}_{}{}_{}.csv", m_brain, game, stamp, i);
@@ -96,8 +96,9 @@ public:
 
     // for a simulation that runs faster than real time: the file name gets the game number, and elapsed_s
     // and the intervals follow the game time set with setGameTime()
-    void useGameTime(int gameNumber) {
+    void useGameTime(int gameNumber, bool noDraw) {
         m_gameNumber = gameNumber;
+        m_noDraw = noDraw;
         m_gameTime = Clock::time_point{};
     }
 
@@ -152,6 +153,7 @@ private:
     Clock::time_point m_intervalStart;
     std::filesystem::path m_path;
     std::optional<int> m_gameNumber;
+    bool m_noDraw = false;
     std::optional<Clock::time_point> m_gameTime;
 };
 

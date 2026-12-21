@@ -49,6 +49,7 @@ private:
         AUTOTEST,
         IN_GAME_DURATION,
         NUMBER_PARTY,
+        NODRAW,
         USAGES,
         PAUSE_WHEN_LOSING_FOCUS,
         FOG_OF_WAR,

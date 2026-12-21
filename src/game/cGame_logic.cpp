@@ -352,6 +352,7 @@ void cGame::applySettings(std::unique_ptr<InitialGameSettings> gs)
     m_gameSettings->m_autoTest = gs->autoTest;
     m_gameSettings->m_autoTestMinutes = gs->autoTestMinutes;
     m_gameSettings->m_autoTestGames = gs->autoTestGames;
+    m_gameSettings->m_autoTestNoDraw = gs->autoTestNoDraw;
     m_gameSettings->m_drawUsages = gs->drawUsages;
     m_gameSettings->m_fogOfWarEnabled = gs->fogOfWarEnabled;
     m_gameSettings->m_playCreditsSound = gs->playCreditsSound;
@@ -704,7 +705,7 @@ void cGame::runAutoTest(cSetupSkirmishState &setup)
         // is kept, with the configuration the player made
         setState(eGameState::MENU);
         missionInit();
-        perfLog.useGameTime(game);
+        perfLog.useGameTime(game, m_gameSettings->isAutoTestNoDraw());
         setup.startAgain();
         transitionStateIfRequired();
 
@@ -721,13 +722,17 @@ void cGame::runAutoTest(cSetupSkirmishState &setup)
             m_timeManager->processTime(now);
             m_stateMachine->getCurrentState()->update();
 
-            m_sdlDrawer->beginDrawingToTexture(actualRenderer);
-            m_sdlDrawer->renderClearToColor();
-            drawState();
-            transitionStateIfRequired();
-            shakeScreenAndBlitBuffer();
-            m_sdlDrawer->endDrawingToTexture();
-            SDL_FlushRenderer(renderer);
+            if (m_gameSettings->isAutoTestNoDraw()) {
+                transitionStateIfRequired();
+            } else {
+                m_sdlDrawer->beginDrawingToTexture(actualRenderer);
+                m_sdlDrawer->renderClearToColor();
+                drawState();
+                transitionStateIfRequired();
+                shakeScreenAndBlitBuffer();
+                m_sdlDrawer->endDrawingToTexture();
+                SDL_FlushRenderer(renderer);
+            }
 
             // AI players only, the human is a spectator
             int alive = 0;
@@ -748,7 +753,8 @@ void cGame::runAutoTest(cSetupSkirmishState &setup)
                 break;
             }
         }
-        Logger::info(COMP_GAME, "runAutoTest", "Game {} ended: {} after {} s game time", game, result, (now - start) / 1000);
+        Logger::info(COMP_GAME, "runAutoTest", "Game {} ended: {} after {} s game time{}", game, result, (now - start) / 1000,
+                     m_gameSettings->isAutoTestNoDraw() ? " (nodraw)" : "");
         perfLog.stop(result);
     }
 }

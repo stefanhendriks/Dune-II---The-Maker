@@ -114,6 +114,9 @@ public:
     int getAutoTestGames() const {
         return m_autoTestGames;
     }
+    bool isAutoTestNoDraw() const {
+        return m_autoTestNoDraw;
+    }
     // a skirmish the human only watches
     bool isSpectator() const {
         return m_skirmish && m_spectator;
@@ -179,6 +182,7 @@ private:
     bool m_autoTest = false;
     int m_autoTestMinutes = 15;
     int m_autoTestGames = 5;
+    bool m_autoTestNoDraw = false;
     // resolution of the game
     int m_screenW;
     int m_screenH;
