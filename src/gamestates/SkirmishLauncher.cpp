@@ -14,6 +14,7 @@
  */
 
 #include "gamestates/SkirmishLauncher.hpp"
+#include "include/PerfLog.hpp"
 #include "gameobjects/players/HouseID.hpp"
 #include "gameobjects/structures/StructureID.hpp"
 #include "gameobjects/map/TerrainTypes.hpp"
@@ -430,6 +431,8 @@ void SkirmishLauncher::launch(const SkirmishSetup &setup, int iSkirmishMap)
     else {
         Logger::info(COMP_SKIRMISHSETUP, "SkirmishLauncher", "Skirmish game without sandworms");
     }
+
+    perf::PerfLog::instance().stop(); // a new game gets a new file
 
     auto drawManager = m_services->drawManager;
     drawManager->missionInit();
