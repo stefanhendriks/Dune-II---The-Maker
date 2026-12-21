@@ -974,7 +974,7 @@ TEST_CASE("AIRulesLoader reads every example in resources/bin/examples without e
         CHECK(errors.empty());
         count++;
     }
-    CHECK(count == 30); // 01 up to and including 29, where 29 has a package file; a new example is added to docs/ai-rules-examples.md and here
+    CHECK(count == 31); // 01 up to and including 30, where 29 has a package file; a new example is added to docs/ai-rules-examples.md and here
 }
 
 TEST_CASE("AIRulesLoader reads scout()", "[ai][rules]")

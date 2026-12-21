@@ -1,0 +1,23 @@
+; Example 30: a rule that runs only once
+; A line ONCE (no value) removes the rule from the running rules after it did its action one time, so it is
+; never checked again. A rule whose action did nothing (for example no money to train) stays and tries again.
+; Every copy of a FOR rule is a rule of its own: each one is removed after its own action.
+; When load_rules() reads this file again, the rules come back.
+
+[Meta]
+name = "Example 30 Once"
+
+[Rule: Opening harvester]
+WHEN can_afford_entity(HARVESTER)
+DO train_unit(HARVESTER)
+PRIORITY 2
+COOLDOWN 0
+ONCE
+
+[Rule: First $s]
+FOR s IN WINDTRAP, REFINERY
+WHEN construction_yard_idle() AND can_afford_entity($s)
+DO build_structure($s)
+PRIORITY 1
+COOLDOWN 0
+ONCE
