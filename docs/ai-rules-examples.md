@@ -33,5 +33,6 @@ Small example rule files to learn the rule language. Each file teaches one idea 
 | `27_repair_rate.brn` | `set_repair_rate()`: repair units faster while the base is under attack. |
 | `28_saboteur.brn` | `select_squad_target(ENEMY_STRUCTURE)`: walk the saboteur into an enemy structure. |
 | `29_load_rules.brn` | `load_rules()`: load a package of rules while playing (`29_load_rules_package.brn`), and how a rule guards itself from loading again. |
+| `30_once.brn` | `ONCE`: a rule that is removed after it did its action one time, also per `FOR` item. |
 
 A test loads every file in the folder, so the examples always match the real rule language.
