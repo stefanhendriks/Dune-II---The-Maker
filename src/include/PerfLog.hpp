@@ -15,6 +15,8 @@
 
 #pragma once
 
+#include "utils/Log.h"
+
 #include <algorithm>
 #include <array>
 #include <cctype>
@@ -108,6 +110,9 @@ public:
         std::error_code error;
         const bool isNew = !std::filesystem::exists(m_path, error) || std::filesystem::file_size(m_path, error) == 0;
         std::ofstream file(m_path, std::ios::app);
+        if (!file) {
+            Logger::warn(COMP_GAME, "PerfLog", "Could not open {}, the rows of game {} are lost", m_path.string(), m_game);
+        }
         if (isNew) {
             file << "run,game,result,elapsed_s,brain,player,part,calls,total_ms,self_ms,avg_ms,max_ms,units,structures\n";
         }
