@@ -203,7 +203,7 @@ void cHandleArgument::printInstructions() const
     std::cout << "---------\n\n";
     std::cout << "-debug                 - Run in debug mode\n";
     std::cout << "-debug-units           - Draw additional debug info about units\n";
-    std::cout << "--auto-test            - With -debug: the skirmish you start is replayed without you, as fast as possible, writing perf_*.csv, then exit\n";
+    std::cout << "--auto-test            - With -debug: the skirmish you start is replayed without you, as fast as possible, adding to perf_*.csv, then exit\n";
     std::cout << "--in_game_duration <m> - With --auto-test: game minutes per game (default 15)\n";
     std::cout << "--number_party <n>     - With --auto-test: number of games (default 5)\n";
     std::cout << "-nodraw                - With --auto-test: draw nothing once a skirmish is started\n";
