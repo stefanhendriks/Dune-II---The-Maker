@@ -52,6 +52,7 @@ private:
     // on the first think(): a scenario sets the player's house after its brain is created
     void loadRules();
     void onEntityDiscovered(const CommonEvent &event);
+    void raiseWhenNearBase(const CommonEvent &event);
     void forgetTarget(SquadDestination enemy);
     void onUnitEvent(eGameEventType eventType, const CommonEvent &event);
     void onDamaged(const DamagedEvent &event);

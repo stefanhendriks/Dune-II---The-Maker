@@ -18,6 +18,7 @@
 #include "context/cGameObjectContext.h"
 #include "context/cInfoContext.h"
 #include "game/cGameSettings.h"
+#include "gameobjects/map/MapGeometry.hpp"
 #include "gameobjects/players/cPlayer.h"
 #include "gameobjects/structures/cAbstractStructure.h"
 #include "gameobjects/units/cUnit.h"
@@ -144,8 +145,9 @@ void cPlayerBrainRules::onDamaged(const DamagedEvent &event)
 // player (worms do not count)
 void cPlayerBrainRules::onEntityDiscovered(const CommonEvent &event)
 {
-    if (m_enemyDetected) return;
     if (event.entityType == eBuildType::UNIT && toUnitTypeID(event.entitySpecificType) == unitTypeID::SANDWORM) return;
+    if (m_rules == Rules::SKIRMISH) raiseWhenNearBase(event);
+    if (m_enemyDetected) return;
 
     if (event.player == player) {
         if (event.entityType == eBuildType::UNIT) {
@@ -165,6 +167,24 @@ void cPlayerBrainRules::onEntityDiscovered(const CommonEvent &event)
     } else if (event.entityType == eBuildType::STRUCTURE) {
         cAbstractStructure *structure = m_objects->getStructure(event.entityID);
         m_enemyDetected = structure && structure->isValid() && structure->getPlayer() == player;
+    }
+}
+
+// as the skirmish brain: an enemy unit that the player sees near its construction yard is a threat before it shoots
+void cPlayerBrainRules::raiseWhenNearBase(const CommonEvent &event)
+{
+    if (event.player != player || event.entityType != eBuildType::UNIT) return;
+    cUnit *unit = m_objects->getUnit(event.entityID);
+    if (!unit->isValid() || unit->getPlayer()->isSameTeamAs(player)) return;
+
+    for (int i = 0; i < MAX_STRUCTURES; i++) {
+        cAbstractStructure *structure = m_objects->getStructure(i);
+        if (!structure || !structure->isValid() || structure->getPlayer() != player) continue;
+        if (structure->getType() != structureID::CONSTYARD) continue;
+        if (m_objects->getMapGeometry()->distance(structure->getCell(), event.atCell) >= m_aiParameters.shared.baseDefenseRadius) continue;
+
+        m_sensors.raise(m_scriptMemory, EventSensors::ENEMY_NEAR_BASE, event.atCell);
+        return;
     }
 }
 

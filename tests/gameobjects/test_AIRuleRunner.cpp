@@ -3183,6 +3183,18 @@ TEST_CASE("Shipped skirmish brain rules - the end game goes for an enemy that wa
     REQUIRE(std::ranges::contains(rules.commander.targets, brains::SquadTarget::ANY_ENEMY));
 }
 
+TEST_CASE("Shipped skirmish brain rules - units are sent to an enemy seen near the base", "[ai][skirmish]")
+{
+    ShippedSkirmishBrainRules rules;
+    rules.memory.setVar("threat_cell", brains::ScriptValue{123});
+    rules.memory.setVar("enemy_near_base", brains::ScriptValue{1});
+    rules.ticks(1);
+    REQUIRE(rules.commander.threats.size() == 1);
+    REQUIRE(std::get<0>(rules.commander.threats[0]) == brains::CellId{123});
+    REQUIRE(std::get<1>(rules.commander.threats[0]) >= 2);
+    REQUIRE(rules.memory.getVar("enemy_near_base") == brains::ScriptValue{0});
+}
+
 TEST_CASE("Shipped skirmish brain rules - the death hand is fired when ready", "[ai][skirmish]")
 {
     ShippedSkirmishBrainRules rules;
