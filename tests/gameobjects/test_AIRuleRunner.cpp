@@ -3122,6 +3122,24 @@ TEST_CASE("Shipped skirmish brain rules - a complete wave is sent to the enemy",
     REQUIRE(rules.commander.selected.size() == 4);
 }
 
+TEST_CASE("Shipped skirmish brain rules - the saboteur is sent to an enemy structure", "[ai][skirmish]")
+{
+    ShippedSkirmishBrainRules rules;
+    const brains::SquadId squad{8};
+    rules.blackboard.idleUnits = {{unitTypeID::SABOTEUR, 1}};
+    rules.ticks(1);
+    REQUIRE(std::ranges::contains(rules.commander.assigned, std::pair{squad, unitTypeID::SABOTEUR}));
+
+    rules.blackboard.idleUnits.clear();
+    rules.blackboard.squadSizes[squad] = 1;
+    rules.ticks(1);
+    REQUIRE(std::ranges::contains(rules.commander.selected, squad));
+
+    rules.blackboard.squadTargets = {squad};
+    rules.ticks(1);
+    REQUIRE(std::ranges::contains(rules.commander.moved_squads, squad));
+}
+
 TEST_CASE("Shipped skirmish brain rules - the death hand is fired when ready", "[ai][skirmish]")
 {
     ShippedSkirmishBrainRules rules;
