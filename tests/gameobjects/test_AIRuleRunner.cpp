@@ -3140,6 +3140,24 @@ TEST_CASE("Shipped skirmish brain rules - the saboteur is sent to an enemy struc
     REQUIRE(std::ranges::contains(rules.commander.moved_squads, squad));
 }
 
+TEST_CASE("Shipped skirmish brain rules - an incomplete wave attacks after its waiting time", "[ai][skirmish]")
+{
+    ShippedSkirmishBrainRules rules;
+    rules.blackboard.enemyDetected = true;
+    rules.blackboard.buildableUnits = {unitTypeID::SIEGETANK, unitTypeID::TANK};
+    rules.blackboard.time = 100;
+    rules.ticks(15); // a wave starts after a delay of at least 10 ticks
+    const brains::SquadId wave{1};
+    rules.blackboard.squadSizes[wave] = 1;
+    rules.blackboard.squadUnits[{wave, unitTypeID::SIEGETANK}] = 1; // the tank stays missing
+    rules.ticks(1);
+    REQUIRE_FALSE(std::ranges::contains(rules.commander.selected, wave));
+
+    rules.blackboard.time = 100000;
+    rules.ticks(1);
+    REQUIRE(std::ranges::contains(rules.commander.selected, wave));
+}
+
 TEST_CASE("Shipped skirmish brain rules - the death hand is fired when ready", "[ai][skirmish]")
 {
     ShippedSkirmishBrainRules rules;
