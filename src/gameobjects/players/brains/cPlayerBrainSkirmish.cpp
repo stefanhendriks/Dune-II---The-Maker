@@ -88,7 +88,7 @@ cPlayerBrainSkirmish::cPlayerBrainSkirmish(cPlayer *player) :
 
     // see cPlayerBrain: a player may not have its infos yet
     if (player->getInfos() != nullptr) {
-        m_ruleRunner = AIRuleRunner(player->getInfos()->getSkirmishRules());
+        m_ruleRunner = AIRuleRunner(player->getInfos()->getSkirmishRules(), 0); // a skirmish has no missions
     }
 }
 
