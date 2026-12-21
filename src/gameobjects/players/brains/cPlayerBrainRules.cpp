@@ -40,7 +40,7 @@ void cPlayerBrainRules::loadRules()
     const AIRuleSet &ruleSet = m_rules == Rules::CAMPAIGN ? infos.getCampaignRules(player->getHouse())
                                : m_rules == Rules::SKIRMISH ? infos.getSkirmishBrainRules()
                                                             : infos.getEmptyRules();
-    m_ruleRunner = AIRuleRunner(ruleSet);
+    m_ruleRunner = AIRuleRunner(ruleSet, m_blackboard->missionLevel());
     for (const auto &[alarm, ticks] : ruleSet.alarmTicks) {
         m_sensors.setTimeout(alarm, ticks);
     }
