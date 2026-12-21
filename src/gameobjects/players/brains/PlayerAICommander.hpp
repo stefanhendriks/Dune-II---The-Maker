@@ -96,9 +96,9 @@ private:
     cUnit *enemyOn(int cell) const;
     bool placeAt(int cell, structureID type);
     void moveOwnIdleUnitsAside(int cell, structureID type);
-    bool selectEnemyTarget(SquadId squad);
-    std::optional<StructureId> findEnemyStructure() const;
-    std::optional<UnitId> findEnemyUnit() const;
+    bool selectEnemyTarget(SquadId squad, bool seenOnly);
+    std::optional<StructureId> findEnemyStructure(bool seenOnly) const;
+    std::optional<UnitId> findEnemyUnit(bool seenOnly) const;
     std::optional<int> targetCell(const SpecialDestination &destination) const;
 
     cPlayer *m_player;

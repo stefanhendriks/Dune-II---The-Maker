@@ -1194,15 +1194,17 @@ private:
         }
     }
 
-    // select_squad_target(RANDOM_CELL), select_squad_target(ENEMY) or select_squad_target(ENEMY_STRUCTURE)
+    // select_squad_target(RANDOM_CELL), select_squad_target(ENEMY), (ENEMY_STRUCTURE) or (ANY_ENEMY)
     void readSelectSquadTarget(AIRule& rule, const std::vector<std::string>& words)
     {
         rule.action = RuleAction::SELECT_SQUAD_TARGET;
-        if (words.size() != 4 || words[1] != "(" || words[3] != ")" || (words[2] != "RANDOM_CELL" && words[2] != "ENEMY" && words[2] != "ENEMY_STRUCTURE")) {
-            fail("select_squad_target() needs RANDOM_CELL, ENEMY or ENEMY_STRUCTURE");
+        if (words.size() != 4 || words[1] != "(" || words[3] != ")" || (words[2] != "RANDOM_CELL" && words[2] != "ENEMY" && words[2] != "ENEMY_STRUCTURE" && words[2] != "ANY_ENEMY")) {
+            fail("select_squad_target() needs RANDOM_CELL, ENEMY, ENEMY_STRUCTURE or ANY_ENEMY");
         } else {
             if (words[2] == "ENEMY") {
                 rule.squadTarget = brains::SquadTarget::ENEMY;
+            } else if (words[2] == "ANY_ENEMY") {
+                rule.squadTarget = brains::SquadTarget::ANY_ENEMY;
             } else if (words[2] == "ENEMY_STRUCTURE") {
                 rule.squadTarget = brains::SquadTarget::ENEMY_STRUCTURE;
             } else {
