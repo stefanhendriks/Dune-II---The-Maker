@@ -34,6 +34,7 @@ const std::map<std::string, cHandleArgument::Options> cHandleArgument::optionStr
     {"-noreinforcements",       Options::NOREINFORCEMENTS},
     {"-noairest",               Options::NOAIREST},
     {"-norules",                Options::NORULES},
+    {"--auto-test",             Options::AUTOTEST},
     {"-screenWidth",            Options::SCREENX},
     {"-screenHeight",           Options::SCREENY},
     {"-usages",                 Options::USAGES},
@@ -115,6 +116,9 @@ int cHandleArgument::handleArguments(int argc, char *argv[], InitialGameSettings
             case Options::NORULES:
                 settings->noRules = true;
                 break;
+            case Options::AUTOTEST:
+                settings->autoTest = true;
+                break;
             case Options::SCREENX:
                 if ((i + 1) < argc) {
                     i++;
@@ -184,6 +188,7 @@ void cHandleArgument::printInstructions() const
     std::cout << "---------\n\n";
     std::cout << "-debug                 - Run in debug mode\n";
     std::cout << "-debug-units           - Draw additional debug info about units\n";
+    std::cout << "--auto-test            - With -debug: play 5 computer-only skirmishes as fast as possible, write perf_*.csv, exit\n";
     std::cout << "-noai                  - Disable player AI's\n";
     std::cout << "-nowormai              - Disable worm AI\n";
     std::cout << "-oneai                 - Disable all but one player AI\n";

@@ -142,6 +142,7 @@ public:
     // void loadSkirmishMaps() const;
     void loadScenario();
 
+    void runAutoTest();
     void run();			            // run the game (MAIN LOOP)
 
     void initiateFadingOut();        // fade out with current screen_bmp, this is a little game loop itself!

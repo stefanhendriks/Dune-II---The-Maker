@@ -182,8 +182,10 @@ void SkirmishLauncher::launch(const SkirmishSetup &setup, int iSkirmishMap)
         }
     }
 
-    Logger::info(COMP_SKIRMISHSETUP, "SkirmishLauncher", "Shuffling starting positions");
-    std::shuffle(iStartPositions.begin(), iStartPositions.end(), RNG::getGenerator());
+    if (!m_settings->isAutoTest()) { // an auto-test keeps every player on the same start position
+        Logger::info(COMP_SKIRMISHSETUP, "SkirmishLauncher", "Shuffling starting positions");
+        std::shuffle(iStartPositions.begin(), iStartPositions.end(), RNG::getGenerator());
+    }
 
     if (m_settings->isDebugMode()) {
         Logger::info(COMP_SKIRMISHSETUP, "SkirmishLauncher", "Starting positions after shuffling:");
