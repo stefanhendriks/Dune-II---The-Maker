@@ -179,6 +179,12 @@ COOLDOWN 0
 ; Construction: place what is finished, keep the power up, rebuild what was destroyed, then the
 ; build order. No concrete is laid, as the skirmish brain lays none.
 ; ---------------------------------------------------------------------------------------------------------------
+[Rule: Give up what has no room]
+WHEN placement_blocked()
+DO cancel_structure()
+PRIORITY 62
+COOLDOWN 0
+
 [Rule: Put back the $s]
 FOR s IN WINDTRAP, REFINERY, SILO, RADAR, BARRACKS, WOR, LIGHTFACTORY, HEAVYFACTORY, HIGHTECH, REPAIR, IX, PALACE, STARPORT, TURRET, ROCKETTURRET
 WHEN structure_awaiting_placement($s) AND 0 < lost_structure_count($s)

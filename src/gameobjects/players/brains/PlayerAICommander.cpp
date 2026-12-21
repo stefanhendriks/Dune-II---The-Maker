@@ -135,6 +135,7 @@ bool PlayerAICommander::cancelStructure()
 {
     if (!m_player->isBuildingStructureAwaitingPlacement()) return false;
 
+    m_basePlan.abandonRebuild(m_player->getStructureTypeBeingBuilt());
     m_player->cancelStructureBuildingListItemBeingBuilt();
     return true;
 }

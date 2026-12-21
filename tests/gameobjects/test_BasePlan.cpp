@@ -77,3 +77,19 @@ TEST_CASE("BasePlan - another type of structure on the cell of a destroyed one d
     plan.structureDestroyed(2);
     CHECK(plan.lostCount(structureID::SILO) == 1);
 }
+
+TEST_CASE("BasePlan - an abandoned rebuild is forgotten, the next one of its type stays", "[ai][build]")
+{
+    brains::BasePlan plan;
+    plan.structureCreated(100, structureID::WINDTRAP, 1);
+    plan.structureCreated(200, structureID::WINDTRAP, 2);
+    plan.structureDestroyed(1);
+    plan.structureDestroyed(2);
+
+    plan.abandonRebuild(structureID::WINDTRAP); // the one destroyed first
+    CHECK(plan.lostCount(structureID::WINDTRAP) == 1);
+    CHECK(plan.cellToRebuild(structureID::WINDTRAP) == 200);
+
+    plan.abandonRebuild(structureID::SILO); // nothing lost of that type: nothing changes
+    CHECK(plan.lostCount(structureID::WINDTRAP) == 1);
+}

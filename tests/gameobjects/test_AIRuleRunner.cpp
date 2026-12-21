@@ -3094,6 +3094,17 @@ TEST_CASE("Shipped skirmish brain rules - the light factory follows two refineri
     REQUIRE(rules.commander.built.front() == structureID::LIGHTFACTORY);
 }
 
+TEST_CASE("Shipped skirmish brain rules - a structure without room is cancelled", "[ai][skirmish]")
+{
+    ShippedSkirmishBrainRules rules;
+    rules.ticks(1);
+    REQUIRE(rules.commander.cancelled == 0);
+
+    rules.blackboard.placementBlocked = true;
+    rules.ticks(1);
+    REQUIRE(rules.commander.cancelled == 1);
+}
+
 TEST_CASE("Shipped skirmish brain rules - a lucky roll orders from the starport", "[ai][skirmish][starport]")
 {
     ShippedSkirmishBrainRules rules;

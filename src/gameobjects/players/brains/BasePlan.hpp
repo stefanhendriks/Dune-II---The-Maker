@@ -85,6 +85,20 @@ public:
         }
     }
 
+    // the structure of this type that was destroyed first is not rebuilt, because there is no room for it
+    void abandonRebuild(structureID type)
+    {
+        auto first = m_structures.end();
+        for (auto it = m_structures.begin(); it != m_structures.end(); ++it) {
+            if (it->isDestroyed && it->type == type && (first == m_structures.end() || it->destroyedAt < first->destroyedAt)) {
+                first = it;
+            }
+        }
+        if (first != m_structures.end()) {
+            m_structures.erase(first);
+        }
+    }
+
 private:
     struct Entry {
         int cell;
