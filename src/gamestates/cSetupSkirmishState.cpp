@@ -936,7 +936,7 @@ void cSetupSkirmishState::prepareSkirmishGameToPlayAndTransitionToCombatState(in
             cPlayer* pPlayer = m_objects->getPlayer(p);
             s_SkirmishPlayer &pSkirmishPlayer = skirmishPlayer[p];
 
-            if (!pSkirmishPlayer.bPlaying || (p == HUMAN && m_spectator)) continue; // skip non playing players
+            if (!pSkirmishPlayer.bPlaying || (p == HUMAN && m_spectator)) continue; // skip non playing players and a watcher
 
             if (u >= pSkirmishPlayer.startingUnits) {
                 continue; // skip this player
