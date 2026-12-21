@@ -56,6 +56,11 @@ phase_1 = 0
 phase_2 = 0
 phase_3 = 0
 phase_4 = 0
+; game_time() at which a wave stops gathering and attacks with what it has, 0 while not gathering
+deadline_1 = 0
+deadline_2 = 0
+deadline_3 = 0
+deadline_4 = 0
 want_siege_1 = 0
 want_siege_2 = 0
 want_siege_3 = 0
@@ -579,7 +584,7 @@ COOLDOWN 0
 ; ---------------------------------------------------------------------------------------------------------------
 ; Attack waves (squads 1 to 4), once the enemy is detected. Each wave rolls how many of each unit it
 ; wants (with a better chance per kind the more money there is), gathers or trains them, and attacks
-; when it is complete.
+; when it is complete. A wave waits about 70 seconds for every unit it wants; after that it attacks with what it has.
 ; ---------------------------------------------------------------------------------------------------------------
 [Rule: Money for bigger waves, none]
 WHEN money() < 1501 AND NOT money_bonus IS 0
@@ -898,6 +903,35 @@ FOR w IN 1, 2, 3, 4
 WHEN phase_$w IS 1 AND squad_size($w, DEVIATOR) < want_special_$w AND idle_unit_count(DEVIATOR) < 1 AND NOT is_training_unit(DEVIATOR) AND factory_idle(HEAVYFACTORY)
 DO train_unit(DEVIATOR)
 PRIORITY 2
+COOLDOWN 0
+
+[Rule: Wave $w has so long to gather]
+FOR w IN 1, 2, 3, 4
+WHEN phase_$w IS 1 AND deadline_$w IS 0
+DO SET deadline_$w TO game_time() + 700 * (want_siege_$w + want_trooper_$w + want_infantry_$w + want_launcher_$w + want_tank_$w + want_scout_$w + want_quad_$w + want_special_$w)
+PRIORITY 6
+COOLDOWN 0
+
+[Rule: Wave $w stops waiting]
+FOR w IN 1, 2, 3, 4
+WHEN phase_$w IS 1 AND 0 < deadline_$w AND deadline_$w < game_time() AND 0 < squad_size($w) AND NOT squad_has_target($w)
+DO select_squad_target(ENEMY)
+SQUAD $w
+PRIORITY 4
+COOLDOWN 0
+
+[Rule: Wave $w got nobody in time]
+FOR w IN 1, 2, 3, 4
+WHEN phase_$w IS 1 AND 0 < deadline_$w AND deadline_$w < game_time() AND squad_size($w) IS 0
+DO SET phase_$w TO 0
+PRIORITY 3
+COOLDOWN 0
+
+[Rule: Wave $w forgets its deadline]
+FOR w IN 1, 2, 3, 4
+WHEN NOT phase_$w IS 1 AND NOT deadline_$w IS 0
+DO SET deadline_$w TO 0
+PRIORITY 6
 COOLDOWN 0
 
 ; A wave is complete when nothing it wants and can get is missing.
