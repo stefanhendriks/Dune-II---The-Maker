@@ -13,6 +13,7 @@
  * This is a non-commercial educational project.
  */
 
+#include "include/PerfLog.hpp"
 #include "PlayerAICommander.hpp"
 
 #include "context/AIRulesLoader.hpp"
@@ -58,6 +59,7 @@ PlayerAICommander::PlayerAICommander(cPlayer *player, cGameObjectContext *object
 
 bool PlayerAICommander::trainUnit(unitTypeID type)
 {
+    const perf::PerfScope perfScope(perf::Part::ActProduce, perf::PLAYER_OF_PARENT);
     if (m_player->canBuildUnit(type) != eCantBuildReason::NONE) return false;
     if (!m_reservation.allows(m_player->getCredits(), m_player->getInfos()->getUnitInfo(type).cost, type)) return false;
 
@@ -68,6 +70,7 @@ bool PlayerAICommander::trainUnit(unitTypeID type)
 
 bool PlayerAICommander::buildStructure(structureID type)
 {
+    const perf::PerfScope perfScope(perf::Part::ActBuild, perf::PLAYER_OF_PARENT);
     if (m_player->canBuildStructure(type) != eCantBuildReason::NONE) return false;
     if (!m_reservation.allows(m_player->getCredits(), m_player->getInfos()->getStructureInfo(type).cost, type)) return false;
 
@@ -78,6 +81,7 @@ bool PlayerAICommander::buildStructure(structureID type)
 
 bool PlayerAICommander::placeStructure()
 {
+    const perf::PerfScope perfScope(perf::Part::ActBuild, perf::PLAYER_OF_PARENT);
     if (!m_player->isBuildingStructureAwaitingPlacement()) return false;
 
     const structureID type = m_player->getStructureTypeBeingBuilt();
@@ -96,6 +100,7 @@ bool PlayerAICommander::placeStructure()
 
 bool PlayerAICommander::placeNewStructure(structureID type)
 {
+    const perf::PerfScope perfScope(perf::Part::ActBuild, perf::PLAYER_OF_PARENT);
     if (!m_player->isBuildingStructureAwaitingPlacement() || m_player->getStructureTypeBeingBuilt() != type) return false;
 
     // findCellToPlaceStructure() picks another cell each time: keep the one chosen until it is placed or no good
@@ -133,6 +138,7 @@ bool PlayerAICommander::placeAt(int cell, structureID type)
 
 bool PlayerAICommander::cancelStructure()
 {
+    const perf::PerfScope perfScope(perf::Part::ActBuild, perf::PLAYER_OF_PARENT);
     if (!m_player->isBuildingStructureAwaitingPlacement()) return false;
 
     m_player->cancelStructureBuildingListItemBeingBuilt();
@@ -153,6 +159,7 @@ void PlayerAICommander::moveOwnIdleUnitsAside(int cell, structureID type)
 
 bool PlayerAICommander::orderFromStarport(unitTypeID type)
 {
+    const perf::PerfScope perfScope(perf::Part::ActProduce, perf::PLAYER_OF_PARENT);
     cOrderProcesser *orderProcesser = m_player->getOrderProcesser();
     if (!orderProcesser->acceptsOrders()) return false;
 
@@ -172,6 +179,7 @@ bool PlayerAICommander::orderFromStarport(unitTypeID type)
 
 bool PlayerAICommander::startUpgrade(upgradeTypeID type)
 {
+    const perf::PerfScope perfScope(perf::Part::ActBuild, perf::PLAYER_OF_PARENT);
     cBuildingListItem *item = m_player->getSideBar()->getBuildingListItem(eListType::LIST_UPGRADES, std::to_underlying(type));
     if (item == nullptr || !item->isAvailable() || item->isBuilding()) return false;
     if (!m_player->hasEnoughCreditsForUpgrade(type)) return false;
@@ -209,6 +217,7 @@ std::optional<int> PlayerAICommander::targetCell(const SpecialDestination &desti
 // the same event as the death hand mission sends
 bool PlayerAICommander::launchSpecial(SpecialType special, const SpecialDestination &destination)
 {
+    const perf::PerfScope perfScope(perf::Part::ActAttack, perf::PLAYER_OF_PARENT);
     cBuildingListItem *item = m_player->getSpecialAwaitingPlacement();
     if (!item || item->getBuildId() != specialId(special)) return false;
 
@@ -266,6 +275,7 @@ std::optional<int> PlayerAICommander::randomDarkCell() const
 
 bool PlayerAICommander::scout(std::optional<unitTypeID> type)
 {
+    const perf::PerfScope perfScope(perf::Part::ActAttack, perf::PLAYER_OF_PARENT);
     const unitTypeID scoutType = type.value_or(m_player->getScoutingUnitType());
     cUnit *unit = findScout(scoutType);
     if (!unit) return false;
@@ -325,6 +335,7 @@ void PlayerAICommander::reserveMoney(const BuildItem &item)
 
 bool PlayerAICommander::repairStructures(int belowPercent)
 {
+    const perf::PerfScope perfScope(perf::Part::ActBuild, perf::PLAYER_OF_PARENT);
     bool started = false;
     for (int structureId : m_player->getAllMyStructuresAsId()) {
         cAbstractStructure *structure = m_objects->getStructure(structureId);
@@ -352,6 +363,7 @@ std::vector<int> PlayerAICommander::unitsOf(std::optional<SquadId> squad) const
 bool PlayerAICommander::recallDamagedUnits(int belowPercent, std::optional<SquadId> squad,
                                            std::optional<int> belowPercentNearFight)
 {
+    const perf::PerfScope perfScope(perf::Part::ActAttack, perf::PLAYER_OF_PARENT);
     if (!m_player->hasAtleastOneStructure(structureID::REPAIR)) return false;
 
     bool recalled = false;
@@ -379,6 +391,7 @@ bool PlayerAICommander::recallDamagedUnits(int belowPercent, std::optional<Squad
 
 bool PlayerAICommander::ejectRepairingUnits(CellId cell)
 {
+    const perf::PerfScope perfScope(perf::Part::ActAttack, perf::PLAYER_OF_PARENT);
     if (!m_objects->getMapGeometry()->isWithinBoundaries(std::to_underlying(cell))) return false;
 
     cUnit *attacker = enemyOn(std::to_underlying(cell));
@@ -398,6 +411,7 @@ cUnit *PlayerAICommander::enemyOn(int cell) const
 
 bool PlayerAICommander::sendToThreat(CellId threatCell, int count, std::optional<SquadId> squad)
 {
+    const perf::PerfScope perfScope(perf::Part::ActAttack, perf::PLAYER_OF_PARENT);
     const int cell = std::to_underlying(threatCell);
     const MapGeometry *geometry = m_objects->getMapGeometry();
     if (!geometry->isWithinBoundaries(cell)) return false;
@@ -442,6 +456,7 @@ bool PlayerAICommander::sendToThreat(CellId threatCell, int count, std::optional
 
 bool PlayerAICommander::assignUnit(SquadId squad, unitTypeID type)
 {
+    const perf::PerfScope perfScope(perf::Part::ActAttack, perf::PLAYER_OF_PARENT);
     for (int unitId : m_player->getAllMyUnitsForType(type)) {
         cUnit *unit = m_objects->getUnit(unitId);
         if (!unit->isValid() || !unit->isIdle() || unit->isUnableToMove() || unit->isAssignedAnyMission()) continue;
@@ -455,6 +470,7 @@ bool PlayerAICommander::assignUnit(SquadId squad, unitTypeID type)
 
 bool PlayerAICommander::releaseSquad(SquadId squad)
 {
+    const perf::PerfScope perfScope(perf::Part::ActAttack, perf::PLAYER_OF_PARENT);
     const std::vector<UnitId> units = m_squads.release(squad);
     for (UnitId unit : units) {
         m_objects->getUnit(std::to_underlying(unit))->unAssignMission();
@@ -464,6 +480,7 @@ bool PlayerAICommander::releaseSquad(SquadId squad)
 
 bool PlayerAICommander::selectSquadTarget(SquadId squad, SquadTarget target)
 {
+    const perf::PerfScope perfScope(perf::Part::ActAttack, perf::PLAYER_OF_PARENT);
     switch (target) {
         case SquadTarget::RANDOM_CELL:
             m_squads.setTarget(squad, CellId{m_objects->getMapGeometry()->getRandomCellWithinMapWithSafeDistanceFromBorder(
@@ -517,6 +534,7 @@ std::optional<UnitId> PlayerAICommander::findEnemyUnit() const
 // a unit or a structure, the one looked for first is decided by a roll. False when there is no enemy to see.
 bool PlayerAICommander::selectEnemyTarget(SquadId squad)
 {
+    const perf::PerfScope perfScope(perf::Part::ActAttack, perf::PLAYER_OF_PARENT);
     std::optional<UnitId> unit;
     std::optional<StructureId> structure;
     if (RNG::rnd(100) < m_missionParameters.attackTargetUnitFirstChance) {
@@ -537,6 +555,7 @@ bool PlayerAICommander::selectEnemyTarget(SquadId squad)
 
 bool PlayerAICommander::moveSquad(SquadId squad)
 {
+    const perf::PerfScope perfScope(perf::Part::ActAttack, perf::PLAYER_OF_PARENT);
     const std::optional<SquadDestination> destination = m_squads.target(squad);
     if (!destination) return false;
 
