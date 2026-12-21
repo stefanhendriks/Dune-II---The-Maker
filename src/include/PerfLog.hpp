@@ -17,17 +17,23 @@
 
 #include <algorithm>
 #include <array>
+#include <cctype>
 #include <chrono>
+#include <cstdint>
 #include <ctime>
 #include <filesystem>
 #include <format>
 #include <fstream>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <system_error>
+#include <vector>
 
 // CPU time measurement of a skirmish: PerfScope times a piece of code, PerfLog adds the times up per player and part
-// and writes them to a CSV file once per whole second.
+// and adds a row once per whole second.
+// All games of one setup share one CSV file: a game appends its rows when it stops, with the run (start time of the
+// program), game number and result in the first columns.
 // A part that did not run in a second has no row. Only for the main thread. Nothing is recorded until start().
 namespace perf {
 
@@ -60,41 +66,58 @@ public:
         return log;
     }
 
-    bool isActive() const { return m_file.is_open(); }
-
-    // opens a new file, never one that exists already
-    void start(bool rulesBrain) {
-        m_brain = rulesBrain ? "rules" : "old";
+    PerfLog() {
         const std::time_t now = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
         char stamp[32] = {};
         std::strftime(stamp, sizeof(stamp), "%Y%m%d-%H%M%S", std::localtime(&now));
+        m_run = stamp;
+    }
 
-        const std::string game = m_gameNumber ? std::format("{}game{}_", m_noDraw ? "nodraw_" : "", *m_gameNumber) : std::string();
-        std::string path = std::format("perf_{}_{}{}.csv", m_brain, game, stamp);
-        for (int i = 2; std::filesystem::exists(path); i++) {
-            path = std::format("perf_{}_{}{}_{}.csv", m_brain, game, stamp, i);
+    ~PerfLog() { stop(); } // the game that was running when the program quit
+
+    bool isActive() const { return m_active; }
+
+    // what makes games comparable: the file name gets the map name, and a hash of the map name and the settings
+    void setSetup(std::string_view mapName, std::string_view settings) {
+        std::uint32_t hash = 2166136261u; // FNV-1a, the same on every platform
+        for (const std::string_view text : {mapName, settings}) {
+            for (const char c : text) {
+                hash = (hash ^ static_cast<unsigned char>(c)) * 16777619u;
+            }
         }
-        m_file.open(path);
-        m_path = path;
-        m_file << "game,elapsed_s,brain,player,part,calls,total_ms,self_ms,avg_ms,max_ms,units,structures\n";
+        std::string name(mapName);
+        std::ranges::replace_if(name, [](unsigned char c) { return !std::isalnum(c); }, '-');
+        m_setup = std::format("{}_{:08x}", name, hash);
+    }
+
+    void start(bool rulesBrain) {
+        m_brain = rulesBrain ? "rules" : "old";
+        m_path = std::format("perf_{}_{}{}.csv", m_brain, m_noDraw ? "nodraw_" : "", m_setup);
+        m_game = m_gameNumber.value_or(m_game + 1);
+        m_active = true;
+        m_rows.clear();
         m_entries = {};
-        // game time starts at zero with the game, so every file of an auto-test has the same seconds
+        // game time starts at zero with the game, so every game of an auto-test has the same seconds
         m_start = m_intervalStart = m_gameTime ? Clock::time_point{} : clockNow();
     }
 
-    void stop() { m_file.close(); }
-
-    // as above, and appends how the game ended to the file name
-    void stop(const std::string &result) {
-        if (!isActive()) return;
-        m_file.close();
-        std::filesystem::path renamed = m_path;
-        renamed.replace_filename(std::format("{}_{}.csv", m_path.stem().string(), result));
-        std::error_code error; // keeps the old name when renaming fails
-        std::filesystem::rename(m_path, renamed, error);
+    // appends the rows of the game to the file of its setup
+    void stop(const std::string &result = "") {
+        if (!m_active) return;
+        m_active = false;
+        std::error_code error;
+        const bool isNew = !std::filesystem::exists(m_path, error) || std::filesystem::file_size(m_path, error) == 0;
+        std::ofstream file(m_path, std::ios::app);
+        if (isNew) {
+            file << "run,game,result,elapsed_s,brain,player,part,calls,total_ms,self_ms,avg_ms,max_ms,units,structures\n";
+        }
+        for (const std::string &row : m_rows) {
+            file << std::format("{},{},{},{}\n", m_run, m_game, result, row);
+        }
+        m_rows.clear();
     }
 
-    // for a simulation that runs faster than real time: the file name gets the game number, and elapsed_s
+    // for a simulation that runs faster than real time: the rows get this game number, and elapsed_s
     // and the intervals follow the game time set with setGameTime()
     void useGameTime(int gameNumber, bool noDraw) {
         m_gameNumber = gameNumber;
@@ -118,20 +141,17 @@ public:
     // game: the counts of all players; players: the counts of each player
     void write(const Context &game, const std::array<Context, PLAYERS> &players) {
         const auto elapsed = std::chrono::floor<std::chrono::seconds>(clockNow() - m_start);
-        const int gameNumber = m_gameNumber.value_or(1);
         for (int player = GAME; player < PLAYERS; player++) {
             const Context &context = player == GAME ? game : players[player];
             for (int part = 0; part < static_cast<int>(Part::COUNT); part++) {
                 const Entry &entry = m_entries[player + 1][part];
                 if (entry.calls == 0) continue;
-                m_file << std::format("{},{},{},{},{},{},{:.4f},{:.4f},{:.5f},{:.4f},{},{}\n", gameNumber,
-                                      elapsed.count(), m_brain,
-                                      player == GAME ? std::string() : std::to_string(player), PART_NAMES[part],
-                                      entry.calls, entry.totalMs, entry.selfMs, entry.totalMs / entry.calls,
-                                      entry.maxMs, context.units, context.structures);
+                m_rows.push_back(std::format("{},{},{},{},{},{:.4f},{:.4f},{:.5f},{:.4f},{},{}", elapsed.count(), m_brain,
+                                               player == GAME ? std::string() : std::to_string(player), PART_NAMES[part],
+                                               entry.calls, entry.totalMs, entry.selfMs, entry.totalMs / entry.calls,
+                                               entry.maxMs, context.units, context.structures));
             }
         }
-        m_file.flush();
         m_entries = {};
         m_intervalStart = m_start + elapsed; // the next row is for the next whole second
     }
@@ -147,7 +167,11 @@ private:
     };
 
     std::array<std::array<Entry, static_cast<int>(Part::COUNT)>, PLAYERS + 1> m_entries{};
-    std::ofstream m_file;
+    std::vector<std::string> m_rows; // of the running game, written when it stops
+    bool m_active = false;
+    int m_game = 0;
+    std::string m_run;
+    std::string m_setup = "unknown";
     std::string m_brain;
     Clock::time_point m_start;
     Clock::time_point m_intervalStart;
