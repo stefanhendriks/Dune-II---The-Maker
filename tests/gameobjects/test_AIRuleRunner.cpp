@@ -3392,3 +3392,127 @@ TEST_CASE("mission_level() - rules added by load_rules() are settled too", "[ai]
 
     CHECK(ruleNames(runner) == std::vector<std::string>{"Load", "Always"});
 }
+
+TEST_CASE("ONCE - a rule that is not about a worm is removed after it did its action", "[ai][once]")
+{
+    FakeBlackboard blackboard;
+    FakeCommander commander;
+    brains::AIRuleRunner runner(rulesFrom(
+        "[Rule: Once]\nWHEN 0 < 1\nDO train_unit(HARVESTER)\nPRIORITY 1\nCOOLDOWN 0\nONCE\n"
+        "[Rule: Always]\nWHEN 0 < 1\nDO train_unit(TRIKE)\nPRIORITY 1\nCOOLDOWN 0\n"));
+
+    tick(runner, blackboard, commander, 3);
+
+    CHECK(std::ranges::count(commander.trained, unitTypeID::HARVESTER) == 1);
+    CHECK(std::ranges::count(commander.trained, unitTypeID::TRIKE) == 3);
+    CHECK(runner.snapshot(brains::ScriptMemory{}).rules.size() == 1);
+}
+
+TEST_CASE("ONCE - a rule whose action did nothing stays until it did it", "[ai][once]")
+{
+    FakeBlackboard blackboard;
+    FakeCommander commander;
+    commander.canDo = false;
+    brains::AIRuleRunner runner(rulesFrom(
+        "[Rule: Once]\nWHEN 0 < 1\nDO train_unit(HARVESTER)\nPRIORITY 1\nCOOLDOWN 0\nONCE\n"));
+
+    tick(runner, blackboard, commander, 3);
+    REQUIRE(commander.trained.empty());
+    REQUIRE(runner.snapshot(brains::ScriptMemory{}).rules.size() == 1);
+
+    commander.canDo = true;
+    tick(runner, blackboard, commander, 3);
+    CHECK(commander.trained.size() == 1);
+    CHECK(runner.snapshot(brains::ScriptMemory{}).rules.empty());
+}
+
+TEST_CASE("ONCE - a rule that waits for its COOLDOWN is not removed before the action", "[ai][once]")
+{
+    FakeBlackboard blackboard;
+    FakeCommander commander;
+    brains::AIRuleRunner runner(rulesFrom(
+        "[Rule: Once]\nWHEN 0 < 1\nDO train_unit(HARVESTER)\nPRIORITY 1\nCOOLDOWN 3\nONCE\n"));
+
+    tick(runner, blackboard, commander, 2);
+    CHECK(commander.trained.empty());
+    CHECK(runner.snapshot(brains::ScriptMemory{}).rules.size() == 1);
+
+    tick(runner, blackboard, commander, 10);
+    CHECK(commander.trained.size() == 1);
+    CHECK(runner.snapshot(brains::ScriptMemory{}).rules.empty());
+}
+
+TEST_CASE("ONCE - a rule about worms acts for every worm that matches in that tick, then is gone", "[ai][once]")
+{
+    FakeBlackboard blackboard;
+    blackboard.worms = {UnitId{1}, UnitId{2}};
+    blackboard.cell = CellId{42};
+    FakeCommander commander;
+    brains::AIRuleRunner runner(rulesFrom(
+        "[Rule: Once]\nWHEN idle()\nDO move_to_random_sandworm_cell()\nPRIORITY 1\nCOOLDOWN 1\nONCE\n"));
+
+    tick(runner, blackboard, commander, 1);
+    CHECK(commander.moved.size() == 2);
+
+    // a worm that is idle later gets nothing
+    blackboard.worms.push_back(UnitId{3});
+    tick(runner, blackboard, commander, 5);
+    CHECK(commander.moved.size() == 2);
+    CHECK(runner.snapshot(brains::ScriptMemory{}).rules.empty());
+}
+
+TEST_CASE("ONCE - a rule about worms that matches no worm yet stays", "[ai][once]")
+{
+    FakeBlackboard blackboard;
+    blackboard.cell = CellId{42};
+    FakeCommander commander;
+    brains::AIRuleRunner runner(rulesFrom(
+        "[Rule: Once]\nWHEN idle()\nDO move_to_random_sandworm_cell()\nPRIORITY 1\nCOOLDOWN 1\nONCE\n"));
+
+    tick(runner, blackboard, commander, 3);
+    REQUIRE(runner.snapshot(brains::ScriptMemory{}).rules.size() == 1);
+
+    blackboard.worms = {UnitId{1}};
+    tick(runner, blackboard, commander, 3);
+    CHECK(commander.moved.size() == 1);
+    CHECK(runner.snapshot(brains::ScriptMemory{}).rules.empty());
+}
+
+TEST_CASE("ONCE - every copy of a FOR rule runs once on its own", "[ai][once]")
+{
+    FakeBlackboard blackboard;
+    blackboard.yardIdle = true;
+    FakeCommander commander;
+    brains::AIRuleRunner runner(rulesFrom(
+        "[Rule: Build $s]\nFOR s IN WINDTRAP, REFINERY\nWHEN construction_yard_idle()\nDO build_structure($s)\n"
+        "PRIORITY 1\nCOOLDOWN 0\nONCE\n"));
+
+    // the construction channel takes one action per tick, the second copy waits for the next tick
+    tick(runner, blackboard, commander, 1);
+    CHECK(commander.built.size() == 1);
+    CHECK(runner.snapshot(brains::ScriptMemory{}).rules.size() == 1);
+
+    tick(runner, blackboard, commander, 5);
+    CHECK(commander.built.size() == 2);
+    CHECK(commander.built[0] != commander.built[1]);
+    CHECK(runner.snapshot(brains::ScriptMemory{}).rules.empty());
+}
+
+TEST_CASE("ONCE - load_rules() with a file that holds the rule brings it back", "[ai][once][loadrules]")
+{
+    FakeBlackboard blackboard;
+    FakeCommander commander;
+    commander.files["pack.brn"] = rulesFrom(
+        "[Rule: Once]\nWHEN 0 < 1\nDO train_unit(HARVESTER)\nPRIORITY 1\nCOOLDOWN 0\nONCE\n");
+    brains::AIRuleRunner runner(rulesFrom(
+        "[Rule: Once]\nWHEN 0 < 1\nDO train_unit(HARVESTER)\nPRIORITY 1\nCOOLDOWN 0\nONCE\n"
+        "[Rule: Load]\nWHEN 0 < 1\nDO load_rules(\"pack.brn\")\nPRIORITY 5\nCOOLDOWN 5\nONCE\n"));
+
+    tick(runner, blackboard, commander, 1);
+    REQUIRE(commander.trained.size() == 1);
+
+    // Load ran in tick 5 and put the rule back; it is removed again after it trained
+    tick(runner, blackboard, commander, 10);
+    CHECK(commander.trained.size() == 2);
+    CHECK(runner.snapshot(brains::ScriptMemory{}).rules.empty());
+}
