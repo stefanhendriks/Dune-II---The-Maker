@@ -455,7 +455,7 @@ void cGame::init()
 // initialize for missions
 void cGame::missionInit()
 {
-    perf::PerfLog::instance().stop(); // a new game gets a new file
+    perf::PerfLog::instance().stop(); // ends the rows of the previous game
     m_mapCamera->resetZoom();
     m_mapCamera->resetViewportBookmarks();
 

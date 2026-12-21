@@ -434,7 +434,22 @@ void SkirmishLauncher::launch(const SkirmishSetup &setup, int iSkirmishMap)
         Logger::info(COMP_SKIRMISHSETUP, "SkirmishLauncher", "Skirmish game without sandworms");
     }
 
-    perf::PerfLog::instance().stop(); // a new game gets a new file
+    perf::PerfLog::instance().stop(); // ends the rows of the previous game
+    // everything that makes games comparable, see PerfLog::setSetup()
+    std::string perfSetup = std::format("{},{},{},{},{},{},{},{}", setup.techLevel, setup.spawnWorms, setup.spawnBlooms,
+                                        setup.detonateBlooms, setup.spectator, m_settings->isOneAi(),
+                                        m_settings->isDisableAI(),
+                                        m_settings->isAutoTest() ? m_settings->getAutoTestMinutes() : 0);
+    for (int p = 0; p < AI_CPU5; p++) {
+        const s_SkirmishPlayer &player = setup.players[p];
+        if (!player.bPlaying) continue;
+        perfSetup += std::format(";{},{},{},{},{}", p, std::to_underlying(player.iHouse), player.iCredits,
+                                 player.startingUnits, player.team);
+    }
+    for (const int terrain : selectedMap->terrainType) { // random maps all have the same name
+        perfSetup += std::format(",{}", terrain);
+    }
+    perf::PerfLog::instance().setSetup(selectedMap->name, perfSetup);
 
     auto drawManager = m_services->drawManager;
     drawManager->missionInit();
