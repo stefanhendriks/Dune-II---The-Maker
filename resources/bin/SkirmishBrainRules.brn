@@ -35,6 +35,7 @@ unit_attacked = FALSE
 constyard_attacked = FALSE
 repair_attacked = FALSE
 harvester_attacked = FALSE
+enemy_near_base = FALSE
 threat_cell = 0
 responders = 2
 
@@ -1107,7 +1108,7 @@ PRIORITY 30
 COOLDOWN 0
 
 [Rule: How many defenders]
-WHEN base_attacked IS TRUE OR harvester_attacked IS TRUE
+WHEN base_attacked IS TRUE OR harvester_attacked IS TRUE OR enemy_near_base IS TRUE
 DO SET responders TO chance(2, 5)
 PRIORITY 29
 COOLDOWN 0
@@ -1124,8 +1125,14 @@ DO send_to_threat(threat_cell, responders)
 PRIORITY 28
 COOLDOWN 0
 
+[Rule: An enemy is near the base]
+WHEN enemy_near_base IS TRUE
+DO send_to_threat(threat_cell, responders)
+PRIORITY 28
+COOLDOWN 0
+
 [Rule: Alarm handled, $a]
-FOR a IN base_attacked, structure_decayed, unit_attacked, constyard_attacked, repair_attacked, harvester_attacked
+FOR a IN base_attacked, structure_decayed, unit_attacked, constyard_attacked, repair_attacked, harvester_attacked, enemy_near_base
 WHEN $a IS TRUE
 DO SET $a TO FALSE
 PRIORITY 27
