@@ -108,6 +108,7 @@ private:
     int iSkirmishMap;			            // what map is selected
 
     int spawnWorms;
+    bool m_spectator = false;
     bool spawnBlooms;
     bool detonateBlooms;
     int iStartingPoints;
