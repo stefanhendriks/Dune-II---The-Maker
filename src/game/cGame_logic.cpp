@@ -603,10 +603,6 @@ void cGame::run()
     screenTexture = m_sdlDrawer->createRenderTargetTexture(m_gameSettings->m_screenW, m_gameSettings->m_screenH);
     m_services->screenTexture = screenTexture;
     startNetworkIfRequested();
-    if (m_gameSettings->isAutoTest()) {
-        runAutoTest();
-        return;
-    }
     SDL_Event event;
     while (m_gameSettings->m_playing) {
         if (m_focusManager->isGameWindowActive()) {
@@ -667,6 +663,15 @@ void cGame::run()
         m_sdlDrawer->renderClearToColor();
         drawState(); // run game state, includes interaction + drawing
         transitionStateIfRequired();
+
+        // the auto-test takes over as soon as the player has started a skirmish
+        if (m_gameSettings->isAutoTest() && m_gameSettings->isSkirmish() &&
+                m_stateMachine->getState() == eGameState::PLAYING) {
+            m_sdlDrawer->endDrawingToTexture();
+            auto *setup = dynamic_cast<cSetupSkirmishState *>(m_creatorState->getState(eGameState::SETUPSKIRMISH));
+            runAutoTest(*setup);
+            return;
+        }
         shakeScreenAndBlitBuffer();
 
         m_sdlDrawer->endDrawingToTexture();
@@ -678,11 +683,11 @@ void cGame::run()
 }
 
 /**
- * Plays computer-only skirmishes one after the other, as fast as the machine can: every frame advances the game
+ * Plays the skirmish that was just started again and again, as fast as the machine can: every frame advances the game
  * time as far as a frame at 60 FPS does. The frames are drawn, as game logic may depend on that, but never shown,
  * so there is no waiting for vsync or the clock.
  */
-void cGame::runAutoTest()
+void cGame::runAutoTest(cSetupSkirmishState &setup)
 {
     static constexpr int GAMES = 5;
     static constexpr uint64_t FRAME_MS = 16;
@@ -691,17 +696,14 @@ void cGame::runAutoTest()
     perf::PerfLog &perfLog = perf::PerfLog::instance();
     uint64_t now = SDL_GetTicks();
     m_timeManager->setGlobalSpeed(5);
-    m_timeManager->processTime(now);
 
     for (int game = 1; game <= GAMES && m_gameSettings->m_playing; game++) {
+        // every game, also the first, starts from the menu so that all of them begin the same way. The setup screen
+        // is kept, with the configuration the player made
+        setState(eGameState::MENU);
         missionInit();
         perfLog.useGameTime(game);
-        setState(eGameState::SETUPSKIRMISH);
-        auto *setup = dynamic_cast<cSetupSkirmishState *>(m_stateMachine->getCurrentState());
-        if (setup == nullptr || !setup->startAutoTestGame()) {
-            Logger::error(COMP_GAME, "runAutoTest", "Could not start the skirmish of the auto-test");
-            return;
-        }
+        setup.startAgain();
         transitionStateIfRequired();
 
         const uint64_t start = now;

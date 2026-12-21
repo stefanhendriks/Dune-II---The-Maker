@@ -55,8 +55,10 @@ class cGameObjectContext;
 class cSetupSkirmishState : public cGameState {
 
 public:
-    // sets up and starts the fixed skirmish of the auto-test, false when its map is missing
-    bool startAutoTestGame();
+    // starts the skirmish as it is set up now once more, for the auto-test
+    void startAgain() {
+        m_launcher.launch(setup(), iSkirmishMap);
+    }
 
     explicit cSetupSkirmishState(sGameServices* services, cPreviewMaps* previewMaps, s_DataCampaign* dataCompaign);
     ~cSetupSkirmishState() override;

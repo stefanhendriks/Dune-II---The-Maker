@@ -108,6 +108,7 @@ cSetupSkirmishState::cSetupSkirmishState(sGameServices* services, cPreviewMaps* 
         sSkirmishPlayer.team = (i + 1); // all different team
     }
 
+    m_spectator = m_settings->isAutoTest(); // an auto-test has no human player
     iStartingPoints = 2;
     iSkirmishMap = -1;
     mapStartingIndexToDisplay = 0;
@@ -806,7 +807,7 @@ void cSetupSkirmishState::onMouseLeftButtonClickedAtPlayerList()
             // on click:
             // only allow changing 'playing' state of CPU 2 or 3 (not 1, as there should always be one playing CPU)
             if (brainRect.isPointWithin(m_mouse->getX(),m_mouse->getY())) {
-                if (p == HUMAN) {
+                if (p == HUMAN && !m_settings->isAutoTest()) {
                     m_spectator = !m_spectator;
                     stopPlayersWithoutRow();
                 }
@@ -968,41 +969,6 @@ void cSetupSkirmishState::onMouseLeftButtonClickedAtMapList(const cRectangle &se
             iDrawY += mapItemButtonHeight + 15;
         }
     }
-}
-
-bool cSetupSkirmishState::startAutoTestGame()
-{
-    // the same configuration for every game, so the games (and the two skirmish brains) can be compared
-    static constexpr const char *MAP_TITLE = "Focal Point";
-    static constexpr std::array HOUSES = {houseID::ATREIDES, houseID::HARKONNEN, houseID::ORDOS};
-
-    iSkirmishMap = -1;
-    for (int i = 1; i <= m_previewMaps->getMapCount(); i++) {
-        const s_PreviewMap *map = m_previewMaps->getMap(i);
-        if (map->validMap && map->name == MAP_TITLE) {
-            iSkirmishMap = i;
-        }
-    }
-    if (iSkirmishMap < 0) return false;
-
-    iStartingPoints = 3;
-    m_spectator = true;
-    for (int p = 1; p < AI_CPU5; p++) {
-        s_SkirmishPlayer &player = skirmishPlayer[p];
-        player.bPlaying = p <= static_cast<int>(HOUSES.size());
-        if (!player.bPlaying) continue;
-        player.iHouse = HOUSES[p - 1];
-        player.iCredits = 5000;
-        player.startingUnits = 3;
-        player.team = p + 1;
-    }
-    spawnWorms = 2;
-    spawnBlooms = true;
-    detonateBlooms = true;
-    techLevel = 9;
-
-    m_launcher.launch(setup(), iSkirmishMap);
-    return true;
 }
 
 void cSetupSkirmishState::surpriseMe()

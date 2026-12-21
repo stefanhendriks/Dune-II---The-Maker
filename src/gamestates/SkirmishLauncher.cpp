@@ -338,7 +338,7 @@ void SkirmishLauncher::launch(const SkirmishSetup &setup, int iSkirmishMap)
             cPlayer* pPlayer = m_objects->getPlayer(p);
             const s_SkirmishPlayer &pSkirmishPlayer = setup.players[p];
 
-            if (!pSkirmishPlayer.bPlaying || (p == HUMAN && setup.spectator)) continue; // skip non playing players
+            if (!pSkirmishPlayer.bPlaying || (p == HUMAN && setup.spectator)) continue; // skip non playing players and a watcher
 
             if (u >= pSkirmishPlayer.startingUnits) {
                 continue; // skip this player
