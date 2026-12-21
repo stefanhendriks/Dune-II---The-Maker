@@ -13,6 +13,7 @@
  * This is a non-commercial educational project.
  */
 
+#include "include/PerfLog.hpp"
 #include "gamestates/cSetupSkirmishState.h"
 #include "gameobjects/players/HouseID.hpp"
 #include "gameobjects/structures/StructureID.hpp"
@@ -1027,6 +1028,8 @@ void cSetupSkirmishState::prepareSkirmishGameToPlayAndTransitionToCombatState(in
     else {
         Logger::info(COMP_SKIRMISHSETUP, "cSetupSkirmishState", "Skirmish game without sandworms");
     }
+
+    perf::PerfLog::instance().stop(); // a new game gets a new file
 
     auto drawManager = m_services->drawManager;
     drawManager->missionInit();

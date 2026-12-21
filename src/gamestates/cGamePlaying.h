@@ -71,6 +71,9 @@ public:
     eGameStateType getType() override;
 
     void missionInit();
+
+    // performance measurement: writes perf_*.csv once per second during a skirmish
+    void logPerformance() const;
 private:
     void drawTextFps() const;
     void drawTextTime() const;

@@ -13,6 +13,7 @@
  * This is a non-commercial educational project.
  */
 
+#include "include/PerfLog.hpp"
 #include "gameobjects/units/cPathFinder.h"
 #include "gameobjects/map/TerrainTypes.hpp"
 #include "gameobjects/units/cUnit.h"
@@ -599,6 +600,7 @@ void cPathFinder::applyTempPathToUnit(int backtracedPathLength)
 
 int cPathFinder::createPath(int unitId)
 {
+    const perf::PerfScope perfScope(perf::Part::Pathfinding, perf::GAME);
     // Full pipeline: validate, search, rebuild, then apply to unit movement.
     int validationStatus = validateCreatePathInput(unitId);
     if (validationStatus != 0) {
