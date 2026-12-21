@@ -125,7 +125,7 @@ COOLDOWN 0
 
 [Rule: Start_Roll_ideal_orni]
 WHEN started IS 0
-DO SET ideal_orni TO chance(0, 5)
+DO SET ideal_orni TO chance(0, 4)
 PRIORITY 99
 COOLDOWN 0
 
