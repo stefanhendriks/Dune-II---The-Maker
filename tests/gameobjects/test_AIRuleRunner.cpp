@@ -3323,7 +3323,45 @@ TEST_CASE("mission_level() - the number is used in values and start values", "[a
     CHECK(memory.getVar("next") == brains::ScriptValue{5});
 }
 
-TEST_CASE("mission_level() - a rule about a worm keeps its conditions", "[ai][mission]")
+TEST_CASE("mission_level() - a rule about a worm loses the part that always holds", "[ai][mission]")
+{
+    FakeBlackboard blackboard;
+    blackboard.worms = {UnitId{1}};
+    blackboard.busy = {UnitId{1}};
+    blackboard.readyToHunt = true;
+    FakeCommander commander;
+    brains::AIRuleRunner runner(rulesFrom(
+        "[Rule: r]\nWHEN mission_level() > 2 AND ready_to_hunt()\nDO die()\nPRIORITY 1\nCOOLDOWN 1\n"), 4);
+
+    REQUIRE(ruleNames(runner) == std::vector<std::string>{"r"});
+    tick(runner, blackboard, commander, 1);
+
+    // still asks ready_to_hunt(): the hunt ends after the rule was checked
+    CHECK(commander.died == std::vector<UnitId>{UnitId{1}});
+    CHECK(commander.huntsEnded == 1);
+}
+
+TEST_CASE("mission_level() - a rule about a worm that can never hold is left out", "[ai][mission]")
+{
+    const std::vector<std::string> never = {
+        "mission_level() > 5 AND ready_to_hunt()",
+        "ready_to_hunt() AND mission_level() > 5"};
+    for (const std::string &when : never) {
+        INFO(when);
+        FakeBlackboard blackboard;
+        blackboard.worms = {UnitId{1}};
+        blackboard.readyToHunt = true;
+        FakeCommander commander;
+        brains::AIRuleRunner runner(rulesFrom("[Rule: r]\nWHEN " + when + "\nDO die()\nPRIORITY 1\nCOOLDOWN 1\n"), 4);
+
+        CHECK(ruleNames(runner).empty());
+        tick(runner, blackboard, commander, 1);
+        CHECK(commander.died.empty());
+        CHECK(commander.huntsEnded == 0); // before, the rule was still asked and ended the hunt
+    }
+}
+
+TEST_CASE("mission_level() - an OR with a part that always holds no longer asks about the worm", "[ai][mission]")
 {
     FakeBlackboard blackboard;
     blackboard.worms = {UnitId{1}};
