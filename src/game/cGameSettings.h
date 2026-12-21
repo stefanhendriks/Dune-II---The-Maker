@@ -104,6 +104,13 @@ public:
     void setSkirmish(bool value) {
         m_skirmish = value;
     }
+    // a skirmish the human only watches
+    bool isSpectator() const {
+        return m_skirmish && m_spectator;
+    }
+    void setSpectator(bool value) {
+        m_spectator = value;
+    }
     bool shouldDrawFps() const {
         return m_drawFps;
     }
@@ -158,6 +165,7 @@ public:
     }
 
 private:
+    bool m_spectator = false;
     // resolution of the game
     int m_screenW;
     int m_screenH;

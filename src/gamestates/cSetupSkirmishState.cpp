@@ -473,6 +473,7 @@ void cSetupSkirmishState::draw() const
             // player playing or not
             cRectangle brainRect = cRectangle(iDrawX, iDrawY, 73, 16);
             drawPlayerBrain(sSkirmishPlayer, brainRect);
+            if (p == HUMAN && m_spectator) continue; // a watcher has nothing to set up
 
             // HOUSE
             const int houseX = 74;
@@ -567,7 +568,7 @@ void cSetupSkirmishState::drawHouse(const s_SkirmishPlayer &sSkirmishPlayer, con
 void cSetupSkirmishState::drawPlayerBrain(const s_SkirmishPlayer &sSkirmishPlayer, const cRectangle &brainRect) const
 {
     if (sSkirmishPlayer.bHuman) {
-        m_textDrawer->drawText(brainRect.getX(), brainRect.getY(), "Human");
+        m_textDrawer->drawText(brainRect.getX(), brainRect.getY(), m_spectator ? "Watch" : "Human");
     }
     else {
         Color textColor = getTextColorForRect(sSkirmishPlayer, brainRect);
@@ -719,6 +720,7 @@ void cSetupSkirmishState::prepareSkirmishGameToPlayAndTransitionToCombatState(in
 
     // Starting skirmish mode
     m_settings->setSkirmish(true);
+    m_settings->setSpectator(m_spectator);
 
     /* set up starting positions */
     std::vector<int> iStartPositions;
@@ -871,7 +873,7 @@ void cSetupSkirmishState::prepareSkirmishGameToPlayAndTransitionToCombatState(in
             }
         }
 
-        pPlayer->setCredits(sSkirmishPlayer.iCredits);
+        pPlayer->setCredits((p == HUMAN && m_spectator) ? 0 : sSkirmishPlayer.iCredits);
         pPlayer->setHouse(iHouse);
 
         // from here, ignore non playable factions
@@ -882,6 +884,14 @@ void cSetupSkirmishState::prepareSkirmishGameToPlayAndTransitionToCombatState(in
         // Set map position
         if (p == HUMAN) {
             m_mapCamera->centerAndJumpViewPortToCell(pPlayer->getFocusCell());
+        }
+
+        // a watcher has no base, and sees the whole map
+        if (p == HUMAN && m_spectator) {
+            for (int cell = 0; cell < m_objects->getMap()->getMaxCells(); cell++) {
+                m_objects->getMap()->setVisibleFor(cell, HUMAN);
+            }
+            continue;
         }
 
         // create constyard
@@ -921,7 +931,7 @@ void cSetupSkirmishState::prepareSkirmishGameToPlayAndTransitionToCombatState(in
             cPlayer* pPlayer = m_objects->getPlayer(p);
             s_SkirmishPlayer &pSkirmishPlayer = skirmishPlayer[p];
 
-            if (!pSkirmishPlayer.bPlaying) continue; // skip non playing players
+            if (!pSkirmishPlayer.bPlaying || (p == HUMAN && m_spectator)) continue; // skip non playing players
 
             if (u >= pSkirmishPlayer.startingUnits) {
                 continue; // skip this player
@@ -974,8 +984,11 @@ void cSetupSkirmishState::prepareSkirmishGameToPlayAndTransitionToCombatState(in
 
 
     // default flags (destroy everyone but me/my team)
-    m_gameConditionChecker->setWinFlags(3);
-    m_gameConditionChecker->setLoseFlags(1);
+    m_gameConditionChecker->setWinFlags(m_spectator ? 0 : 3);
+    m_gameConditionChecker->setLoseFlags(m_spectator ? 0 : 1);
+    if (m_spectator) {
+        m_objects->getPlayer(HUMAN)->evaluateStillAlive(); // owns nothing: no "you have been defeated" later
+    }
 
     m_audioContext->playMusicByType(eMusicType::PEACE, false, false, m_objects->getPlayer(HUMAN)->getHouse());
 
@@ -1142,7 +1155,10 @@ void cSetupSkirmishState::onMouseLeftButtonClickedAtPlayerList()
             // on click:
             // only allow changing 'playing' state of CPU 2 or 3 (not 1, as there should always be one playing CPU)
             if (brainRect.isPointWithin(m_mouse->getX(),m_mouse->getY())) {
-                if (p > 1) {
+                if (p == HUMAN) {
+                    m_spectator = !m_spectator;
+                }
+                else if (p > 1) {
                     if (sSkirmishPlayer.bPlaying) {
                         sSkirmishPlayer.bPlaying = false;
                     }
