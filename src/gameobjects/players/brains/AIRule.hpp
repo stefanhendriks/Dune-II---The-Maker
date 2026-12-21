@@ -316,6 +316,7 @@ struct AIRule {
     Weight weight; // among due rules of the same priority, the chance to go first, in proportion to the weights
     BrainTicks cooldown{};
     BrainTicks maxCooldown{}; // above cooldown: every wait is a random one in between
+    bool once = false; // removed from the running rules after it did its action one time, see AIRuleRunner
     std::optional<Cells> unitRange{};
     std::optional<Assignment> assignment{};
     std::optional<unitTypeID> unit{}; // of TRAIN_UNIT, ASSIGN_UNIT, ORDER_FROM_STARPORT and SCOUT

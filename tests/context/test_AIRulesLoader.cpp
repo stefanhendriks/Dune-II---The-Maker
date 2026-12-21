@@ -1077,3 +1077,29 @@ TEST_CASE("AIRulesLoader refuses a name that is given twice in [StateVariables] 
     REQUIRE(alarms.errors.size() == 1);
     CHECK(alarms.errors.front() == "section [Alarms]: 'base_attacked' is given more than once");
 }
+
+TEST_CASE("AIRulesLoader reads a ONCE line without a value", "[ai][rules]")
+{
+    const LoadResult result = loadRules(
+        "[Rule: one]\nWHEN idle()\nDO die()\nPRIORITY 1\nCOOLDOWN 1\nONCE\n"
+        "[Rule: two]\nWHEN idle()\nDO die()\nPRIORITY 1\nCOOLDOWN 1\n"
+        "[Rule: $s]\nFOR s IN SILO, PALACE\nWHEN construction_yard_idle()\nDO build_structure($s)\nPRIORITY 1\nCOOLDOWN 0\nONCE\n");
+
+    REQUIRE(result.success);
+    REQUIRE(result.rules.size() == 4);
+    CHECK(result.rules[0].once);
+    CHECK_FALSE(result.rules[1].once);
+    CHECK(result.rules[2].once);
+    CHECK(result.rules[3].once);
+}
+
+TEST_CASE("AIRulesLoader refuses a ONCE line with a value or given twice", "[ai][rules]")
+{
+    const LoadResult withValue = loadRules("[Rule: r]\nWHEN idle()\nDO die()\nPRIORITY 1\nCOOLDOWN 1\nONCE 3\n");
+    REQUIRE_FALSE(withValue.success);
+    CHECK(withValue.errors.front() == "rule [r]: unknown line 'ONCE 3'");
+
+    const LoadResult twice = loadRules("[Rule: r]\nWHEN idle()\nDO die()\nPRIORITY 1\nCOOLDOWN 1\nONCE\nONCE\n");
+    REQUIRE_FALSE(twice.success);
+    CHECK(twice.errors.front() == "rule [r]: ONCE is given twice");
+}

@@ -512,6 +512,7 @@ public:
         readDo(rule);
         rule.priority = brains::RulePriority{readNumber("PRIORITY")};
         readCooldown(rule);
+        rule.once = m_once;
         readWeight(rule);
         checkSubject(rule);
         checkTarget(rule);
@@ -526,6 +527,7 @@ private:
     std::optional<std::string> m_squadOverride;
     std::optional<ForItem> m_forItem; // the FOR item this copy of the rule is written for
     std::map<std::string, std::string> m_values; // by KEY
+    bool m_once = false; // a line ONCE, which has no value
     std::vector<std::string> m_words; // of WHEN
     std::size_t m_at = 0; // the next of m_words
 
@@ -545,6 +547,13 @@ private:
             }
             if (m_forItem) {
                 line = substituteForItem(line, *m_forItem);
+            }
+            if (key == "ONCE" && (keyEnd == std::string::npos || line.find_first_not_of(" \t", keyEnd) == std::string::npos)) {
+                if (m_once) {
+                    fail("ONCE is given twice");
+                }
+                m_once = true;
+                continue;
             }
             if (line.contains('=')) {
                 fail(std::format("line '{}' uses '=', write KEY value", line));
