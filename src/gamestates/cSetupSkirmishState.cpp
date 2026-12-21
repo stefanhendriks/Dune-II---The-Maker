@@ -400,6 +400,18 @@ cSetupSkirmishState::cSetupSkirmishState(sGameServices* services, cPreviewMaps* 
     m_texBmpUnknownmap = m_gfxinter->getTextureID("BMP_UNKNOWNMAP");
 }
 
+int cSetupSkirmishState::playerRowCount() const
+{
+    return std::min(iStartingPoints + (m_spectator ? 1 : 0), AI_CPU5); // the slots from Fremen up are not listed
+}
+
+void cSetupSkirmishState::stopPlayersWithoutRow()
+{
+    for (int p = playerRowCount(); p < AI_CPU5; p++) {
+        skirmishPlayer[p].bPlaying = false;
+    }
+}
+
 cSetupSkirmishState::~cSetupSkirmishState()
 {
     // Smart pointers handle cleanup
@@ -469,7 +481,7 @@ void cSetupSkirmishState::draw() const
 
         const s_SkirmishPlayer &sSkirmishPlayer = skirmishPlayer[p];
 
-        if (p < iStartingPoints) {
+        if (p < playerRowCount()) {
             // player playing or not
             cRectangle brainRect = cRectangle(iDrawX, iDrawY, 73, 16);
             drawPlayerBrain(sSkirmishPlayer, brainRect);
@@ -879,7 +891,8 @@ void cSetupSkirmishState::prepareSkirmishGameToPlayAndTransitionToCombatState(in
         // from here, ignore non playable factions
         if (!playableFaction) continue;
 
-        pPlayer->setFocusCell(iStartPositions[p]);
+        // a watcher takes no start point: it only looks at the first one, and the CPUs move up
+        pPlayer->setFocusCell(iStartPositions[(m_spectator && p > HUMAN) ? p - 1 : p]);
 
         // Set map position
         if (p == HUMAN) {
@@ -1076,7 +1089,7 @@ void cSetupSkirmishState::onMouseRightButtonClickedAtPlayerList()  // draw playe
     for (int p = 0; p < (AI_WORM - 1); p++) {
         const int iDrawY = playerList.getY() + 4 + (p * 22);
 
-        if (p < iStartingPoints) {
+        if (p < playerRowCount()) {
             s_SkirmishPlayer &sSkirmishPlayer = skirmishPlayer[p];
             if (!sSkirmishPlayer.bPlaying) continue;
 
@@ -1123,7 +1136,7 @@ void cSetupSkirmishState::onMouseRightButtonClickedAtPlayerList()  // draw playe
             if (teamsRect.isPointWithin(m_mouse->getX(), m_mouse->getY())) {
                 sSkirmishPlayer.team--;
                 if (sSkirmishPlayer.team < 1) {
-                    sSkirmishPlayer.team = iStartingPoints;
+                    sSkirmishPlayer.team = playerRowCount();
                 }
             }
         }
@@ -1147,7 +1160,7 @@ void cSetupSkirmishState::onMouseLeftButtonClickedAtPlayerList()
         int iDrawY = playerList.getY() + 4 + (p * 22);
         int iDrawX = 4;
 
-        if (p < iStartingPoints) {
+        if (p < playerRowCount()) {
             s_SkirmishPlayer &sSkirmishPlayer = skirmishPlayer[p];
             // player playing or not
 
@@ -1157,6 +1170,7 @@ void cSetupSkirmishState::onMouseLeftButtonClickedAtPlayerList()
             if (brainRect.isPointWithin(m_mouse->getX(),m_mouse->getY())) {
                 if (p == HUMAN) {
                     m_spectator = !m_spectator;
+                    stopPlayersWithoutRow();
                 }
                 else if (p > 1) {
                     if (sSkirmishPlayer.bPlaying) {
@@ -1213,7 +1227,7 @@ void cSetupSkirmishState::onMouseLeftButtonClickedAtPlayerList()
             //  on click:
             if (teamsRect.isPointWithin(m_mouse->getX(), m_mouse->getY())) {
                 sSkirmishPlayer.team++;
-                if (sSkirmishPlayer.team > iStartingPoints) {
+                if (sSkirmishPlayer.team > playerRowCount()) {
                     sSkirmishPlayer.team = 1;
                 }
             }
@@ -1257,6 +1271,7 @@ void cSetupSkirmishState::onMouseLeftButtonClickedAtStartPoints()
                 iStartingPoints = 2;
             }
 
+            stopPlayersWithoutRow();
             generateRandomMap();
         }
     }
@@ -1303,9 +1318,7 @@ void cSetupSkirmishState::onMouseLeftButtonClickedAtMapList(const cRectangle &se
                     }
                 }
                 // remove CPU players if new map has less starting points than currently set
-                for (int p = iStartingPoints; p < (AI_WORM - 1); p++) {
-                    skirmishPlayer[p].bPlaying = false;
-                }
+                stopPlayersWithoutRow();
             }
         }
 
@@ -1352,7 +1365,7 @@ void cSetupSkirmishState::surpriseMe()
 
     for (int p = 0; p < (AI_WORM - 1); p++) {
         s_SkirmishPlayer &player = skirmishPlayer[p];
-        player.bPlaying = (p < iStartingPoints);
+        player.bPlaying = (p < playerRowCount());
         player.iHouse = houseID::GENERALHOUSE;
         player.iCredits = 1000 + RNG::rnd(19) * 500;
     }
@@ -1483,6 +1496,7 @@ void cSetupSkirmishState::onMouseRightButtonClickedAtStartPoints()
                 iStartingPoints = 4; // wrap around to max
             }
 
+            stopPlayersWithoutRow();
             generateRandomMap();
         }
     }
@@ -1546,9 +1560,7 @@ void cSetupSkirmishState::moveCursor(int deltaX, int deltaY)
     for (int s : map->iStartCell) {
         if (s > -1) iStartingPoints++;
     }
-    for (int p = iStartingPoints; p < (AI_WORM - 1); p++) {
-        skirmishPlayer[p].bPlaying = false;
-    }
+    stopPlayersWithoutRow();
 }
 
 void cSetupSkirmishState::onNotifyKeyboardEvent(const cKeyboardEvent &event)

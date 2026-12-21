@@ -183,6 +183,10 @@ private:
 
     void drawPreviewMapAndMore(const cRectangle &previewMapRect) const;
 
+    // rows in the player list: a watcher needs no start point, so there is one more row for a CPU
+    [[nodiscard]] int playerRowCount() const;
+    void stopPlayersWithoutRow();
+
     void drawStartPoints(int iStartingPoints, const cRectangle &startPoints) const;
 
     void drawPlayerBrain(const s_SkirmishPlayer &sSkirmishPlayer, const cRectangle &brainRect) const;
