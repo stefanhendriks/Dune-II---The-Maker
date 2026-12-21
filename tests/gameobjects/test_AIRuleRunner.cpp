@@ -3223,3 +3223,134 @@ TEST_CASE("Shipped skirmish brain rules - without a construction yard the idle u
     rules.ticks(1);
     REQUIRE(std::ranges::contains(rules.commander.assigned, std::pair<brains::SquadId, unitTypeID>{brains::SquadId{7}, unitTypeID::TANK}));
 }
+
+namespace {
+
+std::vector<std::string> ruleNames(const brains::AIRuleRunner &runner)
+{
+    std::vector<std::string> names;
+    for (const brains::RuleSnapshot &rule : runner.snapshot({}).rules) {
+        names.push_back(rule.name);
+    }
+    return names;
+}
+
+// one SET rule that sets hit to 1 when it runs
+std::string missionRule(const std::string &when)
+{
+    return "[StateVariables]\nhit = 0\n[Rule: r]\nWHEN " + when + "\nDO SET hit TO 1\nPRIORITY 1\nCOOLDOWN 1\n";
+}
+
+}
+
+TEST_CASE("mission_level() - a rule that can never hold in the mission is left out, its start values stay", "[ai][mission]")
+{
+    const std::vector<std::string> never = {
+        "mission_level() IS 5",
+        "money() > 0 AND mission_level() IS 5",
+        "NOT mission_level() IS 4",
+        "mission_level() IS 5 OR mission_level() > 7",
+        "NOT (money() > 0 OR mission_level() IS 4)",
+        "mission_level() + 1 > 5"};
+    for (const std::string &when : never) {
+        INFO(when);
+        const brains::AIRuleRunner runner(rulesFrom(missionRule(when)), 4);
+        CHECK(ruleNames(runner).empty());
+    }
+
+    FakeBlackboard blackboard;
+    FakeCommander commander;
+    brains::ScriptMemory memory;
+    brains::AIRuleRunner runner(rulesFrom(missionRule("mission_level() IS 5")), 4);
+    tick(runner, blackboard, commander, 1, false, &memory);
+    CHECK(memory.getVar("hit") == brains::ScriptValue{0});
+}
+
+TEST_CASE("mission_level() - a condition that always holds is not checked again", "[ai][mission]")
+{
+    const std::vector<std::string> always = {
+        "mission_level() IS 4",
+        "3 < mission_level() AND mission_level() < 6",
+        "NOT mission_level() IS 5",
+        "money() > 100 OR mission_level() IS 4",
+        "NOT (money() > 100 AND mission_level() IS 5)"};
+    for (const std::string &when : always) {
+        INFO(when);
+        FakeBlackboard blackboard;
+        blackboard.mission = 9; // not asked anymore
+        FakeCommander commander;
+        brains::ScriptMemory memory;
+        brains::AIRuleRunner runner(rulesFrom(missionRule(when)), 4);
+        tick(runner, blackboard, commander, 1, false, &memory);
+        CHECK(memory.getVar("hit") == brains::ScriptValue{1});
+        CHECK(runner.snapshot(memory, &blackboard).reads.size() == 2); // money() and reserved_money() only
+    }
+}
+
+TEST_CASE("mission_level() - what is left of a condition is still checked", "[ai][mission]")
+{
+    const std::vector<std::string> open = {
+        "money() > 100 AND mission_level() IS 4",
+        "money() > 100 OR mission_level() IS 5",
+        "NOT (money() < 101 OR mission_level() IS 5)",
+        "mission_level() IS 4 AND money() > mission_level() * 25"};
+    for (const std::string &when : open) {
+        INFO(when);
+        brains::AIRuleRunner runner(rulesFrom(missionRule(when)), 4);
+        FakeBlackboard blackboard;
+        FakeCommander commander;
+        for (const int credits : {50, 200}) {
+            brains::ScriptMemory memory;
+            blackboard.credits = credits;
+            tick(runner, blackboard, commander, 1, false, &memory);
+            CHECK(memory.getVar("hit") == brains::ScriptValue{credits > 100 ? 1 : 0});
+        }
+    }
+}
+
+TEST_CASE("mission_level() - the number is used in values and start values", "[ai][mission]")
+{
+    FakeBlackboard blackboard;
+    FakeCommander commander;
+    brains::ScriptMemory memory;
+    brains::AIRuleRunner runner(rulesFrom(
+        "[StateVariables]\nstart = mission_level()\nnext = 0\n"
+        "[Rule: r]\nWHEN next IS 0\nDO SET next TO mission_level() + 1\nPRIORITY 1\nCOOLDOWN 1\n"), 4);
+
+    tick(runner, blackboard, commander, 1, false, &memory);
+
+    CHECK(memory.getVar("start") == brains::ScriptValue{4});
+    CHECK(memory.getVar("next") == brains::ScriptValue{5});
+}
+
+TEST_CASE("mission_level() - a rule about a worm keeps its conditions", "[ai][mission]")
+{
+    FakeBlackboard blackboard;
+    blackboard.worms = {UnitId{1}};
+    blackboard.busy = {UnitId{1}};
+    FakeCommander commander;
+    brains::AIRuleRunner runner(rulesFrom(
+        "[Rule: r]\nWHEN idle() OR mission_level() IS 4\nDO die()\nPRIORITY 1\nCOOLDOWN 1\n"), 4);
+
+    tick(runner, blackboard, commander, 1);
+
+    CHECK(commander.died == std::vector<UnitId>{UnitId{1}});
+}
+
+TEST_CASE("mission_level() - rules added by load_rules() are settled too", "[ai][mission][loadrules]")
+{
+    FakeBlackboard blackboard;
+    FakeCommander commander;
+    commander.files["pack.brn"] = rulesFrom(
+        "[StateVariables]\nhit = 0\n[Rule: Replaced]\nWHEN mission_level() IS 5\nDO SET hit TO 1\nPRIORITY 1\nCOOLDOWN 1\n"
+        "[Rule: Never]\nWHEN mission_level() IS 5\nDO SET hit TO 1\nPRIORITY 1\nCOOLDOWN 1\n"
+        "[Rule: Always]\nWHEN mission_level() IS 4\nDO SET hit TO 1\nPRIORITY 1\nCOOLDOWN 1\n");
+    brains::ScriptMemory memory;
+    brains::AIRuleRunner runner(rulesFrom(
+        "[StateVariables]\nhit = 0\n[Rule: Load]\nWHEN money() IS 0\nDO load_rules(\"pack.brn\")\nPRIORITY 9\nCOOLDOWN 100\n"
+        "[Rule: Replaced]\nWHEN money() > 0\nDO SET hit TO 1\nPRIORITY 1\nCOOLDOWN 1\n"), 4);
+
+    tick(runner, blackboard, commander, 100, false, &memory);
+
+    CHECK(ruleNames(runner) == std::vector<std::string>{"Load", "Always"});
+}
