@@ -41,7 +41,7 @@ struct RuleSnapshot {
     int weight = 1; // of a game rule: as it was when the rules were put in order
     int cooldown = 0;
     int cooldownMax = 0;
-    int left = 0; // brain ticks until the rule is due
+    int left = 0; // brain ticks until the rule is checked
     bool when = false; // of a rule about worms: for at least one worm, as of the last time the rule was checked
     bool fired = false; // did its action in the last think()
     RuleBlock blocked = RuleBlock::NONE; // was due in the last think(), but did not do its action
@@ -66,7 +66,10 @@ struct RunnerSnapshot {
 // A rule about a worm is checked once every COOLDOWN brain ticks, for all worms at once, highest PRIORITY first.
 // A worm gets at most one order (ActionChannel::TACTICAL) per tick; SET rules do not count, all of them run.
 // A game rule (create_worm(), train_unit(), build_structure(), place_structure(), or SET without functions about a
-// worm) runs on its own: its COOLDOWN only counts while its conditions hold. The construction channel takes one
+// worm) runs on its own and is not checked while it is inactive: after its action was done it is inactive for COOLDOWN
+// ticks, after its conditions did not hold or its action did nothing for THROTTLE ticks. A rule starts with a different
+// number of inactive ticks (its place in the rules modulo THROTTLE), so the checks do not all fall in the same tick.
+// The construction channel takes one
 // action per tick: of the rules that are due, the one with the highest PRIORITY goes first. So does the starport
 // channel (order_from_starport()). An action that does nothing does not take its channel.
 // A rule with ONCE is removed from the running rules at the end of the tick in which it did its action, so it is never
@@ -101,14 +104,17 @@ private:
     struct ScheduledRule {
         AIRule rule;
         int ticksWaited = 0;
-        std::optional<int> ticksLeft{}; // of a game rule
+        int inactive = 0; // of a game rule: the ticks left in which it is not checked at all
+        bool skipped = false; // a game rule that was inactive in this think()
+        bool didNothing = false; // a game rule whose action did nothing in this think()
         // for snapshot()
         int weight = 1;
         bool when = false;
         bool fired = false;
-        bool due = false; // a game rule that reached the end of its cooldown in this think()
         RuleBlock blocked = RuleBlock::NONE;
     };
+
+    static ScheduledRule scheduledAt(AIRule rule, std::size_t index);
 
     std::string m_name; // of the rule set
     std::vector<ScheduledRule> m_rules; // highest priority first

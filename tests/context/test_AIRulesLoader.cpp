@@ -740,7 +740,7 @@ TEST_CASE("AIRulesLoader names the rule of a mistake in SkirmishRules.brn", "[ai
     CHECK_FALSE(unlistedVariable.success);
     CHECK(mentions(unlistedVariable.errors, "starport_roll"));
 
-    const LoadResult noCooldown = loadSkirmishRulesWith("PRIORITY 5\nCOOLDOWN 15", "PRIORITY 5");
+    const LoadResult noCooldown = loadSkirmishRulesWith("PRIORITY 6\nCOOLDOWN 14", "PRIORITY 6");
     CHECK_FALSE(noCooldown.success);
     CHECK(mentions(noCooldown.errors, "Starport_Roll"));
 }

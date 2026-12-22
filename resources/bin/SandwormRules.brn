@@ -21,13 +21,13 @@
 ; shared by all worms and must be listed in [StateVariables].
 ;
 ; A rule with DO create_worm(), or with DO SET and no yes/no functions, is not about a worm: it runs once on its own,
-; and its COOLDOWN only counts while its conditions hold.
+; and its COOLDOWN starts after its action (the first action is not waited for).
 ;
 ; Hunting: WHEN ready_to_hunt() AND unit_within(<cells>), DO attack_unit(). A worm is ready every now and then,
 ; and not for a while after eating. It attacks the nearest ground unit on sand within that many cells.
 ;
 ; Creating: the COOLDOWN of the Respawn rule can be random ("600 TO 2399"). Up to two missing worms come back
-; after one wait.
+; at once, then the rule waits before it creates more.
 ;
 
 [Meta]
