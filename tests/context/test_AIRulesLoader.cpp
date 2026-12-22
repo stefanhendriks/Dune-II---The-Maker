@@ -1129,3 +1129,11 @@ TEST_CASE("AIRulesLoader refuses rebuild_lost() without structures, with a unit 
     CHECK_FALSE(loadRules(when + "rebuild_lost SILO" + tail).success);
     CHECK_FALSE(loadRules("[Rule: a]\nWHEN idle()\nDO rebuild_lost(SILO)" + tail).success);
 }
+
+TEST_CASE("AIRulesLoader reads has_lost_structure() as a condition without an argument", "[ai][rules]")
+{
+    const std::string tail = "\nPRIORITY 1\nCOOLDOWN 0\n";
+    CHECK(loadRules("[Rule: a]\nWHEN has_lost_structure() AND construction_yard_idle()\nDO build_structure(SILO)" + tail).success);
+    CHECK(loadRules("[Rule: a]\nWHEN NOT has_lost_structure()\nDO build_structure(SILO)" + tail).success);
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN has_lost_structure(SILO)\nDO build_structure(SILO)" + tail).success);
+}

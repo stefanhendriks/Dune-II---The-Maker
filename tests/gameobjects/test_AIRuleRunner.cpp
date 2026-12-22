@@ -81,6 +81,7 @@ struct FakeBlackboard : brains::AIBlackboard {
     bool isConstructionYardIdle() const override { return yardIdle; }
     bool isFactoryIdle(structureID factory) const override { return idleFactories.contains(factory); }
     int lostStructureCount(structureID type) const override { return lost.contains(type) ? lost.at(type) : 0; }
+    bool hasLostStructure() const override { return std::ranges::any_of(lost, [](const auto &entry) { return entry.second > 0; }); }
     structureID awaitingType = structureID::WINDTRAP;
     bool isStructureAwaitingPlacement(structureID type) const override { return awaitingPlacement && awaitingType == type; }
     bool isPlacementBlocked() const override { return placementBlocked; }
@@ -3653,4 +3654,24 @@ TEST_CASE("rebuild_lost() skips a structure the commander can not start, and is 
     commander.cannotBuild.clear();
     tick(runner, blackboard, commander, 1);
     CHECK(commander.built == std::vector<structureID>{structureID::REFINERY, structureID::WINDTRAP});
+}
+
+TEST_CASE("has_lost_structure() holds while any structure is lost", "[ai][build]")
+{
+    FakeBlackboard blackboard;
+    blackboard.yardIdle = true;
+    FakeCommander commander;
+    brains::AIRuleRunner runner(rulesFrom(
+        "[Rule: Rebuild]\nWHEN has_lost_structure() AND construction_yard_idle()\nDO build_structure(SILO)\nPRIORITY 1\nCOOLDOWN 0\n"));
+
+    tick(runner, blackboard, commander, 2);
+    CHECK(commander.built.empty());
+
+    blackboard.lost = {{structureID::WALL, 1}};
+    tick(runner, blackboard, commander, 1);
+    CHECK(commander.built.size() == 1);
+
+    blackboard.lost = {{structureID::WALL, 0}};
+    tick(runner, blackboard, commander, 2);
+    CHECK(commander.built.size() == 1);
 }

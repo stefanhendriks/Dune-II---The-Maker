@@ -164,6 +164,7 @@ enum class PlayerSensor {
     LOST_STRUCTURE_COUNT,
     STRUCTURE_AWAITING_PLACEMENT,
     PLACEMENT_BLOCKED,
+    HAS_LOST_STRUCTURE,
     SQUAD_SIZE,
     IDLE_UNIT_COUNT,
     UNASSIGNED_UNIT_COUNT,
@@ -190,6 +191,7 @@ inline bool isYesNo(PlayerSensor sensor) {
            sensor == PlayerSensor::UPGRADE_APPLIED || sensor == PlayerSensor::IS_UPGRADING ||
            sensor == PlayerSensor::SPECIAL_READY ||
            sensor == PlayerSensor::STRUCTURE_AWAITING_PLACEMENT || sensor == PlayerSensor::PLACEMENT_BLOCKED ||
+           sensor == PlayerSensor::HAS_LOST_STRUCTURE ||
            sensor == PlayerSensor::SQUAD_HAS_TARGET || sensor == PlayerSensor::SQUAD_ARRIVED ||
            sensor == PlayerSensor::ENEMY_DETECTED || sensor == PlayerSensor::SQUAD_COMPLETE ||
            sensor == PlayerSensor::SQUAD_MISSING_IDLE || sensor == PlayerSensor::SQUAD_MISSING_TRAINING ||

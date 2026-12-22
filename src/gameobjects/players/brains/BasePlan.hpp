@@ -58,6 +58,12 @@ public:
         }));
     }
 
+    // any structure is destroyed and not rebuilt yet
+    bool hasLost() const
+    {
+        return std::ranges::any_of(m_structures, [](const Entry &entry) { return entry.isDestroyed; });
+    }
+
     // the cell of the structure of this type that was destroyed first
     std::optional<int> cellToRebuild(structureID type) const
     {
