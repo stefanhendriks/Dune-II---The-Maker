@@ -306,11 +306,26 @@ struct FakeCommander : brains::AICommander {
     int placed = 0;
 };
 
-brains::AIRuleSet shippedRules(const std::string &filename = "SandwormRules.brn")
+brains::AIRuleSet loadedShippedRules(const std::string &filename)
 {
     brains::AIRuleSet rules;
     std::vector<std::string> errors;
     REQUIRE(AIRulesLoader().load(std::string(D2TM_SOURCE_DIR) + "/resources/bin/" + filename, rules, errors));
+    return rules;
+}
+
+// The tests of the shipped rules are about what the rules decide, tick by tick. The pacing of the files (the COOLDOWN 10 and the
+// THROTTLE 5 or 2 of the rules that were checked every tick) is taken away here, see "Shipped rules - ... THROTTLE".
+brains::AIRuleSet shippedRules(const std::string &filename = "SandwormRules.brn")
+{
+    brains::AIRuleSet rules = loadedShippedRules(filename);
+    for (brains::AIRule &rule : rules.rules) {
+        if (!rule.isGameRule()) continue;
+        if (rule.cooldown == brains::BrainTicks{10} && rule.maxCooldown == brains::BrainTicks{10}) {
+            rule.cooldown = rule.maxCooldown = brains::BrainTicks{0};
+        }
+        rule.throttle = brains::BrainTicks{0};
+    }
     return rules;
 }
 
@@ -3773,4 +3788,25 @@ TEST_CASE("THROTTLE - the rules do not start together: the first check of rule n
     CHECK(commander.trained.size() == 2);
     tick(runner, blackboard, commander, 1); // C
     CHECK(commander.trained.size() == 3);
+}
+
+TEST_CASE("Shipped rules - every rule that is not about a worm has a THROTTLE of 5, or of 2 when it answers an attack or a loss", "[ai][throttle]")
+{
+    for (const char *file : {"AwakeCommon.brn", "CampaignRulesCommon.brn", "CampaignRulesAtreides.brn", "CampaignRulesHarkonnen.brn",
+                             "CampaignRulesOrdos.brn", "CampaignRulesSardaukar.brn", "SkirmishBrainRules.brn", "SkirmishRules.brn",
+                             "SteeringRules.brn"}) {
+        for (const brains::AIRule &rule : loadedShippedRules(file).rules) {
+            INFO(file << ": " << rule.name);
+            const int throttle = std::to_underlying(rule.throttle);
+            CHECK((throttle == 5 || throttle == 2));
+        }
+    }
+
+    const brains::AIRuleSet awake = loadedShippedRules("AwakeCommon.brn");
+    REQUIRE(awake.rules.size() == 1);
+    CHECK(std::to_underlying(awake.rules[0].throttle) == 2); // rebuilds what was lost
+
+    for (const brains::AIRule &rule : loadedShippedRules("SandwormRules.brn").rules) {
+        CHECK(std::to_underlying(rule.throttle) == 0); // the rules of a worm have no THROTTLE
+    }
 }

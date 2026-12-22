@@ -30,13 +30,15 @@ tech_phase = 0
 WHEN power_crisis IS FALSE AND power_balance() < 0
 DO SET power_crisis TO TRUE
 PRIORITY 20
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Power crisis ends]
 WHEN power_crisis IS TRUE AND 19 < power_balance()
 DO SET power_crisis TO FALSE
 PRIORITY 20
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 ; ---- economy ----
 
@@ -44,19 +46,22 @@ COOLDOWN 0
 WHEN economy_crisis IS FALSE AND count_unit(HARVESTER) < 1
 DO SET economy_crisis TO TRUE
 PRIORITY 20
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Economy crisis starts, low credits and an idle harvester]
 WHEN economy_crisis IS FALSE AND money() < 400 AND 0 < idle_harvester_count()
 DO SET economy_crisis TO TRUE
 PRIORITY 20
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Economy crisis ends]
 WHEN economy_crisis IS TRUE AND 899 < money() AND 0 < count_unit(HARVESTER)
 DO SET economy_crisis TO FALSE
 PRIORITY 20
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 ; ---- tech ----
 
@@ -64,19 +69,22 @@ COOLDOWN 0
 WHEN tech_phase < 1 AND 0 < count_building(LIGHTFACTORY)
 DO SET tech_phase TO 1
 PRIORITY 20
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Tech phase 2, heavy factory]
 WHEN tech_phase < 2 AND 0 < count_building(HEAVYFACTORY) AND 1499 < money()
 DO SET tech_phase TO 2
 PRIORITY 20
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Tech phase 3, high tech]
 WHEN tech_phase < 3 AND 0 < count_building(HIGHTECH)
 DO SET tech_phase TO 3
 PRIORITY 20
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 ; ---- first readers of the variables ----
 
@@ -84,7 +92,8 @@ COOLDOWN 0
 WHEN power_crisis IS TRUE AND construction_yard_idle() AND can_afford_entity(WINDTRAP)
 DO build_structure(WINDTRAP)
 PRIORITY 10
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 ; Not gated on power_crisis on purpose: place_new_structure(WINDTRAP) only acts when the waiting structure is a
 ; windtrap and does nothing for any other type. A windtrap that finishes just as the crisis ends is still placed.
@@ -93,10 +102,12 @@ COOLDOWN 0
 WHEN structure_awaiting_placement(WINDTRAP)
 DO place_new_structure(WINDTRAP)
 PRIORITY 10
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Replace the harvester in an economy crisis]
 WHEN economy_crisis IS TRUE AND count_unit(HARVESTER) < 1 AND NOT is_training_unit(HARVESTER) AND factory_idle(HEAVYFACTORY) AND can_afford_entity(HARVESTER)
 DO train_unit(HARVESTER)
 PRIORITY 10
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5

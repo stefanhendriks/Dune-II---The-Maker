@@ -65,7 +65,8 @@ air_orni = 0
 WHEN common_loaded IS FALSE
 DO SET common_loaded TO TRUE
 PRIORITY 12
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 ; The quiet start is over after 4 minutes, or once the enemy is detected: the rebuild rules of AwakeCommon.brn are
 ; loaded then, one time. The names of those rules are not used here or in the house files: a loaded rule replaces
@@ -74,7 +75,8 @@ COOLDOWN 0
 WHEN game_time() > 2400 OR enemy_detected()
 DO load_rules("AwakeCommon.brn")
 PRIORITY 9
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 ONCE
 
 [Rule: Place the rebuilt $s]
@@ -82,69 +84,80 @@ FOR s IN PALACE, WINDTRAP, HEAVYFACTORY, LIGHTFACTORY, SILO, HIGHTECH, IX, REPAI
 WHEN structure_awaiting_placement($s)
 DO place_structure()
 PRIORITY 10
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Replace a harvester]
 WHEN mission_level() < 6 AND enemy_detected() AND count_unit(HARVESTER) < 2 AND NOT is_training_unit(HARVESTER) AND factory_idle(HEAVYFACTORY) AND can_afford_entity(HARVESTER)
 DO train_unit(HARVESTER)
 PRIORITY 1
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Replace a harvester, late missions]
 WHEN 5 < mission_level() AND enemy_detected() AND count_unit(HARVESTER) < 4 AND NOT is_training_unit(HARVESTER) AND factory_idle(HEAVYFACTORY) AND can_afford_entity(HARVESTER)
 DO train_unit(HARVESTER)
 PRIORITY 1
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Build a scout (TRIKE)]
 WHEN game_time() > 2400 AND NOT enemy_detected() AND unassigned_unit_count(TRIKE) < 1 AND NOT is_training_unit(TRIKE) AND factory_idle(LIGHTFACTORY) AND can_afford_entity(TRIKE)
 DO train_unit(TRIKE)
 PRIORITY 1
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Build a scout (RAIDER)]
 WHEN game_time() > 2400 AND NOT enemy_detected() AND unassigned_unit_count(RAIDER) < 1 AND NOT is_training_unit(RAIDER) AND factory_idle(LIGHTFACTORY) AND can_afford_entity(RAIDER)
 DO train_unit(RAIDER)
 PRIORITY 1
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 ; a quad only for the houses that have no trike or raider
 [Rule: Build a scout (QUAD)]
 WHEN game_time() > 2400 AND NOT enemy_detected() AND unassigned_unit_count(QUAD) < 1 AND NOT can_build_entity(TRIKE) AND NOT can_build_entity(RAIDER) AND NOT is_training_unit(QUAD) AND factory_idle(LIGHTFACTORY) AND can_afford_entity(QUAD)
 DO train_unit(QUAD)
 PRIORITY 1
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Scout]
 WHEN game_time() > 2400 AND NOT enemy_detected()
 DO scout()
 PRIORITY 2
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 ; Without a light factory and without a vehicle to scout with, one soldier or trooper scouts.
 [Rule: Build a scout (SOLDIER)]
 WHEN game_time() > 2400 AND NOT enemy_detected() AND count_building(LIGHTFACTORY) < 1 AND count_unit(TRIKE) < 1 AND count_unit(RAIDER) < 1 AND count_unit(QUAD) < 1 AND unassigned_unit_count(SOLDIER) < 1 AND NOT is_training_unit(SOLDIER) AND factory_idle(BARRACKS) AND can_afford_entity(SOLDIER)
 DO train_unit(SOLDIER)
 PRIORITY 1
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Build a scout (TROOPER)]
 WHEN game_time() > 2400 AND NOT enemy_detected() AND count_building(LIGHTFACTORY) < 1 AND count_unit(TRIKE) < 1 AND count_unit(RAIDER) < 1 AND count_unit(QUAD) < 1 AND NOT can_build_entity(SOLDIER) AND unassigned_unit_count(TROOPER) < 1 AND NOT is_training_unit(TROOPER) AND factory_idle(WOR) AND can_afford_entity(TROOPER)
 DO train_unit(TROOPER)
 PRIORITY 1
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Scout on foot (SOLDIER)]
 WHEN game_time() > 2400 AND NOT enemy_detected() AND count_building(LIGHTFACTORY) < 1 AND count_unit(TRIKE) < 1 AND count_unit(RAIDER) < 1 AND count_unit(QUAD) < 1
 DO scout(SOLDIER)
 PRIORITY 2
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Scout on foot (TROOPER)]
 WHEN game_time() > 2400 AND NOT enemy_detected() AND count_building(LIGHTFACTORY) < 1 AND count_unit(TRIKE) < 1 AND count_unit(RAIDER) < 1 AND count_unit(QUAD) < 1 AND count_unit(SOLDIER) < 1 AND NOT can_build_entity(SOLDIER)
 DO scout(TROOPER)
 PRIORITY 2
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 ; The attack groups, per mission and house. Each group is a squad with a
 ; phase: 0 roll how many units it wants (until the enemy is detected), 1 gather and train them, 2 attack until the squad is gone.
@@ -154,148 +167,172 @@ COOLDOWN 0
 WHEN foot_phase IS 0 AND mission_level() IS 2
 DO SET want_sol TO 2
 PRIORITY 8
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Roll want_inf, mission 2]
 WHEN foot_phase IS 0 AND mission_level() IS 2
 DO SET want_inf TO 1
 PRIORITY 8
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Roll want_sol, mission 3]
 WHEN foot_phase IS 0 AND mission_level() IS 3
 DO SET want_sol TO chance(1, 3)
 PRIORITY 8
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Roll want_inf, mission 3]
 WHEN foot_phase IS 0 AND mission_level() IS 3
 DO SET want_inf TO chance(1, 2)
 PRIORITY 8
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Roll want_inf, missions 4 to 5]
 WHEN foot_phase IS 0 AND 3 < mission_level() AND mission_level() < 6
 DO SET want_inf TO chance(2, 5)
 PRIORITY 8
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Roll want_inf, missions 6 to 9]
 WHEN foot_phase IS 0 AND 5 < mission_level()
 DO SET want_inf TO chance(1, 2)
 PRIORITY 8
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 ; Light vehicles: trikes or raiders (want_trike) and quads. Harkonnen and Sardaukar have only quads.
 [Rule: Roll want_trike, missions 3 to 8]
 WHEN light_phase IS 0 AND 2 < mission_level() AND mission_level() < 9
 DO SET want_trike TO 1
 PRIORITY 8
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Roll want_trike, mission 9]
 WHEN light_phase IS 0 AND mission_level() IS 9
 DO SET want_trike TO 2
 PRIORITY 8
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Roll want_quad, mission 9]
 WHEN light_phase IS 0 AND mission_level() IS 9
 DO SET want_quad TO 2
 PRIORITY 8
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 ; The main force, from mission 4 on.
 [Rule: Roll main_quad, missions 4 to 9]
 WHEN main_phase IS 0 AND 3 < mission_level()
 DO SET main_quad TO 1
 PRIORITY 8
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Leave out main_quad, missions 5 to 9]
 WHEN main_phase IS 0 AND 4 < mission_level() AND 50 < chance(1, 100)
 DO SET main_quad TO 0
 PRIORITY 6
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Roll main_tank, mission 4]
 WHEN main_phase IS 0 AND mission_level() IS 4
 DO SET main_tank TO chance(1, 3)
 PRIORITY 8
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Roll main_tank, missions 6 to 9]
 WHEN main_phase IS 0 AND 5 < mission_level()
 DO SET main_tank TO chance(2, 5)
 PRIORITY 8
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Roll main_launcher, mission 5]
 WHEN main_phase IS 0 AND mission_level() IS 5
 DO SET main_launcher TO chance(1, 2)
 PRIORITY 8
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Roll main_launcher, missions 6 to 9]
 WHEN main_phase IS 0 AND 5 < mission_level()
 DO SET main_launcher TO chance(1, 3)
 PRIORITY 8
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Leave out main_launcher, missions 5 to 8]
 WHEN main_phase IS 0 AND 4 < mission_level() AND mission_level() < 9 AND 75 < chance(1, 100)
 DO SET main_launcher TO 0
 PRIORITY 6
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Roll main_devastator, mission 9]
 WHEN main_phase IS 0 AND mission_level() IS 9
 DO SET main_devastator TO 2
 PRIORITY 8
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Roll main_sonic, mission 9]
 WHEN main_phase IS 0 AND mission_level() IS 9
 DO SET main_sonic TO 2
 PRIORITY 8
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Roll main_deviator, mission 9]
 WHEN main_phase IS 0 AND mission_level() IS 9
 DO SET main_deviator TO 2
 PRIORITY 8
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 ; A second force, from mission 5 on.
 [Rule: Roll extra_tank, missions 5 to 9]
 WHEN extra_phase IS 0 AND 4 < mission_level()
 DO SET extra_tank TO 2
 PRIORITY 8
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Roll extra_launcher, missions 5 to 9]
 WHEN extra_phase IS 0 AND 4 < mission_level()
 DO SET extra_launcher TO chance(1, 2)
 PRIORITY 8
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Leave out extra_launcher, missions 5 to 8]
 WHEN extra_phase IS 0 AND 4 < mission_level() AND mission_level() < 9 AND 75 < chance(1, 100)
 DO SET extra_launcher TO 0
 PRIORITY 6
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Roll extra_siege, missions 6 to 9]
 WHEN extra_phase IS 0 AND 5 < mission_level()
 DO SET extra_siege TO chance(1, 2)
 PRIORITY 8
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Leave out extra_siege, missions 6 to 9]
 WHEN extra_phase IS 0 AND 5 < mission_level() AND 75 < chance(1, 100)
 DO SET extra_siege TO 0
 PRIORITY 6
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 ; Ornithopters from mission 7 on (squad 7): the house files roll air_orni, Sardaukar has none.
 
@@ -303,31 +340,36 @@ COOLDOWN 0
 WHEN foot_phase IS 0 AND enemy_detected()
 DO SET foot_phase TO 1
 PRIORITY 5
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: The light vehicles are rolled]
 WHEN light_phase IS 0 AND enemy_detected()
 DO SET light_phase TO 1
 PRIORITY 5
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: The main force are rolled]
 WHEN main_phase IS 0 AND enemy_detected()
 DO SET main_phase TO 1
 PRIORITY 5
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: The extra force are rolled]
 WHEN extra_phase IS 0 AND enemy_detected()
 DO SET extra_phase TO 1
 PRIORITY 5
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: The ornithopters are rolled]
 WHEN air_phase IS 0 AND enemy_detected()
 DO SET air_phase TO 1
 PRIORITY 5
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 ; Squad 3: the foot soldiers.
 [Rule: Gather SOLDIER for squad 3]
@@ -335,92 +377,106 @@ WHEN foot_phase IS 1 AND heavy_foot IS FALSE AND squad_size(3, SOLDIER) < want_s
 DO assign_unit(SOLDIER)
 SQUAD 3
 PRIORITY 1
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Train SOLDIER for squad 3]
 WHEN foot_phase IS 1 AND heavy_foot IS FALSE AND squad_size(3, SOLDIER) < want_sol AND idle_unit_count(SOLDIER) < 1 AND NOT is_training_unit(SOLDIER) AND factory_idle(BARRACKS) AND can_build_entity(SOLDIER) AND can_afford_entity(SOLDIER)
 DO train_unit(SOLDIER)
 PRIORITY 1
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Gather INFANTRY for squad 3]
 WHEN foot_phase IS 1 AND heavy_foot IS FALSE AND squad_size(3, INFANTRY) < want_inf AND 0 < idle_unit_count(INFANTRY)
 DO assign_unit(INFANTRY)
 SQUAD 3
 PRIORITY 1
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Train INFANTRY for squad 3]
 WHEN foot_phase IS 1 AND heavy_foot IS FALSE AND squad_size(3, INFANTRY) < want_inf AND idle_unit_count(INFANTRY) < 1 AND NOT is_training_unit(INFANTRY) AND factory_idle(BARRACKS) AND can_build_entity(INFANTRY) AND can_afford_entity(INFANTRY)
 DO train_unit(INFANTRY)
 PRIORITY 1
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Gather TROOPER for squad 3]
 WHEN foot_phase IS 1 AND heavy_foot IS TRUE AND squad_size(3, TROOPER) < want_sol AND 0 < idle_unit_count(TROOPER)
 DO assign_unit(TROOPER)
 SQUAD 3
 PRIORITY 1
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Train TROOPER for squad 3]
 WHEN foot_phase IS 1 AND heavy_foot IS TRUE AND squad_size(3, TROOPER) < want_sol AND idle_unit_count(TROOPER) < 1 AND NOT is_training_unit(TROOPER) AND factory_idle(WOR) AND can_build_entity(TROOPER) AND can_afford_entity(TROOPER)
 DO train_unit(TROOPER)
 PRIORITY 1
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Gather TROOPERS for squad 3]
 WHEN foot_phase IS 1 AND heavy_foot IS TRUE AND squad_size(3, TROOPERS) < want_inf AND 0 < idle_unit_count(TROOPERS)
 DO assign_unit(TROOPERS)
 SQUAD 3
 PRIORITY 1
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Train TROOPERS for squad 3]
 WHEN foot_phase IS 1 AND heavy_foot IS TRUE AND squad_size(3, TROOPERS) < want_inf AND idle_unit_count(TROOPERS) < 1 AND NOT is_training_unit(TROOPERS) AND factory_idle(WOR) AND can_build_entity(TROOPERS) AND can_afford_entity(TROOPERS)
 DO train_unit(TROOPERS)
 PRIORITY 1
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Pick a target for the foot soldiers]
 WHEN foot_phase IS 1 AND 0 < squad_size(3) AND NOT squad_has_target(3) AND NOT (heavy_foot IS FALSE AND can_build_entity(SOLDIER) AND squad_size(3, SOLDIER) < want_sol) AND NOT (heavy_foot IS FALSE AND can_build_entity(INFANTRY) AND squad_size(3, INFANTRY) < want_inf) AND NOT (heavy_foot IS TRUE AND can_build_entity(TROOPER) AND squad_size(3, TROOPER) < want_sol) AND NOT (heavy_foot IS TRUE AND can_build_entity(TROOPERS) AND squad_size(3, TROOPERS) < want_inf)
 DO select_squad_target(ENEMY)
 SQUAD 3
 PRIORITY 2
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: The foot soldiers leave]
 WHEN foot_phase IS 1 AND squad_has_target(3)
 DO SET foot_phase TO 2
 PRIORITY 4
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Pick a new target for the foot soldiers]
 WHEN foot_phase IS 2 AND 0 < squad_size(3) AND NOT squad_has_target(3)
 DO select_squad_target(ENEMY)
 SQUAD 3
 PRIORITY 2
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Attack with the foot soldiers]
 WHEN squad_has_target(3)
 DO move_squad()
 SQUAD 3
 PRIORITY 1
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Forget the target of the foot soldiers]
 WHEN foot_phase IS 2 AND squad_size(3) IS 0
 DO release_squad()
 SQUAD 3
 PRIORITY 4
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: The foot soldiers are gone]
 WHEN foot_phase IS 2 AND squad_size(3) IS 0
 DO SET foot_phase TO 0
 PRIORITY 3
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 ; Squad 4: the light vehicles.
 [Rule: Gather TRIKE for squad 4]
@@ -428,79 +484,91 @@ WHEN light_phase IS 1 AND squad_size(4, TRIKE) < want_trike AND 0 < idle_unit_co
 DO assign_unit(TRIKE)
 SQUAD 4
 PRIORITY 1
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Train TRIKE for squad 4]
 WHEN light_phase IS 1 AND squad_size(4, TRIKE) < want_trike AND idle_unit_count(TRIKE) < 1 AND NOT is_training_unit(TRIKE) AND factory_idle(LIGHTFACTORY) AND can_build_entity(TRIKE) AND can_afford_entity(TRIKE)
 DO train_unit(TRIKE)
 PRIORITY 1
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Gather RAIDER for squad 4]
 WHEN light_phase IS 1 AND squad_size(4, RAIDER) < want_trike AND 0 < idle_unit_count(RAIDER)
 DO assign_unit(RAIDER)
 SQUAD 4
 PRIORITY 1
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Train RAIDER for squad 4]
 WHEN light_phase IS 1 AND squad_size(4, RAIDER) < want_trike AND idle_unit_count(RAIDER) < 1 AND NOT is_training_unit(RAIDER) AND factory_idle(LIGHTFACTORY) AND can_build_entity(RAIDER) AND can_afford_entity(RAIDER)
 DO train_unit(RAIDER)
 PRIORITY 1
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Gather QUAD for squad 4]
 WHEN light_phase IS 1 AND squad_size(4, QUAD) < want_quad AND 0 < idle_unit_count(QUAD)
 DO assign_unit(QUAD)
 SQUAD 4
 PRIORITY 1
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Train QUAD for squad 4]
 WHEN light_phase IS 1 AND squad_size(4, QUAD) < want_quad AND idle_unit_count(QUAD) < 1 AND NOT is_training_unit(QUAD) AND factory_idle(LIGHTFACTORY) AND can_build_entity(QUAD) AND can_afford_entity(QUAD)
 DO train_unit(QUAD)
 PRIORITY 1
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Pick a target for the light vehicles]
 WHEN light_phase IS 1 AND 0 < squad_size(4) AND NOT squad_has_target(4) AND NOT (can_build_entity(TRIKE) AND squad_size(4, TRIKE) < want_trike) AND NOT (can_build_entity(RAIDER) AND squad_size(4, RAIDER) < want_trike) AND NOT (can_build_entity(QUAD) AND squad_size(4, QUAD) < want_quad)
 DO select_squad_target(ENEMY)
 SQUAD 4
 PRIORITY 2
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: The light vehicles leave]
 WHEN light_phase IS 1 AND squad_has_target(4)
 DO SET light_phase TO 2
 PRIORITY 4
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Pick a new target for the light vehicles]
 WHEN light_phase IS 2 AND 0 < squad_size(4) AND NOT squad_has_target(4)
 DO select_squad_target(ENEMY)
 SQUAD 4
 PRIORITY 2
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Attack with the light vehicles]
 WHEN squad_has_target(4)
 DO move_squad()
 SQUAD 4
 PRIORITY 1
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Forget the target of the light vehicles]
 WHEN light_phase IS 2 AND squad_size(4) IS 0
 DO release_squad()
 SQUAD 4
 PRIORITY 4
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: The light vehicles are gone]
 WHEN light_phase IS 2 AND squad_size(4) IS 0
 DO SET light_phase TO 0
 PRIORITY 3
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 ; Squad 2: the main force.
 [Rule: Gather QUAD for squad 2]
@@ -508,131 +576,151 @@ WHEN main_phase IS 1 AND squad_size(2, QUAD) < main_quad AND 0 < idle_unit_count
 DO assign_unit(QUAD)
 SQUAD 2
 PRIORITY 1
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Train QUAD for squad 2]
 WHEN main_phase IS 1 AND squad_size(2, QUAD) < main_quad AND idle_unit_count(QUAD) < 1 AND NOT is_training_unit(QUAD) AND factory_idle(LIGHTFACTORY) AND can_build_entity(QUAD) AND can_afford_entity(QUAD)
 DO train_unit(QUAD)
 PRIORITY 1
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Gather TANK for squad 2]
 WHEN main_phase IS 1 AND squad_size(2, TANK) < main_tank AND 0 < idle_unit_count(TANK)
 DO assign_unit(TANK)
 SQUAD 2
 PRIORITY 1
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Train TANK for squad 2]
 WHEN main_phase IS 1 AND squad_size(2, TANK) < main_tank AND idle_unit_count(TANK) < 1 AND NOT is_training_unit(TANK) AND factory_idle(HEAVYFACTORY) AND can_build_entity(TANK) AND can_afford_entity(TANK)
 DO train_unit(TANK)
 PRIORITY 1
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Gather LAUNCHER for squad 2]
 WHEN main_phase IS 1 AND squad_size(2, LAUNCHER) < main_launcher AND 0 < idle_unit_count(LAUNCHER)
 DO assign_unit(LAUNCHER)
 SQUAD 2
 PRIORITY 1
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Train LAUNCHER for squad 2]
 WHEN main_phase IS 1 AND squad_size(2, LAUNCHER) < main_launcher AND idle_unit_count(LAUNCHER) < 1 AND NOT is_training_unit(LAUNCHER) AND factory_idle(HEAVYFACTORY) AND can_build_entity(LAUNCHER) AND can_afford_entity(LAUNCHER)
 DO train_unit(LAUNCHER)
 PRIORITY 1
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Gather SIEGETANK for squad 2]
 WHEN main_phase IS 1 AND squad_size(2, SIEGETANK) < main_siege AND 0 < idle_unit_count(SIEGETANK)
 DO assign_unit(SIEGETANK)
 SQUAD 2
 PRIORITY 1
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Train SIEGETANK for squad 2]
 WHEN main_phase IS 1 AND squad_size(2, SIEGETANK) < main_siege AND idle_unit_count(SIEGETANK) < 1 AND NOT is_training_unit(SIEGETANK) AND factory_idle(HEAVYFACTORY) AND can_build_entity(SIEGETANK) AND can_afford_entity(SIEGETANK)
 DO train_unit(SIEGETANK)
 PRIORITY 1
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Gather DEVASTATOR for squad 2]
 WHEN main_phase IS 1 AND squad_size(2, DEVASTATOR) < main_devastator AND 0 < idle_unit_count(DEVASTATOR)
 DO assign_unit(DEVASTATOR)
 SQUAD 2
 PRIORITY 1
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Train DEVASTATOR for squad 2]
 WHEN main_phase IS 1 AND squad_size(2, DEVASTATOR) < main_devastator AND idle_unit_count(DEVASTATOR) < 1 AND NOT is_training_unit(DEVASTATOR) AND factory_idle(HEAVYFACTORY) AND can_build_entity(DEVASTATOR) AND can_afford_entity(DEVASTATOR)
 DO train_unit(DEVASTATOR)
 PRIORITY 1
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Gather SONICTANK for squad 2]
 WHEN main_phase IS 1 AND squad_size(2, SONICTANK) < main_sonic AND 0 < idle_unit_count(SONICTANK)
 DO assign_unit(SONICTANK)
 SQUAD 2
 PRIORITY 1
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Train SONICTANK for squad 2]
 WHEN main_phase IS 1 AND squad_size(2, SONICTANK) < main_sonic AND idle_unit_count(SONICTANK) < 1 AND NOT is_training_unit(SONICTANK) AND factory_idle(HEAVYFACTORY) AND can_build_entity(SONICTANK) AND can_afford_entity(SONICTANK)
 DO train_unit(SONICTANK)
 PRIORITY 1
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Gather DEVIATOR for squad 2]
 WHEN main_phase IS 1 AND squad_size(2, DEVIATOR) < main_deviator AND 0 < idle_unit_count(DEVIATOR)
 DO assign_unit(DEVIATOR)
 SQUAD 2
 PRIORITY 1
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Train DEVIATOR for squad 2]
 WHEN main_phase IS 1 AND squad_size(2, DEVIATOR) < main_deviator AND idle_unit_count(DEVIATOR) < 1 AND NOT is_training_unit(DEVIATOR) AND factory_idle(HEAVYFACTORY) AND can_build_entity(DEVIATOR) AND can_afford_entity(DEVIATOR)
 DO train_unit(DEVIATOR)
 PRIORITY 1
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Pick a target for the main force]
 WHEN main_phase IS 1 AND 0 < squad_size(2) AND NOT squad_has_target(2) AND NOT (can_build_entity(QUAD) AND squad_size(2, QUAD) < main_quad) AND NOT (can_build_entity(TANK) AND squad_size(2, TANK) < main_tank) AND NOT (can_build_entity(LAUNCHER) AND squad_size(2, LAUNCHER) < main_launcher) AND NOT (can_build_entity(SIEGETANK) AND squad_size(2, SIEGETANK) < main_siege) AND NOT (can_build_entity(DEVASTATOR) AND squad_size(2, DEVASTATOR) < main_devastator) AND NOT (can_build_entity(SONICTANK) AND squad_size(2, SONICTANK) < main_sonic) AND NOT (can_build_entity(DEVIATOR) AND squad_size(2, DEVIATOR) < main_deviator)
 DO select_squad_target(ENEMY)
 SQUAD 2
 PRIORITY 2
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: The main force leave]
 WHEN main_phase IS 1 AND squad_has_target(2)
 DO SET main_phase TO 2
 PRIORITY 4
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Pick a new target for the main force]
 WHEN main_phase IS 2 AND 0 < squad_size(2) AND NOT squad_has_target(2)
 DO select_squad_target(ENEMY)
 SQUAD 2
 PRIORITY 2
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Attack with the main force]
 WHEN squad_has_target(2)
 DO move_squad()
 SQUAD 2
 PRIORITY 1
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Forget the target of the main force]
 WHEN main_phase IS 2 AND squad_size(2) IS 0
 DO release_squad()
 SQUAD 2
 PRIORITY 4
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: The main force are gone]
 WHEN main_phase IS 2 AND squad_size(2) IS 0
 DO SET main_phase TO 0
 PRIORITY 3
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 ; Squad 6: the extra force.
 [Rule: Gather TANK for squad 6]
@@ -640,79 +728,91 @@ WHEN extra_phase IS 1 AND squad_size(6, TANK) < extra_tank AND 0 < idle_unit_cou
 DO assign_unit(TANK)
 SQUAD 6
 PRIORITY 1
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Train TANK for squad 6]
 WHEN extra_phase IS 1 AND squad_size(6, TANK) < extra_tank AND idle_unit_count(TANK) < 1 AND NOT is_training_unit(TANK) AND factory_idle(HEAVYFACTORY) AND can_build_entity(TANK) AND can_afford_entity(TANK)
 DO train_unit(TANK)
 PRIORITY 1
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Gather LAUNCHER for squad 6]
 WHEN extra_phase IS 1 AND squad_size(6, LAUNCHER) < extra_launcher AND 0 < idle_unit_count(LAUNCHER)
 DO assign_unit(LAUNCHER)
 SQUAD 6
 PRIORITY 1
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Train LAUNCHER for squad 6]
 WHEN extra_phase IS 1 AND squad_size(6, LAUNCHER) < extra_launcher AND idle_unit_count(LAUNCHER) < 1 AND NOT is_training_unit(LAUNCHER) AND factory_idle(HEAVYFACTORY) AND can_build_entity(LAUNCHER) AND can_afford_entity(LAUNCHER)
 DO train_unit(LAUNCHER)
 PRIORITY 1
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Gather SIEGETANK for squad 6]
 WHEN extra_phase IS 1 AND squad_size(6, SIEGETANK) < extra_siege AND 0 < idle_unit_count(SIEGETANK)
 DO assign_unit(SIEGETANK)
 SQUAD 6
 PRIORITY 1
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Train SIEGETANK for squad 6]
 WHEN extra_phase IS 1 AND squad_size(6, SIEGETANK) < extra_siege AND idle_unit_count(SIEGETANK) < 1 AND NOT is_training_unit(SIEGETANK) AND factory_idle(HEAVYFACTORY) AND can_build_entity(SIEGETANK) AND can_afford_entity(SIEGETANK)
 DO train_unit(SIEGETANK)
 PRIORITY 1
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Pick a target for the extra force]
 WHEN extra_phase IS 1 AND 0 < squad_size(6) AND NOT squad_has_target(6) AND NOT (can_build_entity(TANK) AND squad_size(6, TANK) < extra_tank) AND NOT (can_build_entity(LAUNCHER) AND squad_size(6, LAUNCHER) < extra_launcher) AND NOT (can_build_entity(SIEGETANK) AND squad_size(6, SIEGETANK) < extra_siege)
 DO select_squad_target(ENEMY)
 SQUAD 6
 PRIORITY 2
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: The extra force leave]
 WHEN extra_phase IS 1 AND squad_has_target(6)
 DO SET extra_phase TO 2
 PRIORITY 4
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Pick a new target for the extra force]
 WHEN extra_phase IS 2 AND 0 < squad_size(6) AND NOT squad_has_target(6)
 DO select_squad_target(ENEMY)
 SQUAD 6
 PRIORITY 2
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Attack with the extra force]
 WHEN squad_has_target(6)
 DO move_squad()
 SQUAD 6
 PRIORITY 1
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Forget the target of the extra force]
 WHEN extra_phase IS 2 AND squad_size(6) IS 0
 DO release_squad()
 SQUAD 6
 PRIORITY 4
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: The extra force are gone]
 WHEN extra_phase IS 2 AND squad_size(6) IS 0
 DO SET extra_phase TO 0
 PRIORITY 3
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 ; Squad 7: the ornithopters.
 [Rule: Gather ORNITHOPTER for squad 7]
@@ -720,106 +820,122 @@ WHEN air_phase IS 1 AND squad_size(7, ORNITHOPTER) < air_orni AND 0 < idle_unit_
 DO assign_unit(ORNITHOPTER)
 SQUAD 7
 PRIORITY 1
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Train ORNITHOPTER for squad 7]
 WHEN air_phase IS 1 AND squad_size(7, ORNITHOPTER) < air_orni AND idle_unit_count(ORNITHOPTER) < 1 AND NOT is_training_unit(ORNITHOPTER) AND factory_idle(HIGHTECH) AND can_build_entity(ORNITHOPTER) AND can_afford_entity(ORNITHOPTER)
 DO train_unit(ORNITHOPTER)
 PRIORITY 1
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Pick a target for the ornithopters]
 WHEN air_phase IS 1 AND 0 < squad_size(7) AND NOT squad_has_target(7) AND NOT (can_build_entity(ORNITHOPTER) AND squad_size(7, ORNITHOPTER) < air_orni)
 DO select_squad_target(ENEMY)
 SQUAD 7
 PRIORITY 2
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: The ornithopters leave]
 WHEN air_phase IS 1 AND squad_has_target(7)
 DO SET air_phase TO 2
 PRIORITY 4
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Pick a new target for the ornithopters]
 WHEN air_phase IS 2 AND 0 < squad_size(7) AND NOT squad_has_target(7)
 DO select_squad_target(ENEMY)
 SQUAD 7
 PRIORITY 2
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Attack with the ornithopters]
 WHEN squad_has_target(7)
 DO move_squad()
 SQUAD 7
 PRIORITY 1
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Forget the target of the ornithopters]
 WHEN air_phase IS 2 AND squad_size(7) IS 0
 DO release_squad()
 SQUAD 7
 PRIORITY 4
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: The ornithopters are gone]
 WHEN air_phase IS 2 AND squad_size(7) IS 0
 DO SET air_phase TO 0
 PRIORITY 3
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 ; The palace makes the special weapons by itself; the fremen need no orders.
 [Rule: Fire the death hand]
 WHEN enemy_detected() AND special_ready(DEATHHAND)
 DO launch_special(DEATHHAND)
 PRIORITY 1
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Take the saboteur]
 WHEN 0 < idle_unit_count(SABOTEUR)
 DO assign_unit(SABOTEUR)
 SQUAD 5
 PRIORITY 2
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Pick a structure for the saboteur]
 WHEN 0 < squad_size(5) AND NOT squad_has_target(5)
 DO select_squad_target(ENEMY_STRUCTURE)
 SQUAD 5
 PRIORITY 2
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Send the saboteur]
 WHEN squad_has_target(5)
 DO move_squad()
 SQUAD 5
 PRIORITY 1
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 ; A damaged or decaying structure is repaired when below 75% of its hit points and there are 50 credits.
 [Rule: Repair after an attack]
 WHEN base_attacked IS TRUE AND 49 < money()
 DO repair_structure(75)
 PRIORITY 4
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 2
 
 [Rule: Repair decay]
 WHEN structure_decayed IS TRUE AND 49 < money()
 DO repair_structure(75)
 PRIORITY 4
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 2
 
 [Rule: Attack on the base handled]
 WHEN base_attacked IS TRUE
 DO SET base_attacked TO FALSE
 PRIORITY 0
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 2
 
 [Rule: Decay handled]
 WHEN structure_decayed IS TRUE
 DO SET structure_decayed TO FALSE
 PRIORITY 0
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 2
 
 ; A damaged ground vehicle goes to a repair facility: below 35% of its hit points, or below 20% when a friendly
 ; unit is fighting near it.
@@ -827,44 +943,51 @@ COOLDOWN 0
 WHEN unit_attacked IS TRUE
 DO recall_damaged_units(35, 20)
 PRIORITY 4
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 2
 
 [Rule: Attack on a unit handled]
 WHEN unit_attacked IS TRUE
 DO SET unit_attacked TO FALSE
 PRIORITY 0
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 2
 
 ; Three to five idle units, nearest first, answer an attack on a structure or a harvester.
 [Rule: How many defend the base]
 WHEN base_attacked IS TRUE
 DO SET responders TO chance(3, 5)
 PRIORITY 3
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 2
 
 [Rule: Defend the base]
 WHEN base_attacked IS TRUE
 DO send_to_threat(threat_cell, responders)
 PRIORITY 2
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 2
 
 [Rule: How many defend the harvester]
 WHEN harvester_attacked IS TRUE
 DO SET responders TO chance(3, 5)
 PRIORITY 3
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 2
 
 [Rule: Defend the harvester]
 WHEN harvester_attacked IS TRUE
 DO send_to_threat(threat_cell, responders)
 PRIORITY 2
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 2
 
 [Rule: Attack on a harvester handled]
 WHEN harvester_attacked IS TRUE
 DO SET harvester_attacked TO FALSE
 PRIORITY 0
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 2
 
 ; When the construction yard or the repair facility is attacked, the units in repair come out to fight.
 [Rule: Eject from repair for the $a]
@@ -872,11 +995,13 @@ FOR a IN constyard_attacked, repair_attacked
 WHEN $a IS TRUE
 DO eject_repairing_units(threat_cell)
 PRIORITY 3
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 2
 
 [Rule: The $a alarm handled]
 FOR a IN constyard_attacked, repair_attacked
 WHEN $a IS TRUE
 DO SET $a TO FALSE
 PRIORITY 0
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
