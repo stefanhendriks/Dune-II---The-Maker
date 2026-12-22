@@ -167,7 +167,7 @@ struct FakeCommander : brains::AICommander {
     }
     bool buildStructure(structureID type) override
     {
-        if (!canBuild) return false;
+        if (!canBuild || cannotBuild.contains(type)) return false;
         built.push_back(type);
         return true;
     }
@@ -298,6 +298,7 @@ struct FakeCommander : brains::AICommander {
 
     bool canDo = true;    // false: train_unit() and place_structure() do nothing
     bool canBuild = true; // false: build_structure() does nothing
+    std::set<structureID> cannotBuild; // build_structure() does nothing for these
 
     std::vector<unitTypeID> trained;
     std::vector<structureID> built;
@@ -1054,36 +1055,31 @@ TEST_CASE("Shipped campaign rules - a destroyed structure is rebuilt when the ya
 
 TEST_CASE("Shipped campaign rules - windtrap, refinery and factories are rebuilt first, silo and turrets last", "[ai][build]")
 {
-    const std::vector<std::set<structureID>> order = {
-        {structureID::WINDTRAP},
-        {structureID::REFINERY},
-        {structureID::HEAVYFACTORY, structureID::LIGHTFACTORY, structureID::BARRACKS, structureID::WOR},
-        {structureID::HIGHTECH, structureID::IX, structureID::REPAIR, structureID::RADAR, structureID::STARPORT, structureID::PALACE},
-        {structureID::SILO, structureID::TURRET, structureID::RTURRET, structureID::SLAB1, structureID::SLAB4, structureID::WALL}};
+    // the order of the list in AwakeCommon.brn
+    const std::vector<structureID> order = {
+        structureID::WINDTRAP, structureID::REFINERY, structureID::HEAVYFACTORY, structureID::LIGHTFACTORY, structureID::BARRACKS,
+        structureID::WOR, structureID::HIGHTECH, structureID::IX, structureID::REPAIR, structureID::RADAR, structureID::STARPORT,
+        structureID::PALACE, structureID::SILO, structureID::TURRET, structureID::RTURRET, structureID::SLAB1, structureID::SLAB4,
+        structureID::WALL};
     FakeBlackboard blackboard;
     blackboard.time = AFTER_QUIET_START;
     blackboard.units = {{unitTypeID::HARVESTER, 2}};
     blackboard.yardIdle = true;
-    for (const std::set<structureID> &tier : order) {
-        for (const structureID type : tier) {
-            blackboard.lost[type] = 1;
-            blackboard.affordableStructures.insert(type);
-        }
+    for (const structureID type : order) {
+        blackboard.lost[type] = 1;
+        blackboard.affordableStructures.insert(type);
     }
     FakeCommander commander;
     canLoadAwakeRules(commander);
     brains::AIRuleRunner runner = campaignRunner();
 
     tick(runner, blackboard, commander, 1); // loads the rebuild rules
-    for (const std::set<structureID> &tier : order) {
-        std::set<structureID> rebuilt;
-        for (std::size_t i = 0; i < tier.size(); i++) {
-            tick(runner, blackboard, commander, 1);
-            rebuilt.insert(commander.built.back());
-            blackboard.lost.erase(commander.built.back());
-        }
-        REQUIRE(rebuilt == tier);
+    for (const structureID type : order) {
+        tick(runner, blackboard, commander, 1);
+        REQUIRE(commander.built.back() == type);
+        blackboard.lost.erase(type);
     }
+    CHECK(commander.built == order);
 }
 
 TEST_CASE("Shipped campaign rules - a finished structure is placed, and goes before a new one is started", "[ai][build]")
@@ -1544,7 +1540,7 @@ TEST_CASE("Shipped campaign rules - the rebuild rules wait for the game time or 
 {
     for (houseID house : {houseID::ATREIDES, houseID::HARKONNEN, houseID::ORDOS, houseID::SARDAUKAR}) {
         const std::size_t awake = shippedRules("AwakeCommon.brn").rules.size();
-        REQUIRE(awake == 18);
+        REQUIRE(awake == 1);
 
         AwakeCampaign quiet(house);
         quiet.blackboard.time = 2400;
@@ -3573,4 +3569,88 @@ TEST_CASE("ONCE - load_rules() with a file that holds the rule brings it back", 
     tick(runner, blackboard, commander, 10);
     CHECK(commander.trained.size() == 2);
     CHECK(runner.snapshot(brains::ScriptMemory{}).rules.empty());
+}
+
+TEST_CASE("rebuild_lost() builds the first lost structure of its list, one per tick", "[ai][build]")
+{
+    FakeBlackboard blackboard;
+    blackboard.yardIdle = true;
+    blackboard.lost = {{structureID::SILO, 1}, {structureID::REFINERY, 1}, {structureID::WINDTRAP, 1}};
+    blackboard.affordableStructures = {structureID::SILO, structureID::REFINERY, structureID::WINDTRAP};
+    FakeCommander commander;
+    brains::AIRuleRunner runner(rulesFrom(
+        "[Rule: Rebuild]\nWHEN construction_yard_idle()\nDO rebuild_lost(WINDTRAP, REFINERY, SILO)\nPRIORITY 1\nCOOLDOWN 0\n"));
+
+    tick(runner, blackboard, commander, 1);
+    REQUIRE(commander.built == std::vector<structureID>{structureID::WINDTRAP});
+    blackboard.lost.erase(structureID::WINDTRAP);
+    tick(runner, blackboard, commander, 1);
+    blackboard.lost.erase(structureID::REFINERY);
+    tick(runner, blackboard, commander, 1);
+
+    CHECK(commander.built == std::vector<structureID>{structureID::WINDTRAP, structureID::REFINERY, structureID::SILO});
+}
+
+TEST_CASE("rebuild_lost() starts a later structure while an earlier one is too expensive", "[ai][build]")
+{
+    FakeBlackboard blackboard;
+    blackboard.yardIdle = true;
+    blackboard.lost = {{structureID::REFINERY, 1}, {structureID::SILO, 1}};
+    blackboard.affordableStructures = {structureID::SILO};
+    FakeCommander commander;
+    brains::AIRuleRunner runner(rulesFrom(
+        "[Rule: Rebuild]\nWHEN construction_yard_idle()\nDO rebuild_lost(REFINERY, SILO)\nPRIORITY 1\nCOOLDOWN 0\n"));
+
+    tick(runner, blackboard, commander, 1);
+    CHECK(commander.built == std::vector<structureID>{structureID::SILO});
+
+    // the credits are there for the refinery: it goes first again
+    blackboard.lost[structureID::SILO] = 1;
+    blackboard.affordableStructures = {structureID::REFINERY, structureID::SILO};
+    tick(runner, blackboard, commander, 1);
+    CHECK(commander.built == std::vector<structureID>{structureID::SILO, structureID::REFINERY});
+}
+
+TEST_CASE("rebuild_lost() does nothing without a lost structure of its list, and does not take the construction channel", "[ai][build]")
+{
+    FakeBlackboard blackboard;
+    blackboard.yardIdle = true;
+    blackboard.lost = {{structureID::PALACE, 1}}; // not in the list
+    blackboard.affordableStructures = {structureID::PALACE, structureID::SILO};
+    FakeCommander commander;
+    brains::AIRuleRunner runner(rulesFrom(
+        "[Rule: Rebuild]\nWHEN construction_yard_idle()\nDO rebuild_lost(WINDTRAP, SILO)\nPRIORITY 2\nCOOLDOWN 0\n"
+        "[Rule: Other]\nWHEN construction_yard_idle()\nDO build_structure(RADAR)\nPRIORITY 1\nCOOLDOWN 0\n"));
+
+    tick(runner, blackboard, commander, 2);
+    CHECK(commander.built == std::vector<structureID>{structureID::RADAR, structureID::RADAR});
+
+    // a lost structure that nothing pays for does nothing either
+    blackboard.lost = {{structureID::WINDTRAP, 1}};
+    FakeCommander other;
+    tick(runner, blackboard, other, 1);
+    CHECK(other.built == std::vector<structureID>{structureID::RADAR});
+}
+
+TEST_CASE("rebuild_lost() skips a structure the commander can not start, and is due again when none starts", "[ai][build]")
+{
+    FakeBlackboard blackboard;
+    blackboard.yardIdle = true;
+    blackboard.lost = {{structureID::WINDTRAP, 1}, {structureID::REFINERY, 1}};
+    blackboard.affordableStructures = {structureID::WINDTRAP, structureID::REFINERY};
+    FakeCommander commander;
+    commander.cannotBuild = {structureID::WINDTRAP};
+    brains::AIRuleRunner runner(rulesFrom(
+        "[Rule: Rebuild]\nWHEN construction_yard_idle()\nDO rebuild_lost(WINDTRAP, REFINERY)\nPRIORITY 1\nCOOLDOWN 50\n"));
+
+    tick(runner, blackboard, commander, 51);
+    CHECK(commander.built == std::vector<structureID>{structureID::REFINERY});
+
+    // nothing starts: the rule is due again next tick, it does not wait for its COOLDOWN again
+    blackboard.lost = {{structureID::WINDTRAP, 1}};
+    tick(runner, blackboard, commander, 51);
+    CHECK(commander.built.size() == 1);
+    commander.cannotBuild.clear();
+    tick(runner, blackboard, commander, 1);
+    CHECK(commander.built == std::vector<structureID>{structureID::REFINERY, structureID::WINDTRAP});
 }

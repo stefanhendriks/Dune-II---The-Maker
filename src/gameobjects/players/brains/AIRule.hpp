@@ -59,6 +59,7 @@ enum class RuleAction {
     ORDER_FROM_STARPORT, // see AIRule::unit
     PLACE_NEW_STRUCTURE, // see AIRule::structure: the structure that waits to be placed, if it is that type, on a new cell
     CANCEL_STRUCTURE, // the structure that waits to be placed is given up, its credits come back
+    REBUILD_LOST, // see AIRule::structures: the first lost structure of the list that the player can afford is built
     START_UPGRADE, // see AIRule::upgrade
     LAUNCH_SPECIAL, // see AIRule::launch
     SCOUT, // a unit the engine picks (of the named type, if any) explores the dark part of the map, see AICommander::scout()
@@ -93,6 +94,7 @@ constexpr std::optional<ActionChannel> channelOf(RuleAction action) {
         case RuleAction::TRAIN_MISSING_UNIT:
             return ActionChannel::PRODUCTION;
         case RuleAction::BUILD_STRUCTURE:
+        case RuleAction::REBUILD_LOST:
         case RuleAction::PLACE_STRUCTURE:
         case RuleAction::PLACE_NEW_STRUCTURE:
         case RuleAction::CANCEL_STRUCTURE:
@@ -330,6 +332,7 @@ struct AIRule {
     std::optional<ThreatResponse> threat{}; // of SEND_TO_THREAT
     std::optional<Operand> ejectCell{}; // of EJECT_REPAIRING_UNITS: where the attacker is
     std::optional<structureID> structure{}; // of BUILD_STRUCTURE and PLACE_NEW_STRUCTURE
+    std::vector<structureID> structures{}; // of REBUILD_LOST, in the order of the rule file
     std::optional<SquadId> squad{}; // SQUAD of the rule, for the actions about a squad
     std::optional<SquadComposition> composition{}; // of the squad when it is a template
     std::optional<SquadTarget> squadTarget{}; // of SELECT_SQUAD_TARGET
@@ -339,7 +342,7 @@ struct AIRule {
     // a game rule runs once, not for every worm
     bool isGameRule() const {
         if (action == RuleAction::CREATE_WORM || action == RuleAction::TRAIN_UNIT ||
-                action == RuleAction::BUILD_STRUCTURE || action == RuleAction::PLACE_STRUCTURE ||
+                action == RuleAction::BUILD_STRUCTURE || action == RuleAction::REBUILD_LOST || action == RuleAction::PLACE_STRUCTURE ||
                 action == RuleAction::PLACE_NEW_STRUCTURE || action == RuleAction::CANCEL_STRUCTURE ||
                 action == RuleAction::ASSIGN_UNIT || action == RuleAction::RELEASE_SQUAD ||
                 action == RuleAction::SELECT_SQUAD_TARGET || action == RuleAction::MOVE_SQUAD ||

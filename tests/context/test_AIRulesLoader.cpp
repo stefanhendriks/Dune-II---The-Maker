@@ -1103,3 +1103,29 @@ TEST_CASE("AIRulesLoader refuses a ONCE line with a value or given twice", "[ai]
     REQUIRE_FALSE(twice.success);
     CHECK(twice.errors.front() == "rule [r]: ONCE is given twice");
 }
+
+TEST_CASE("AIRulesLoader reads rebuild_lost() with its structures in order", "[ai][rules]")
+{
+    const std::string tail = "\nPRIORITY 1\nCOOLDOWN 0\n";
+    const LoadResult result = loadRules("[Rule: a]\nWHEN construction_yard_idle()\nDO rebuild_lost(WINDTRAP,  REFINERY ,SILO)" + tail);
+
+    REQUIRE(result.success);
+    CHECK(result.rules[0].action == RuleAction::REBUILD_LOST);
+    CHECK(result.rules[0].structures == std::vector<structureID>{structureID::WINDTRAP, structureID::REFINERY, structureID::SILO});
+    CHECK(result.rules[0].isGameRule());
+    CHECK(loadRules("[Rule: a]\nWHEN construction_yard_idle()\nDO rebuild_lost(SILO)" + tail).success);
+}
+
+TEST_CASE("AIRulesLoader refuses rebuild_lost() without structures, with a unit or twice the same, or about a worm", "[ai][rules]")
+{
+    const std::string tail = "\nPRIORITY 1\nCOOLDOWN 0\n";
+    const std::string when = "[Rule: a]\nWHEN construction_yard_idle()\nDO ";
+    CHECK_FALSE(loadRules(when + "rebuild_lost()" + tail).success);
+    CHECK_FALSE(loadRules(when + "rebuild_lost(HARVESTER)" + tail).success);
+    CHECK_FALSE(loadRules(when + "rebuild_lost(SILO, SILO)" + tail).success);
+    CHECK_FALSE(loadRules(when + "rebuild_lost(SILO,)" + tail).success);
+    CHECK_FALSE(loadRules(when + "rebuild_lost(,SILO)" + tail).success);
+    CHECK_FALSE(loadRules(when + "rebuild_lost(SILO,,RADAR)" + tail).success);
+    CHECK_FALSE(loadRules(when + "rebuild_lost SILO" + tail).success);
+    CHECK_FALSE(loadRules("[Rule: a]\nWHEN idle()\nDO rebuild_lost(SILO)" + tail).success);
+}

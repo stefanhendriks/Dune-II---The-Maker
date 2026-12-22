@@ -5,112 +5,11 @@
 [Meta]
 name = "Campaign Awake"
 
-; Rebuild order: the higher PRIORITY goes first (windtrap, refinery, unit buildings, the rest, then silo,
-; turrets and concrete). A later one still starts while the credits are too short for an earlier one.
-[Rule: Rebuild WINDTRAP]
-WHEN 0 < lost_structure_count(WINDTRAP) AND construction_yard_idle() AND can_afford_entity(WINDTRAP)
-DO build_structure(WINDTRAP)
+; Rebuild what the enemy destroyed: rebuild_lost() builds the first structure of its list that is lost and that the
+; credits pay for now, so the list is the order (windtrap, refinery, unit buildings, the rest, then silo, turrets and
+; concrete). A later structure still starts while the credits are too short for an earlier one.
+[Rule: Rebuild lost structures]
+WHEN construction_yard_idle()
+DO rebuild_lost(WINDTRAP, REFINERY, HEAVYFACTORY, LIGHTFACTORY, BARRACKS, WOR, HIGHTECH, IX, REPAIR, RADAR, STARPORT, PALACE, SILO, TURRET, ROCKETTURRET, SLAB, 4SLAB, WALL)
 PRIORITY 4
-COOLDOWN 0
-
-[Rule: Rebuild REFINERY]
-WHEN 0 < lost_structure_count(REFINERY) AND construction_yard_idle() AND can_afford_entity(REFINERY)
-DO build_structure(REFINERY)
-PRIORITY 3
-COOLDOWN 0
-
-[Rule: Rebuild HEAVYFACTORY]
-WHEN 0 < lost_structure_count(HEAVYFACTORY) AND construction_yard_idle() AND can_afford_entity(HEAVYFACTORY)
-DO build_structure(HEAVYFACTORY)
-PRIORITY 2
-COOLDOWN 0
-
-[Rule: Rebuild LIGHTFACTORY]
-WHEN 0 < lost_structure_count(LIGHTFACTORY) AND construction_yard_idle() AND can_afford_entity(LIGHTFACTORY)
-DO build_structure(LIGHTFACTORY)
-PRIORITY 2
-COOLDOWN 0
-
-[Rule: Rebuild BARRACKS]
-WHEN 0 < lost_structure_count(BARRACKS) AND construction_yard_idle() AND can_afford_entity(BARRACKS)
-DO build_structure(BARRACKS)
-PRIORITY 2
-COOLDOWN 0
-
-[Rule: Rebuild WOR]
-WHEN 0 < lost_structure_count(WOR) AND construction_yard_idle() AND can_afford_entity(WOR)
-DO build_structure(WOR)
-PRIORITY 2
-COOLDOWN 0
-
-[Rule: Rebuild HIGHTECH]
-WHEN 0 < lost_structure_count(HIGHTECH) AND construction_yard_idle() AND can_afford_entity(HIGHTECH)
-DO build_structure(HIGHTECH)
-PRIORITY 1
-COOLDOWN 0
-
-[Rule: Rebuild IX]
-WHEN 0 < lost_structure_count(IX) AND construction_yard_idle() AND can_afford_entity(IX)
-DO build_structure(IX)
-PRIORITY 1
-COOLDOWN 0
-
-[Rule: Rebuild REPAIR]
-WHEN 0 < lost_structure_count(REPAIR) AND construction_yard_idle() AND can_afford_entity(REPAIR)
-DO build_structure(REPAIR)
-PRIORITY 1
-COOLDOWN 0
-
-[Rule: Rebuild RADAR]
-WHEN 0 < lost_structure_count(RADAR) AND construction_yard_idle() AND can_afford_entity(RADAR)
-DO build_structure(RADAR)
-PRIORITY 1
-COOLDOWN 0
-
-[Rule: Rebuild STARPORT]
-WHEN 0 < lost_structure_count(STARPORT) AND construction_yard_idle() AND can_afford_entity(STARPORT)
-DO build_structure(STARPORT)
-PRIORITY 1
-COOLDOWN 0
-
-[Rule: Rebuild PALACE]
-WHEN 0 < lost_structure_count(PALACE) AND construction_yard_idle() AND can_afford_entity(PALACE)
-DO build_structure(PALACE)
-PRIORITY 1
-COOLDOWN 0
-
-[Rule: Rebuild SILO]
-WHEN 0 < lost_structure_count(SILO) AND construction_yard_idle() AND can_afford_entity(SILO)
-DO build_structure(SILO)
-PRIORITY 0
-COOLDOWN 0
-
-[Rule: Rebuild TURRET]
-WHEN 0 < lost_structure_count(TURRET) AND construction_yard_idle() AND can_afford_entity(TURRET)
-DO build_structure(TURRET)
-PRIORITY 0
-COOLDOWN 0
-
-[Rule: Rebuild ROCKETTURRET]
-WHEN 0 < lost_structure_count(ROCKETTURRET) AND construction_yard_idle() AND can_afford_entity(ROCKETTURRET)
-DO build_structure(ROCKETTURRET)
-PRIORITY 0
-COOLDOWN 0
-
-[Rule: Rebuild SLAB]
-WHEN 0 < lost_structure_count(SLAB) AND construction_yard_idle() AND can_afford_entity(SLAB)
-DO build_structure(SLAB)
-PRIORITY 0
-COOLDOWN 0
-
-[Rule: Rebuild 4SLAB]
-WHEN 0 < lost_structure_count(4SLAB) AND construction_yard_idle() AND can_afford_entity(4SLAB)
-DO build_structure(4SLAB)
-PRIORITY 0
-COOLDOWN 0
-
-[Rule: Rebuild WALL]
-WHEN 0 < lost_structure_count(WALL) AND construction_yard_idle() AND can_afford_entity(WALL)
-DO build_structure(WALL)
-PRIORITY 0
 COOLDOWN 0
