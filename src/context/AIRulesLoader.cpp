@@ -514,6 +514,7 @@ public:
         readDo(rule);
         rule.priority = brains::RulePriority{readNumber("PRIORITY")};
         readCooldown(rule);
+        readThrottle(rule);
         rule.once = m_once;
         readWeight(rule);
         checkSubject(rule);
@@ -559,7 +560,7 @@ private:
             }
             if (line.contains('=')) {
                 fail(std::format("line '{}' uses '=', write KEY value", line));
-            } else if (key != "WHEN" && key != "DO" && key != "PRIORITY" && key != "COOLDOWN" && key != "SQUAD" && key != "WEIGHT") {
+            } else if (key != "WHEN" && key != "DO" && key != "PRIORITY" && key != "COOLDOWN" && key != "THROTTLE" && key != "SQUAD" && key != "WEIGHT") {
                 fail(std::format("unknown line '{}'", line));
             } else if (keyEnd == std::string::npos) {
                 fail(std::format("{} has no value", key));
@@ -653,6 +654,23 @@ private:
         }
     }
 
+    // THROTTLE <ticks>, optional: a rule that is not about a worm is not checked for that many ticks after its conditions
+    // did not hold or its action did nothing
+    void readThrottle(AIRule& rule)
+    {
+        if (!m_values.contains("THROTTLE")) return;
+
+        const std::string value = readValue("THROTTLE");
+        const std::optional<int> ticks = toNumber(value);
+        if (!ticks) {
+            fail(std::format("THROTTLE '{}' is not a whole number", value));
+        } else if (*ticks < 0) {
+            fail("THROTTLE can not be negative");
+        } else {
+            rule.throttle = brains::BrainTicks{*ticks};
+        }
+    }
+
     // conditions about one worm only go with rules that run for every worm
     void checkSubject(const AIRule& rule)
     {
@@ -680,6 +698,9 @@ private:
         }
         if (!rule.isGameRule() && m_values.contains("WEIGHT")) {
             fail("WEIGHT only goes with a rule that is not about a worm");
+        }
+        if (!rule.isGameRule() && m_values.contains("THROTTLE")) {
+            fail("THROTTLE only goes with a rule that is not about a worm");
         }
         if (!rule.isGameRule() && rule.maxCooldown != rule.cooldown) {
             fail("only a rule that is not about a worm can have a random COOLDOWN");

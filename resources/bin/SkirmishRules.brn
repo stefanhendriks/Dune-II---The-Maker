@@ -7,13 +7,14 @@
 ;   WHEN      conditions, joined with AND; NOT turns around the one condition after it
 ;   DO        one action, or SET <variable> TO <value>
 ;   PRIORITY  rules run highest priority first (equal priorities: the order of this file)
-;   COOLDOWN  the rule runs once its conditions have held for this many brain ticks (a tick is about 100 ms)
+;   COOLDOWN  after the rule did its action it is not checked for this many brain ticks (a tick is about 100 ms)
+;   THROTTLE  after its conditions did not hold, or its action did nothing, it is not checked for this many ticks
 ;
 ; Start: like the brain's own code, the rules first rest a random 0 to 24 ticks (the code rests on its own, with
 ; AI.ini InitialRestRandom=25). pause() takes effect from the next tick, so Start_Done still runs and marks the
 ; start as done.
 ;
-; Starport: every 15 ticks that the starport takes an order, the brain rolls a number from 1 to 100. With a roll
+; Starport: the first tick after the start pause, and then every 15 ticks that the starport takes an order, the brain rolls a number from 1 to 100. With a roll
 ; below 36 (a chance of 35 in 100) and at least 1500 credits it orders the first of SIEGETANK, LAUNCHER, TANK and
 ; QUAD that the starport offers and it can pay for. The starport channel takes one order per tick: the rule with
 ; the highest PRIORITY that orders something wins, a rule that can not order leaves it to the next one.
@@ -37,37 +38,37 @@ COOLDOWN 0
 [Rule: Start_Done]
 WHEN started IS 0
 DO SET started TO 1
-PRIORITY 99
+PRIORITY 1
 COOLDOWN 0
 
 [Rule: Starport_Roll]
-WHEN starport_accepts_orders()
+WHEN started IS 1 AND starport_accepts_orders()
 DO SET starport_roll TO chance(1, 100)
-PRIORITY 5
-COOLDOWN 15
+PRIORITY 6
+COOLDOWN 14
 
 [Rule: Starport_SiegeTank]
 WHEN starport_roll < 36 AND NOT money() < 1500
 DO order_from_starport(SIEGETANK)
-PRIORITY 4
+PRIORITY 5
 COOLDOWN 0
 
 [Rule: Starport_Launcher]
 WHEN starport_roll < 36 AND NOT money() < 1500
 DO order_from_starport(LAUNCHER)
-PRIORITY 3
+PRIORITY 4
 COOLDOWN 0
 
 [Rule: Starport_Tank]
 WHEN starport_roll < 36 AND NOT money() < 1500
 DO order_from_starport(TANK)
-PRIORITY 2
+PRIORITY 3
 COOLDOWN 0
 
 [Rule: Starport_Quad]
 WHEN starport_roll < 36 AND NOT money() < 1500
 DO order_from_starport(QUAD)
-PRIORITY 1
+PRIORITY 2
 COOLDOWN 0
 
 [Rule: Starport_Forget_Roll]

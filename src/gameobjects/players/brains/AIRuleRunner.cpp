@@ -512,6 +512,16 @@ void collect(const AIRule &rule, PlayerValues &values)
 
 } // namespace
 
+// A new rule starts with some ticks inactive, a different number for each rule: the checks of rules with a THROTTLE
+// then fall in different ticks instead of all in the same one.
+AIRuleRunner::ScheduledRule AIRuleRunner::scheduledAt(AIRule rule, std::size_t index)
+{
+    const int throttle = std::to_underlying(rule.throttle);
+    ScheduledRule scheduled{std::move(rule)};
+    if (scheduled.rule.isGameRule() && throttle > 0) scheduled.inactive = static_cast<int>(index % throttle);
+    return scheduled;
+}
+
 AIRuleRunner::AIRuleRunner(const AIRuleSet &ruleSet, std::optional<int> missionLevel) :
     m_name(ruleSet.name),
     m_stateVariables(ruleSet.stateVariables),
@@ -520,7 +530,7 @@ AIRuleRunner::AIRuleRunner(const AIRuleSet &ruleSet, std::optional<int> missionL
     settleStartValues();
     for (AIRule rule : ruleSet.rules) {
         if (m_missionLevel && !settleRule(rule, *m_missionLevel)) continue;
-        m_rules.push_back({std::move(rule)});
+        m_rules.push_back(scheduledAt(std::move(rule), m_rules.size()));
     }
     // stable: rules with the same priority keep the order of the file
     std::ranges::stable_sort(m_rules, std::ranges::greater{}, [](const ScheduledRule &scheduled) {
@@ -546,7 +556,7 @@ RunnerSnapshot AIRuleRunner::snapshot(const ScriptMemory &memory, const AIBlackb
         out.weight = scheduled.weight;
         out.cooldown = std::to_underlying(rule.cooldown);
         out.cooldownMax = std::to_underlying(rule.maxCooldown);
-        out.left = out.gameRule ? scheduled.ticksLeft.value_or(out.cooldown) : out.cooldown - scheduled.ticksWaited;
+        out.left = out.gameRule ? scheduled.inactive : out.cooldown - scheduled.ticksWaited;
         out.when = scheduled.when;
         out.fired = scheduled.fired;
         out.blocked = scheduled.blocked;
@@ -581,6 +591,10 @@ void AIRuleRunner::think(const AIBlackboard &blackboard, ScriptMemory &memory, A
     if (m_pausedTicks > 0) {
         m_pausedTicks--;
         return;
+    }
+    for (ScheduledRule &scheduled : m_rules) {
+        scheduled.skipped = scheduled.inactive > 0;
+        if (scheduled.skipped) scheduled.inactive--;
     }
     m_constructionUsed = false;
     m_starportUsed = false;
@@ -619,9 +633,9 @@ void AIRuleRunner::addLoadedRules()
             if (!canHold) {
                 if (same != m_rules.end()) m_rules.erase(same); // replaced by a rule that never runs
             } else if (same != m_rules.end()) {
-                *same = ScheduledRule{std::move(rule)};
+                *same = scheduledAt(std::move(rule), std::distance(m_rules.begin(), same));
             } else {
-                m_rules.push_back(ScheduledRule{std::move(rule)});
+                m_rules.push_back(scheduledAt(std::move(rule), m_rules.size()));
             }
         }
     }
@@ -651,7 +665,7 @@ std::vector<AIRuleRunner::ScheduledRule *> AIRuleRunner::gameRulesInOrder(const 
         std::vector<ScheduledRule *> weighted;
         std::vector<int> weights; // of weighted, as they are right now
         for (auto it = tier; it != tierEnd; ++it) {
-            if (!it->rule.isGameRule()) continue;
+            if (!it->rule.isGameRule() || it->skipped) continue;
             weighted.push_back(&*it);
             weights.push_back(weightOf(it->rule.weight, blackboard));
             it->weight = weights.back();
@@ -680,83 +694,81 @@ std::vector<AIRuleRunner::ScheduledRule *> AIRuleRunner::gameRulesInOrder(const 
 void AIRuleRunner::thinkGameRule(ScheduledRule &scheduled, const AIBlackboard &blackboard, ScriptMemory &memory,
                                        AICommander &commander)
 {
-    scheduled.due = false;
-    runGameRule(scheduled, blackboard, memory, commander);
-    if (!scheduled.due || scheduled.blocked != RuleBlock::NONE) return;
+    if (scheduled.skipped) return;
 
-    // the rule is due again next tick when its action did nothing
-    if (scheduled.ticksLeft) {
-        scheduled.blocked = RuleBlock::COMMANDER;
-    } else {
-        scheduled.fired = true;
+    scheduled.didNothing = false;
+    scheduled.when = gameRuleHolds(scheduled.rule, blackboard, memory);
+    if (!scheduled.when) {
+        scheduled.inactive = std::to_underlying(scheduled.rule.throttle);
+        return;
     }
+
+    runGameRule(scheduled, blackboard, memory, commander);
+    if (scheduled.didNothing) {
+        // another rule took the channel, or the commander could not do it: no cooldown, but not checked every tick either
+        if (scheduled.blocked == RuleBlock::NONE) scheduled.blocked = RuleBlock::COMMANDER;
+        scheduled.inactive = std::to_underlying(scheduled.rule.throttle);
+        if (scheduled.rule.action == RuleAction::LOAD_RULES) {
+            scheduled.inactive = std::max(scheduled.inactive, LOAD_RETRY_TICKS - 1);
+        }
+        return;
+    }
+    scheduled.fired = true;
+    const int least = std::to_underlying(scheduled.rule.cooldown);
+    const int most = std::to_underlying(scheduled.rule.maxCooldown);
+    scheduled.inactive = most > least ? least + blackboard.randomNumberBelow(most - least + 1) : least;
 }
 
 void AIRuleRunner::runGameRule(ScheduledRule &scheduled, const AIBlackboard &blackboard, ScriptMemory &memory,
                                        AICommander &commander)
 {
-    scheduled.when = gameRuleHolds(scheduled.rule, blackboard, memory);
-    if (!scheduled.when) {
-        scheduled.ticksLeft.reset();
-        return;
-    }
-
-    if (!scheduled.ticksLeft) {
-        const int least = std::to_underlying(scheduled.rule.cooldown);
-        const int most = std::to_underlying(scheduled.rule.maxCooldown);
-        scheduled.ticksLeft = most > least ? least + blackboard.randomNumberBelow(most - least + 1) : least;
-    }
-    if (--*scheduled.ticksLeft > 0) return;
-    scheduled.due = true;
-
-    // the action is not done when another one took the channel, or when the commander could not do it: the rule
-    // is due again next tick and takes nothing from the others
+    // the action is not done when another one took the channel, or when the commander could not do it: it takes
+    // nothing from the others
     if (channelOf(scheduled.rule.action) == ActionChannel::CONSTRUCTION) {
         if (m_constructionUsed) {
-            scheduled.ticksLeft = 1;
+            scheduled.didNothing = true;
             scheduled.blocked = RuleBlock::CHANNEL;
             return;
         }
     }
     if (channelOf(scheduled.rule.action) == ActionChannel::STARPORT && m_starportUsed) {
-        scheduled.ticksLeft = 1;
+        scheduled.didNothing = true;
         scheduled.blocked = RuleBlock::CHANNEL;
         return;
     }
 
     if (scheduled.rule.action == RuleAction::MOVE_SQUAD && m_squadsOrdered.contains(*scheduled.rule.squad)) {
-        scheduled.ticksLeft = 1;
+        scheduled.didNothing = true;
         scheduled.blocked = RuleBlock::CHANNEL;
         return;
     }
 
-    scheduled.ticksLeft.reset();
     switch (scheduled.rule.action) {
         case RuleAction::SET:
             set(scheduled.rule.assignment->variable, scheduled.rule.assignment->value, blackboard, memory, noWorm);
             return;
         case RuleAction::TRAIN_UNIT:
-            if (!commander.trainUnit(*scheduled.rule.unit)) scheduled.ticksLeft = 1;
+            if (!commander.trainUnit(*scheduled.rule.unit)) scheduled.didNothing = true;
             return;
         case RuleAction::BUILD_STRUCTURE:
             if (commander.buildStructure(*scheduled.rule.structure)) {
                 m_constructionUsed = true;
             } else {
-                scheduled.ticksLeft = 1;
+                scheduled.didNothing = true;
             }
             return;
         case RuleAction::PLACE_STRUCTURE:
             if (commander.placeStructure()) {
                 m_constructionUsed = true;
             } else {
-                scheduled.ticksLeft = 1;
+                scheduled.didNothing = true;
             }
             return;
         case RuleAction::PLACE_NEW_STRUCTURE:
             if (commander.placeNewStructure(*scheduled.rule.structure)) {
                 m_constructionUsed = true;
             } else {
-                scheduled.ticksLeft = 1;
+                scheduled.didNothing = true;
             }
             return;
         case RuleAction::REBUILD_LOST: {
@@ -773,7 +785,7 @@ void AIRuleRunner::runGameRule(ScheduledRule &scheduled, const AIBlackboard &bla
             if (started) {
                 m_constructionUsed = true;
             } else {
-                scheduled.ticksLeft = 1;
+                scheduled.didNothing = true;
             }
             return;
         }
@@ -781,18 +793,18 @@ void AIRuleRunner::runGameRule(ScheduledRule &scheduled, const AIBlackboard &bla
             if (commander.cancelStructure()) {
                 m_constructionUsed = true;
             } else {
-                scheduled.ticksLeft = 1;
+                scheduled.didNothing = true;
             }
             return;
         case RuleAction::ORDER_FROM_STARPORT:
             if (commander.orderFromStarport(*scheduled.rule.unit)) {
                 m_starportUsed = true;
             } else {
-                scheduled.ticksLeft = 1;
+                scheduled.didNothing = true;
             }
             return;
         case RuleAction::START_UPGRADE:
-            if (!commander.startUpgrade(*scheduled.rule.upgrade)) scheduled.ticksLeft = 1;
+            if (!commander.startUpgrade(*scheduled.rule.upgrade)) scheduled.didNothing = true;
             return;
         case RuleAction::LAUNCH_SPECIAL: {
             const SpecialLaunch &launch = *scheduled.rule.launch;
@@ -802,11 +814,11 @@ void AIRuleRunner::runGameRule(ScheduledRule &scheduled, const AIBlackboard &bla
             } else if (const std::optional<ScriptValue> cell = valueOf(std::get<Operand>(launch.target), blackboard, memory, noWorm)) {
                 destination = CellId{std::to_underlying(*cell)};
             }
-            if (!destination || !commander.launchSpecial(launch.special, *destination)) scheduled.ticksLeft = 1;
+            if (!destination || !commander.launchSpecial(launch.special, *destination)) scheduled.didNothing = true;
             return;
         }
         case RuleAction::SCOUT:
-            if (!commander.scout(scheduled.rule.unit)) scheduled.ticksLeft = 1;
+            if (!commander.scout(scheduled.rule.unit)) scheduled.didNothing = true;
             return;
         case RuleAction::RESERVE_MONEY:
             if (const auto *structure = std::get_if<structureID>(&*scheduled.rule.reserve)) {
@@ -816,7 +828,7 @@ void AIRuleRunner::runGameRule(ScheduledRule &scheduled, const AIBlackboard &bla
             } else if (const std::optional<ScriptValue> amount = valueOf(std::get<Operand>(*scheduled.rule.reserve), blackboard, memory, noWorm)) {
                 commander.reserveMoney(std::max(0, static_cast<int>(*amount)));
             } else {
-                scheduled.ticksLeft = 1;
+                scheduled.didNothing = true;
             }
             return;
         case RuleAction::REPAIR_STRUCTURE:
@@ -830,12 +842,12 @@ void AIRuleRunner::runGameRule(ScheduledRule &scheduled, const AIBlackboard &bla
             const bool done = percent && (scheduled.rule.action == RuleAction::REPAIR_STRUCTURE
                                               ? commander.repairStructures(static_cast<int>(*percent))
                                               : commander.recallDamagedUnits(static_cast<int>(*percent), scheduled.rule.squad, nearFight));
-            if (!done) scheduled.ticksLeft = 1;
+            if (!done) scheduled.didNothing = true;
             return;
         }
         case RuleAction::EJECT_REPAIRING_UNITS: {
             const std::optional<ScriptValue> cell = valueOf(*scheduled.rule.ejectCell, blackboard, memory, noWorm);
-            if (!cell || !commander.ejectRepairingUnits(CellId{std::to_underlying(*cell)})) scheduled.ticksLeft = 1;
+            if (!cell || !commander.ejectRepairingUnits(CellId{std::to_underlying(*cell)})) scheduled.didNothing = true;
             return;
         }
         case RuleAction::SEND_TO_THREAT: {
@@ -843,14 +855,14 @@ void AIRuleRunner::runGameRule(ScheduledRule &scheduled, const AIBlackboard &bla
             const std::optional<ScriptValue> count = valueOf(scheduled.rule.threat->count, blackboard, memory, noWorm);
             const bool done = cell && count &&
                               commander.sendToThreat(CellId{std::to_underlying(*cell)}, static_cast<int>(*count), scheduled.rule.squad);
-            if (!done) scheduled.ticksLeft = 1;
+            if (!done) scheduled.didNothing = true;
             return;
         }
         case RuleAction::SET_REPAIR_RATE:
             if (const std::optional<ScriptValue> percent = valueOf(*scheduled.rule.repairRate, blackboard, memory, noWorm)) {
                 commander.setRepairRate(static_cast<int>(*percent));
             } else {
-                scheduled.ticksLeft = 1;
+                scheduled.didNothing = true;
             }
             return;
         case RuleAction::PAUSE:
@@ -861,11 +873,11 @@ void AIRuleRunner::runGameRule(ScheduledRule &scheduled, const AIBlackboard &bla
             if (std::optional<AIRuleSet> loaded = commander.loadRules(*scheduled.rule.rulesFile)) {
                 m_loaded.push_back(std::move(*loaded));
             } else {
-                scheduled.ticksLeft = LOAD_RETRY_TICKS;
+                scheduled.didNothing = true;
             }
             return;
         case RuleAction::ASSIGN_UNIT:
-            if (!commander.assignUnit(*scheduled.rule.squad, *scheduled.rule.unit)) scheduled.ticksLeft = 1;
+            if (!commander.assignUnit(*scheduled.rule.squad, *scheduled.rule.unit)) scheduled.didNothing = true;
             return;
         case RuleAction::TRAIN_MISSING_UNIT:
         case RuleAction::ASSIGN_MISSING_UNIT: {
@@ -874,20 +886,20 @@ void AIRuleRunner::runGameRule(ScheduledRule &scheduled, const AIBlackboard &bla
             const bool isTraining = scheduled.rule.action == RuleAction::TRAIN_MISSING_UNIT;
             const bool done = missing && (isTraining ? commander.trainUnit(*missing)
                                                      : commander.assignUnit(*scheduled.rule.squad, *missing));
-            if (!done) scheduled.ticksLeft = 1;
+            if (!done) scheduled.didNothing = true;
             return;
         }
         case RuleAction::RELEASE_SQUAD:
-            if (!commander.releaseSquad(*scheduled.rule.squad)) scheduled.ticksLeft = 1;
+            if (!commander.releaseSquad(*scheduled.rule.squad)) scheduled.didNothing = true;
             return;
         case RuleAction::SELECT_SQUAD_TARGET:
-            if (!commander.selectSquadTarget(*scheduled.rule.squad, *scheduled.rule.squadTarget)) scheduled.ticksLeft = 1;
+            if (!commander.selectSquadTarget(*scheduled.rule.squad, *scheduled.rule.squadTarget)) scheduled.didNothing = true;
             return;
         case RuleAction::MOVE_SQUAD:
             if (commander.moveSquad(*scheduled.rule.squad)) {
                 m_squadsOrdered.insert(*scheduled.rule.squad);
             } else {
-                scheduled.ticksLeft = 1;
+                scheduled.didNothing = true;
             }
             return;
         default:

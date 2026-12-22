@@ -406,7 +406,7 @@ TEST_CASE("Sandworm rules - a worm gets only the matching rule with the highest 
     REQUIRE(commander.died == std::vector<UnitId>{UnitId{2}});
 }
 
-TEST_CASE("Shipped sandworm rules - missing worms come back after a random wait of 60 to 240 seconds", "[ai][sandworm]")
+TEST_CASE("Shipped sandworm rules - missing worms come back at once, then after a random wait of 60 to 240 seconds", "[ai][sandworm]")
 {
     FakeBlackboard blackboard;
     blackboard.desired = 3;
@@ -416,13 +416,13 @@ TEST_CASE("Shipped sandworm rules - missing worms come back after a random wait 
     blackboard.created = &commander.created;
     brains::AIRuleRunner runner(shippedRules());
 
-    tick(runner, blackboard, commander, 699);
-    REQUIRE(commander.created.empty());
+    tick(runner, blackboard, commander, 1);
+    REQUIRE(commander.created.size() == 2); // at most two per action
+
+    tick(runner, blackboard, commander, 700); // the wait after the action
+    REQUIRE(commander.created.size() == 2);
 
     tick(runner, blackboard, commander, 1);
-    REQUIRE(commander.created.size() == 2); // at most two per wait
-
-    tick(runner, blackboard, commander, 700);
     REQUIRE(commander.created.size() == 3);
 
     tick(runner, blackboard, commander, 5000);
@@ -507,10 +507,6 @@ TEST_CASE("Sandworm rules - a rule sets a variable that another rule reads", "[a
         "[StateVariables]\npanic_mode = FALSE\n"
         "[Rule: Panic]\nWHEN worm_count() < 2\nDO SET panic_mode TO TRUE\nPRIORITY 2\nCOOLDOWN 3\n"
         "[Rule: Flee]\nWHEN idle() AND panic_mode IS TRUE\nDO die()\nPRIORITY 1\nCOOLDOWN 1\n"));
-
-    tick(runner, blackboard, commander, 2, true, &memory);
-    REQUIRE(commander.died.empty());
-    REQUIRE(memory.getVar("panic_mode") == brains::ScriptValue{0});
 
     tick(runner, blackboard, commander, 1, true, &memory);
     REQUIRE(memory.getVar("panic_mode") == brains::ScriptValue{1});
@@ -911,7 +907,7 @@ namespace {
 brains::AIRule buildRule(brains::RuleAction action, int priority, std::vector<brains::Condition> when = {})
 {
     brains::AIRule rule{.name = "build", .when = std::move(when), .action = action,
-                        .priority = brains::RulePriority{priority}, .cooldown = brains::BrainTicks{1}};
+                        .priority = brains::RulePriority{priority}};
     rule.unit = unitTypeID::HARVESTER;
     rule.structure = structureID::REFINERY;
     return rule;
@@ -1920,35 +1916,38 @@ TEST_CASE("Shipped skirmish rules - a lucky roll every 15 ticks orders the first
     ShippedSkirmishRules rules;
     rules.commander.starportOffers = {unitTypeID::LAUNCHER, unitTypeID::QUAD};
 
-    rules.ticks(14);
+    rules.ticks(1); // the roll waits for the start (Start_Done) first
     REQUIRE(rules.commander.ordered.empty());
 
     rules.ticks(1);
     REQUIRE(rules.blackboard.randomBelow == 100);
     REQUIRE(rules.commander.ordered == std::vector<unitTypeID>{unitTypeID::LAUNCHER});
 
-    rules.ticks(15);
+    rules.ticks(14);
+    REQUIRE(rules.commander.ordered.size() == 1);
+    rules.ticks(1);
     REQUIRE(rules.commander.ordered.size() == 2);
 }
 
 TEST_CASE("Shipped skirmish rules - a roll of 35 or less orders, 36 or more does not", "[ai][starport]")
 {
     ShippedSkirmishRules rules;
-    rules.ticks(1); // a start pause of 0
+    rules.ticks(2); // a start pause of 0, and a roll of 1
+    REQUIRE(rules.commander.ordered.size() == 1);
     rules.blackboard.randomResult = 35; // a roll of 36
-    rules.ticks(14);
-    REQUIRE(rules.commander.ordered.empty());
+    rules.ticks(15);
+    REQUIRE(rules.commander.ordered.size() == 1);
 
     rules.blackboard.randomResult = 34; // a roll of 35
     rules.ticks(15);
-    REQUIRE(rules.commander.ordered == std::vector<unitTypeID>{unitTypeID::SIEGETANK});
+    REQUIRE(rules.commander.ordered.size() == 2);
 }
 
 TEST_CASE("Shipped skirmish rules - no order below 1500 credits, and a roll gives one try only", "[ai][starport]")
 {
     ShippedSkirmishRules rules;
     rules.blackboard.credits = 1499;
-    rules.ticks(15);
+    rules.ticks(2);
     REQUIRE(rules.commander.ordered.empty());
 
     // the credits come in after the roll: no order until the next roll
@@ -1979,13 +1978,16 @@ TEST_CASE("AI rules - pause() checks no rule and counts no cooldown from the nex
         "[Rule: start]\nWHEN started IS 0\nDO SET started TO 1\nPRIORITY 1\nCOOLDOWN 0\n"
         "[Rule: train]\nWHEN started IS 1\nDO train_unit(TANK)\nPRIORITY 0\nCOOLDOWN 2\n"));
 
-    // tick 1 still runs to the end; ticks 2, 3 and 4 are the pause
+    // tick 1 still runs to the end (train starts its COOLDOWN of 2); ticks 2, 3 and 4 are the pause
     tick(runner, blackboard, commander, 4, false, &memory);
     REQUIRE(memory.getVar("started") == brains::ScriptValue{1});
-    REQUIRE(commander.trained.empty());
+    REQUIRE(commander.trained.size() == 1);
 
+    // the pause did not count: 2 inactive ticks are still left
+    tick(runner, blackboard, commander, 2, false, &memory);
+    REQUIRE(commander.trained.size() == 1);
     tick(runner, blackboard, commander, 1, false, &memory);
-    REQUIRE(commander.trained == std::vector<unitTypeID>{unitTypeID::TANK});
+    REQUIRE(commander.trained.size() == 2);
 }
 
 TEST_CASE("AI rules - pause(chance()) pauses a random number of ticks", "[ai][player]")
@@ -2002,9 +2004,11 @@ TEST_CASE("AI rules - pause(chance()) pauses a random number of ticks", "[ai][pl
 
     tick(runner, blackboard, commander, 4, false, &memory); // a pause of 2 + 1 = 3
     REQUIRE(blackboard.randomBelow == 4);
-    REQUIRE(commander.trained.empty());
-    tick(runner, blackboard, commander, 1, false, &memory);
     REQUIRE(commander.trained.size() == 1);
+    tick(runner, blackboard, commander, 2, false, &memory); // 2 inactive ticks of train are left
+    REQUIRE(commander.trained.size() == 1);
+    tick(runner, blackboard, commander, 1, false, &memory);
+    REQUIRE(commander.trained.size() == 2);
 }
 
 TEST_CASE("Shipped skirmish rules - the first starport roll waits for the start pause", "[ai][starport]")
@@ -2012,8 +2016,8 @@ TEST_CASE("Shipped skirmish rules - the first starport roll waits for the start 
     ShippedSkirmishRules rules;
     rules.blackboard.randomResult = 24; // a start pause of 24 ticks, and a roll of 25
 
-    // tick 1 counts for the roll, the next 24 are the pause, then 14 more
-    rules.ticks(38);
+    // tick 1 starts the game, the next 24 are the pause
+    rules.ticks(25);
     REQUIRE(rules.commander.ordered.empty());
     rules.ticks(1);
     REQUIRE(rules.commander.ordered == std::vector<unitTypeID>{unitTypeID::SIEGETANK});
@@ -2163,7 +2167,7 @@ TEST_CASE("Shipped skirmish rules - a roll on which nothing can be ordered is no
 {
     ShippedSkirmishRules rules;
     rules.commander.starportOffers = {};
-    rules.ticks(15); // the lucky roll finds nothing offered
+    rules.ticks(2); // the lucky roll finds nothing offered
     REQUIRE(rules.commander.ordered.empty());
     REQUIRE(rules.memory.getVar("starport_roll") == brains::ScriptValue{100});
 
@@ -2178,23 +2182,23 @@ TEST_CASE("Shipped skirmish rules - an order costs the roll even when the credit
 {
     ShippedSkirmishRules rules;
     rules.blackboard.credits = 100000;
-    rules.ticks(15);
+    rules.ticks(2);
     REQUIRE(rules.commander.ordered.size() == 1);
     rules.ticks(14);
     REQUIRE(rules.commander.ordered.size() == 1);
 }
 
-TEST_CASE("Shipped skirmish rules - the roll counts only while the starport accepts orders", "[ai][starport]")
+TEST_CASE("Shipped skirmish rules - the roll is made as soon as the starport accepts orders again", "[ai][starport]")
 {
     ShippedSkirmishRules rules;
-    rules.ticks(10);
+    rules.ticks(2);
+    REQUIRE(rules.commander.ordered.size() == 1);
     rules.blackboard.starportOpen = false; // a frigate is on its way
     rules.ticks(20);
-    rules.blackboard.starportOpen = true;
-    rules.ticks(14); // a new wait of 15 ticks
-    REQUIRE(rules.commander.ordered.empty());
-    rules.ticks(1);
     REQUIRE(rules.commander.ordered.size() == 1);
+    rules.blackboard.starportOpen = true; // the cooldown of the roll is over: it rolls at once
+    rules.ticks(1);
+    REQUIRE(rules.commander.ordered.size() == 2);
 }
 
 TEST_CASE("AI rules - pause(N) skips exactly the next N ticks, then the rules go on as before", "[ai][player]")
@@ -2670,13 +2674,18 @@ TEST_CASE("Scout rules - scout() is retried every tick until it gives an order, 
         "[Rule: scout]\nWHEN 0 < money()\nDO scout()\nPRIORITY 1\nCOOLDOWN 10\n"));
     blackboard.credits = 500;
 
-    // due after its cooldown, and from then on every tick as long as there is no order to give
+    // tried every tick as long as there is no order to give
     tick(runner, blackboard, commander, 12);
-    REQUIRE(commander.scoutCalls == 3);
+    REQUIRE(commander.scoutCalls == 12);
 
     commander.canScout = true;
-    tick(runner, blackboard, commander, 3);
-    REQUIRE(commander.scoutCalls == 4);
+    tick(runner, blackboard, commander, 1);
+    REQUIRE(commander.scoutCalls == 13);
+
+    tick(runner, blackboard, commander, 10); // the cooldown
+    REQUIRE(commander.scoutCalls == 13);
+    tick(runner, blackboard, commander, 1);
+    REQUIRE(commander.scoutCalls == 14);
 }
 
 TEST_CASE("Reservation rules - reserve_money() passes an amount, a variable or an item, and reserved_money() is read", "[ai][reserve]")
@@ -2753,12 +2762,12 @@ TEST_CASE("load_rules() - the rules of the file are added, the running rules and
     brains::ScriptMemory memory;
     commander.files["pack.brn"] = rulesFrom(
         "[StateVariables]\nloaded = 0\nextra = 0\n"
-        "[Rule: Mark]\nWHEN loaded IS 0\nDO SET loaded TO 1\nPRIORITY 9\nCOOLDOWN 1\n"
-        "[Rule: Extra]\nWHEN loaded IS 1\nDO SET extra TO extra + 1\nPRIORITY 1\nCOOLDOWN 1\n");
+        "[Rule: Mark]\nWHEN loaded IS 0\nDO SET loaded TO 1\nPRIORITY 9\nCOOLDOWN 0\n"
+        "[Rule: Extra]\nWHEN loaded IS 1\nDO SET extra TO extra + 1\nPRIORITY 1\nCOOLDOWN 0\n");
     brains::AIRuleRunner runner(rulesFrom(
         "[StateVariables]\nloaded = 0\nold_runs = 0\n"
-        "[Rule: Load]\nWHEN loaded IS 0\nDO load_rules(\"pack.brn\")\nPRIORITY 5\nCOOLDOWN 1\n"
-        "[Rule: Old]\nWHEN old_runs < 100\nDO SET old_runs TO old_runs + 1\nPRIORITY 1\nCOOLDOWN 1\n"));
+        "[Rule: Load]\nWHEN loaded IS 0\nDO load_rules(\"pack.brn\")\nPRIORITY 5\nCOOLDOWN 0\n"
+        "[Rule: Old]\nWHEN old_runs < 100\nDO SET old_runs TO old_runs + 1\nPRIORITY 1\nCOOLDOWN 0\n"));
 
     tick(runner, blackboard, commander, 1, false, &memory);
     REQUIRE(commander.filesAsked == std::vector<std::string>{"pack.brn"});
@@ -3481,18 +3490,15 @@ TEST_CASE("ONCE - a rule whose action did nothing stays until it did it", "[ai][
     CHECK(runner.snapshot(brains::ScriptMemory{}).rules.empty());
 }
 
-TEST_CASE("ONCE - a rule that waits for its COOLDOWN is not removed before the action", "[ai][once]")
+TEST_CASE("ONCE - the COOLDOWN of a rule starts after its action, so a ONCE rule does not wait for it", "[ai][once]")
 {
     FakeBlackboard blackboard;
     FakeCommander commander;
     brains::AIRuleRunner runner(rulesFrom(
         "[Rule: Once]\nWHEN 0 < 1\nDO train_unit(HARVESTER)\nPRIORITY 1\nCOOLDOWN 3\nONCE\n"));
 
-    tick(runner, blackboard, commander, 2);
-    CHECK(commander.trained.empty());
-    CHECK(runner.snapshot(brains::ScriptMemory{}).rules.size() == 1);
-
-    tick(runner, blackboard, commander, 10);
+    // a COOLDOWN starts after the action: the first one is not waited for
+    tick(runner, blackboard, commander, 1);
     CHECK(commander.trained.size() == 1);
     CHECK(runner.snapshot(brains::ScriptMemory{}).rules.empty());
 }
