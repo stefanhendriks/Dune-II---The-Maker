@@ -42,19 +42,11 @@ jobs:
               - 'resources/upgrades.ini.org'
               - 'resources/techtree/*.ini'
               - 'CMakeLists.txt'
-              - 'create_release.bat'
-              - 'create_release.sh'
-              - 'create_macos_bundle.sh'
               - 'Script.rc'
               - 'd2tm.ico'
-              - 'd2tm.icns'
-              - 'rebuildlinux.sh'
               - 'install_dependencies_macosx.sh'
               - 'install_dependencies_ubuntu.sh'
-              - 'rebuildmacos.sh'
-              - 'rebuildwin.bat'
-              - 'rebuildwinrelease.bat'
-              - '.github/workflows/**'
+              - '.github/workflows/build_pr.yml'
 
   MSYS2:
     name: Windows-msys2-mingw64
