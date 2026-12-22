@@ -31,7 +31,7 @@
 //   DO <function>()                             or DO SET <variable> <value>
 //   PRIORITY <number>
 //   COOLDOWN <brain ticks> [TO <brain ticks>]
-//   THROTTLE <brain ticks>   (optional, not for a rule about a worm)
+//   THROTTLE <brain ticks>   (optional, ignored for a rule about a worm)
 //   ONCE                                        optional: the rule is removed after it did its action one time
 class AIRulesLoader {
 public:

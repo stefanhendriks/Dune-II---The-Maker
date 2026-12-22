@@ -166,7 +166,8 @@ TEST_CASE("AIRulesLoader reads THROTTLE of a rule that is not about a worm, and 
 
     CHECK(errorOf(when, "create_worm()", "PRIORITY 1\nCOOLDOWN 1\nTHROTTLE often\n") == "rule [r]: THROTTLE 'often' is not a whole number");
     CHECK(errorOf(when, "create_worm()", "PRIORITY 1\nCOOLDOWN 1\nTHROTTLE -1\n") == "rule [r]: THROTTLE can not be negative");
-    CHECK(errorOf("idle()", "die()", "PRIORITY 1\nCOOLDOWN 1\nTHROTTLE 5\n") == "rule [r]: THROTTLE only goes with a rule that is not about a worm");
+    const LoadResult worm = loadRules("[Rule: r]\nWHEN idle()\nDO die()\nPRIORITY 1\nCOOLDOWN 1\nTHROTTLE 5\n");
+    CHECK(worm.success); // accepted: the runner ignores it for a rule about a worm
 }
 
 TEST_CASE("AIRulesLoader lets attack_unit() only follow a unit_within() that must hold", "[ai][rules]")

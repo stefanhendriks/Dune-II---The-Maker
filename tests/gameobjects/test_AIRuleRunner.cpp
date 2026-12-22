@@ -2263,6 +2263,19 @@ TEST_CASE("AI rules - a pause also stops the rules about a worm", "[ai][sandworm
     REQUIRE(commander.moved.size() == afterFirstTick + 1);
 }
 
+TEST_CASE("THROTTLE - a rule about a worm ignores it and keeps its COOLDOWN", "[ai][throttle][sandworm]")
+{
+    FakeBlackboard blackboard;
+    blackboard.worms = {UnitId{1}};
+    blackboard.cell = CellId{42};
+    blackboard.randomResult = 2;
+    FakeCommander commander;
+    brains::AIRuleRunner runner(rulesFrom("[Rule: wander]\nWHEN idle()\nDO move_to_random_sandworm_cell()\nPRIORITY 1\nCOOLDOWN 1\nTHROTTLE 5\n"));
+
+    tick(runner, blackboard, commander, 3);
+    CHECK(commander.moved.size() == 3);
+}
+
 TEST_CASE("AI rules - a new pause() is only possible once the pause is over", "[ai][player]")
 {
     FakeBlackboard blackboard;
@@ -3767,27 +3780,42 @@ TEST_CASE("COOLDOWN - the rule is not checked for that many ticks after its acti
     CHECK(commander.trained.size() == 2);
 }
 
-TEST_CASE("THROTTLE - the rules do not start together: the first check of rule n is staggered by n modulo its THROTTLE", "[ai][throttle]")
+TEST_CASE("THROTTLE - a rule starts with a random number of inactive ticks below its THROTTLE", "[ai][throttle]")
+{
+    const std::string text = "[Rule: A]\nWHEN 0 < 1\nDO train_unit(TANK)\nPRIORITY 1\nCOOLDOWN 5\nTHROTTLE 3\n";
+    FakeCommander commander;
+
+    FakeBlackboard lowest; // a random number of 0: checked in the first tick
+    brains::AIRuleRunner first(rulesFrom(text));
+    tick(first, lowest, commander, 1);
+    CHECK(commander.trained.size() == 1);
+
+    FakeBlackboard highest; // a random number of 2, the most below 3: the first two ticks are inactive
+    highest.randomResult = 2;
+    brains::AIRuleRunner third(rulesFrom(text));
+    tick(third, highest, commander, 2);
+    CHECK(commander.trained.size() == 1);
+    tick(third, highest, commander, 1);
+    CHECK(commander.trained.size() == 2);
+
+    FakeBlackboard beyond; // a number that is not below the THROTTLE is brought below it: 7 % 3 = 1
+    beyond.randomResult = 7;
+    brains::AIRuleRunner second(rulesFrom(text));
+    tick(second, beyond, commander, 1);
+    CHECK(commander.trained.size() == 2);
+    tick(second, beyond, commander, 1);
+    CHECK(commander.trained.size() == 3);
+}
+
+TEST_CASE("THROTTLE - a rule without THROTTLE draws no random start", "[ai][throttle]")
 {
     FakeBlackboard blackboard;
+    blackboard.randomResult = 9;
     FakeCommander commander;
-    brains::AIRuleRunner runner(rulesFrom(
-        "[Rule: A]\nWHEN 0 < 1\nDO train_unit(TANK)\nPRIORITY 3\nCOOLDOWN 5\nTHROTTLE 3\n"
-        "[Rule: B]\nWHEN 0 < 1\nDO train_unit(TANK)\nPRIORITY 2\nCOOLDOWN 5\nTHROTTLE 3\n"
-        "[Rule: C]\nWHEN 0 < 1\nDO train_unit(TANK)\nPRIORITY 1\nCOOLDOWN 5\nTHROTTLE 3\n"));
-
-    const auto left = runner.snapshot(brains::ScriptMemory{}).rules;
-    REQUIRE(left.size() == 3);
-    CHECK(left[0].left == 0);
-    CHECK(left[1].left == 1);
-    CHECK(left[2].left == 2);
-
-    tick(runner, blackboard, commander, 1); // only A is checked in tick 1
+    brains::AIRuleRunner runner(rulesFrom("[Rule: A]\nWHEN 0 < 1\nDO train_unit(TANK)\nPRIORITY 1\nCOOLDOWN 5\n"));
+    tick(runner, blackboard, commander, 1);
     CHECK(commander.trained.size() == 1);
-    tick(runner, blackboard, commander, 1); // B
-    CHECK(commander.trained.size() == 2);
-    tick(runner, blackboard, commander, 1); // C
-    CHECK(commander.trained.size() == 3);
+    CHECK(blackboard.randomBelow == 0);
 }
 
 TEST_CASE("Shipped rules - every rule that is not about a worm has a THROTTLE of 5, or of 2 when it answers an attack or a loss", "[ai][throttle]")
