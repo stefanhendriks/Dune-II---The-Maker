@@ -10,6 +10,6 @@ name = "Example 03 Chance and cooldown"
 WHEN chance(1, 100) < 31 AND factory_idle(BARRACKS) AND can_afford_entity(TROOPER)
 DO train_unit(TROOPER)
 PRIORITY 1
-; COOLDOWN <least> TO <most>: after a check, wait a random number of ticks in that range.
-; 20 to 50 ticks is about 2 to 5 seconds. The wait only counts while the conditions hold.
+; COOLDOWN <least> TO <most>: after the action, wait a random number of ticks in that range.
+; 20 to 50 ticks is about 2 to 5 seconds. The rule is not checked during the wait.
 COOLDOWN 20 TO 50

@@ -4,7 +4,7 @@ Small example rule files to learn the rule language. Each file teaches one idea 
 
 | File | What it teaches |
 |---|---|
-| `01_first_rule.brn` | The shape of a rule: `WHEN`, `DO`, `PRIORITY`, `COOLDOWN`. Build a windtrap when power is low, and place it. |
+| `01_first_rule.brn` | The shape of a rule: `WHEN`, `DO`, `PRIORITY`, `COOLDOWN`, `THROTTLE`. Build a windtrap when power is low, and place it. |
 | `02_keep_harvesters.brn` | Keep a number of units alive with `count_unit()`, `is_training_unit()`, `factory_idle()` and `NOT`. |
 | `03_chance_and_cooldown.brn` | Do something now and then: `chance()` and a random `COOLDOWN <least> TO <most>`. |
 | `04_variable_as_state.brn` | A variable as memory: one rule sets a flag, another reads it. Two numbers so the flag does not flip every tick. |
