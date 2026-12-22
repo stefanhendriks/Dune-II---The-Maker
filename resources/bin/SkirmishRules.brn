@@ -33,46 +33,54 @@ starport_roll = 100
 WHEN started IS 0
 DO pause(chance(0, 24))
 PRIORITY 100
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Start_Done]
 WHEN started IS 0
 DO SET started TO 1
 PRIORITY 1
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Starport_Roll]
 WHEN started IS 1 AND starport_accepts_orders()
 DO SET starport_roll TO chance(1, 100)
 PRIORITY 6
 COOLDOWN 14
+THROTTLE 5
 
 [Rule: Starport_SiegeTank]
 WHEN starport_roll < 36 AND NOT money() < 1500
 DO order_from_starport(SIEGETANK)
 PRIORITY 5
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Starport_Launcher]
 WHEN starport_roll < 36 AND NOT money() < 1500
 DO order_from_starport(LAUNCHER)
 PRIORITY 4
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Starport_Tank]
 WHEN starport_roll < 36 AND NOT money() < 1500
 DO order_from_starport(TANK)
 PRIORITY 3
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Starport_Quad]
 WHEN starport_roll < 36 AND NOT money() < 1500
 DO order_from_starport(QUAD)
 PRIORITY 2
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
 
 [Rule: Starport_Forget_Roll]
 WHEN starport_roll < 100
 DO SET starport_roll TO 100
 PRIORITY 0
-COOLDOWN 0
+COOLDOWN 10
+THROTTLE 5
