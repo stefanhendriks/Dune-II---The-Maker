@@ -3681,3 +3681,96 @@ TEST_CASE("has_lost_structure() holds while any structure is lost", "[ai][build]
     tick(runner, blackboard, commander, 2);
     CHECK(commander.built.size() == 1);
 }
+
+TEST_CASE("THROTTLE - a rule is not checked for its THROTTLE ticks after its conditions did not hold", "[ai][throttle]")
+{
+    FakeBlackboard blackboard;
+    FakeCommander commander;
+    brains::ScriptMemory memory;
+    brains::AIRuleRunner runner(rulesFrom(
+        "[StateVariables]\nflag = 0\n"
+        "[Rule: Train]\nWHEN flag IS 1\nDO train_unit(TANK)\nPRIORITY 1\nCOOLDOWN 0\nTHROTTLE 3\n"
+        "[Rule: Raise]\nWHEN flag IS 0\nDO SET flag TO 1\nPRIORITY 0\nCOOLDOWN 0\n"));
+
+    tick(runner, blackboard, commander, 1, false, &memory); // Train did not hold, the flag goes up
+    REQUIRE(memory.getVar("flag") == brains::ScriptValue{1});
+
+    tick(runner, blackboard, commander, 3, false, &memory); // Train is not checked
+    CHECK(commander.trained.empty());
+    tick(runner, blackboard, commander, 1, false, &memory);
+    CHECK(commander.trained.size() == 1);
+}
+
+TEST_CASE("THROTTLE - a rule without THROTTLE is checked every tick", "[ai][throttle]")
+{
+    FakeBlackboard blackboard;
+    FakeCommander commander;
+    brains::ScriptMemory memory;
+    brains::AIRuleRunner runner(rulesFrom(
+        "[StateVariables]\nflag = 0\n"
+        "[Rule: Train]\nWHEN flag IS 1\nDO train_unit(TANK)\nPRIORITY 1\nCOOLDOWN 0\n"
+        "[Rule: Raise]\nWHEN flag IS 0\nDO SET flag TO 1\nPRIORITY 0\nCOOLDOWN 0\n"));
+
+    tick(runner, blackboard, commander, 2, false, &memory);
+    CHECK(commander.trained.size() == 1);
+}
+
+TEST_CASE("THROTTLE - a rule whose action did nothing is not checked for its THROTTLE ticks", "[ai][throttle]")
+{
+    FakeBlackboard blackboard;
+    FakeCommander commander;
+    commander.canDo = false;
+    brains::AIRuleRunner runner(rulesFrom(
+        "[Rule: Train]\nWHEN 0 < 1\nDO train_unit(TANK)\nPRIORITY 1\nCOOLDOWN 20\nTHROTTLE 4\n"));
+
+    tick(runner, blackboard, commander, 1);
+    commander.canDo = true;
+    tick(runner, blackboard, commander, 4); // throttled, and not by the COOLDOWN of 20
+    CHECK(commander.trained.empty());
+    tick(runner, blackboard, commander, 1);
+    CHECK(commander.trained.size() == 1);
+
+    tick(runner, blackboard, commander, 20); // now the COOLDOWN
+    CHECK(commander.trained.size() == 1);
+    tick(runner, blackboard, commander, 1);
+    CHECK(commander.trained.size() == 2);
+}
+
+TEST_CASE("COOLDOWN - the rule is not checked for that many ticks after its action, the first action is not waited for", "[ai][throttle]")
+{
+    FakeBlackboard blackboard;
+    FakeCommander commander;
+    brains::AIRuleRunner runner(rulesFrom(
+        "[Rule: Train]\nWHEN 0 < 1\nDO train_unit(TANK)\nPRIORITY 1\nCOOLDOWN 3\nTHROTTLE 1\n"));
+
+    tick(runner, blackboard, commander, 1);
+    CHECK(commander.trained.size() == 1);
+    tick(runner, blackboard, commander, 3);
+    CHECK(commander.trained.size() == 1);
+    CHECK(runner.snapshot(brains::ScriptMemory{}).rules[0].left == 0);
+    tick(runner, blackboard, commander, 1);
+    CHECK(commander.trained.size() == 2);
+}
+
+TEST_CASE("THROTTLE - the rules do not start together: the first check of rule n is staggered by n modulo its THROTTLE", "[ai][throttle]")
+{
+    FakeBlackboard blackboard;
+    FakeCommander commander;
+    brains::AIRuleRunner runner(rulesFrom(
+        "[Rule: A]\nWHEN 0 < 1\nDO train_unit(TANK)\nPRIORITY 3\nCOOLDOWN 5\nTHROTTLE 3\n"
+        "[Rule: B]\nWHEN 0 < 1\nDO train_unit(TANK)\nPRIORITY 2\nCOOLDOWN 5\nTHROTTLE 3\n"
+        "[Rule: C]\nWHEN 0 < 1\nDO train_unit(TANK)\nPRIORITY 1\nCOOLDOWN 5\nTHROTTLE 3\n"));
+
+    const auto left = runner.snapshot(brains::ScriptMemory{}).rules;
+    REQUIRE(left.size() == 3);
+    CHECK(left[0].left == 0);
+    CHECK(left[1].left == 1);
+    CHECK(left[2].left == 2);
+
+    tick(runner, blackboard, commander, 1); // only A is checked in tick 1
+    CHECK(commander.trained.size() == 1);
+    tick(runner, blackboard, commander, 1); // B
+    CHECK(commander.trained.size() == 2);
+    tick(runner, blackboard, commander, 1); // C
+    CHECK(commander.trained.size() == 3);
+}

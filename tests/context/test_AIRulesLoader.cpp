@@ -147,6 +147,28 @@ TEST_CASE("AIRulesLoader names the rule and the word it does not understand", "[
     CHECK(errorOf("idle()", "die()", "PRIORITY 1\n") == "rule [r]: COOLDOWN is missing");
 }
 
+TEST_CASE("AIRulesLoader reads THROTTLE of a rule that is not about a worm, and rejects mistakes in it", "[ai][rules]")
+{
+    const std::string when = "worm_count() < desired_worms()";
+    const auto errorOf = [](const std::string& when, const std::string& action, const std::string& rest) {
+        const LoadResult result = loadRules("[Rule: r]\nWHEN " + when + "\nDO " + action + "\n" + rest);
+        REQUIRE_FALSE(result.success);
+        REQUIRE(result.errors.size() == 1);
+        return result.errors.front();
+    };
+    const LoadResult loaded = loadRules("[Rule: r]\nWHEN " + when + "\nDO create_worm()\nPRIORITY 1\nCOOLDOWN 2\nTHROTTLE 7\n");
+    REQUIRE(loaded.success);
+    CHECK(std::to_underlying(loaded.rules[0].throttle) == 7);
+
+    const LoadResult without = loadRules("[Rule: r]\nWHEN " + when + "\nDO create_worm()\nPRIORITY 1\nCOOLDOWN 2\n");
+    REQUIRE(without.success);
+    CHECK(std::to_underlying(without.rules[0].throttle) == 0);
+
+    CHECK(errorOf(when, "create_worm()", "PRIORITY 1\nCOOLDOWN 1\nTHROTTLE often\n") == "rule [r]: THROTTLE 'often' is not a whole number");
+    CHECK(errorOf(when, "create_worm()", "PRIORITY 1\nCOOLDOWN 1\nTHROTTLE -1\n") == "rule [r]: THROTTLE can not be negative");
+    CHECK(errorOf("idle()", "die()", "PRIORITY 1\nCOOLDOWN 1\nTHROTTLE 5\n") == "rule [r]: THROTTLE only goes with a rule that is not about a worm");
+}
+
 TEST_CASE("AIRulesLoader lets attack_unit() only follow a unit_within() that must hold", "[ai][rules]")
 {
     const auto loads = [](const std::string& when) {
