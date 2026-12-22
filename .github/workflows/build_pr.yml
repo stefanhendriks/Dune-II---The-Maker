@@ -67,6 +67,7 @@ jobs:
         with:
           msystem: UCRT64 # D2TM is built within a MinGW 64-bit UCRT environment
           update: true
+          # keep this list the same in build_pr.yml and build_master.yml: it is part of the package cache key
           install: git gzip zip unzip mingw-w64-ucrt-x86_64-toolchain mingw-w64-ucrt-x86_64-make mingw-w64-ucrt-x86_64-sdl3 mingw-w64-ucrt-x86_64-sdl3-mixer mingw-w64-ucrt-x86_64-sdl3-image mingw-w64-ucrt-x86_64-sdl3-ttf mingw-w64-ucrt-x86_64-sdl3-net mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-catch mingw-w64-ucrt-x86_64-ccache
       - name: configure Pagefile
         uses: al-cheb/configure-pagefile-action@v1.5
@@ -78,8 +79,9 @@ jobs:
         uses: actions/checkout@v6
         with:
           submodules: recursive
-      - name: Restore and save ccache
-        uses: actions/cache@v4
+      # only master saves this cache: a copy per push would push master's out of the repository's 10 GB
+      - name: Restore ccache
+        uses: actions/cache/restore@v4
         with:
           path: .ccache
           key: ccache-windows-${{ github.run_id }}-${{ github.run_attempt }}
@@ -129,8 +131,9 @@ jobs:
           ./install_dependencies_ubuntu.sh
       - name: Install ccache
         run: sudo apt-get install -y ccache
-      - name: Restore and save ccache
-        uses: actions/cache@v4
+      # only master saves this cache: a copy per push would push master's out of the repository's 10 GB
+      - name: Restore ccache
+        uses: actions/cache/restore@v4
         with:
           path: .ccache
           key: ccache-ubuntu-${{ github.run_id }}-${{ github.run_attempt }}
@@ -245,8 +248,9 @@ jobs:
           ./install_dependencies_macosx.sh
       - name: Install ccache
         run: brew install ccache
-      - name: Restore and save ccache
-        uses: actions/cache@v4
+      # only master saves this cache: a copy per push would push master's out of the repository's 10 GB
+      - name: Restore ccache
+        uses: actions/cache/restore@v4
         with:
           path: .ccache
           key: ccache-macos-arm-${{ github.run_id }}-${{ github.run_attempt }}
