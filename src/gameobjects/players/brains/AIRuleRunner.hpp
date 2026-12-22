@@ -103,8 +103,9 @@ public:
 private:
     struct ScheduledRule {
         AIRule rule;
-        int ticksWaited = 0;
+        int ticksWaited = 0; // of a rule about a worm: the ticks since it was checked
         int inactive = 0; // of a game rule: the ticks left in which it is not checked at all
+        bool fresh = false; // a game rule with a THROTTLE that was not checked yet: its first inactive ticks are random
         bool skipped = false; // a game rule that was inactive in this think()
         bool didNothing = false; // a game rule whose action did nothing in this think()
         // for snapshot()
@@ -114,7 +115,8 @@ private:
         RuleBlock blocked = RuleBlock::NONE;
     };
 
-    static ScheduledRule scheduledAt(AIRule rule, std::size_t index);
+    static ScheduledRule scheduledAt(AIRule rule);
+    static int cooldownOf(const AIRule &rule, const AIBlackboard &blackboard);
 
     std::string m_name; // of the rule set
     std::vector<ScheduledRule> m_rules; // highest priority first

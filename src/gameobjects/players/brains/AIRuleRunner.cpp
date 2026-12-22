@@ -512,13 +512,12 @@ void collect(const AIRule &rule, PlayerValues &values)
 
 } // namespace
 
-// A new rule starts with some ticks inactive, a different number for each rule: the checks of rules with a THROTTLE
-// then fall in different ticks instead of all in the same one.
-AIRuleRunner::ScheduledRule AIRuleRunner::scheduledAt(AIRule rule, std::size_t index)
+// A new rule with a THROTTLE starts with a random number of inactive ticks below its THROTTLE (set in the first think(), where
+// the random numbers are): the checks of the rules then fall in different ticks instead of all in the same one.
+AIRuleRunner::ScheduledRule AIRuleRunner::scheduledAt(AIRule rule)
 {
-    const int throttle = std::to_underlying(rule.throttle);
     ScheduledRule scheduled{std::move(rule)};
-    if (scheduled.rule.isGameRule() && throttle > 0) scheduled.inactive = static_cast<int>(index % throttle);
+    scheduled.fresh = scheduled.rule.isGameRule() && std::to_underlying(scheduled.rule.throttle) > 0;
     return scheduled;
 }
 
@@ -530,7 +529,7 @@ AIRuleRunner::AIRuleRunner(const AIRuleSet &ruleSet, std::optional<int> missionL
     settleStartValues();
     for (AIRule rule : ruleSet.rules) {
         if (m_missionLevel && !settleRule(rule, *m_missionLevel)) continue;
-        m_rules.push_back(scheduledAt(std::move(rule), m_rules.size()));
+        m_rules.push_back(scheduledAt(std::move(rule)));
     }
     // stable: rules with the same priority keep the order of the file
     std::ranges::stable_sort(m_rules, std::ranges::greater{}, [](const ScheduledRule &scheduled) {
@@ -593,6 +592,11 @@ void AIRuleRunner::think(const AIBlackboard &blackboard, ScriptMemory &memory, A
         return;
     }
     for (ScheduledRule &scheduled : m_rules) {
+        if (scheduled.fresh) {
+            scheduled.fresh = false;
+            const int throttle = std::to_underlying(scheduled.rule.throttle);
+            scheduled.inactive = blackboard.randomNumberBelow(throttle) % throttle;
+        }
         scheduled.skipped = scheduled.inactive > 0;
         if (scheduled.skipped) scheduled.inactive--;
     }
@@ -633,9 +637,9 @@ void AIRuleRunner::addLoadedRules()
             if (!canHold) {
                 if (same != m_rules.end()) m_rules.erase(same); // replaced by a rule that never runs
             } else if (same != m_rules.end()) {
-                *same = scheduledAt(std::move(rule), std::distance(m_rules.begin(), same));
+                *same = scheduledAt(std::move(rule));
             } else {
-                m_rules.push_back(scheduledAt(std::move(rule), m_rules.size()));
+                m_rules.push_back(scheduledAt(std::move(rule)));
             }
         }
     }
@@ -691,6 +695,14 @@ std::vector<AIRuleRunner::ScheduledRule *> AIRuleRunner::gameRulesInOrder(const 
     return order;
 }
 
+// the ticks a rule is inactive after its action: a random number when the COOLDOWN is a range
+int AIRuleRunner::cooldownOf(const AIRule &rule, const AIBlackboard &blackboard)
+{
+    const int least = std::to_underlying(rule.cooldown);
+    const int most = std::to_underlying(rule.maxCooldown);
+    return most > least ? least + blackboard.randomNumberBelow(most - least + 1) : least;
+}
+
 void AIRuleRunner::thinkGameRule(ScheduledRule &scheduled, const AIBlackboard &blackboard, ScriptMemory &memory,
                                        AICommander &commander)
 {
@@ -714,9 +726,7 @@ void AIRuleRunner::thinkGameRule(ScheduledRule &scheduled, const AIBlackboard &b
         return;
     }
     scheduled.fired = true;
-    const int least = std::to_underlying(scheduled.rule.cooldown);
-    const int most = std::to_underlying(scheduled.rule.maxCooldown);
-    scheduled.inactive = most > least ? least + blackboard.randomNumberBelow(most - least + 1) : least;
+    scheduled.inactive = cooldownOf(scheduled.rule, blackboard);
 }
 
 void AIRuleRunner::runGameRule(ScheduledRule &scheduled, const AIBlackboard &blackboard, ScriptMemory &memory,

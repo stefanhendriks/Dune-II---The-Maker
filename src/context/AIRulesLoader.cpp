@@ -699,9 +699,6 @@ private:
         if (!rule.isGameRule() && m_values.contains("WEIGHT")) {
             fail("WEIGHT only goes with a rule that is not about a worm");
         }
-        if (!rule.isGameRule() && m_values.contains("THROTTLE")) {
-            fail("THROTTLE only goes with a rule that is not about a worm");
-        }
         if (!rule.isGameRule() && rule.maxCooldown != rule.cooldown) {
             fail("only a rule that is not about a worm can have a random COOLDOWN");
         }
