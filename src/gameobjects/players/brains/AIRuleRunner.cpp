@@ -353,6 +353,7 @@ void perform(const AIRule &rule, UnitId worm, const AIBlackboard &blackboard, Sc
         case RuleAction::PLACE_STRUCTURE:
         case RuleAction::PLACE_NEW_STRUCTURE:
         case RuleAction::CANCEL_STRUCTURE:
+        case RuleAction::REBUILD_LOST:
         case RuleAction::ASSIGN_UNIT:
         case RuleAction::RELEASE_SQUAD:
         case RuleAction::SELECT_SQUAD_TARGET:
@@ -756,6 +757,24 @@ void AIRuleRunner::runGameRule(ScheduledRule &scheduled, const AIBlackboard &bla
                 scheduled.ticksLeft = 1;
             }
             return;
+        case RuleAction::REBUILD_LOST: {
+            // the first of the list that is lost and affordable; one that the commander can not start (a structure it
+            // needs is gone) is skipped, like a rule of its own that does nothing
+            bool started = false;
+            for (const structureID type : scheduled.rule.structures) {
+                if (blackboard.lostStructureCount(type) < 1 || !blackboard.canAfford(type)) continue;
+                if (commander.buildStructure(type)) {
+                    started = true;
+                    break;
+                }
+            }
+            if (started) {
+                m_constructionUsed = true;
+            } else {
+                scheduled.ticksLeft = 1;
+            }
+            return;
+        }
         case RuleAction::CANCEL_STRUCTURE:
             if (commander.cancelStructure()) {
                 m_constructionUsed = true;

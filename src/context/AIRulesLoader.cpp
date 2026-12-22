@@ -662,12 +662,12 @@ private:
                                   rule.action == RuleAction::SELECT_SQUAD_TARGET || rule.action == RuleAction::MOVE_SQUAD;
         const bool takesSquad = rule.action == RuleAction::RECALL_DAMAGED_UNITS || rule.action == RuleAction::SEND_TO_THREAT;
         const bool isBuild = rule.action == RuleAction::TRAIN_UNIT || rule.action == RuleAction::BUILD_STRUCTURE ||
-                             rule.action == RuleAction::PLACE_STRUCTURE || rule.action == RuleAction::PLACE_NEW_STRUCTURE || rule.action == RuleAction::CANCEL_STRUCTURE || rule.action == RuleAction::ORDER_FROM_STARPORT ||
+                             rule.action == RuleAction::PLACE_STRUCTURE || rule.action == RuleAction::PLACE_NEW_STRUCTURE || rule.action == RuleAction::CANCEL_STRUCTURE || rule.action == RuleAction::REBUILD_LOST || rule.action == RuleAction::ORDER_FROM_STARPORT ||
                              rule.action == RuleAction::START_UPGRADE || rule.action == RuleAction::LAUNCH_SPECIAL || rule.action == RuleAction::SCOUT ||
                              rule.action == RuleAction::RESERVE_MONEY || rule.action == RuleAction::PAUSE || rule.action == RuleAction::LOAD_RULES ||
                              rule.action == RuleAction::REPAIR_STRUCTURE || rule.action == RuleAction::SET_REPAIR_RATE || rule.action == RuleAction::EJECT_REPAIRING_UNITS || takesSquad;
         if ((isBuild || isAboutSquad) && brains::hasWormCondition(rule.when)) {
-            fail("train_unit(), build_structure(), place_structure(), place_new_structure(), cancel_structure(), order_from_starport(), start_upgrade(), launch_special(), scout(), reserve_money(), pause(), repair_structure(), recall_damaged_units(), send_to_threat(), set_repair_rate(), eject_repairing_units(), load_rules() and the actions about a squad are not about a worm: no conditions about a worm in WHEN");
+            fail("train_unit(), build_structure(), rebuild_lost(), place_structure(), place_new_structure(), cancel_structure(), order_from_starport(), start_upgrade(), launch_special(), scout(), reserve_money(), pause(), repair_structure(), recall_damaged_units(), send_to_threat(), set_repair_rate(), eject_repairing_units(), load_rules() and the actions about a squad are not about a worm: no conditions about a worm in WHEN");
         }
         if (isAboutSquad && !rule.squad) {
             fail("an action about a squad needs a line SQUAD <number or template>");
@@ -1021,6 +1021,8 @@ private:
             readSet(rule, words);
         } else if (words.front() == "train_unit" || words.front() == "build_structure" || words.front() == "place_new_structure" || words.front() == "order_from_starport") {
             readBuild(rule, words);
+        } else if (words.front() == "rebuild_lost") {
+            readRebuildLost(rule, words);
         } else if (words.front() == "pause") {
             readPause(rule, words);
         } else if (words.front() == "load_rules") {
@@ -1075,6 +1077,35 @@ private:
             rule.structure = cIniUtils::findStructureType(words[2]);
             if (!rule.structure) fail(std::format("{}() needs a structure, '{}' is not one", words.front(), words[2]));
         }
+    }
+
+    // rebuild_lost(<structure>, <structure>, ...), named as in structures.ini: the list is the order of the rebuilding
+    void readRebuildLost(AIRule& rule, const std::vector<std::string>& words)
+    {
+        rule.action = RuleAction::REBUILD_LOST;
+        constexpr const char* needs = "rebuild_lost() needs one or more structures, like rebuild_lost(WINDTRAP, REFINERY)";
+        if (words.size() < 4 || words[1] != "(" || words.back() != ")") {
+            fail(needs);
+            return;
+        }
+        std::string list;
+        for (std::size_t i = 2; i + 1 < words.size(); i++) {
+            list += words[i];
+        }
+        std::istringstream stream(list);
+        for (std::string name; std::getline(stream, name, ',');) {
+            const std::optional<structureID> type = cIniUtils::findStructureType(name);
+            if (!type) {
+                fail(std::format("rebuild_lost() needs structures, '{}' is not one", name));
+                return;
+            }
+            if (std::ranges::find(rule.structures, *type) != rule.structures.end()) {
+                fail(std::format("rebuild_lost() has {} twice", name));
+                return;
+            }
+            rule.structures.push_back(*type);
+        }
+        if (rule.structures.empty() || list.back() == ',' || list.find(",,") != std::string::npos) fail(needs);
     }
 
     // scout() or scout(<unit>), the unit named as in units.ini
