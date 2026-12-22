@@ -48,17 +48,14 @@
 
 namespace brains {
 
-std::unique_ptr<cPlayerBrain> createSkirmishBrain(cPlayer *player, bool fromRules, bool oldCampaignBrain)
+std::unique_ptr<cPlayerBrain> createSkirmishBrain(cPlayer *player, bool noRules)
 {
-    if (oldCampaignBrain) {
+    if (noRules) {
         // a skirmish has no mission: the old brain plays the scripts of the last campaign mission
         static s_DataCampaign skirmishCampaign{houseID::INVALID, 0, LAST_CAMPAIGN_MISSION};
         return std::make_unique<cPlayerBrainCampaign>(player, &skirmishCampaign);
     }
-    if (fromRules) {
-        return std::make_unique<cPlayerBrainRules>(player, cPlayerBrainRules::Rules::SKIRMISH);
-    }
-    return std::make_unique<cPlayerBrainSkirmish>(player);
+    return std::make_unique<cPlayerBrainRules>(player, cPlayerBrainRules::Rules::SKIRMISH);
 }
 
 cPlayerBrainSkirmish::cPlayerBrainSkirmish(cPlayer *player) :

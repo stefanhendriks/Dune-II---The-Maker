@@ -33,8 +33,7 @@ const std::map<std::string, cHandleArgument::Options> cHandleArgument::optionStr
     {"-nowormai",               Options::NOWORMAI},
     {"-noreinforcements",       Options::NOREINFORCEMENTS},
     {"-noairest",               Options::NOAIREST},
-    {"-skirmishrules",          Options::SKIRMISHRULES},
-    {"-oldcampaignbrain",       Options::OLDCAMPAIGNBRAIN},
+    {"-norules",                Options::NORULES},
     {"-screenWidth",            Options::SCREENX},
     {"-screenHeight",           Options::SCREENY},
     {"-usages",                 Options::USAGES},
@@ -113,11 +112,8 @@ int cHandleArgument::handleArguments(int argc, char *argv[], InitialGameSettings
             case Options::NOAIREST:
                 settings->noAiRest = true;
                 break;
-            case Options::SKIRMISHRULES:
-                settings->skirmishRules = true;
-                break;
-            case Options::OLDCAMPAIGNBRAIN:
-                settings->oldCampaignBrain = true;
+            case Options::NORULES:
+                settings->noRules = true;
                 break;
             case Options::SCREENX:
                 if ((i + 1) < argc) {
@@ -193,8 +189,7 @@ void cHandleArgument::printInstructions() const
     std::cout << "-oneai                 - Disable all but one player AI\n";
     std::cout << "-noreinforcements      - Disable reinforcements (Campaign mode)\n";
     std::cout << "-noairest              - Disable initial delay of skirmish AI before becoming active\n";
-    std::cout << "-skirmishrules         - Skirmish computer players run SkirmishBrainRules.brn (rules brain)\n";
-    std::cout << "-oldcampaignbrain      - Skirmish computer players run the old campaign brain (cPlayerBrainCampaign)\n";
+    std::cout << "-norules               - Skirmish computer players run the old campaign brain instead of the ECA rules brain\n";
     std::cout << "-usages                - Draw used units, structures, particles, etc.\n";
     std::cout << "\n\n";
     std::cout << "Examples (Windows)\n";

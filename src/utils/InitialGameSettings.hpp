@@ -48,8 +48,8 @@ struct InitialGameSettings {
     bool disableWormAi = false;
     bool disableReinforcements = false;
     bool noAiRest = false;
-    bool skirmishRules = false;
-    bool oldCampaignBrain = false;
+    // TODO(#2069) - remove -norules and the old brain pipeline once the ECA rules replace it
+    bool noRules = false;
     bool drawUsages = false;
     bool fogOfWarEnabled = false;
     bool pauseWhenLosingFocus = false;

@@ -83,7 +83,7 @@ public:
     // the rules the skirmish brain runs next to its own code
     void setSkirmishRules(brains::AIRuleSet rules);
     const brains::AIRuleSet& getSkirmishRules() const;
-    // the rules of the rules brain when it plays a whole skirmish (-skirmishrules)
+    // the rules of the rules brain when it plays a whole skirmish
     void setSkirmishBrainRules(brains::AIRuleSet rules);
     const brains::AIRuleSet& getSkirmishBrainRules() const;
     // The tech tree (unlock rules) of a house, nullptr when the house has none

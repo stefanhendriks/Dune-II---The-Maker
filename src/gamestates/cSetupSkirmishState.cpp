@@ -875,7 +875,7 @@ void cSetupSkirmishState::prepareSkirmishGameToPlayAndTransitionToCombatState(in
         }
         else {
             if (maxThinkingAIs > 0) {
-                auto brain = brains::createSkirmishBrain(pPlayer, m_settings->isSkirmishRules(), m_settings->isOldCampaignBrain());
+                auto brain = brains::createSkirmishBrain(pPlayer, m_settings->isNoRules());
                 brain->serviceInit(m_services);
                 pPlayer->init(p, std::move(brain));
                 maxThinkingAIs--;
