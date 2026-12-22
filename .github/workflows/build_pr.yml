@@ -95,7 +95,7 @@ jobs:
       - name: Build
         run: |
           cd "${{ github.workspace }}\build"
-          cmake --build . -j2
+          cmake --build . -j "$(nproc)"
       - name: ccache statistics
         run: ccache --show-stats
       - name: Test
