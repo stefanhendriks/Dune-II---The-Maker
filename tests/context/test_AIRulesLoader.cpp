@@ -253,6 +253,9 @@ TEST_CASE("AIRulesLoader reads the functions about buildings and units", "[ai][r
     CHECK_FALSE(loads("factory_idle(STARPORT)"));
     CHECK_FALSE(loads("construction_yard_idle(CONSTYARD)"));
     CHECK_FALSE(loads("lost_structure_count(TRIKE) < 1"));
+    CHECK(loads("power_balance() < power_drain(PALACE)"));
+    CHECK_FALSE(loads("power_drain(TRIKE) < 1"));
+    CHECK_FALSE(loads("power_balance() < power_drain()"));
     CHECK(loads("structure_awaiting_placement(WINDTRAP) AND NOT structure_awaiting_placement(RADAR)"));
     CHECK_FALSE(loads("structure_awaiting_placement()"));
     CHECK_FALSE(loads("structure_awaiting_placement(NOTHING)"));
@@ -940,6 +943,13 @@ TEST_CASE("AIRulesLoader gives an item that is not a structure the usual error",
     const LoadResult result = loadRules("[Rule: r $s]\nFOR s IN SILO, NOTABUILDING\nWHEN construction_yard_idle()\nDO build_structure($s)\nPRIORITY 1\nCOOLDOWN 0\n");
     CHECK_FALSE(result.success);
     CHECK(mentions(result.errors, "NOTABUILDING"));
+}
+
+TEST_CASE("AIRulesLoader reads power_drain() with a structure from FOR", "[ai][rules]")
+{
+    const LoadResult result = loadRules("[Rule: Power for the $s]\nFOR s IN HIGHTECH, PALACE\nWHEN construction_yard_idle() AND power_balance() < power_drain($s)\nDO build_structure(WINDTRAP)\nPRIORITY 1\nCOOLDOWN 0\n");
+    CHECK(result.success);
+    CHECK(result.rules.size() == 2);
 }
 
 TEST_CASE("AIRulesLoader reads cancel_structure() and placement_blocked()", "[ai][rules]")

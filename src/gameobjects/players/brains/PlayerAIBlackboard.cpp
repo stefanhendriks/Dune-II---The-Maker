@@ -283,6 +283,11 @@ bool PlayerAIBlackboard::isSpecialReady(SpecialType special) const
     return item && item->getBuildId() == specialId(special);
 }
 
+int PlayerAIBlackboard::powerDrain(structureID type) const
+{
+    return m_player->getInfos()->getStructureInfo(type).power_drain;
+}
+
 int PlayerAIBlackboard::lostStructureCount(structureID type) const
 {
     return m_basePlan.lostCount(type);

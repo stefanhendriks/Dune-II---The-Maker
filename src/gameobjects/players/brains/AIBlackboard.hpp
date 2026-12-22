@@ -66,6 +66,9 @@ public:
     // power produced minus power used, negative when short
     virtual int powerBalance() const { return 0; }
 
+    // the power a structure of this type drains, as in structures.ini
+    virtual int powerDrain(structureID /*type*/) const { return 0; }
+
     // spice cells at most this many cells away from a refinery of the player
     virtual int spiceCellsNearRefineries(int /*cells*/) const { return 0; }
 
