@@ -175,7 +175,7 @@ void cPlayers::initPlayers(bool rememberHouse, cGameSettings* gameSettings, s_Da
             if (!gameSettings->isDisableAI()) {
                 if (maxThinkingAIs > 0) {
                     if (gameSettings->isSkirmish()) {
-                        brain = brains::createSkirmishBrain(pPlayer, gameSettings->isSkirmishRules());
+                        brain = brains::createSkirmishBrain(pPlayer, gameSettings->isSkirmishRules(), gameSettings->isOldCampaignBrain());
                     }
                     else {
                         brain = std::make_unique<brains::cPlayerBrainRules>(pPlayer, brains::cPlayerBrainRules::Rules::CAMPAIGN, dataCampaign);

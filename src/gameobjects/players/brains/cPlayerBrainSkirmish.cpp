@@ -43,11 +43,18 @@
 #include "gameobjects/cSpecialInfos.h"
 #include "include/sGameEvent.h"
 #include "gameobjects/units/UnitTypeID.hpp"
+#include "gameobjects/players/brains/cPlayerBrainCampaign.h"
+#include "include/sDataCampaign.h"
 
 namespace brains {
 
-std::unique_ptr<cPlayerBrain> createSkirmishBrain(cPlayer *player, bool fromRules)
+std::unique_ptr<cPlayerBrain> createSkirmishBrain(cPlayer *player, bool fromRules, bool oldCampaignBrain)
 {
+    if (oldCampaignBrain) {
+        // a skirmish has no mission: the old brain plays the scripts of the last campaign mission
+        static s_DataCampaign skirmishCampaign{houseID::INVALID, 0, LAST_CAMPAIGN_MISSION};
+        return std::make_unique<cPlayerBrainCampaign>(player, &skirmishCampaign);
+    }
     if (fromRules) {
         return std::make_unique<cPlayerBrainRules>(player, cPlayerBrainRules::Rules::SKIRMISH);
     }
