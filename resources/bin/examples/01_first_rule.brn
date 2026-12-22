@@ -13,8 +13,11 @@ WHEN power_balance() < 0 AND construction_yard_idle() AND can_afford_entity(WIND
 DO build_structure(WINDTRAP)
 ; PRIORITY: a higher number goes first when several rules want the same thing.
 PRIORITY 1
-; COOLDOWN 0: check this rule every brain tick (a tick is about 100 ms).
+; COOLDOWN 0: check this rule again in the next brain tick after it did its action (a tick is about 100 ms).
 COOLDOWN 0
+; THROTTLE 5 (optional): when the conditions do not hold, or the action did nothing, do not check this rule for 5 ticks.
+; This saves CPU for a rule that rarely applies. Without the line the rule is checked every tick.
+THROTTLE 5
 
 ; A finished structure waits until a rule places it. Without this rule the windtrap is never placed.
 [Rule: Place the windtrap]
