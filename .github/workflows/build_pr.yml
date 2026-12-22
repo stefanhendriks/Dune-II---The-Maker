@@ -21,9 +21,8 @@ jobs:
             relevant:
               - 'src/**'
               - 'tests/**'
-              - 'resources/tools/seedgen/**'
-              - '!resources/tools/seedgen/**/*.py'
-              - '!resources/tools/seedgen/**/*.md'
+              # no '!' patterns: the action ORs the list, so one negation matches every other file
+              - 'resources/tools/seedgen/**/!(*.py|*.md)'
               - 'resources/bin/**'
               - 'resources/dll/**'
               - 'resources/houses.ini'
@@ -46,6 +45,11 @@ jobs:
               - 'CMakeLists.txt'
               - 'create_release.bat'
               - 'create_release.sh'
+              - 'create_macos_bundle.sh'
+              - 'Script.rc'
+              - 'd2tm.ico'
+              - 'd2tm.icns'
+              - 'rebuildlinux.sh'
               - 'install_dependencies_macosx.sh'
               - 'install_dependencies_ubuntu.sh'
               - 'rebuildmacos.sh'
