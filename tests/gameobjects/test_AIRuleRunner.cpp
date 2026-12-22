@@ -3140,6 +3140,8 @@ struct ShippedSkirmishBrainRules {
         blackboard.structures[structureID::CONSTYARD] = 1;
         blackboard.buildableStructures = {structureID::WINDTRAP, structureID::REFINERY, structureID::LIGHTFACTORY,
                                           structureID::RADAR, structureID::HEAVYFACTORY};
+        blackboard.drains = {{structureID::REFINERY, 30}, {structureID::LIGHTFACTORY, 20}, {structureID::RADAR, 30},
+                             {structureID::HEAVYFACTORY, 30}, {structureID::PALACE, 80}};
         ticks(1);
         commander.built.clear();
     }
@@ -3166,14 +3168,27 @@ TEST_CASE("Shipped skirmish brain rules - short on power, a windtrap goes first"
     REQUIRE(rules.commander.built.front() == structureID::WINDTRAP);
 }
 
-TEST_CASE("Shipped skirmish brain rules - a windtrap is built below a power margin of 30", "[ai][skirmish]")
+TEST_CASE("Shipped skirmish brain rules - a windtrap is built when the power does not cover what the player can build", "[ai][skirmish]")
 {
     ShippedSkirmishBrainRules rules;
     rules.blackboard.power = 30;
     rules.ticks(1);
     REQUIRE_FALSE(std::ranges::contains(rules.commander.built, structureID::WINDTRAP));
 
-    rules.blackboard.power = 29;
+    rules.blackboard.power = 29; // the refinery drains 30
+    rules.ticks(1);
+    REQUIRE(std::ranges::contains(rules.commander.built, structureID::WINDTRAP));
+}
+
+TEST_CASE("Shipped skirmish brain rules - a palace asks for a power margin of 80", "[ai][skirmish]")
+{
+    ShippedSkirmishBrainRules rules;
+    rules.blackboard.buildableStructures.insert(structureID::PALACE);
+    rules.blackboard.power = 80;
+    rules.ticks(1);
+    REQUIRE_FALSE(std::ranges::contains(rules.commander.built, structureID::WINDTRAP));
+
+    rules.blackboard.power = 79;
     rules.ticks(1);
     REQUIRE(std::ranges::contains(rules.commander.built, structureID::WINDTRAP));
 }
