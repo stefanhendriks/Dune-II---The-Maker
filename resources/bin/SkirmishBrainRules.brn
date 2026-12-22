@@ -221,6 +221,15 @@ PRIORITY 50
 COOLDOWN 10
 THROTTLE 5
 
+; what drains more than 30 needs more power before it is built, as the skirmish brain wants (hi-tech 35, starport 50, IX 60, palace 80)
+[Rule: Power for the $s]
+FOR s IN HIGHTECH, STARPORT, IX, PALACE
+WHEN construction_yard_idle() AND count_building($s) < 1 AND can_build_entity($s) AND power_balance() < power_drain($s)
+DO build_structure(WINDTRAP)
+PRIORITY 50
+COOLDOWN 10
+THROTTLE 5
+
 [Rule: Rebuild the $s]
 FOR s IN REFINERY, WINDTRAP, HEAVYFACTORY, LIGHTFACTORY, BARRACKS, WOR, HIGHTECH, IX, REPAIR, RADAR, STARPORT, PALACE, SILO, TURRET, ROCKETTURRET
 WHEN 0 < lost_structure_count($s) AND construction_yard_idle() AND can_afford_entity($s)
