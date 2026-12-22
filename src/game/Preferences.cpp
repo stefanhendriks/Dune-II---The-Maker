@@ -163,6 +163,9 @@ void readSettings(const cSection &section, InitialGameSettings &settings)
     if (section.hasValue("noAiRest")) {
         settings.noAiRest = section.getBoolean("noAiRest");
     }
+    if (section.hasValue("oldCampaignBrain")) {
+        settings.oldCampaignBrain = section.getBoolean("oldCampaignBrain");
+    }
     if (section.hasValue("drawUsages")) {
         settings.drawUsages = section.getBoolean("drawUsages");
     }
@@ -227,6 +230,7 @@ bool save(const std::filesystem::path &file, const InitialGameSettings &settings
     set(ini, "disableWormAi", toText(settings.disableWormAi));
     set(ini, "disableReinforcements", toText(settings.disableReinforcements));
     set(ini, "noAiRest", toText(settings.noAiRest));
+    set(ini, "oldCampaignBrain", toText(settings.oldCampaignBrain));
     set(ini, "drawUsages", toText(settings.drawUsages));
     set(ini, "pauseWhenLosingFocus", toText(settings.pauseWhenLosingFocus));
     set(ini, "fogOfWarEnabled", toText(settings.fogOfWarEnabled));

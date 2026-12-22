@@ -46,6 +46,7 @@ private:
         NOREINFORCEMENTS,
         NOAIREST,
         SKIRMISHRULES,
+        OLDCAMPAIGNBRAIN,
         USAGES,
         PAUSE_WHEN_LOSING_FOCUS,
         FOG_OF_WAR,

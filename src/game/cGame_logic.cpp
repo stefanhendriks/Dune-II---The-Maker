@@ -348,6 +348,7 @@ void cGame::applySettings(std::unique_ptr<InitialGameSettings> gs)
     m_gameSettings->m_disableReinforcements = gs->disableReinforcements;
     m_gameSettings->m_noAiRest = gs->noAiRest;
     m_gameSettings->m_skirmishRules = gs->skirmishRules;
+    m_gameSettings->m_oldCampaignBrain = gs->oldCampaignBrain;
     m_gameSettings->m_drawUsages = gs->drawUsages;
     m_gameSettings->m_fogOfWarEnabled = gs->fogOfWarEnabled;
     m_gameSettings->m_playCreditsSound = gs->playCreditsSound;
@@ -389,6 +390,7 @@ InitialGameSettings cGame::currentSettings() const
     gs.disableReinforcements = m_gameSettings->m_disableReinforcements;
     gs.noAiRest = m_gameSettings->m_noAiRest;
     gs.skirmishRules = m_gameSettings->m_skirmishRules;
+    gs.oldCampaignBrain = m_gameSettings->m_oldCampaignBrain;
     gs.drawUsages = m_gameSettings->m_drawUsages;
     gs.fogOfWarEnabled = m_gameSettings->m_fogOfWarEnabled;
     gs.pauseWhenLosingFocus = m_pauseWhenLosingFocus;
