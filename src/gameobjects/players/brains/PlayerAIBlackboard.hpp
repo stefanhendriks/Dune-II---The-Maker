@@ -92,6 +92,7 @@ public:
 
     bool isSpecialReady(SpecialType special) const override;
 
+    int powerDrain(structureID type) const override;
     int lostStructureCount(structureID type) const override;
     bool hasLostStructure() const override;
 

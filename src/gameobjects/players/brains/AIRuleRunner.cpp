@@ -90,6 +90,8 @@ ScriptValue playerValue(const PlayerValue &value, const AIBlackboard &blackboard
             return ScriptValue{blackboard.isConstructionYardIdle()};
         case PlayerSensor::FACTORY_IDLE:
             return ScriptValue{blackboard.isFactoryIdle(std::get<structureID>(value.argument))};
+        case PlayerSensor::POWER_DRAIN:
+            return ScriptValue{blackboard.powerDrain(std::get<structureID>(value.argument))};
         case PlayerSensor::LOST_STRUCTURE_COUNT:
             return ScriptValue{blackboard.lostStructureCount(std::get<structureID>(value.argument))};
         case PlayerSensor::HAS_LOST_STRUCTURE:

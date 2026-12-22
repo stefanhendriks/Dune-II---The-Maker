@@ -80,6 +80,8 @@ struct FakeBlackboard : brains::AIBlackboard {
     bool isTrainingUnit(unitTypeID type) const override { return beingTrained.contains(type); }
     bool isConstructionYardIdle() const override { return yardIdle; }
     bool isFactoryIdle(structureID factory) const override { return idleFactories.contains(factory); }
+    std::map<structureID, int> drains;
+    int powerDrain(structureID type) const override { return drains.contains(type) ? drains.at(type) : 0; }
     int lostStructureCount(structureID type) const override { return lost.contains(type) ? lost.at(type) : 0; }
     bool hasLostStructure() const override { return std::ranges::any_of(lost, [](const auto &entry) { return entry.second > 0; }); }
     structureID awaitingType = structureID::WINDTRAP;
@@ -842,6 +844,7 @@ TEST_CASE("AI rules - the functions about buildings and units", "[ai]")
     blackboard.time = 4200;
     blackboard.mission = 7;
     blackboard.lost = {{structureID::WINDTRAP, 2}};
+    blackboard.drains = {{structureID::PALACE, 80}};
     blackboard.awaitingPlacement = true;
 
     const std::vector<std::pair<PlayerValue, int>> expected = {
@@ -873,6 +876,8 @@ TEST_CASE("AI rules - the functions about buildings and units", "[ai]")
         {{PlayerSensor::GAME_TIME}, 4200},
         {{PlayerSensor::LOST_STRUCTURE_COUNT, structureID::WINDTRAP}, 2},
         {{PlayerSensor::LOST_STRUCTURE_COUNT, structureID::SILO}, 0},
+        {{PlayerSensor::POWER_DRAIN, structureID::PALACE}, 80},
+        {{PlayerSensor::POWER_DRAIN, structureID::WINDTRAP}, 0},
         {{PlayerSensor::STRUCTURE_AWAITING_PLACEMENT, structureID::WINDTRAP}, 1},
         {{PlayerSensor::STRUCTURE_AWAITING_PLACEMENT, structureID::RADAR}, 0},
     };
@@ -946,6 +951,25 @@ TEST_CASE("Build rules - train_unit() trains the unit once a tick while its cond
     blackboard.affordableUnits.clear();
     tick(runner, blackboard, commander, 3);
     REQUIRE(commander.trained.size() == 2);
+}
+
+TEST_CASE("Build rules - power_balance() below power_drain() of a structure builds a windtrap", "[ai][build]")
+{
+    FakeBlackboard blackboard;
+    blackboard.drains = {{structureID::PALACE, 80}};
+    FakeCommander commander;
+    brains::AIRuleRunner runner(brains::AIRuleSet{.name = "test", .rules = {
+        buildRule(brains::RuleAction::BUILD_STRUCTURE, 1, {brains::Condition{brains::Comparison{
+            brains::PlayerValue{brains::PlayerSensor::POWER_BALANCE}, brains::CompareOp::LESS,
+            brains::PlayerValue{brains::PlayerSensor::POWER_DRAIN, structureID::PALACE}}}})}});
+
+    blackboard.power = 80;
+    tick(runner, blackboard, commander, 1);
+    CHECK(commander.built.empty());
+
+    blackboard.power = 79; // not enough for the palace (80)
+    tick(runner, blackboard, commander, 1);
+    CHECK(commander.built.size() == 1);
 }
 
 TEST_CASE("Build rules - the construction channel takes one action per tick, the highest priority first", "[ai][build]")

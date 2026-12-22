@@ -121,6 +121,7 @@ std::optional<brains::PlayerSensor> toPlayerSensor(const std::string& name)
     if (name == "special_available") return brains::PlayerSensor::SPECIAL_AVAILABLE;
     if (name == "special_ready") return brains::PlayerSensor::SPECIAL_READY;
     if (name == "lost_structure_count") return brains::PlayerSensor::LOST_STRUCTURE_COUNT;
+    if (name == "power_drain") return brains::PlayerSensor::POWER_DRAIN;
     if (name == "structure_awaiting_placement") return brains::PlayerSensor::STRUCTURE_AWAITING_PLACEMENT;
     if (name == "has_lost_structure") return brains::PlayerSensor::HAS_LOST_STRUCTURE;
     if (name == "placement_blocked") return brains::PlayerSensor::PLACEMENT_BLOCKED;
@@ -252,6 +253,7 @@ std::optional<brains::PlayerValue> toPlayerValue(brains::PlayerSensor sensor, co
             break;
         case PlayerSensor::COUNT_BUILDING:
         case PlayerSensor::LOST_STRUCTURE_COUNT:
+        case PlayerSensor::POWER_DRAIN:
         case PlayerSensor::IS_BUILDING_STRUCTURE:
             if (structure) return brains::PlayerValue{sensor, *structure};
             break;
@@ -350,7 +352,7 @@ std::optional<brains::PlayerValue> toPlayerValue(brains::PlayerSensor sensor, co
 std::string argumentError(const std::string& name)
 {
     if (name == "spice_within_radius") return "spice_within_radius() needs a number of cells";
-    if (name == "count_building" || name == "is_building_structure" || name == "lost_structure_count") return name + "() needs a structure";
+    if (name == "count_building" || name == "is_building_structure" || name == "lost_structure_count" || name == "power_drain") return name + "() needs a structure";
     if (name == "structure_awaiting_placement") return "structure_awaiting_placement() needs a structure: two structures can be finished at the same time, so name the one to place";
     if (name == "squad_size") return "squad_size() needs the number or the template of a squad, and optionally a unit: squad_size(1, TANK)";
     if (name == "squad_has_target" || name == "squad_arrived") return name + "() needs the number or the template of a squad";

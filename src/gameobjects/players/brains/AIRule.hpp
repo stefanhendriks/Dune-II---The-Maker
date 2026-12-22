@@ -162,6 +162,7 @@ enum class PlayerSensor {
     SPECIAL_AVAILABLE, // the palace offers a special
     SPECIAL_READY, // a special is made and waits for a target
     LOST_STRUCTURE_COUNT,
+    POWER_DRAIN, // the power a structure type drains, as in structures.ini
     STRUCTURE_AWAITING_PLACEMENT,
     PLACEMENT_BLOCKED,
     HAS_LOST_STRUCTURE,
