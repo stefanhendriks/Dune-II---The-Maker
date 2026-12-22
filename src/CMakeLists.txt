@@ -92,6 +92,7 @@ set(D2TM_SOURCES
     gameobjects/players/brains/PlacementCheck.cpp
     gameobjects/players/brains/PlayerAICommander.cpp
     gameobjects/players/brains/cPlayerBrain.cpp
+    gameobjects/players/brains/cPlayerBrainCampaign.cpp
     gameobjects/players/brains/cPlayerBrainRules.cpp
     gameobjects/players/brains/cPlayerBrainSandworm.cpp
     gameobjects/players/brains/cPlayerBrainSkirmish.cpp

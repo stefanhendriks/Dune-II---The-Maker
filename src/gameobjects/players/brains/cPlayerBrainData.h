@@ -32,6 +32,43 @@ enum ePlayerBrainState {
 
 };
 
+/**
+ * Campaign brain think states
+ */
+enum ePlayerBrainCampaignThinkState {
+    /**
+     * The AI takes a little rest (does nothing) for a certain amount of time.
+     */
+    PLAYERBRAIN_CAMPAIGN_STATE_REST,
+
+    /**
+     * Scan base, requires any repairs?
+     */
+    PLAYERBRAIN_CAMPAIGN_STATE_SCAN_BASE,
+
+    /**
+     * Scan missions, do we have any? If not, think of some...
+     */
+    PLAYERBRAIN_CAMPAIGN_STATE_MISSIONS,
+
+    /**
+     * Process build orders
+     */
+    PLAYERBRAIN_CAMPAIGN_STATE_PROCESS_BUILDORDERS,
+
+    /**
+     * Evaluate state of affairs so far. Enough money in the bank? Base doing ok?
+     * This could result into state ENDGAME.
+     */
+    PLAYERBRAIN_CAMPAIGN_STATE_EVALUATE,
+
+    /**
+     * AI Player is nearly defeated
+     */
+    PLAYERBRAIN_CAMPAIGN_STATE_ENDGAME
+
+};
+
 enum ePlayerBrainSkirmishEconomyState {
     // Good economy
     PLAYERBRAIN_ECONOMY_STATE_GOOD,

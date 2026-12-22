@@ -27,6 +27,7 @@ TEST_CASE("AiParametersLoader reads values of every kind from their sections")
     const auto path = writeTempFile(
         "[SHARED]\nRestTime=20\nRepairStructureBelowHpFraction=0.5\nRespondersWhenEnemyNearBaseBase=3\nRespondersWhenEnemyNearBaseRandom=6\n"
         "[SKIRMISH]\nInitialRestRandom=99\nGroundAttackRichChanceMultiplier=2.5\n"
+        "[CAMPAIGN]\nInitialRestTime=100\n"
         "[MISSIONS]\nBuildOrderWaitBuildTimeFactor=1.5\n"
         ""
         "[FREMEN_SUPERWEAPON]\nSkipPlayerAbove=60\n");
@@ -41,6 +42,7 @@ TEST_CASE("AiParametersLoader reads values of every kind from their sections")
     CHECK(parameters.shared.respondersWhenEnemyNearBase.randomExtra == 6);
     CHECK(parameters.skirmish.initialRestRandom == 99);
     CHECK(parameters.skirmish.groundAttackRichChanceMultiplier == 2.5);
+    CHECK(parameters.campaign.initialRestTime == 100);
     CHECK(parameters.missions.buildOrderWaitBuildTimeFactor == 1.5f);
     CHECK(parameters.fremenSuperWeapon.skipPlayerAbove == 60);
 }
@@ -153,6 +155,7 @@ TEST_CASE("The shipped AI.ini holds the default values")
     parameters.shared.repairEjectReturnAfterIdleTicks = -1;
     parameters.skirmish.initialRestRandom = -1;
     parameters.skirmish.mayBuildAdditionalUnitsOffset = {-1, -1};
+    parameters.campaign.initialRestTime = -1;
     parameters.missions.buildOrderWaitBuildTimeFactor = -1.0f;
     parameters.fremenSuperWeapon.keepStructureTargetAbove = -1;
 
