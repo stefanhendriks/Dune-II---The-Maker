@@ -9,7 +9,7 @@ name = "Campaign Awake"
 ; credits pay for now, so the list is the order (windtrap, refinery, unit buildings, the rest, then silo, turrets and
 ; concrete). A later structure still starts while the credits are too short for an earlier one.
 [Rule: Rebuild lost structures]
-WHEN construction_yard_idle()
+WHEN has_lost_structure() AND construction_yard_idle()
 DO rebuild_lost(WINDTRAP, REFINERY, HEAVYFACTORY, LIGHTFACTORY, BARRACKS, WOR, HIGHTECH, IX, REPAIR, RADAR, STARPORT, PALACE, SILO, TURRET, ROCKETTURRET, SLAB, 4SLAB, WALL)
 PRIORITY 4
 COOLDOWN 0

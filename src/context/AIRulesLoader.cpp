@@ -122,6 +122,7 @@ std::optional<brains::PlayerSensor> toPlayerSensor(const std::string& name)
     if (name == "special_ready") return brains::PlayerSensor::SPECIAL_READY;
     if (name == "lost_structure_count") return brains::PlayerSensor::LOST_STRUCTURE_COUNT;
     if (name == "structure_awaiting_placement") return brains::PlayerSensor::STRUCTURE_AWAITING_PLACEMENT;
+    if (name == "has_lost_structure") return brains::PlayerSensor::HAS_LOST_STRUCTURE;
     if (name == "placement_blocked") return brains::PlayerSensor::PLACEMENT_BLOCKED;
     if (name == "squad_size") return brains::PlayerSensor::SQUAD_SIZE;
     if (name == "idle_unit_count") return brains::PlayerSensor::IDLE_UNIT_COUNT;
@@ -336,6 +337,7 @@ std::optional<brains::PlayerValue> toPlayerValue(brains::PlayerSensor sensor, co
         case PlayerSensor::SPICE_CAPACITY_RATIO:
         case PlayerSensor::CONSTRUCTION_YARD_IDLE:
         case PlayerSensor::PLACEMENT_BLOCKED:
+        case PlayerSensor::HAS_LOST_STRUCTURE:
         case PlayerSensor::ENEMY_DETECTED:
         case PlayerSensor::STARPORT_ACCEPTS_ORDERS:
             if (argument.empty()) return brains::PlayerValue{sensor};

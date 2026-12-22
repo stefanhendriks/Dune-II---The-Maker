@@ -130,6 +130,9 @@ public:
     // structures of this type that were destroyed and are not rebuilt yet
     virtual int lostStructureCount(structureID /*type*/) const { return 0; }
 
+    // a structure of any type was destroyed and is not rebuilt yet
+    virtual bool hasLostStructure() const { return false; }
+
     // a structure of the construction yard is finished and waits to be placed
     // the construction yard has finished a structure of this type that is not placed yet
     virtual bool isStructureAwaitingPlacement(structureID /*type*/) const { return false; }

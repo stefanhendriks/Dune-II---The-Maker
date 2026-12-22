@@ -93,6 +93,7 @@ public:
     bool isSpecialReady(SpecialType special) const override;
 
     int lostStructureCount(structureID type) const override;
+    bool hasLostStructure() const override;
 
     bool isStructureAwaitingPlacement(structureID type) const override;
 

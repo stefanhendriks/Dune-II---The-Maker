@@ -92,6 +92,8 @@ ScriptValue playerValue(const PlayerValue &value, const AIBlackboard &blackboard
             return ScriptValue{blackboard.isFactoryIdle(std::get<structureID>(value.argument))};
         case PlayerSensor::LOST_STRUCTURE_COUNT:
             return ScriptValue{blackboard.lostStructureCount(std::get<structureID>(value.argument))};
+        case PlayerSensor::HAS_LOST_STRUCTURE:
+            return ScriptValue{blackboard.hasLostStructure()};
         case PlayerSensor::STRUCTURE_AWAITING_PLACEMENT:
             return ScriptValue{blackboard.isStructureAwaitingPlacement(std::get<structureID>(value.argument))};
         case PlayerSensor::PLACEMENT_BLOCKED:
