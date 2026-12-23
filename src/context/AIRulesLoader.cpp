@@ -131,6 +131,7 @@ std::optional<brains::PlayerSensor> toPlayerSensor(const std::string& name)
     if (name == "can_assemble_squad") return brains::PlayerSensor::CAN_ASSEMBLE_SQUAD;
     if (name == "squad_has_target") return brains::PlayerSensor::SQUAD_HAS_TARGET;
     if (name == "enemy_detected") return brains::PlayerSensor::ENEMY_DETECTED;
+    if (name == "enemy_base_found") return brains::PlayerSensor::ENEMY_BASE_FOUND;
     if (name == "squad_arrived") return brains::PlayerSensor::SQUAD_ARRIVED;
     if (name == "squad_complete") return brains::PlayerSensor::SQUAD_COMPLETE;
     if (name == "squad_missing_idle") return brains::PlayerSensor::SQUAD_MISSING_IDLE;
@@ -341,6 +342,7 @@ std::optional<brains::PlayerValue> toPlayerValue(brains::PlayerSensor sensor, co
         case PlayerSensor::PLACEMENT_BLOCKED:
         case PlayerSensor::HAS_LOST_STRUCTURE:
         case PlayerSensor::ENEMY_DETECTED:
+        case PlayerSensor::ENEMY_BASE_FOUND:
         case PlayerSensor::STARPORT_ACCEPTS_ORDERS:
             if (argument.empty()) return brains::PlayerValue{sensor};
             break;

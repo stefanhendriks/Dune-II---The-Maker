@@ -118,6 +118,8 @@ ScriptValue playerValue(const PlayerValue &value, const AIBlackboard &blackboard
             return ScriptValue{blackboard.squadHasTarget(std::get<SquadId>(value.argument))};
         case PlayerSensor::ENEMY_DETECTED:
             return ScriptValue{blackboard.isEnemyDetected()};
+        case PlayerSensor::ENEMY_BASE_FOUND:
+            return ScriptValue{blackboard.isEnemyBaseFound()};
         case PlayerSensor::SQUAD_ARRIVED:
             return ScriptValue{blackboard.squadArrived(std::get<SquadId>(value.argument))};
         case PlayerSensor::SQUAD_COMPLETE:
