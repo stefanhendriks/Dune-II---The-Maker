@@ -703,7 +703,7 @@ THROTTLE 5
 [Rule: Wave $w wants siege tanks]
 FOR w IN 1, 2, 3, 4
 WHEN phase_$w IS 0 AND enemy_detected()
-DO SET want_siege_$w TO chance(1, 4)
+DO SET want_siege_$w TO chance(2, 5)
 PRIORITY 9
 COOLDOWN 10
 THROTTLE 5
@@ -711,7 +711,7 @@ THROTTLE 5
 [Rule: Wave $w wants troopers]
 FOR w IN 1, 2, 3, 4
 WHEN phase_$w IS 0 AND enemy_detected()
-DO SET want_trooper_$w TO chance(1, 2)
+DO SET want_trooper_$w TO chance(2, 4)
 PRIORITY 9
 COOLDOWN 10
 THROTTLE 5
@@ -719,7 +719,7 @@ THROTTLE 5
 [Rule: Wave $w wants infantry]
 FOR w IN 1, 2, 3, 4
 WHEN phase_$w IS 0 AND enemy_detected()
-DO SET want_infantry_$w TO chance(1, 2)
+DO SET want_infantry_$w TO chance(2, 4)
 PRIORITY 9
 COOLDOWN 10
 THROTTLE 5
@@ -727,7 +727,7 @@ THROTTLE 5
 [Rule: Wave $w wants launchers]
 FOR w IN 1, 2, 3, 4
 WHEN phase_$w IS 0 AND enemy_detected()
-DO SET want_launcher_$w TO chance(1, 3)
+DO SET want_launcher_$w TO chance(2, 4)
 PRIORITY 9
 COOLDOWN 10
 THROTTLE 5
@@ -735,7 +735,7 @@ THROTTLE 5
 [Rule: Wave $w wants tanks]
 FOR w IN 1, 2, 3, 4
 WHEN phase_$w IS 0 AND enemy_detected()
-DO SET want_tank_$w TO chance(1, 4)
+DO SET want_tank_$w TO chance(2, 6)
 PRIORITY 9
 COOLDOWN 10
 THROTTLE 5
@@ -751,7 +751,7 @@ THROTTLE 5
 [Rule: Wave $w wants quads]
 FOR w IN 1, 2, 3, 4
 WHEN phase_$w IS 0 AND enemy_detected()
-DO SET want_quad_$w TO chance(1, 3)
+DO SET want_quad_$w TO chance(1, 4)
 PRIORITY 9
 COOLDOWN 10
 THROTTLE 5
@@ -759,21 +759,14 @@ THROTTLE 5
 [Rule: Wave $w wants special tanks]
 FOR w IN 1, 2, 3, 4
 WHEN phase_$w IS 0 AND enemy_detected()
-DO SET want_special_$w TO chance(1, 2)
+DO SET want_special_$w TO chance(1, 3)
 PRIORITY 9
 COOLDOWN 10
 THROTTLE 5
 
-; leave kinds out again: without extra money siege tanks, quads and special tanks stay in one wave in two,
-; launchers and tanks in three of four, the others in one of seven
-[Rule: Wave $w leaves out siege tanks]
-FOR w IN 1, 2, 3, 4
-WHEN phase_$w IS 0 AND 50 + money_bonus * 12 < chance(1, 100)
-DO SET want_siege_$w TO 0
-PRIORITY 8
-COOLDOWN 10
-THROTTLE 5
-
+; leave kinds out again, but never siege tanks. Without extra money quads stay in seven waves of ten, special
+; tanks in three of four, launchers and tanks in nine of ten, the others in one of seven. A wave does not attack
+; without a siege tank or a devastator, as long as it can get one
 [Rule: Wave $w leaves out troopers]
 FOR w IN 1, 2, 3, 4
 WHEN phase_$w IS 0 AND 15 + money_bonus * 3 < chance(1, 100)
@@ -792,7 +785,7 @@ THROTTLE 5
 
 [Rule: Wave $w leaves out launchers]
 FOR w IN 1, 2, 3, 4
-WHEN phase_$w IS 0 AND 75 + money_bonus * 18 < chance(1, 100)
+WHEN phase_$w IS 0 AND 90 + money_bonus * 5 < chance(1, 100)
 DO SET want_launcher_$w TO 0
 PRIORITY 8
 COOLDOWN 10
@@ -800,7 +793,7 @@ THROTTLE 5
 
 [Rule: Wave $w leaves out tanks]
 FOR w IN 1, 2, 3, 4
-WHEN phase_$w IS 0 AND 75 + money_bonus * 18 < chance(1, 100)
+WHEN phase_$w IS 0 AND 90 + money_bonus * 5 < chance(1, 100)
 DO SET want_tank_$w TO 0
 PRIORITY 8
 COOLDOWN 10
@@ -816,7 +809,7 @@ THROTTLE 5
 
 [Rule: Wave $w leaves out quads]
 FOR w IN 1, 2, 3, 4
-WHEN phase_$w IS 0 AND 50 + money_bonus * 12 < chance(1, 100)
+WHEN phase_$w IS 0 AND 70 + money_bonus * 10 < chance(1, 100)
 DO SET want_quad_$w TO 0
 PRIORITY 8
 COOLDOWN 10
@@ -824,7 +817,7 @@ THROTTLE 5
 
 [Rule: Wave $w leaves out special tanks]
 FOR w IN 1, 2, 3, 4
-WHEN phase_$w IS 0 AND 50 + money_bonus * 12 < chance(1, 100)
+WHEN phase_$w IS 0 AND 75 + money_bonus * 10 < chance(1, 100)
 DO SET want_special_$w TO 0
 PRIORITY 8
 COOLDOWN 10
@@ -1052,7 +1045,7 @@ THROTTLE 5
 
 [Rule: Wave $w stops waiting]
 FOR w IN 1, 2, 3, 4
-WHEN phase_$w IS 1 AND 0 < deadline_$w AND deadline_$w < game_time() AND 0 < squad_size($w) AND NOT squad_has_target($w)
+WHEN phase_$w IS 1 AND 0 < deadline_$w AND deadline_$w < game_time() AND 0 < squad_size($w) AND NOT squad_has_target($w) AND (0 < squad_size($w, SIEGETANK) OR 0 < squad_size($w, DEVASTATOR) OR NOT (can_build_entity(SIEGETANK) OR can_build_entity(DEVASTATOR)))
 DO select_squad_target(ENEMY)
 SQUAD $w
 PRIORITY 4
@@ -1078,7 +1071,7 @@ THROTTLE 5
 ; A wave is complete when nothing it wants and can get is missing.
 [Rule: Wave $w sets off]
 FOR w IN 1, 2, 3, 4
-WHEN phase_$w IS 1 AND 0 < squad_size($w) AND NOT squad_has_target($w) AND NOT (can_build_entity(SIEGETANK) AND squad_size($w, SIEGETANK) < want_siege_$w) AND NOT (can_build_entity(TROOPERS) AND squad_size($w, TROOPERS) < want_trooper_$w) AND NOT (NOT can_build_entity(TROOPERS) AND can_build_entity(TROOPER) AND squad_size($w, TROOPER) < want_trooper_$w) AND NOT (can_build_entity(INFANTRY) AND squad_size($w, INFANTRY) < want_infantry_$w) AND NOT (can_build_entity(LAUNCHER) AND squad_size($w, LAUNCHER) < want_launcher_$w) AND NOT (can_build_entity(TANK) AND squad_size($w, TANK) < want_tank_$w) AND NOT (can_build_entity(TRIKE) AND squad_size($w, TRIKE) < want_scout_$w) AND NOT (can_build_entity(RAIDER) AND squad_size($w, RAIDER) < want_scout_$w) AND NOT (can_build_entity(QUAD) AND squad_size($w, QUAD) < want_quad_$w) AND NOT (can_build_entity(SONICTANK) AND squad_size($w, SONICTANK) < want_special_$w) AND NOT (can_build_entity(DEVASTATOR) AND squad_size($w, DEVASTATOR) < want_special_$w) AND NOT (can_build_entity(DEVIATOR) AND squad_size($w, DEVIATOR) < want_special_$w)
+WHEN phase_$w IS 1 AND 0 < squad_size($w) AND NOT squad_has_target($w) AND NOT (can_build_entity(SIEGETANK) AND squad_size($w, SIEGETANK) < want_siege_$w) AND NOT (can_build_entity(TROOPERS) AND squad_size($w, TROOPERS) < want_trooper_$w) AND NOT (NOT can_build_entity(TROOPERS) AND can_build_entity(TROOPER) AND squad_size($w, TROOPER) < want_trooper_$w) AND NOT (can_build_entity(INFANTRY) AND squad_size($w, INFANTRY) < want_infantry_$w) AND NOT (can_build_entity(LAUNCHER) AND squad_size($w, LAUNCHER) < want_launcher_$w) AND NOT (can_build_entity(TANK) AND squad_size($w, TANK) < want_tank_$w) AND NOT (can_build_entity(TRIKE) AND squad_size($w, TRIKE) < want_scout_$w) AND NOT (can_build_entity(RAIDER) AND squad_size($w, RAIDER) < want_scout_$w) AND NOT (can_build_entity(QUAD) AND squad_size($w, QUAD) < want_quad_$w) AND NOT (can_build_entity(SONICTANK) AND squad_size($w, SONICTANK) < want_special_$w) AND NOT (can_build_entity(DEVASTATOR) AND squad_size($w, DEVASTATOR) < want_special_$w) AND NOT (can_build_entity(DEVIATOR) AND squad_size($w, DEVIATOR) < want_special_$w) AND (0 < squad_size($w, SIEGETANK) OR 0 < squad_size($w, DEVASTATOR) OR NOT (can_build_entity(SIEGETANK) OR can_build_entity(DEVASTATOR)))
 DO select_squad_target(ENEMY)
 SQUAD $w
 PRIORITY 4
