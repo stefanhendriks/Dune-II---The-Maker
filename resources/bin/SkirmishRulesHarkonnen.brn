@@ -25,6 +25,8 @@ ideal_refineries = 2
 refinery_moment = 1
 extra_harvester = 0
 ideal_orni = 0
+; extra units of the main kinds in a wave, 1 more every 5 minutes
+growth = 0
 ; TRUE once the light factory, radar and heavy factory stand (or are not offered)
 basics = FALSE
 
@@ -703,7 +705,7 @@ THROTTLE 5
 [Rule: Wave $w wants siege tanks]
 FOR w IN 1, 2, 3, 4
 WHEN phase_$w IS 0 AND enemy_detected()
-DO SET want_siege_$w TO chance(2, 5)
+DO SET want_siege_$w TO chance(2, 5) + growth
 PRIORITY 9
 COOLDOWN 10
 THROTTLE 5
@@ -727,7 +729,7 @@ THROTTLE 5
 [Rule: Wave $w wants launchers]
 FOR w IN 1, 2, 3, 4
 WHEN phase_$w IS 0 AND enemy_detected()
-DO SET want_launcher_$w TO chance(2, 4)
+DO SET want_launcher_$w TO chance(2, 4) + growth
 PRIORITY 9
 COOLDOWN 10
 THROTTLE 5
@@ -735,7 +737,7 @@ THROTTLE 5
 [Rule: Wave $w wants tanks]
 FOR w IN 1, 2, 3, 4
 WHEN phase_$w IS 0 AND enemy_detected()
-DO SET want_tank_$w TO chance(2, 6)
+DO SET want_tank_$w TO chance(2, 6) + growth
 PRIORITY 9
 COOLDOWN 10
 THROTTLE 5
@@ -1032,6 +1034,13 @@ FOR w IN 1, 2, 3, 4
 WHEN phase_$w IS 1 AND squad_size($w, DEVIATOR) < want_special_$w AND idle_unit_count(DEVIATOR) < 1 AND NOT is_training_unit(DEVIATOR) AND factory_idle(HEAVYFACTORY)
 DO train_unit(DEVIATOR)
 PRIORITY 2
+COOLDOWN 10
+THROTTLE 5
+
+[Rule: Waves grow with time]
+WHEN growth < 4 AND 3000 * (growth + 1) < game_time()
+DO SET growth TO growth + 1
+PRIORITY 6
 COOLDOWN 10
 THROTTLE 5
 
