@@ -80,12 +80,19 @@ void cPlayerBrainRules::onNotifyGameEvent(const s_GameEvent &event)
 {
     if (const auto *damagedEvent = std::get_if<DamagedEvent>(&event.data)) {
         if (damagedEvent->player == player) {
+            if (damagedEvent->entityType == eBuildType::STRUCTURE) m_ruleRunner.wakeQueues();
             onDamaged(*damagedEvent);
         }
         return;
     }
     const auto *commonEvent = std::get_if<CommonEvent>(&event.data);
     if (!commonEvent) return;
+
+    // something of the player is finished or lost: rules that start production can act on that at once
+    if (commonEvent->player == player && (event.eventType == eGameEventType::GAME_EVENT_CREATED ||
+                                          event.eventType == eGameEventType::GAME_EVENT_DESTROYED)) {
+        m_ruleRunner.wakeQueues();
+    }
 
     if (event.eventType == eGameEventType::GAME_EVENT_DISCOVERED) {
         onEntityDiscovered(*commonEvent);

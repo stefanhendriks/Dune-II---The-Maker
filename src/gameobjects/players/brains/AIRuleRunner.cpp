@@ -608,6 +608,13 @@ void AIRuleRunner::think(const AIBlackboard &blackboard, ScriptMemory &memory, A
     for (ScheduledRule &scheduled : m_rules) {
         if (scheduled.rule.isGameRule()) scheduled.queue = queueOf(scheduled.rule, blackboard);
     }
+    for (const BuildQueue queue : BUILD_QUEUES) {
+        const std::size_t index = std::to_underlying(queue);
+        const bool idle = blackboard.isQueueIdle(queue);
+        if (idle && !m_queueWasIdle[index]) wakeQueue(queue);
+        m_queueWasIdle[index] = idle;
+        if (m_queueSleep[index] > 0) m_queueSleep[index]--;
+    }
     thinkQueues(gameRulesInOrder(blackboard), blackboard, memory, commander);
     if (controlsWorms) {
         thinkWorms(blackboard, memory, commander);
@@ -647,6 +654,7 @@ void AIRuleRunner::addLoadedRules()
         }
     }
     m_loaded.clear();
+    m_queueSleep.fill(0); // new rules are not late
     settleStartValues();
     std::ranges::stable_sort(m_rules, std::ranges::greater{}, [](const ScheduledRule &scheduled) {
         return scheduled.rule.priority;
@@ -721,6 +729,36 @@ BuildQueue AIRuleRunner::queueOf(const AIRule &rule, const AIBlackboard &blackbo
     }
 }
 
+void AIRuleRunner::wakeQueues()
+{
+    for (const BuildQueue queue : BUILD_QUEUES) wakeQueue(queue);
+}
+
+void AIRuleRunner::wakeQueue(BuildQueue queue)
+{
+    m_queueSleep[std::to_underlying(queue)] = 0;
+    for (ScheduledRule &scheduled : m_rules) {
+        if (scheduled.rule.isGameRule() && scheduled.queue == queue && startsProduction(scheduled.rule.action) &&
+            scheduled.throttled) {
+            scheduled.inactive = 0;
+            scheduled.skipped = false; // also when it is called while the rules are tried
+            scheduled.throttled = false;
+        }
+    }
+}
+
+void AIRuleRunner::startSleepOf(BuildQueue queue)
+{
+    // inactive is what the rules still wait after this tick, so the first rule that can be checked again is not late
+    int sleep = std::numeric_limits<int>::max();
+    for (const ScheduledRule &scheduled : m_rules) {
+        if (scheduled.rule.isGameRule() && scheduled.queue == queue && startsProduction(scheduled.rule.action)) {
+            sleep = std::min(sleep, scheduled.inactive);
+        }
+    }
+    m_queueSleep[std::to_underlying(queue)] = sleep == std::numeric_limits<int>::max() ? 0 : sleep;
+}
+
 void AIRuleRunner::shareWait(BuildQueue queue, const ScheduledRule *except)
 {
     int lowest = std::numeric_limits<int>::max();
@@ -734,6 +772,7 @@ void AIRuleRunner::shareWait(BuildQueue queue, const ScheduledRule *except)
             !startsProduction(scheduled.rule.action)) continue;
         // the rule that found the building busy waited its own THROTTLE: now it is the lowest one
         scheduled.inactive = scheduled.blocked == RuleBlock::QUEUE ? lowest : std::max(scheduled.inactive, lowest);
+        scheduled.throttled = true;
     }
 }
 
@@ -745,16 +784,21 @@ void AIRuleRunner::thinkQueues(const std::vector<ScheduledRule *> &order, const 
                                ScriptMemory &memory, AICommander &commander)
 {
     for (const BuildQueue queue : BUILD_QUEUES) {
-        bool busy = false;
+        bool busy = m_queueSleep[std::to_underlying(queue)] > 0; // asleep: as with a busy building
+        bool checked = false; // a rule that starts something was checked in this pass
+        bool started = false;
         for (ScheduledRule *scheduled : order) {
             if (scheduled->queue != queue) continue;
             if (busy && startsProduction(scheduled->rule.action)) continue; // busy is never set for GENERAL
+            if (!scheduled->skipped && startsProduction(scheduled->rule.action)) checked = true;
             thinkGameRule(*scheduled, blackboard, memory, commander);
+            if (scheduled->fired && startsProduction(scheduled->rule.action)) started = true;
             if (queue != BuildQueue::GENERAL && startsProduction(scheduled->rule.action) && (scheduled->fired || scheduled->blocked == RuleBlock::QUEUE)) {
                 busy = true;
                 shareWait(queue, scheduled->fired ? scheduled : nullptr);
             }
         }
+        if (checked && !started && !busy && queue != BuildQueue::GENERAL && queue != BuildQueue::STARPORT) startSleepOf(queue);
     }
 }
 
@@ -777,11 +821,13 @@ void AIRuleRunner::thinkGameRule(ScheduledRule &scheduled, const AIBlackboard &b
         scheduled.didNothing = true;
         scheduled.blocked = RuleBlock::QUEUE;
         scheduled.inactive = std::to_underlying(scheduled.rule.throttle);
+        scheduled.throttled = true;
         return;
     }
     scheduled.when = gameRuleHolds(scheduled.rule, blackboard, memory);
     if (!scheduled.when) {
         scheduled.inactive = std::to_underlying(scheduled.rule.throttle);
+        scheduled.throttled = true;
         return;
     }
 
@@ -790,12 +836,14 @@ void AIRuleRunner::thinkGameRule(ScheduledRule &scheduled, const AIBlackboard &b
         // another rule took the channel, or the commander could not do it: no cooldown, but not checked every tick either
         if (scheduled.blocked == RuleBlock::NONE) scheduled.blocked = RuleBlock::COMMANDER;
         scheduled.inactive = std::to_underlying(scheduled.rule.throttle);
+        scheduled.throttled = true;
         if (scheduled.rule.action == RuleAction::LOAD_RULES) {
             scheduled.inactive = std::max(scheduled.inactive, LOAD_RETRY_TICKS - 1);
         }
         return;
     }
     scheduled.fired = true;
+    scheduled.throttled = false;
     scheduled.inactive = cooldownOf(scheduled.rule, blackboard);
 }
 
