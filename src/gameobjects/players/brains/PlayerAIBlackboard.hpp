@@ -79,6 +79,7 @@ public:
     bool canBuild(structureID type) const override;
 
     bool canBuild(unitTypeID type) const override;
+    int buildTimeTicks(unitTypeID type) const override;
 
     bool isUpgradeAvailable(structureID type) const override;
 

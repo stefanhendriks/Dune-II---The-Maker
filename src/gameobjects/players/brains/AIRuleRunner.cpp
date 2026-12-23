@@ -149,6 +149,10 @@ ScriptValue playerValue(const PlayerValue &value, const AIBlackboard &blackboard
                 return ScriptValue{blackboard.canBuild(*structure)};
             }
             return ScriptValue{blackboard.canBuild(std::get<unitTypeID>(value.argument))};
+        case PlayerSensor::BUILD_TIME: {
+            const auto [unit, percent] = std::get<UnitPercent>(value.argument);
+            return ScriptValue{blackboard.buildTimeTicks(unit) * percent / 100};
+        }
         case PlayerSensor::SPECIAL_AVAILABLE:
             return ScriptValue{blackboard.isSpecialAvailable(std::get<SpecialType>(value.argument))};
         case PlayerSensor::SPECIAL_READY:

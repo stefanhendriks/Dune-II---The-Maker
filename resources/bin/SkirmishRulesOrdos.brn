@@ -665,7 +665,7 @@ THROTTLE 5
 ; ---------------------------------------------------------------------------------------------------------------
 ; Attack waves (squads 1 to 4), once the enemy is detected. Each wave rolls how many of each unit it
 ; wants (with a better chance per kind the more money there is), gathers or trains them, and attacks
-; when it is complete. A wave waits about 70 seconds for every unit it wants; after that it attacks with what it has.
+; when it is complete. A wave waits 125% of the build time plus 60 seconds for every unit it wants and can build; then it attacks with what it has.
 ; ---------------------------------------------------------------------------------------------------------------
 [Rule: Money for bigger waves, none]
 WHEN money() < 1501 AND NOT money_bonus IS 0
@@ -974,7 +974,7 @@ THROTTLE 5
 [Rule: Wave $w has so long to gather]
 FOR w IN 1, 2, 3, 4
 WHEN phase_$w IS 1 AND deadline_$w IS 0
-DO SET deadline_$w TO game_time() + 700 * (want_siege_$w + want_trooper_$w + want_infantry_$w + want_launcher_$w + want_tank_$w + want_scout_$w + want_quad_$w + want_special_$w)
+DO SET deadline_$w TO game_time() + can_build_entity(SIEGETANK) * want_siege_$w * (build_time(SIEGETANK, 125) + 600) + can_build_entity(TROOPERS) * want_trooper_$w * (build_time(TROOPERS, 125) + 600) + (1 - can_build_entity(TROOPERS)) * can_build_entity(TROOPER) * want_trooper_$w * (build_time(TROOPER, 125) + 600) + can_build_entity(INFANTRY) * want_infantry_$w * (build_time(INFANTRY, 125) + 600) + can_build_entity(LAUNCHER) * want_launcher_$w * (build_time(LAUNCHER, 125) + 600) + can_build_entity(TANK) * want_tank_$w * (build_time(TANK, 125) + 600) + can_build_entity(RAIDER) * want_scout_$w * (build_time(RAIDER, 125) + 600) + can_build_entity(QUAD) * want_quad_$w * (build_time(QUAD, 125) + 600) + can_build_entity(DEVIATOR) * want_special_$w * (build_time(DEVIATOR, 125) + 600)
 PRIORITY 6
 COOLDOWN 10
 THROTTLE 5

@@ -184,6 +184,7 @@ For the brain of a player (`cPlayerBrainRules`, and the skirmish brain for `Skir
 | `can_build_entity(<structure or unit>)` | TRUE when the tech tree offers it now: the player has what it needs (structures, upgrades). Credits and queues do not matter, so a rule can tell "not enough money" (`can_afford_entity()` is FALSE) from "not available yet". |
 | `special_available(<special>)` | TRUE when the palace of the player offers the special: `SABOTEUR`, `FREMEN` or `DEATHHAND`. Which one the palace offers depends on the house. It is FALSE without a palace. |
 | `special_ready(<special>)` | TRUE when the special is made and waits for a target. It stays TRUE until the special is used. |
+| `build_time(<unit>, <percent>)` | That percentage of the time building one takes right now, in brain ticks (100 ms each): `build_time(TANK, 125)`. More factories make it shorter. 0 while the tech tree does not offer the unit. |
 | `upgrade_available(<structure or unit>)` | TRUE when an upgrade is on offer that grants the structure or unit. It is FALSE when the player can build it already, when the upgrade was applied, or when the upgrade itself is not offered yet. Credits do not matter. |
 | `upgrade_available(<upgrade>)` | TRUE when that upgrade is on offer: not applied yet and not in progress. Credits do not matter. It is FALSE while the structure that takes the upgrade is busy building something. `<upgrade>` is named as for [`start_upgrade()`](#actions). |
 | `is_upgrading(<upgrade>)` | TRUE while the upgrade is in progress. |

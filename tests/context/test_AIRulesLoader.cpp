@@ -263,6 +263,7 @@ TEST_CASE("AIRulesLoader reads the functions about buildings and units", "[ai][r
     CHECK_FALSE(loads("structure_awaiting_placement(TRIKE)"));
     CHECK_FALSE(loads("enemy_detected(1)"));
     CHECK(loads("can_build_entity(RADAR) AND NOT can_build_entity(LAUNCHER)"));
+    CHECK(loads("game_time() > 2 * (build_time(TANK, 125) + 600)"));
     CHECK(loads("upgrade_available(LAUNCHER) AND NOT upgrade_available(ROCKETTURRET) IS TRUE"));
     CHECK(loads("special_available(DEATHHAND) AND NOT special_ready(deathhand)"));
     CHECK_FALSE(loads("special_available(NOTHING)"));
@@ -278,6 +279,9 @@ TEST_CASE("AIRulesLoader reads the functions about buildings and units", "[ai][r
     CHECK_FALSE(loads("can_afford_entity(NOTHING)"));
     CHECK_FALSE(loads("can_build_entity(NOTHING)"));
     CHECK_FALSE(loads("can_build_entity()"));
+    CHECK_FALSE(loads("build_time(TANK) < 1"));
+    CHECK_FALSE(loads("build_time(RADAR, 100) < 1"));
+    CHECK_FALSE(loads("build_time(TANK, -1) < 1"));
     CHECK_FALSE(loads("upgrade_available(NOTHING)"));
     CHECK(loads("upgrade_available(HITECH_ORNI) AND NOT is_upgrading(HITECH_ORNI) AND NOT upgrade_applied(hitech_orni)"));
     CHECK_FALSE(loads("is_upgrading(ORNITHOPTER)"));

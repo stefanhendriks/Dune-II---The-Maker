@@ -120,6 +120,8 @@ public:
     // the tech tree offers it now, whatever the credits and the queues
     virtual bool canBuild(structureID /*type*/) const { return false; }
     virtual bool canBuild(unitTypeID /*type*/) const { return false; }
+    // brain ticks building one takes now, 0 while it can not be built
+    virtual int buildTimeTicks(unitTypeID /*type*/) const { return 0; }
 
     // an upgrade is on offer that grants the player this structure or unit
     virtual bool isUpgradeAvailable(structureID /*type*/) const { return false; }

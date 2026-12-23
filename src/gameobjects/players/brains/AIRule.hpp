@@ -214,7 +214,8 @@ enum class PlayerSensor {
     STARPORT_ACCEPTS_ORDERS,
     ALARM_TICKS_LEFT, // brain ticks an alarm variable stays on when nobody handles it
     ALARM_TICKS_SINCE, // brain ticks since an alarm was last raised
-    SQUAD_UNIT_COUNT // units of one type in a squad: squad_size() with a unit
+    SQUAD_UNIT_COUNT, // units of one type in a squad: squad_size() with a unit
+    BUILD_TIME // a percentage of the time building a unit takes, in brain ticks
 };
 
 // whether the function answers TRUE or FALSE, so it can be a condition on its own
@@ -246,10 +247,16 @@ struct SquadUnit {
     unitTypeID unit{};
 };
 
+// a unit type and a percentage of its build time
+struct UnitPercent {
+    unitTypeID unit{};
+    int percent = 0;
+};
+
 // a function about the player of the brain: a number
 struct PlayerValue {
     PlayerSensor sensor{};
-    std::variant<std::monostate, Cells, structureID, unitTypeID, SpecialType, SquadId, SquadComposition, NumberRange, VariableName, upgradeTypeID, SquadUnit> argument{};
+    std::variant<std::monostate, Cells, structureID, unitTypeID, SpecialType, SquadId, SquadComposition, NumberRange, VariableName, upgradeTypeID, SquadUnit, UnitPercent> argument{};
     std::string text{}; // the call as the rule wrote it, such as "count_unit(TRIKE)", for a debug viewer
 };
 

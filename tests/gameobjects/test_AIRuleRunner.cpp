@@ -83,6 +83,8 @@ struct FakeBlackboard : brains::AIBlackboard {
     bool isTrainingUnit(unitTypeID type) const override { return beingTrained.contains(type); }
     bool isConstructionYardIdle() const override { return yardIdle; }
     bool isFactoryIdle(structureID factory) const override { return idleFactories.contains(factory); }
+    std::map<unitTypeID, int> buildTimes;
+    int buildTimeTicks(unitTypeID type) const override { return buildTimes.contains(type) ? buildTimes.at(type) : 0; }
     std::map<structureID, int> drains;
     int powerDrain(structureID type) const override { return drains.contains(type) ? drains.at(type) : 0; }
     brains::BuildQueue queueOf(unitTypeID type) const override { return unitQueues.contains(type) ? unitQueues.at(type) : brains::BuildQueue::GENERAL; }
@@ -854,6 +856,7 @@ TEST_CASE("AI rules - the functions about buildings and units", "[ai]")
     blackboard.drains = {{structureID::PALACE, 80}};
     blackboard.awaitingPlacement = true;
 
+    blackboard.buildTimes = {{unitTypeID::TANK, 100}};
     const std::vector<std::pair<PlayerValue, int>> expected = {
         {{PlayerSensor::COUNT_BUILDING, structureID::REFINERY}, 2},
         {{PlayerSensor::COUNT_UNIT, unitTypeID::TRIKE}, 3},
@@ -870,6 +873,7 @@ TEST_CASE("AI rules - the functions about buildings and units", "[ai]")
         {{PlayerSensor::CAN_BUILD_ENTITY, structureID::SILO}, 0},
         {{PlayerSensor::CAN_BUILD_ENTITY, unitTypeID::TANK}, 1},
         {{PlayerSensor::CAN_BUILD_ENTITY, unitTypeID::QUAD}, 0},
+        {{PlayerSensor::BUILD_TIME, brains::UnitPercent{unitTypeID::TANK, 125}}, 125},
         {{PlayerSensor::UPGRADE_AVAILABLE, structureID::TURRET}, 1},
         {{PlayerSensor::UPGRADE_AVAILABLE, structureID::RADAR}, 0},
         {{PlayerSensor::UPGRADE_AVAILABLE, unitTypeID::LAUNCHER}, 1},
