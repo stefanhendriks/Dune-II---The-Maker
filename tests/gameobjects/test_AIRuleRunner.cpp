@@ -3334,6 +3334,18 @@ TEST_CASE("Shipped skirmish brain rules - an incomplete wave attacks after its w
     REQUIRE(std::ranges::contains(rules.commander.selected, wave));
 }
 
+TEST_CASE("Shipped skirmish brain rules - a wave that has fallen drops its target", "[ai][skirmish]")
+{
+    for (const char *file : {"SkirmishRulesAtreides.brn", "SkirmishRulesHarkonnen.brn", "SkirmishRulesOrdos.brn", "SkirmishRulesSardaukar.brn"}) {
+        INFO(file);
+        ShippedSkirmishBrainRules rules(file);
+        const brains::SquadId wave{1};
+        rules.blackboard.squadTargets = {wave};
+        rules.ticks(1);
+        REQUIRE(std::ranges::contains(rules.commander.released, wave));
+    }
+}
+
 TEST_CASE("Shipped skirmish brain rules - a wave nobody joined in time starts over", "[ai][skirmish]")
 {
     ShippedSkirmishBrainRules rules;

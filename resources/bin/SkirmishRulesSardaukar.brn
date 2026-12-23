@@ -1106,6 +1106,17 @@ PRIORITY 2
 COOLDOWN 10
 THROTTLE 5
 
+; A squad keeps its target when its last unit dies. Without this the next wave has a target from the start and
+; its units leave one by one.
+[Rule: Wave $w forgets the target of the fallen]
+FOR w IN 1, 2, 3, 4
+WHEN squad_has_target($w) AND squad_size($w) IS 0
+DO release_squad()
+SQUAD $w
+PRIORITY 5
+COOLDOWN 10
+THROTTLE 5
+
 [Rule: Wave $w has fallen]
 FOR w IN 1, 2, 3, 4
 WHEN phase_$w IS 2 AND squad_size($w) IS 0
