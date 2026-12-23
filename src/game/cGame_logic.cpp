@@ -712,11 +712,15 @@ void cGame::runAutoTest(cSetupSkirmishState &setup)
         transitionStateIfRequired();
 
         // on the console, to follow a long test while it runs
-        const std::time_t wallClock = std::time(nullptr);
-        std::cout << std::put_time(std::localtime(&wallClock), "%H:%M") << " game " << game << std::endl;
+        const auto printToConsole = [](const std::string &text) {
+            const std::time_t wallClock = std::time(nullptr);
+            std::cout << std::put_time(std::localtime(&wallClock), "%H:%M") << ' ' << text << std::endl;
+        };
+        printToConsole(std::format("game {}", game));
 
         const uint64_t start = now;
         std::string result = "aborted";
+        std::string ending = result; // as printed on the console
         while (m_gameSettings->m_playing) {
             SDL_Event event;
             while (SDL_PollEvent(&event)) {
@@ -743,24 +747,29 @@ void cGame::runAutoTest(cSetupSkirmishState &setup)
             // AI players only, the human is a spectator
             int alive = 0;
             std::string winner = "nobody";
+            int winnerNumber = 0;
             for (int p = 1; p < AI_CPU5; p++) {
                 cPlayer *player = m_gameObjectsContext->getPlayer(p);
                 if (player->isAlive()) {
                     alive++;
                     winner = std::format("p{}", p);
+                    winnerNumber = p;
                 }
             }
             if (alive <= 1) {
                 result = winner + "-won";
+                ending = alive == 1 ? std::format("player {}", winnerNumber) : winner;
                 break;
             }
             if (now - start >= timeLimitMs) {
                 result = "timeout";
+                ending = result;
                 break;
             }
         }
         Logger::info(COMP_GAME, "runAutoTest", "Game {} ended: {} after {} s game time{}", game, result, (now - start) / 1000,
                      m_gameSettings->isAutoTestNoDraw() ? " (nodraw)" : "");
+        printToConsole("end : " + ending);
         addPlayerResults(std::chrono::seconds((now - start) / 1000));
         perfLog.stop(result);
     }
