@@ -157,6 +157,9 @@ void cDrawManager::drawCombatState()
     // after the shroud: an attacker on a never explored cell would otherwise be painted over in black
     m_objects->getMap()->drawRevealedUnitsInFog();
 
+    // the shroud and fog paint over bullets, but everyone is told of a Death Hand, so it is seen flying
+    m_objects->getMap()->draw_deathHandMissiles();
+
     // debug mode: after all map layers, so particles, structures and the shroud never paint over it
     m_objects->getMap()->drawSelectedUnitsOrderName();
 

@@ -614,6 +614,15 @@ void cMap::draw_bullets()
     }
 }
 
+void cMap::draw_deathHandMissiles()
+{
+    for (auto& bullet : m_objects->getBullets()) {
+        if (bullet.bAlive && bullet.iType == ROCKET_BIG) {
+            bullet.draw();
+        }
+    }
+}
+
 void cMap::clear_all(int playerId)
 {
     for (int c = 0; c < m_mapGeometry->getMaxCells(); c++) {

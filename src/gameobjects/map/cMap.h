@@ -85,6 +85,8 @@ public:
     // debug mode: the current order of each selected unit, drawn on top of all map layers
     void drawSelectedUnitsOrderName();
     void draw_bullets();
+    // the Death Hand only, drawn again on top of the shroud and fog
+    void draw_deathHandMissiles();
 
     void smudge_increase(SmudgeType iType, int iCell);
 
