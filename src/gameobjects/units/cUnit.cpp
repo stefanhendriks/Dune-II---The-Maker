@@ -2343,8 +2343,15 @@ void cUnit::aiReactToBeingShotByUnit(cUnit &unitWhoShotMe)
 
     if (isHarvester()) {
         if (unitWhoShotMe.isInfantryUnit() && !isMovingBetweenCells()) {
-            // this harvester will try to run over the infantry that attacks it
-            move_to(unitCellWhichShotMe);
+            // this harvester will try to run over the infantry that attacks it; unless it is full, harvesting is
+            // queued behind that move, so it goes back to work afterwards
+            std::optional<QueuedOrder> runOver = moveOrder(unitCellWhichShotMe, -1, eUnitActionIntent::INTENT_MOVE);
+            if (runOver && !m_harvest->isFull()) {
+                giveOrders({*runOver, n_Harvest{}});
+            }
+            else if (runOver) {
+                giveOrder(*runOver);
+            }
         }
         // else: under attack, retreat to base? find nearby units to help out?
         return;
@@ -4083,9 +4090,9 @@ void cUnit::think_harvester()
     else {
         rendering.iFrame = 0;
 
-        // not at its goal, not driving and without an order: nothing would ever move it again. Make this cell the
-        // goal, so it resumes harvesting or unloading from here
-        if (!m_driving && !m_orders.current() && !isMovingBetweenCells()) {
+        // not at its goal, not driving and at most a harvest order left: nothing would move it again. Make this cell
+        // the goal, so it resumes harvesting or unloading from here
+        if (!m_driving && (!m_orders.current() || m_orders.currentAs<n_Harvest>()) && !isMovingBetweenCells()) {
             setGoalCell(position.iCell);
         }
     }
