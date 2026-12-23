@@ -75,15 +75,10 @@ cSetupSkirmishState::cSetupSkirmishState(sGameServices* services, cPreviewMaps* 
     m_textDrawer(m_ctx->getTextContext()->getBeneTextDrawer()),
     m_settings(services->settings),
     m_scenarioFlow(services->scenarioFlow),
-    m_eventEmitter(services->eventEmitter),
     m_audioContext(m_ctx->getAudioContext()),
     m_stateTransitions(services->stateTransitions),
-    m_mapCamera(services->mapCamera),
-    m_gameConditionChecker(services->gameConditionChecker),
     m_screenFader(services->screenFader),
     m_objects(services->objects),
-    m_services(services),
-    m_dataCampaign(dataCompaign),
     m_previewMaps(previewMaps),
     m_gfxinter(m_ctx->getGraphicsContext()->gfxinter.get()),
     m_launcher(services, m_audioContext, dataCompaign, previewMaps)
@@ -91,12 +86,10 @@ cSetupSkirmishState::cSetupSkirmishState(sGameServices* services, cPreviewMaps* 
     d2tm_assert(m_textDrawer != nullptr);
     d2tm_assert(m_settings != nullptr);
     d2tm_assert(m_scenarioFlow != nullptr);
-    d2tm_assert(m_eventEmitter != nullptr);
     d2tm_assert(m_audioContext != nullptr);
     d2tm_assert(m_stateTransitions != nullptr);
     d2tm_assert(m_screenFader != nullptr);
     d2tm_assert(m_objects != nullptr);
-    d2tm_assert(m_dataCampaign != nullptr);
     d2tm_assert(m_gfxinter != nullptr);
     for (int i = 0; i < MAX_PLAYERS; i++) {
         s_SkirmishPlayer &sSkirmishPlayer = skirmishPlayer[i];
@@ -124,8 +117,6 @@ cSetupSkirmishState::cSetupSkirmishState(sGameServices* services, cPreviewMaps* 
 
     m_mouse = services->mouse;
     d2tm_assert(m_mouse != nullptr);
-    d2tm_assert(m_mapCamera != nullptr);
-    d2tm_assert(m_gameConditionChecker != nullptr);
 
     spawnWorms = 2;
     techLevel = 9;

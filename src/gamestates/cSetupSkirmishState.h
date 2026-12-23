@@ -70,15 +70,10 @@ private:
     cTextDrawer* m_textDrawer = nullptr;
     cGameSettings* m_settings = nullptr;
     ScenarioFlow* m_scenarioFlow = nullptr;
-    cEventEmitter* m_eventEmitter = nullptr;
     AudioContext* m_audioContext = nullptr;
     GameStateTransition* m_stateTransitions = nullptr;
-    cMapCamera* m_mapCamera = nullptr;
-    cGameConditionChecker* m_gameConditionChecker = nullptr;
     cScreenFader* m_screenFader = nullptr;
     cGameObjectContext* m_objects = nullptr;
-    sGameServices* m_services = nullptr;
-    s_DataCampaign* m_dataCampaign = nullptr;
     cPreviewMaps* m_previewMaps = nullptr;
     Graphics* m_gfxinter = nullptr;
     cMouse *m_mouse = nullptr;
