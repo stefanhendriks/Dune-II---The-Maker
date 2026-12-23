@@ -38,7 +38,7 @@ void cPlayerBrainRules::loadRules()
     if (player->getInfos() == nullptr) return;
     const cInfoContext &infos = *player->getInfos();
     const AIRuleSet &ruleSet = m_rules == Rules::CAMPAIGN ? infos.getCampaignRules(player->getHouse())
-                               : m_rules == Rules::SKIRMISH ? infos.getSkirmishBrainRules()
+                               : m_rules == Rules::SKIRMISH ? infos.getSkirmishBrainRules(player->getHouse())
                                                             : infos.getEmptyRules();
     m_ruleRunner = AIRuleRunner(ruleSet, m_blackboard->missionLevel());
     for (const auto &[alarm, ticks] : ruleSet.alarmTicks) {
