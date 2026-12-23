@@ -110,6 +110,8 @@
 #include <map>
 #include <random>
 #include <vector>
+#include <ctime>
+#include <iomanip>
 #include <iostream>
 #include <filesystem>
 #include <string_view>
@@ -708,6 +710,10 @@ void cGame::runAutoTest(cSetupSkirmishState &setup)
         perfLog.useGameTime(game, m_gameSettings->isAutoTestNoDraw());
         setup.startAgain();
         transitionStateIfRequired();
+
+        // on the console, to follow a long test while it runs
+        const std::time_t wallClock = std::time(nullptr);
+        std::cout << std::put_time(std::localtime(&wallClock), "%H:%M") << " game " << game << std::endl;
 
         const uint64_t start = now;
         std::string result = "aborted";
