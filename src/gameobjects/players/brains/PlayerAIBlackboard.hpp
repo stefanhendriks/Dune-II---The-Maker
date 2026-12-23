@@ -112,6 +112,8 @@ public:
 
     bool isEnemyDetected() const override;
 
+    bool isEnemyBaseFound() const override;
+
     bool squadArrived(SquadId squad) const override;
 
     bool starportAcceptsOrders() const override;

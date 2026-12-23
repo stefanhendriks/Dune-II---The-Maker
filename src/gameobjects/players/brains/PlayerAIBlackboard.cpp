@@ -397,6 +397,17 @@ bool PlayerAIBlackboard::isEnemyDetected() const
     return m_enemyDetected;
 }
 
+bool PlayerAIBlackboard::isEnemyBaseFound() const
+{
+    for (int i = 0; i < MAX_STRUCTURES; i++) {
+        cAbstractStructure *structure = m_objects->getStructure(i);
+        if (!structure || !structure->isValid()) continue;
+        if (structure->getPlayer() == m_player || structure->getPlayer()->isSameTeamAs(m_player)) continue;
+        if (m_objects->getMap()->isStructureVisible(structure, m_player)) return true;
+    }
+    return false;
+}
+
 bool PlayerAIBlackboard::starportAcceptsOrders() const
 {
     return m_player->getOrderProcesser()->acceptsOrders();
