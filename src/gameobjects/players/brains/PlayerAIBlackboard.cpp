@@ -283,6 +283,13 @@ bool PlayerAIBlackboard::canBuild(unitTypeID type) const
     return m_player->getSideBar()->getBuildingListItem(listType, std::to_underlying(type)) != nullptr;
 }
 
+int PlayerAIBlackboard::buildTimeTicks(unitTypeID type) const
+{
+    const eListType listType = m_player->getInfos()->getUnitInfo(type).listType;
+    cBuildingListItem *item = m_player->getSideBar()->getBuildingListItem(listType, std::to_underlying(type));
+    return item != nullptr ? item->getTotalBuildTimeInMs() / 100 : 0; // a brain tick is 100 ms
+}
+
 bool PlayerAIBlackboard::isUpgradeAvailable(structureID type) const
 {
     return m_player->isUpgradeAvailableToGrantStructure(type) != nullptr;

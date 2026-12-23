@@ -115,6 +115,7 @@ std::optional<brains::PlayerSensor> toPlayerSensor(const std::string& name)
     if (name == "factory_idle") return brains::PlayerSensor::FACTORY_IDLE;
     if (name == "can_afford_entity") return brains::PlayerSensor::CAN_AFFORD_ENTITY;
     if (name == "can_build_entity") return brains::PlayerSensor::CAN_BUILD_ENTITY;
+    if (name == "build_time") return brains::PlayerSensor::BUILD_TIME;
     if (name == "upgrade_available") return brains::PlayerSensor::UPGRADE_AVAILABLE;
     if (name == "upgrade_applied") return brains::PlayerSensor::UPGRADE_APPLIED;
     if (name == "is_upgrading") return brains::PlayerSensor::IS_UPGRADING;
@@ -329,6 +330,16 @@ std::optional<brains::PlayerValue> toPlayerValue(brains::PlayerSensor sensor, co
         case PlayerSensor::ALARM_TICKS_SINCE:
             if (brains::EventSensors::isAlarm(argument)) return brains::PlayerValue{sensor, brains::VariableName{argument}};
             break;
+        case PlayerSensor::BUILD_TIME:
+            // "build_time(<unit>, <percent>)"
+            if (const std::size_t comma = argument.find(','); comma != std::string::npos) {
+                const std::optional<unitTypeID> type = cIniUtils::findUnitType(trimmed(argument.substr(0, comma)));
+                const std::optional<int> percent = toNumber(trimmed(argument.substr(comma + 1)));
+                if (type && percent && *percent >= 0) {
+                    return brains::PlayerValue{sensor, brains::UnitPercent{*type, *percent}};
+                }
+            }
+            break;
         case PlayerSensor::MONEY:
         case PlayerSensor::POWER_BALANCE:
         case PlayerSensor::IDLE_HARVESTER_COUNT:
@@ -363,6 +374,7 @@ std::string argumentError(const std::string& name)
     if (name == "factory_idle") return "factory_idle() needs BARRACKS, WOR, LIGHTFACTORY, HEAVYFACTORY or HIGHTECH";
     if (name == "can_afford_entity") return "can_afford_entity() needs a structure or a unit";
     if (name == "can_build_entity") return "can_build_entity() needs a structure or a unit";
+    if (name == "build_time") return "build_time() needs a unit and a percentage: build_time(TANK, 125)";
     if (name == "upgrade_available") return "upgrade_available() needs a structure, a unit or an upgrade";
     if (name == "upgrade_applied" || name == "is_upgrading") return name + "() needs an upgrade, named as in upgrades.ini";
     if (name == "special_available" || name == "special_ready") return name + "() needs SABOTEUR, FREMEN or DEATHHAND";
