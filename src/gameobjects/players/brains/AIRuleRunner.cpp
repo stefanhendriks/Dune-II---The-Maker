@@ -798,6 +798,7 @@ void AIRuleRunner::thinkQueues(const std::vector<ScheduledRule *> &order, const 
                 shareWait(queue, scheduled->fired ? scheduled : nullptr);
             }
         }
+        // inactive keeps counting down while the queue sleeps: the sleep adds no wait to the THROTTLE, it only lets the walk skip
         if (checked && !started && !busy && queue != BuildQueue::GENERAL && queue != BuildQueue::STARPORT) startSleepOf(queue);
     }
 }
