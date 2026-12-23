@@ -3135,7 +3135,7 @@ struct ShippedSkirmishBrainRules {
     FakeBlackboard blackboard;
     FakeCommander commander;
     brains::ScriptMemory memory;
-    brains::AIRuleRunner runner{shippedRules("SkirmishBrainRules.brn")};
+    brains::AIRuleRunner runner{shippedRules("SkirmishRulesAtreides.brn")};
 
     ShippedSkirmishBrainRules()
     {
@@ -3865,7 +3865,8 @@ TEST_CASE("THROTTLE - a rule without THROTTLE draws no random start", "[ai][thro
 TEST_CASE("Shipped rules - every rule that is not about a worm has a THROTTLE of 5, or of 2 when it answers an attack or a loss", "[ai][throttle]")
 {
     for (const char *file : {"AwakeCommon.brn", "CampaignRulesCommon.brn", "CampaignRulesAtreides.brn", "CampaignRulesHarkonnen.brn",
-                             "CampaignRulesOrdos.brn", "CampaignRulesSardaukar.brn", "SkirmishBrainRules.brn", "SkirmishRules.brn",
+                             "CampaignRulesOrdos.brn", "CampaignRulesSardaukar.brn", "SkirmishRulesAtreides.brn", "SkirmishRulesHarkonnen.brn",
+                             "SkirmishRulesOrdos.brn", "SkirmishRulesSardaukar.brn", "SkirmishRules.brn",
                              "SteeringRules.brn"}) {
         for (const brains::AIRule &rule : loadedShippedRules(file).rules) {
             INFO(file << ": " << rule.name);

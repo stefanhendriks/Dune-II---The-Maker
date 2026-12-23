@@ -83,9 +83,9 @@ public:
     // the rules the skirmish brain runs next to its own code
     void setSkirmishRules(brains::AIRuleSet rules);
     const brains::AIRuleSet& getSkirmishRules() const;
-    // the rules of the rules brain when it plays a whole skirmish
-    void setSkirmishBrainRules(brains::AIRuleSet rules);
-    const brains::AIRuleSet& getSkirmishBrainRules() const;
+    // the rules of the rules brain when it plays a whole skirmish, per house; a house without its own gets those of the Atreides
+    void setSkirmishBrainRules(houseID house, brains::AIRuleSet rules);
+    const brains::AIRuleSet& getSkirmishBrainRules(houseID house) const;
     // The tech tree (unlock rules) of a house, nullptr when the house has none
     void setTechTree(houseID house, TechTreeKind kind, std::unique_ptr<TechTree> techTree);
     const TechTree* getTechTree(houseID house, TechTreeKind kind) const;
@@ -116,6 +116,6 @@ private:
     brains::AIRuleSet m_emptyRules{};
     std::map<houseID, brains::AIRuleSet> m_campaignRules{};
     brains::AIRuleSet m_skirmishRules{};
-    brains::AIRuleSet m_skirmishBrainRules{};
+    std::map<houseID, brains::AIRuleSet> m_skirmishBrainRules{};
     brains::AIRuleSet m_sandwormRules;
 };

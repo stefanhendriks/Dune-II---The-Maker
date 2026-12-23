@@ -671,15 +671,18 @@ TEST_CASE("AIRulesLoader reads the shipped SkirmishRules.brn without errors", "[
     CHECK(errors.empty());
 }
 
-TEST_CASE("AIRulesLoader reads the shipped SkirmishBrainRules.brn without errors", "[ai][rules]")
+TEST_CASE("AIRulesLoader reads the shipped skirmish rules of every house without errors", "[ai][rules]")
 {
-    brains::AIRuleSet rules;
-    std::vector<std::string> errors;
-    CHECK(AIRulesLoader().load(std::string(D2TM_SOURCE_DIR) + "/resources/bin/SkirmishBrainRules.brn", rules, errors));
-    for (const std::string& error : errors) {
-        UNSCOPED_INFO(error);
+    for (const char* house : {"Atreides", "Harkonnen", "Ordos", "Sardaukar"}) {
+        brains::AIRuleSet rules;
+        std::vector<std::string> errors;
+        const std::string file = std::string("SkirmishRules") + house + ".brn";
+        CHECK(AIRulesLoader().load(std::string(D2TM_SOURCE_DIR) + "/resources/bin/" + file, rules, errors));
+        for (const std::string& error : errors) {
+            UNSCOPED_INFO(file << ": " << error);
+        }
+        CHECK(errors.empty());
     }
-    CHECK(errors.empty());
 }
 
 TEST_CASE("AIRulesLoader reads the shipped SteeringRules.brn without errors", "[ai][rules]")
