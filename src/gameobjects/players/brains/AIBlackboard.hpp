@@ -15,6 +15,7 @@
 
 #pragma once
 
+#include "AIRule.hpp"
 #include "EventSensors.hpp"
 #include "Squad.hpp"
 #include "SpecialType.hpp"
@@ -101,6 +102,13 @@ public:
     virtual bool isTrainingUnit(unitTypeID /*type*/) const { return false; }
 
     virtual bool isConstructionYardIdle() const { return false; }
+
+    // the queue of the building that trains this unit (GENERAL when there is none)
+    virtual BuildQueue queueOf(unitTypeID /*type*/) const { return BuildQueue::GENERAL; }
+
+    // the building of the queue exists and is busy with something from its list (or upgrading); false for GENERAL
+    // and STARPORT, and when the player has no such building
+    virtual bool isQueueBusy(BuildQueue /*queue*/) const { return false; }
 
     // BARRACKS, WOR, LIGHTFACTORY or HEAVYFACTORY
     virtual bool isFactoryIdle(structureID /*factory*/) const { return false; }

@@ -44,8 +44,25 @@ public:
         return m_amount;
     }
 
-    // whether the credits left over after the reservation cover the cost; the item reserved for has no such limit
+    // The cost of an item that started in this tick. A started item is paid for step by step while it builds, so the
+    // credits of the player do not drop at once: what is committed is counted as spent until the next tick.
+    void commit(int cost) {
+        m_committed += cost;
+    }
+
+    int committed() const {
+        return m_committed;
+    }
+
+    // a new brain tick: what was committed is paid, or being paid, by now
+    void newTick() {
+        m_committed = 0;
+    }
+
+    // whether the credits left over after the reservation cover the cost; the item reserved for has no such limit,
+    // but it can not spend what an item that started in this tick has committed
     bool allows(int credits, int cost, const std::optional<BuildItem> &item = std::nullopt) const {
+        if (m_committed > 0 && cost > credits - m_committed) return false;
         if (item && item == m_item) return true;
         return m_amount == 0 || cost <= credits - m_amount;
     }
@@ -59,6 +76,7 @@ public:
 
 private:
     int m_amount = 0;
+    int m_committed = 0;
     std::optional<BuildItem> m_item{};
 };
 

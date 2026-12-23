@@ -24,6 +24,7 @@
 #include "gameobjects/units/UnitTypeID.hpp"
 
 #include <algorithm>
+#include <array>
 #include <map>
 #include <memory>
 #include <optional>
@@ -122,6 +123,38 @@ constexpr std::optional<ActionChannel> channelOf(RuleAction action) {
             return std::nullopt;
     }
     return std::nullopt;
+}
+
+// The building a rule waits for. Every rule gets one from its action; rules of one queue share the wait while its
+// building is busy. The queues are walked in this order (most vital first), once per tick.
+enum class BuildQueue {
+    GENERAL, // everything that is not about a building, such as squads, SET and reserve_money()
+    CONSTRUCTION_YARD, // build_structure(), rebuild_lost(), place_structure(), place_new_structure(), cancel_structure()
+    HEAVY_FACTORY,
+    LIGHT_FACTORY,
+    WOR,
+    BARRACKS,
+    HIGHTECH,
+    STARPORT // order_from_starport()
+};
+
+inline constexpr std::array<BuildQueue, 8> BUILD_QUEUES{
+    BuildQueue::GENERAL, BuildQueue::CONSTRUCTION_YARD, BuildQueue::HEAVY_FACTORY, BuildQueue::LIGHT_FACTORY,
+    BuildQueue::WOR, BuildQueue::BARRACKS, BuildQueue::HIGHTECH, BuildQueue::STARPORT};
+
+// The actions that put something in the building list of a building. While that building is busy none of them can do
+// anything, so a busy building stops every rule of its queue. The other actions of a queue (placing, cancelling) do not
+// need a free building.
+constexpr bool startsProduction(RuleAction action) {
+    switch (action) {
+        case RuleAction::TRAIN_UNIT:
+        case RuleAction::TRAIN_MISSING_UNIT:
+        case RuleAction::BUILD_STRUCTURE:
+        case RuleAction::REBUILD_LOST:
+            return true;
+        default:
+            return false;
+    }
 }
 
 struct WormCount {};

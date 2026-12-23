@@ -42,5 +42,5 @@ const char *ruleActionName(brains::RuleAction action);
 // {"v":1,"tick":812,"player":3,"brain":"Sandworm Classic","paused":0,"vars":{"eat_count":2},"rules":[{"name":"Hunt",
 //  "prio":5,"action":"attack_unit","game_rule":false,"weight":1,"cooldown":10,"cooldown_max":10,"left":4,"when":true,
 //  "fired":false,"blocked":""}],"reads":{"money()":900},"squads":[{"id":1,"units":"Trike x1","target":"cell 1204"}]}
-// blocked is "", "channel" or "commander".
+// blocked is "", "queue", "channel" or "commander".
 std::string brainToLine(const BrainSnapshot &snapshot);

@@ -28,6 +28,7 @@ namespace brains {
 // why a rule that was due did not do its action
 enum class RuleBlock {
     NONE,
+    QUEUE, // the building of its queue is busy (it started something, or already was): the whole queue waits
     CHANNEL, // another rule took the channel (or, for a rule about worms, the worm had its order already)
     COMMANDER // the commander could not do it
 };
@@ -108,6 +109,7 @@ private:
         bool fresh = false; // a game rule with a THROTTLE that was not checked yet: its first inactive ticks are random
         bool skipped = false; // a game rule that was inactive in this think()
         bool didNothing = false; // a game rule whose action did nothing in this think()
+        BuildQueue queue = BuildQueue::GENERAL; // of a game rule: the building it waits for, set at the start of think()
         // for snapshot()
         int weight = 1;
         bool when = false;
@@ -133,6 +135,17 @@ private:
     // put in a random order where the chance to go first is the WEIGHT out of the total (the first one of this
     // order that is due takes the channel, so among the rules that are due it is proportional too).
     std::vector<ScheduledRule *> gameRulesInOrder(const AIBlackboard &blackboard);
+
+    // the queue of a game rule, from its action; train_missing_unit() has the one of the unit it trains right now
+    static BuildQueue queueOf(const AIRule &rule, const AIBlackboard &blackboard);
+
+    // Every rule that starts something in the queue waits as long as the lowest THROTTLE of the queue, but not less than
+    // it already did: its building is busy, so none of them could do anything. Not the rule that started something
+    // (except), it has its COOLDOWN.
+    void shareWait(BuildQueue queue, const ScheduledRule *except);
+
+    void thinkQueues(const std::vector<ScheduledRule *> &order, const AIBlackboard &blackboard, ScriptMemory &memory,
+                     AICommander &commander);
 
     void thinkGameRule(ScheduledRule &scheduled, const AIBlackboard &blackboard, ScriptMemory &memory,
                        AICommander &commander);

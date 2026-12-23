@@ -67,6 +67,8 @@ public:
     bool isTrainingUnit(unitTypeID type) const override;
 
     bool isConstructionYardIdle() const override;
+    BuildQueue queueOf(unitTypeID type) const override;
+    bool isQueueBusy(BuildQueue queue) const override;
 
     bool isFactoryIdle(structureID factory) const override;
 

@@ -501,7 +501,7 @@ THROTTLE 5
 [Rule: Starport_Forget_Roll]
 WHEN starport_roll < 100
 DO SET starport_roll TO 100
-PRIORITY 0
+PRIORITY 6
 COOLDOWN 10
 THROTTLE 5
 
