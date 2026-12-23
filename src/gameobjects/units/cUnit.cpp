@@ -4080,8 +4080,13 @@ void cUnit::think_harvester()
         }
     }
     else {
-        // ??
         rendering.iFrame = 0;
+
+        // not at its goal, not driving and without an order: nothing would ever move it again. Make this cell the
+        // goal, so it resumes harvesting or unloading from here
+        if (!m_driving && !m_orders.current() && !isMovingBetweenCells()) {
+            setGoalCell(position.iCell);
+        }
     }
 }
 
