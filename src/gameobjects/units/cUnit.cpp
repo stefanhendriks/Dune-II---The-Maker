@@ -3064,10 +3064,11 @@ void cUnit::waitOrFindWayAroundBlockedNextCell(int idOfUnitAtNextCell, int idOfS
     }
 
     if (idOfStructureAtNextCell < 0 && idOfUnitAtNextCell > -1) {
-        // a unit is standing in our way; when it is moving, wait for it, perhaps it will clear our way
+        // a unit is standing in our way; when it is driving, wait for it, perhaps it will clear our way
         cUnit *unitOccupyingNextCell = m_objects->getUnit(idOfUnitAtNextCell);
         if (unitOccupyingNextCell->isValid() &&
                 !unitOccupyingNextCell->isWaiting() &&
+                unitOccupyingNextCell->isDriving() &&
                 unitOccupyingNextCell->goalCell() != unitOccupyingNextCell->position.iCell) {
             waitBeforeMoving(50);
             return;
