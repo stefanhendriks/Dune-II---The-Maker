@@ -452,7 +452,7 @@ THROTTLE 5
 ; Unit upgrades, in the order of the list, with 500 credits or more and money not short.
 ; ---------------------------------------------------------------------------------------------------------------
 [Rule: Upgrade $u]
-FOR u IN HEAVYFCTRY_MVC, HEAVYFCTRY_LAUNCHER, HEAVYFCTRY_SIEGETANK
+FOR u IN HEAVYFCTRY_MVC, HEAVYFCTRY_LAUNCHER, HEAVYFCTRY_SIEGETANK, WOR_HARKONNEN_TROOPERS
 WHEN 499 < money() AND 2 < economy AND upgrade_available($u)
 DO start_upgrade($u)
 PRIORITY 8
@@ -599,7 +599,8 @@ COOLDOWN 10
 THROTTLE 5
 
 ; ---------------------------------------------------------------------------------------------------------------
-; Scouting and the guard (squad 5: one quad and two tanks that stay home).
+; Scouting and the guard (squad 5: one quad and two tanks that stay home, with two launchers and three troopers
+; or trooper squads against ornithopters).
 ; ---------------------------------------------------------------------------------------------------------------
 
 [Rule: Train a quad to scout]
@@ -642,6 +643,51 @@ THROTTLE 5
 [Rule: Guard trains a TANK]
 WHEN 0 < count_building(CONSTYARD) AND squad_size(5, TANK) < 2 AND idle_unit_count(TANK) < 1 AND can_build_entity(QUAD) AND NOT is_training_unit(TANK) AND factory_idle(HEAVYFACTORY)
 DO train_unit(TANK)
+PRIORITY 2
+COOLDOWN 10
+THROTTLE 5
+
+[Rule: Guard takes a HARKONNEN_TROOPERS]
+WHEN 0 < count_building(CONSTYARD) AND squad_size(5, HARKONNEN_TROOPERS) + squad_size(5, HARKONNEN_TROOPER) < 3 AND 0 < idle_unit_count(HARKONNEN_TROOPERS)
+DO assign_unit(HARKONNEN_TROOPERS)
+SQUAD 5
+PRIORITY 7
+COOLDOWN 10
+THROTTLE 5
+
+[Rule: Guard trains a HARKONNEN_TROOPERS]
+WHEN 0 < count_building(CONSTYARD) AND 1 < economy AND squad_size(5, HARKONNEN_TROOPERS) + squad_size(5, HARKONNEN_TROOPER) < 3 AND idle_unit_count(HARKONNEN_TROOPERS) < 1 AND NOT is_training_unit(HARKONNEN_TROOPERS) AND factory_idle(WOR)
+DO train_unit(HARKONNEN_TROOPERS)
+PRIORITY 2
+COOLDOWN 10
+THROTTLE 5
+
+[Rule: Guard takes a HARKONNEN_TROOPER]
+WHEN 0 < count_building(CONSTYARD) AND squad_size(5, HARKONNEN_TROOPERS) + squad_size(5, HARKONNEN_TROOPER) < 3 AND 0 < idle_unit_count(HARKONNEN_TROOPER)
+DO assign_unit(HARKONNEN_TROOPER)
+SQUAD 5
+PRIORITY 7
+COOLDOWN 10
+THROTTLE 5
+
+[Rule: Guard trains a HARKONNEN_TROOPER]
+WHEN 0 < count_building(CONSTYARD) AND 1 < economy AND squad_size(5, HARKONNEN_TROOPERS) + squad_size(5, HARKONNEN_TROOPER) < 3 AND idle_unit_count(HARKONNEN_TROOPER) < 1 AND NOT can_build_entity(HARKONNEN_TROOPERS) AND NOT is_training_unit(HARKONNEN_TROOPER) AND factory_idle(WOR)
+DO train_unit(HARKONNEN_TROOPER)
+PRIORITY 2
+COOLDOWN 10
+THROTTLE 5
+
+[Rule: Guard takes a LAUNCHER]
+WHEN 0 < count_building(CONSTYARD) AND squad_size(5, LAUNCHER) < 2 AND 0 < idle_unit_count(LAUNCHER)
+DO assign_unit(LAUNCHER)
+SQUAD 5
+PRIORITY 7
+COOLDOWN 10
+THROTTLE 5
+
+[Rule: Guard trains a LAUNCHER]
+WHEN 0 < count_building(CONSTYARD) AND 1 < economy AND squad_size(5, LAUNCHER) < 2 AND idle_unit_count(LAUNCHER) < 1 AND NOT is_training_unit(LAUNCHER) AND factory_idle(HEAVYFACTORY)
+DO train_unit(LAUNCHER)
 PRIORITY 2
 COOLDOWN 10
 THROTTLE 5

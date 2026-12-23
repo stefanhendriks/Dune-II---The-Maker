@@ -4126,3 +4126,14 @@ TEST_CASE("Build queues - a building that becomes idle wakes its queue", "[ai][q
     tick(runner, blackboard, commander, 1, false);
     CHECK(commander.trained == std::vector<unitTypeID>{unitTypeID::TANK});
 }
+
+TEST_CASE("Shipped skirmish brain rules - Harkonnen keeps troopers and launchers home against aircraft", "[ai][skirmish]")
+{
+    ShippedSkirmishBrainRules rules("SkirmishRulesHarkonnen.brn");
+    rules.blackboard.buildableUnits = {unitTypeID::HARKONNEN_TROOPERS, unitTypeID::LAUNCHER};
+    rules.blackboard.idleFactories = {structureID::WOR, structureID::HEAVYFACTORY};
+
+    rules.ticks(10);
+    REQUIRE(std::ranges::contains(rules.commander.trained, unitTypeID::HARKONNEN_TROOPERS));
+    REQUIRE(std::ranges::contains(rules.commander.trained, unitTypeID::LAUNCHER));
+}
