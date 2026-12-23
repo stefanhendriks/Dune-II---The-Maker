@@ -3135,9 +3135,10 @@ struct ShippedSkirmishBrainRules {
     FakeBlackboard blackboard;
     FakeCommander commander;
     brains::ScriptMemory memory;
-    brains::AIRuleRunner runner{shippedRules("SkirmishRulesAtreides.brn")};
+    brains::AIRuleRunner runner;
 
-    ShippedSkirmishBrainRules()
+    explicit ShippedSkirmishBrainRules(const std::string &file = "SkirmishRulesAtreides.brn")
+        : runner(shippedRules(file))
     {
         blackboard.yardIdle = true;
         blackboard.credits = 800;
@@ -3273,7 +3274,7 @@ TEST_CASE("Shipped skirmish brain rules - a complete wave is sent to the enemy",
 
 TEST_CASE("Shipped skirmish brain rules - the saboteur is sent to an enemy structure", "[ai][skirmish]")
 {
-    ShippedSkirmishBrainRules rules;
+    ShippedSkirmishBrainRules rules("SkirmishRulesOrdos.brn");
     const brains::SquadId squad{8};
     rules.blackboard.idleUnits = {{unitTypeID::SABOTEUR, 1}};
     rules.ticks(1);
@@ -3344,7 +3345,7 @@ TEST_CASE("Shipped skirmish brain rules - units are sent to an enemy seen near t
 
 TEST_CASE("Shipped skirmish brain rules - the death hand is fired when ready", "[ai][skirmish]")
 {
-    ShippedSkirmishBrainRules rules;
+    ShippedSkirmishBrainRules rules("SkirmishRulesHarkonnen.brn");
     rules.blackboard.readySpecials = {brains::SpecialType::DEATHHAND};
     rules.commander.specialsWaiting = {brains::SpecialType::DEATHHAND};
     rules.ticks(1);

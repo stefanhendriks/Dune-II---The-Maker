@@ -623,7 +623,7 @@ THROTTLE 5
 ; Scouting and the guard (squad 5: one quad and two tanks that stay home).
 ; ---------------------------------------------------------------------------------------------------------------
 [Rule: Train a $u to scout]
-FOR u IN TRIKE, RAIDER
+FOR u IN TRIKE
 WHEN NOT enemy_detected() AND count_unit($u) < 1 AND NOT is_training_unit($u) AND factory_idle(LIGHTFACTORY)
 DO train_unit($u)
 PRIORITY 2
@@ -631,7 +631,7 @@ COOLDOWN 10
 THROTTLE 5
 
 [Rule: Train a quad to scout]
-WHEN NOT enemy_detected() AND count_unit(QUAD) < 1 AND NOT can_build_entity(TRIKE) AND NOT can_build_entity(RAIDER) AND NOT is_training_unit(QUAD) AND factory_idle(LIGHTFACTORY)
+WHEN NOT enemy_detected() AND count_unit(QUAD) < 1 AND NOT can_build_entity(TRIKE) AND NOT is_training_unit(QUAD) AND factory_idle(LIGHTFACTORY)
 DO train_unit(QUAD)
 PRIORITY 2
 COOLDOWN 10
@@ -901,15 +901,6 @@ PRIORITY 6
 COOLDOWN 10
 THROTTLE 5
 
-[Rule: Wave $w takes a raider]
-FOR w IN 1, 2, 3, 4
-WHEN phase_$w IS 1 AND squad_size($w, RAIDER) < want_scout_$w AND 0 < idle_unit_count(RAIDER)
-DO assign_unit(RAIDER)
-SQUAD $w
-PRIORITY 6
-COOLDOWN 10
-THROTTLE 5
-
 [Rule: Wave $w takes a quad]
 FOR w IN 1, 2, 3, 4
 WHEN phase_$w IS 1 AND squad_size($w, QUAD) < want_quad_$w AND 0 < idle_unit_count(QUAD)
@@ -1002,14 +993,6 @@ PRIORITY 2
 COOLDOWN 10
 THROTTLE 5
 
-[Rule: Wave $w trains a raider]
-FOR w IN 1, 2, 3, 4
-WHEN phase_$w IS 1 AND squad_size($w, RAIDER) < want_scout_$w AND idle_unit_count(RAIDER) < 1 AND NOT is_training_unit(RAIDER) AND factory_idle(LIGHTFACTORY)
-DO train_unit(RAIDER)
-PRIORITY 2
-COOLDOWN 10
-THROTTLE 5
-
 [Rule: Wave $w trains a quad]
 FOR w IN 1, 2, 3, 4
 WHEN phase_$w IS 1 AND squad_size($w, QUAD) < want_quad_$w AND idle_unit_count(QUAD) < 1 AND NOT is_training_unit(QUAD) AND factory_idle(LIGHTFACTORY)
@@ -1078,7 +1061,7 @@ THROTTLE 5
 ; A wave is complete when nothing it wants and can get is missing.
 [Rule: Wave $w sets off]
 FOR w IN 1, 2, 3, 4
-WHEN phase_$w IS 1 AND 0 < squad_size($w) AND NOT squad_has_target($w) AND NOT (can_build_entity(SIEGETANK) AND squad_size($w, SIEGETANK) < want_siege_$w) AND NOT (can_build_entity(TROOPERS) AND squad_size($w, TROOPERS) < want_trooper_$w) AND NOT (NOT can_build_entity(TROOPERS) AND can_build_entity(TROOPER) AND squad_size($w, TROOPER) < want_trooper_$w) AND NOT (can_build_entity(INFANTRY) AND squad_size($w, INFANTRY) < want_infantry_$w) AND NOT (can_build_entity(LAUNCHER) AND squad_size($w, LAUNCHER) < want_launcher_$w) AND NOT (can_build_entity(TANK) AND squad_size($w, TANK) < want_tank_$w) AND NOT (can_build_entity(TRIKE) AND squad_size($w, TRIKE) < want_scout_$w) AND NOT (can_build_entity(RAIDER) AND squad_size($w, RAIDER) < want_scout_$w) AND NOT (can_build_entity(QUAD) AND squad_size($w, QUAD) < want_quad_$w) AND NOT (can_build_entity(SONICTANK) AND squad_size($w, SONICTANK) < want_special_$w) AND NOT (can_build_entity(DEVASTATOR) AND squad_size($w, DEVASTATOR) < want_special_$w) AND NOT (can_build_entity(DEVIATOR) AND squad_size($w, DEVIATOR) < want_special_$w)
+WHEN phase_$w IS 1 AND 0 < squad_size($w) AND NOT squad_has_target($w) AND NOT (can_build_entity(SIEGETANK) AND squad_size($w, SIEGETANK) < want_siege_$w) AND NOT (can_build_entity(TROOPERS) AND squad_size($w, TROOPERS) < want_trooper_$w) AND NOT (NOT can_build_entity(TROOPERS) AND can_build_entity(TROOPER) AND squad_size($w, TROOPER) < want_trooper_$w) AND NOT (can_build_entity(INFANTRY) AND squad_size($w, INFANTRY) < want_infantry_$w) AND NOT (can_build_entity(LAUNCHER) AND squad_size($w, LAUNCHER) < want_launcher_$w) AND NOT (can_build_entity(TANK) AND squad_size($w, TANK) < want_tank_$w) AND NOT (can_build_entity(TRIKE) AND squad_size($w, TRIKE) < want_scout_$w) AND NOT (can_build_entity(QUAD) AND squad_size($w, QUAD) < want_quad_$w) AND NOT (can_build_entity(SONICTANK) AND squad_size($w, SONICTANK) < want_special_$w) AND NOT (can_build_entity(DEVASTATOR) AND squad_size($w, DEVASTATOR) < want_special_$w) AND NOT (can_build_entity(DEVIATOR) AND squad_size($w, DEVIATOR) < want_special_$w)
 DO select_squad_target(ENEMY)
 SQUAD $w
 PRIORITY 4
@@ -1122,7 +1105,7 @@ THROTTLE 5
 ; a wave that wants nothing it can get rolls again
 [Rule: Wave $w rolls again]
 FOR w IN 1, 2, 3, 4
-WHEN phase_$w IS 1 AND squad_size($w) IS 0 AND NOT (can_build_entity(SIEGETANK) AND squad_size($w, SIEGETANK) < want_siege_$w) AND NOT (can_build_entity(TROOPERS) AND squad_size($w, TROOPERS) < want_trooper_$w) AND NOT (NOT can_build_entity(TROOPERS) AND can_build_entity(TROOPER) AND squad_size($w, TROOPER) < want_trooper_$w) AND NOT (can_build_entity(INFANTRY) AND squad_size($w, INFANTRY) < want_infantry_$w) AND NOT (can_build_entity(LAUNCHER) AND squad_size($w, LAUNCHER) < want_launcher_$w) AND NOT (can_build_entity(TANK) AND squad_size($w, TANK) < want_tank_$w) AND NOT (can_build_entity(TRIKE) AND squad_size($w, TRIKE) < want_scout_$w) AND NOT (can_build_entity(RAIDER) AND squad_size($w, RAIDER) < want_scout_$w) AND NOT (can_build_entity(QUAD) AND squad_size($w, QUAD) < want_quad_$w) AND NOT (can_build_entity(SONICTANK) AND squad_size($w, SONICTANK) < want_special_$w) AND NOT (can_build_entity(DEVASTATOR) AND squad_size($w, DEVASTATOR) < want_special_$w) AND NOT (can_build_entity(DEVIATOR) AND squad_size($w, DEVIATOR) < want_special_$w)
+WHEN phase_$w IS 1 AND squad_size($w) IS 0 AND NOT (can_build_entity(SIEGETANK) AND squad_size($w, SIEGETANK) < want_siege_$w) AND NOT (can_build_entity(TROOPERS) AND squad_size($w, TROOPERS) < want_trooper_$w) AND NOT (NOT can_build_entity(TROOPERS) AND can_build_entity(TROOPER) AND squad_size($w, TROOPER) < want_trooper_$w) AND NOT (can_build_entity(INFANTRY) AND squad_size($w, INFANTRY) < want_infantry_$w) AND NOT (can_build_entity(LAUNCHER) AND squad_size($w, LAUNCHER) < want_launcher_$w) AND NOT (can_build_entity(TANK) AND squad_size($w, TANK) < want_tank_$w) AND NOT (can_build_entity(TRIKE) AND squad_size($w, TRIKE) < want_scout_$w) AND NOT (can_build_entity(QUAD) AND squad_size($w, QUAD) < want_quad_$w) AND NOT (can_build_entity(SONICTANK) AND squad_size($w, SONICTANK) < want_special_$w) AND NOT (can_build_entity(DEVASTATOR) AND squad_size($w, DEVASTATOR) < want_special_$w) AND NOT (can_build_entity(DEVIATOR) AND squad_size($w, DEVIATOR) < want_special_$w)
 DO SET phase_$w TO 0
 PRIORITY 3
 COOLDOWN 10
@@ -1205,14 +1188,6 @@ THROTTLE 5
 [Rule: Death Hand]
 WHEN special_ready(DEATHHAND)
 DO launch_special(DEATHHAND)
-PRIORITY 6
-COOLDOWN 10
-THROTTLE 5
-
-[Rule: Take the saboteur]
-WHEN 0 < idle_unit_count(SABOTEUR)
-DO assign_unit(SABOTEUR)
-SQUAD 8
 PRIORITY 6
 COOLDOWN 10
 THROTTLE 5
@@ -1336,7 +1311,7 @@ COOLDOWN 10
 THROTTLE 5
 
 [Rule: End game, call up $u]
-FOR u IN SOLDIER, INFANTRY, TROOPER, TROOPERS, SARDAUKAR, SARDAUKARS, TRIKE, RAIDER, QUAD, TANK, SIEGETANK, LAUNCHER, DEVASTATOR, SONICTANK, DEVIATOR, ORNITHOPTER
+FOR u IN SOLDIER, INFANTRY, TROOPER, TROOPERS, SARDAUKAR, SARDAUKARS, TRIKE, QUAD, TANK, SIEGETANK, LAUNCHER, DEVASTATOR, SONICTANK, DEVIATOR, ORNITHOPTER
 WHEN count_building(CONSTYARD) IS 0 AND 0 < idle_unit_count($u)
 DO assign_unit($u)
 SQUAD 7
