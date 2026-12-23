@@ -41,8 +41,6 @@ responders = 2
 
 ; dice for the extra units, 100 means no try
 dice_sonic = 100
-dice_deviator = 100
-dice_devastator = 100
 dice_siege = 100
 dice_launcher = 100
 dice_quad = 100
@@ -199,7 +197,7 @@ COOLDOWN 10
 THROTTLE 5
 
 [Rule: Put back the $s]
-FOR s IN WINDTRAP, REFINERY, SILO, RADAR, BARRACKS, WOR, LIGHTFACTORY, HEAVYFACTORY, HIGHTECH, REPAIR, IX, PALACE, STARPORT, TURRET, ROCKETTURRET
+FOR s IN WINDTRAP, REFINERY, SILO, RADAR, BARRACKS, LIGHTFACTORY, HEAVYFACTORY, HIGHTECH, REPAIR, IX, PALACE, STARPORT, TURRET, ROCKETTURRET
 WHEN structure_awaiting_placement($s) AND 0 < lost_structure_count($s)
 DO place_structure()
 PRIORITY 61
@@ -207,7 +205,7 @@ COOLDOWN 10
 THROTTLE 2
 
 [Rule: Place the new $s]
-FOR s IN WINDTRAP, REFINERY, SILO, RADAR, BARRACKS, WOR, LIGHTFACTORY, HEAVYFACTORY, HIGHTECH, REPAIR, IX, PALACE, STARPORT, TURRET, ROCKETTURRET
+FOR s IN WINDTRAP, REFINERY, SILO, RADAR, BARRACKS, LIGHTFACTORY, HEAVYFACTORY, HIGHTECH, REPAIR, IX, PALACE, STARPORT, TURRET, ROCKETTURRET
 WHEN structure_awaiting_placement($s)
 DO place_new_structure($s)
 PRIORITY 60
@@ -216,7 +214,7 @@ THROTTLE 5
 
 ; the power left has to cover the drain of what the player can build, as the skirmish brain wants it
 [Rule: Power for the $s]
-FOR s IN REFINERY, SILO, RADAR, BARRACKS, WOR, LIGHTFACTORY, HEAVYFACTORY, REPAIR, TURRET, ROCKETTURRET
+FOR s IN REFINERY, SILO, RADAR, BARRACKS, LIGHTFACTORY, HEAVYFACTORY, REPAIR, TURRET, ROCKETTURRET
 WHEN construction_yard_idle() AND can_build_entity($s) AND power_balance() < power_drain($s)
 DO build_structure(WINDTRAP)
 PRIORITY 50
@@ -233,7 +231,7 @@ COOLDOWN 10
 THROTTLE 5
 
 [Rule: Rebuild the $s]
-FOR s IN REFINERY, WINDTRAP, HEAVYFACTORY, LIGHTFACTORY, BARRACKS, WOR, HIGHTECH, IX, REPAIR, RADAR, STARPORT, PALACE, SILO, TURRET, ROCKETTURRET
+FOR s IN REFINERY, WINDTRAP, HEAVYFACTORY, LIGHTFACTORY, BARRACKS, HIGHTECH, IX, REPAIR, RADAR, STARPORT, PALACE, SILO, TURRET, ROCKETTURRET
 WHEN 0 < lost_structure_count($s) AND construction_yard_idle() AND can_afford_entity($s)
 DO build_structure($s)
 PRIORITY 45
@@ -309,13 +307,6 @@ THROTTLE 5
 WHEN construction_yard_idle() AND 1 < economy AND count_building(RADAR) < 1
 DO build_structure(RADAR)
 PRIORITY 33
-COOLDOWN 10
-THROTTLE 5
-
-[Rule: Early WOR]
-WHEN construction_yard_idle() AND basics IS TRUE AND 1 < economy AND count_building(WOR) < 1 AND chance(1, 100) < 16
-DO build_structure(WOR)
-PRIORITY 32
 COOLDOWN 10
 THROTTLE 5
 
@@ -434,7 +425,7 @@ COOLDOWN 10
 THROTTLE 5
 
 [Rule: A second $s]
-FOR s IN HEAVYFACTORY, LIGHTFACTORY, WOR, BARRACKS
+FOR s IN HEAVYFACTORY, LIGHTFACTORY, BARRACKS
 WHEN construction_yard_idle() AND basics IS TRUE AND 2 < economy AND count_building($s) < 2
 DO build_structure($s)
 PRIORITY 12
@@ -452,7 +443,7 @@ THROTTLE 5
 ; Unit upgrades, in the order of the list, with 500 credits or more and money not short.
 ; ---------------------------------------------------------------------------------------------------------------
 [Rule: Upgrade $u]
-FOR u IN LIGHTFCTRY_QUAD, WOR_TROOPERS, BARRACKS_INFANTRY, HEAVYFCTRY_MVC, HEAVYFCTRY_LAUNCHER, HEAVYFCTRY_SIEGETANK, HITECH_ORNI, HEAVYFCTRY_SONICTANK, HEAVYFCTRY_DEVIATOR, HEAVYFCTRY_DEVASTATOR
+FOR u IN LIGHTFCTRY_QUAD, BARRACKS_INFANTRY, HEAVYFCTRY_MVC, HEAVYFCTRY_LAUNCHER, HEAVYFCTRY_SIEGETANK, HITECH_ORNI
 WHEN 499 < money() AND 2 < economy AND upgrade_available($u)
 DO start_upgrade($u)
 PRIORITY 8
@@ -534,7 +525,7 @@ THROTTLE 5
 ; join no wave.
 ; ---------------------------------------------------------------------------------------------------------------
 [Rule: Throw the dice for $u]
-FOR u IN sonic, deviator, devastator, siege, launcher, quad, tank, orni, harvester, carryall
+FOR u IN sonic, siege, launcher, quad, tank, orni, harvester, carryall
 WHEN 1800 < game_time() AND 2 < economy
 DO SET dice_$u TO chance(1, 100)
 PRIORITY 4
@@ -544,20 +535,6 @@ THROTTLE 5
 [Rule: Extra sonic tank]
 WHEN dice_sonic < 26 AND NOT is_training_unit(SONICTANK)
 DO train_unit(SONICTANK)
-PRIORITY 3
-COOLDOWN 10
-THROTTLE 5
-
-[Rule: Extra deviator]
-WHEN dice_deviator < 26 AND NOT is_training_unit(DEVIATOR)
-DO train_unit(DEVIATOR)
-PRIORITY 3
-COOLDOWN 10
-THROTTLE 5
-
-[Rule: Extra devastator]
-WHEN dice_devastator < 26 AND NOT is_training_unit(DEVASTATOR)
-DO train_unit(DEVASTATOR)
 PRIORITY 3
 COOLDOWN 10
 THROTTLE 5
@@ -612,7 +589,7 @@ COOLDOWN 10
 THROTTLE 5
 
 [Rule: Forget the dice of $u]
-FOR u IN sonic, deviator, devastator, siege, launcher, quad, tank, orni, harvester, carryall
+FOR u IN sonic, siege, launcher, quad, tank, orni, harvester, carryall
 WHEN dice_$u < 100
 DO SET dice_$u TO 100
 PRIORITY 0
@@ -623,7 +600,7 @@ THROTTLE 5
 ; Scouting and the guard (squad 5: one quad and two tanks that stay home).
 ; ---------------------------------------------------------------------------------------------------------------
 [Rule: Train a $u to scout]
-FOR u IN TRIKE, RAIDER
+FOR u IN TRIKE
 WHEN NOT enemy_detected() AND count_unit($u) < 1 AND NOT is_training_unit($u) AND factory_idle(LIGHTFACTORY)
 DO train_unit($u)
 PRIORITY 2
@@ -631,7 +608,7 @@ COOLDOWN 10
 THROTTLE 5
 
 [Rule: Train a quad to scout]
-WHEN NOT enemy_detected() AND count_unit(QUAD) < 1 AND NOT can_build_entity(TRIKE) AND NOT can_build_entity(RAIDER) AND NOT is_training_unit(QUAD) AND factory_idle(LIGHTFACTORY)
+WHEN NOT enemy_detected() AND count_unit(QUAD) < 1 AND NOT can_build_entity(TRIKE) AND NOT is_training_unit(QUAD) AND factory_idle(LIGHTFACTORY)
 DO train_unit(QUAD)
 PRIORITY 2
 COOLDOWN 10
@@ -847,24 +824,6 @@ PRIORITY 6
 COOLDOWN 10
 THROTTLE 5
 
-[Rule: Wave $w takes troopers]
-FOR w IN 1, 2, 3, 4
-WHEN phase_$w IS 1 AND squad_size($w, TROOPERS) < want_trooper_$w AND 0 < idle_unit_count(TROOPERS)
-DO assign_unit(TROOPERS)
-SQUAD $w
-PRIORITY 6
-COOLDOWN 10
-THROTTLE 5
-
-[Rule: Wave $w takes a trooper]
-FOR w IN 1, 2, 3, 4
-WHEN phase_$w IS 1 AND NOT can_build_entity(TROOPERS) AND squad_size($w, TROOPER) < want_trooper_$w AND 0 < idle_unit_count(TROOPER)
-DO assign_unit(TROOPER)
-SQUAD $w
-PRIORITY 6
-COOLDOWN 10
-THROTTLE 5
-
 [Rule: Wave $w takes infantry]
 FOR w IN 1, 2, 3, 4
 WHEN phase_$w IS 1 AND squad_size($w, INFANTRY) < want_infantry_$w AND 0 < idle_unit_count(INFANTRY)
@@ -901,15 +860,6 @@ PRIORITY 6
 COOLDOWN 10
 THROTTLE 5
 
-[Rule: Wave $w takes a raider]
-FOR w IN 1, 2, 3, 4
-WHEN phase_$w IS 1 AND squad_size($w, RAIDER) < want_scout_$w AND 0 < idle_unit_count(RAIDER)
-DO assign_unit(RAIDER)
-SQUAD $w
-PRIORITY 6
-COOLDOWN 10
-THROTTLE 5
-
 [Rule: Wave $w takes a quad]
 FOR w IN 1, 2, 3, 4
 WHEN phase_$w IS 1 AND squad_size($w, QUAD) < want_quad_$w AND 0 < idle_unit_count(QUAD)
@@ -928,44 +878,10 @@ PRIORITY 6
 COOLDOWN 10
 THROTTLE 5
 
-[Rule: Wave $w takes a devastator]
-FOR w IN 1, 2, 3, 4
-WHEN phase_$w IS 1 AND squad_size($w, DEVASTATOR) < want_special_$w AND 0 < idle_unit_count(DEVASTATOR)
-DO assign_unit(DEVASTATOR)
-SQUAD $w
-PRIORITY 6
-COOLDOWN 10
-THROTTLE 5
-
-[Rule: Wave $w takes a deviator]
-FOR w IN 1, 2, 3, 4
-WHEN phase_$w IS 1 AND squad_size($w, DEVIATOR) < want_special_$w AND 0 < idle_unit_count(DEVIATOR)
-DO assign_unit(DEVIATOR)
-SQUAD $w
-PRIORITY 6
-COOLDOWN 10
-THROTTLE 5
-
 [Rule: Wave $w trains a siege tank]
 FOR w IN 1, 2, 3, 4
 WHEN phase_$w IS 1 AND squad_size($w, SIEGETANK) < want_siege_$w AND idle_unit_count(SIEGETANK) < 1 AND NOT is_training_unit(SIEGETANK) AND factory_idle(HEAVYFACTORY)
 DO train_unit(SIEGETANK)
-PRIORITY 2
-COOLDOWN 10
-THROTTLE 5
-
-[Rule: Wave $w trains troopers]
-FOR w IN 1, 2, 3, 4
-WHEN phase_$w IS 1 AND squad_size($w, TROOPERS) < want_trooper_$w AND idle_unit_count(TROOPERS) < 1 AND NOT is_training_unit(TROOPERS) AND factory_idle(WOR)
-DO train_unit(TROOPERS)
-PRIORITY 2
-COOLDOWN 10
-THROTTLE 5
-
-[Rule: Wave $w trains a trooper]
-FOR w IN 1, 2, 3, 4
-WHEN phase_$w IS 1 AND NOT can_build_entity(TROOPERS) AND squad_size($w, TROOPER) < want_trooper_$w AND idle_unit_count(TROOPER) < 1 AND NOT is_training_unit(TROOPER) AND factory_idle(WOR)
-DO train_unit(TROOPER)
 PRIORITY 2
 COOLDOWN 10
 THROTTLE 5
@@ -1002,14 +918,6 @@ PRIORITY 2
 COOLDOWN 10
 THROTTLE 5
 
-[Rule: Wave $w trains a raider]
-FOR w IN 1, 2, 3, 4
-WHEN phase_$w IS 1 AND squad_size($w, RAIDER) < want_scout_$w AND idle_unit_count(RAIDER) < 1 AND NOT is_training_unit(RAIDER) AND factory_idle(LIGHTFACTORY)
-DO train_unit(RAIDER)
-PRIORITY 2
-COOLDOWN 10
-THROTTLE 5
-
 [Rule: Wave $w trains a quad]
 FOR w IN 1, 2, 3, 4
 WHEN phase_$w IS 1 AND squad_size($w, QUAD) < want_quad_$w AND idle_unit_count(QUAD) < 1 AND NOT is_training_unit(QUAD) AND factory_idle(LIGHTFACTORY)
@@ -1022,22 +930,6 @@ THROTTLE 5
 FOR w IN 1, 2, 3, 4
 WHEN phase_$w IS 1 AND squad_size($w, SONICTANK) < want_special_$w AND idle_unit_count(SONICTANK) < 1 AND NOT is_training_unit(SONICTANK) AND factory_idle(HEAVYFACTORY)
 DO train_unit(SONICTANK)
-PRIORITY 2
-COOLDOWN 10
-THROTTLE 5
-
-[Rule: Wave $w trains a devastator]
-FOR w IN 1, 2, 3, 4
-WHEN phase_$w IS 1 AND squad_size($w, DEVASTATOR) < want_special_$w AND idle_unit_count(DEVASTATOR) < 1 AND NOT is_training_unit(DEVASTATOR) AND factory_idle(HEAVYFACTORY)
-DO train_unit(DEVASTATOR)
-PRIORITY 2
-COOLDOWN 10
-THROTTLE 5
-
-[Rule: Wave $w trains a deviator]
-FOR w IN 1, 2, 3, 4
-WHEN phase_$w IS 1 AND squad_size($w, DEVIATOR) < want_special_$w AND idle_unit_count(DEVIATOR) < 1 AND NOT is_training_unit(DEVIATOR) AND factory_idle(HEAVYFACTORY)
-DO train_unit(DEVIATOR)
 PRIORITY 2
 COOLDOWN 10
 THROTTLE 5
@@ -1078,7 +970,7 @@ THROTTLE 5
 ; A wave is complete when nothing it wants and can get is missing.
 [Rule: Wave $w sets off]
 FOR w IN 1, 2, 3, 4
-WHEN phase_$w IS 1 AND 0 < squad_size($w) AND NOT squad_has_target($w) AND NOT (can_build_entity(SIEGETANK) AND squad_size($w, SIEGETANK) < want_siege_$w) AND NOT (can_build_entity(TROOPERS) AND squad_size($w, TROOPERS) < want_trooper_$w) AND NOT (NOT can_build_entity(TROOPERS) AND can_build_entity(TROOPER) AND squad_size($w, TROOPER) < want_trooper_$w) AND NOT (can_build_entity(INFANTRY) AND squad_size($w, INFANTRY) < want_infantry_$w) AND NOT (can_build_entity(LAUNCHER) AND squad_size($w, LAUNCHER) < want_launcher_$w) AND NOT (can_build_entity(TANK) AND squad_size($w, TANK) < want_tank_$w) AND NOT (can_build_entity(TRIKE) AND squad_size($w, TRIKE) < want_scout_$w) AND NOT (can_build_entity(RAIDER) AND squad_size($w, RAIDER) < want_scout_$w) AND NOT (can_build_entity(QUAD) AND squad_size($w, QUAD) < want_quad_$w) AND NOT (can_build_entity(SONICTANK) AND squad_size($w, SONICTANK) < want_special_$w) AND NOT (can_build_entity(DEVASTATOR) AND squad_size($w, DEVASTATOR) < want_special_$w) AND NOT (can_build_entity(DEVIATOR) AND squad_size($w, DEVIATOR) < want_special_$w)
+WHEN phase_$w IS 1 AND 0 < squad_size($w) AND NOT squad_has_target($w) AND NOT (can_build_entity(SIEGETANK) AND squad_size($w, SIEGETANK) < want_siege_$w) AND NOT (can_build_entity(INFANTRY) AND squad_size($w, INFANTRY) < want_infantry_$w) AND NOT (can_build_entity(LAUNCHER) AND squad_size($w, LAUNCHER) < want_launcher_$w) AND NOT (can_build_entity(TANK) AND squad_size($w, TANK) < want_tank_$w) AND NOT (can_build_entity(TRIKE) AND squad_size($w, TRIKE) < want_scout_$w) AND NOT (can_build_entity(QUAD) AND squad_size($w, QUAD) < want_quad_$w) AND NOT (can_build_entity(SONICTANK) AND squad_size($w, SONICTANK) < want_special_$w)
 DO select_squad_target(ENEMY)
 SQUAD $w
 PRIORITY 4
@@ -1122,7 +1014,7 @@ THROTTLE 5
 ; a wave that wants nothing it can get rolls again
 [Rule: Wave $w rolls again]
 FOR w IN 1, 2, 3, 4
-WHEN phase_$w IS 1 AND squad_size($w) IS 0 AND NOT (can_build_entity(SIEGETANK) AND squad_size($w, SIEGETANK) < want_siege_$w) AND NOT (can_build_entity(TROOPERS) AND squad_size($w, TROOPERS) < want_trooper_$w) AND NOT (NOT can_build_entity(TROOPERS) AND can_build_entity(TROOPER) AND squad_size($w, TROOPER) < want_trooper_$w) AND NOT (can_build_entity(INFANTRY) AND squad_size($w, INFANTRY) < want_infantry_$w) AND NOT (can_build_entity(LAUNCHER) AND squad_size($w, LAUNCHER) < want_launcher_$w) AND NOT (can_build_entity(TANK) AND squad_size($w, TANK) < want_tank_$w) AND NOT (can_build_entity(TRIKE) AND squad_size($w, TRIKE) < want_scout_$w) AND NOT (can_build_entity(RAIDER) AND squad_size($w, RAIDER) < want_scout_$w) AND NOT (can_build_entity(QUAD) AND squad_size($w, QUAD) < want_quad_$w) AND NOT (can_build_entity(SONICTANK) AND squad_size($w, SONICTANK) < want_special_$w) AND NOT (can_build_entity(DEVASTATOR) AND squad_size($w, DEVASTATOR) < want_special_$w) AND NOT (can_build_entity(DEVIATOR) AND squad_size($w, DEVIATOR) < want_special_$w)
+WHEN phase_$w IS 1 AND squad_size($w) IS 0 AND NOT (can_build_entity(SIEGETANK) AND squad_size($w, SIEGETANK) < want_siege_$w) AND NOT (can_build_entity(INFANTRY) AND squad_size($w, INFANTRY) < want_infantry_$w) AND NOT (can_build_entity(LAUNCHER) AND squad_size($w, LAUNCHER) < want_launcher_$w) AND NOT (can_build_entity(TANK) AND squad_size($w, TANK) < want_tank_$w) AND NOT (can_build_entity(TRIKE) AND squad_size($w, TRIKE) < want_scout_$w) AND NOT (can_build_entity(QUAD) AND squad_size($w, QUAD) < want_quad_$w) AND NOT (can_build_entity(SONICTANK) AND squad_size($w, SONICTANK) < want_special_$w)
 DO SET phase_$w TO 0
 PRIORITY 3
 COOLDOWN 10
@@ -1202,20 +1094,6 @@ THROTTLE 5
 ; Superweapon. The saboteur and the fremen of the palace arrive by themselves. The saboteur (squad 8) is sent to an
 ; enemy structure that can be seen.
 ; ---------------------------------------------------------------------------------------------------------------
-[Rule: Death Hand]
-WHEN special_ready(DEATHHAND)
-DO launch_special(DEATHHAND)
-PRIORITY 6
-COOLDOWN 10
-THROTTLE 5
-
-[Rule: Take the saboteur]
-WHEN 0 < idle_unit_count(SABOTEUR)
-DO assign_unit(SABOTEUR)
-SQUAD 8
-PRIORITY 6
-COOLDOWN 10
-THROTTLE 5
 
 [Rule: Pick a target for the saboteur]
 WHEN 0 < squad_size(8) AND NOT squad_has_target(8)
@@ -1336,7 +1214,7 @@ COOLDOWN 10
 THROTTLE 5
 
 [Rule: End game, call up $u]
-FOR u IN SOLDIER, INFANTRY, TROOPER, TROOPERS, SARDAUKAR, SARDAUKARS, TRIKE, RAIDER, QUAD, TANK, SIEGETANK, LAUNCHER, DEVASTATOR, SONICTANK, DEVIATOR, ORNITHOPTER
+FOR u IN SOLDIER, INFANTRY, TRIKE, QUAD, TANK, SIEGETANK, LAUNCHER, SONICTANK, ORNITHOPTER
 WHEN count_building(CONSTYARD) IS 0 AND 0 < idle_unit_count($u)
 DO assign_unit($u)
 SQUAD 7
