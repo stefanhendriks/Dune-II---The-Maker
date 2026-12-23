@@ -56,6 +56,12 @@ enum class structureID : std::uint8_t {
     return static_cast<structureID>(value);
 }
 
+// True for a structure that shows there is a base: walls and slabs are not (they are terrain-like).
+[[nodiscard]] constexpr bool isBaseStructure(structureID id) noexcept
+{
+    return id != structureID::SLAB1 && id != structureID::SLAB4 && id != structureID::WALL;
+}
+
 // Log and format a structure type as its number, like the int it replaced.
 template <>
 struct std::formatter<structureID> : std::formatter<unsigned int> {

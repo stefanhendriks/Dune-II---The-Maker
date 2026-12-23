@@ -403,6 +403,7 @@ bool PlayerAIBlackboard::isEnemyBaseFound() const
         cAbstractStructure *structure = m_objects->getStructure(i);
         if (!structure || !structure->isValid()) continue;
         if (structure->getPlayer() == m_player || structure->getPlayer()->isSameTeamAs(m_player)) continue;
+        if (!isBaseStructure(structure->getType())) continue;
         if (m_objects->getMap()->isStructureVisible(structure, m_player)) return true;
     }
     return false;
