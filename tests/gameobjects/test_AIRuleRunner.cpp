@@ -3969,12 +3969,13 @@ TEST_CASE("Build queues - a busy building stops its rules without a check, the o
     }
 }
 
-TEST_CASE("Build queues - a queue whose building does not exist is skipped as a busy one is, and not checked every tick", "[ai][queue]")
+TEST_CASE("Build queues - a queue that is not idle is skipped and not asked again every tick", "[ai][queue]")
 {
     FakeBlackboard blackboard;
     FakeCommander commander;
     setUpFactories(blackboard);
-    blackboard.busyQueues = {BuildQueue::HEAVY_FACTORY}; // the fake does not tell missing from busy: not idle
+    // not idle covers busy and missing; the fake cannot tell them apart (PlayerAIBlackboard needs a whole player to test)
+    blackboard.busyQueues = {BuildQueue::HEAVY_FACTORY};
     brains::AIRuleRunner runner(queueRules());
 
     tick(runner, blackboard, commander, 1, false);
