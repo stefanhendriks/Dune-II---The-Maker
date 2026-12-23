@@ -318,6 +318,14 @@ PRIORITY 32
 COOLDOWN 10
 THROTTLE 5
 
+; anti-air against ornithopters: four rocket turrets before the luxuries
+[Rule: First rocket turrets]
+WHEN construction_yard_idle() AND basics IS TRUE AND 1 < economy AND count_building(ROCKETTURRET) < 4
+DO build_structure(ROCKETTURRET)
+PRIORITY 31
+COOLDOWN 10
+THROTTLE 5
+
 [Rule: Early palace]
 WHEN construction_yard_idle() AND basics IS TRUE AND 1 < economy AND count_building(PALACE) < 1 AND chance(1, 100) < 6
 DO build_structure(PALACE)
