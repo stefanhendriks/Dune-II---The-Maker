@@ -212,26 +212,27 @@ BuildQueue PlayerAIBlackboard::queueOf(unitTypeID type) const
     return BuildQueue::GENERAL;
 }
 
-bool PlayerAIBlackboard::isQueueBusy(BuildQueue queue) const
+bool PlayerAIBlackboard::isQueueIdle(BuildQueue queue) const
 {
+    // isFactoryIdle() and isConstructionYardIdle() are false without the building, and while it builds or upgrades
     switch (queue) {
         case BuildQueue::CONSTRUCTION_YARD:
-            return m_player->hasAtleastOneStructure(structureID::CONSTYARD) && !isConstructionYardIdle();
+            return isConstructionYardIdle();
         case BuildQueue::HEAVY_FACTORY:
-            return m_player->hasAtleastOneStructure(structureID::HEAVYFACTORY) && !isFactoryIdle(structureID::HEAVYFACTORY);
+            return isFactoryIdle(structureID::HEAVYFACTORY);
         case BuildQueue::LIGHT_FACTORY:
-            return m_player->hasAtleastOneStructure(structureID::LIGHTFACTORY) && !isFactoryIdle(structureID::LIGHTFACTORY);
+            return isFactoryIdle(structureID::LIGHTFACTORY);
         case BuildQueue::WOR:
-            return m_player->hasAtleastOneStructure(structureID::WOR) && !isFactoryIdle(structureID::WOR);
+            return isFactoryIdle(structureID::WOR);
         case BuildQueue::BARRACKS:
-            return m_player->hasAtleastOneStructure(structureID::BARRACKS) && !isFactoryIdle(structureID::BARRACKS);
+            return isFactoryIdle(structureID::BARRACKS);
         case BuildQueue::HIGHTECH:
-            return m_player->hasAtleastOneStructure(structureID::HIGHTECH) && !isFactoryIdle(structureID::HIGHTECH);
+            return isFactoryIdle(structureID::HIGHTECH);
         case BuildQueue::GENERAL:
         case BuildQueue::STARPORT:
-            return false;
+            return true;
     }
-    return false;
+    return true;
 }
 
 bool PlayerAIBlackboard::isFactoryIdle(structureID factory) const

@@ -106,9 +106,9 @@ public:
     // the queue of the building that trains this unit (GENERAL when there is none)
     virtual BuildQueue queueOf(unitTypeID /*type*/) const { return BuildQueue::GENERAL; }
 
-    // the building of the queue exists and is busy with something from its list (or upgrading); false for GENERAL
-    // and STARPORT, and when the player has no such building
-    virtual bool isQueueBusy(BuildQueue /*queue*/) const { return false; }
+    // the building of the queue exists and is idle: nothing from its list is being built and no upgrade is going on.
+    // Always true for GENERAL and STARPORT. Rules of a queue that is not idle (busy or no such building) are not evaluated.
+    virtual bool isQueueIdle(BuildQueue /*queue*/) const { return true; }
 
     // BARRACKS, WOR, LIGHTFACTORY or HEAVYFACTORY
     virtual bool isFactoryIdle(structureID /*factory*/) const { return false; }

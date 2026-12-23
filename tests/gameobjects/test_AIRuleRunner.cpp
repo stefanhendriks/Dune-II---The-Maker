@@ -72,7 +72,7 @@ struct FakeBlackboard : brains::AIBlackboard {
     std::set<brains::SquadId> arrived;
     bool starportOpen = false;
     std::map<unitTypeID, brains::BuildQueue> unitQueues; // a unit that is not in it has the GENERAL queue
-    std::set<brains::BuildQueue> busyQueues;
+    std::set<brains::BuildQueue> busyQueues; // busy or missing: not idle
     mutable int randomBelow = 0; // the number randomNumberBelow() was last asked for
 
     bool starportAcceptsOrders() const override { return starportOpen; }
@@ -85,7 +85,7 @@ struct FakeBlackboard : brains::AIBlackboard {
     std::map<structureID, int> drains;
     int powerDrain(structureID type) const override { return drains.contains(type) ? drains.at(type) : 0; }
     brains::BuildQueue queueOf(unitTypeID type) const override { return unitQueues.contains(type) ? unitQueues.at(type) : brains::BuildQueue::GENERAL; }
-    bool isQueueBusy(brains::BuildQueue queue) const override { return busyQueues.contains(queue); }
+    bool isQueueIdle(brains::BuildQueue queue) const override { return !busyQueues.contains(queue); }
     int lostStructureCount(structureID type) const override { return lost.contains(type) ? lost.at(type) : 0; }
     bool hasLostStructure() const override { return std::ranges::any_of(lost, [](const auto &entry) { return entry.second > 0; }); }
     structureID awaitingType = structureID::WINDTRAP;
@@ -3967,6 +3967,28 @@ TEST_CASE("Build queues - a busy building stops its rules without a check, the o
         // the first rule of the queue found it busy, the rest was not even asked
         CHECK((rule.name == "Tank") == (rule.blocked == brains::RuleBlock::QUEUE));
     }
+}
+
+TEST_CASE("Build queues - a queue whose building does not exist is skipped as a busy one is, and not checked every tick", "[ai][queue]")
+{
+    FakeBlackboard blackboard;
+    FakeCommander commander;
+    setUpFactories(blackboard);
+    blackboard.busyQueues = {BuildQueue::HEAVY_FACTORY}; // the fake does not tell missing from busy: not idle
+    brains::AIRuleRunner runner(queueRules());
+
+    tick(runner, blackboard, commander, 1, false);
+    const auto blockedTank = [&] {
+        for (const auto &rule : runner.snapshot(brains::ScriptMemory{}).rules) {
+            if (rule.name == "Tank") return rule.blocked == brains::RuleBlock::QUEUE;
+        }
+        return false;
+    };
+    CHECK(blockedTank());
+
+    // the throttle is kept: the next tick the rule is resting, so it is not asked again
+    tick(runner, blackboard, commander, 1, false);
+    CHECK_FALSE(blockedTank());
 }
 
 TEST_CASE("Build queues - the rules of a busy queue wait together for the lowest THROTTLE of the queue", "[ai][queue]")

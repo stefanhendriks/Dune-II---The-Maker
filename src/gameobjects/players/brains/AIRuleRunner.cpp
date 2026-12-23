@@ -772,8 +772,8 @@ void AIRuleRunner::thinkGameRule(ScheduledRule &scheduled, const AIBlackboard &b
     if (scheduled.skipped) return;
 
     scheduled.didNothing = false;
-    if (startsProduction(scheduled.rule.action) && blackboard.isQueueBusy(scheduled.queue)) {
-        // its building is busy: nothing to check, and the same goes for every rule that waits for it
+    if (startsProduction(scheduled.rule.action) && !blackboard.isQueueIdle(scheduled.queue)) {
+        // its building is busy or missing: nothing to check, and the same goes for every rule that waits for it
         scheduled.didNothing = true;
         scheduled.blocked = RuleBlock::QUEUE;
         scheduled.inactive = std::to_underlying(scheduled.rule.throttle);
