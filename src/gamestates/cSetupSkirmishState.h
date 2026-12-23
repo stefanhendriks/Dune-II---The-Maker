@@ -18,6 +18,7 @@
 #include "utils/GraphicsID.hpp"
 #include "gameobjects/players/HouseID.hpp"
 #include "cGameState.h"
+#include "gamestates/SkirmishLauncher.hpp"
 struct sGameServices;
 #include "controls/cKeyboardEvent.h"
 #include "definitions.h"
@@ -51,15 +52,6 @@ class GuiWindow;
 struct s_DataCampaign;
 class cGameObjectContext;
 
-struct s_SkirmishPlayer {
-    bool bHuman;
-    bool bPlaying;
-    int startingUnits;
-    int iCredits;
-    houseID iHouse;
-    int team;
-};
-
 class cSetupSkirmishState : public cGameState {
 
 public:
@@ -90,6 +82,7 @@ private:
     cPreviewMaps* m_previewMaps = nullptr;
     Graphics* m_gfxinter = nullptr;
     cMouse *m_mouse = nullptr;
+    SkirmishLauncher m_launcher;
 
     s_SkirmishPlayer skirmishPlayer[MAX_PLAYERS] = {};
     
@@ -163,10 +156,8 @@ private:
     std::unique_ptr<GuiWindow> m_bottomBar;           // drawn after the player list
 
     // Functions
-    void prepareSkirmishGameToPlayAndTransitionToCombatState(int iSkirmishMap);
-
-    // Returns the starting-unit types that are allowed at the given tech level.
-    std::vector<unitTypeID> getEligibleStartingUnitTypes(int forTechLevel) const;
+    // the choices made on this screen, for the launcher
+    SkirmishSetup setup() const;
 
     void surpriseMe();
 

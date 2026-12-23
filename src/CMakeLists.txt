@@ -156,6 +156,7 @@ set(D2TM_SOURCES
     gamestates/cSelectMissionState.cpp
     gamestates/cSelectYourNextConquestState.cpp
     gamestates/cSetupSkirmishState.cpp
+    gamestates/SkirmishLauncher.cpp
     gamestates/cTellHouseState.cpp
     gamestates/cVideoState.cpp
     gamestates/cWinLoseState.cpp
