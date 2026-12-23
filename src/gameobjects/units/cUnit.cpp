@@ -2312,7 +2312,8 @@ void cUnit::reactToBeingShotByUnit(int iShotUnit)
     if (!getPlayer()->isHuman() && isHeadingForRepair()) return;
 
     // only act when we are doing 'nothing'...
-    if (isIdle()) {
+    // a unit without a weapon (harvester, MCV) gets no attack order, it keeps doing what it did
+    if (isIdle() && getUnitInfo().canAttackUnits) {
         // only auto attack back when it is not an airborn unit
         // note: guard state already takes care of scanning for air units and attacking them
         attackUnitUnlessAirborn(*unitWhoShotMe); // by default chase unit in case it is out of range
