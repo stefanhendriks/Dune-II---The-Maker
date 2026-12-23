@@ -210,10 +210,14 @@ const brains::AIRuleSet& cInfoContext::getSkirmishRules() const {
     return m_skirmishRules;
 }
 
-void cInfoContext::setSkirmishBrainRules(brains::AIRuleSet rules) {
-    m_skirmishBrainRules = std::move(rules);
+void cInfoContext::setSkirmishBrainRules(houseID house, brains::AIRuleSet rules) {
+    m_skirmishBrainRules[house] = std::move(rules);
 }
 
-const brains::AIRuleSet& cInfoContext::getSkirmishBrainRules() const {
-    return m_skirmishBrainRules;
+const brains::AIRuleSet& cInfoContext::getSkirmishBrainRules(houseID house) const {
+    auto found = m_skirmishBrainRules.find(house);
+    if (found == m_skirmishBrainRules.end()) {
+        found = m_skirmishBrainRules.find(houseID::ATREIDES);
+    }
+    return found != m_skirmishBrainRules.end() ? found->second : m_emptyRules;
 }

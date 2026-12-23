@@ -30,8 +30,8 @@ struct s_DataCampaign;
 
 namespace brains {
 
-// runs EmptyRules.brn, or, when asked for them, SkirmishBrainRules.brn or the campaign's CampaignRules<House>.brn of the
-// player's house
+// runs EmptyRules.brn, or, when asked for them, SkirmishRules<House>.brn or the campaign's CampaignRules<House>.brn of
+// the player's house
 class cPlayerBrainRules : public brains::cPlayerBrain {
 
 public:
