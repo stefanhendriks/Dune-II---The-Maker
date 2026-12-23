@@ -108,3 +108,36 @@ TEST_CASE("PerfLog: a game writes one row per player to a players file", "[perfl
     std::filesystem::current_path(previous);
     std::filesystem::remove_all(directory);
 }
+
+TEST_CASE("PerfLog: a game writes one row per rule to a rules file", "[perflog]") {
+    const auto previous = std::filesystem::current_path();
+    const auto directory = std::filesystem::temp_directory_path() / "d2tm_test_perflog_rules";
+    std::filesystem::remove_all(directory);
+    std::filesystem::create_directory(directory);
+    std::filesystem::current_path(directory);
+
+    perf::PerfLog log;
+    log.setSetup("Map", "a");
+    CHECK(log.ruleProfile("set", "rule") == nullptr); // no game yet
+    for (int game = 1; game <= 2; game++) {
+        log.useGameTime(game, false);
+        log.start(true);
+        log.ruleProfile("Skirmish", "build, windtrap")->addEval(50, true);
+        log.ruleProfile("Skirmish", "build, windtrap")->addEval(20, false);
+        log.ruleProfile("Skirmish", "build, windtrap")->fireCount++;
+        log.stop("timeout");
+    }
+
+    std::vector<std::filesystem::path> files;
+    for (const auto &entry : std::filesystem::directory_iterator(directory)) {
+        if (entry.path().filename().string().ends_with("_rules.csv")) files.push_back(entry.path());
+    }
+    REQUIRE(files.size() == 1);
+    const auto lines = readLines(files[0]);
+    REQUIRE(lines.size() == 3); // one header, one rule in two games: the counts start again each game
+    CHECK(lines[0].starts_with("run,game,result,brain,rule_set,rule,eval_count,"));
+    CHECK(lines[2].ends_with(",2,timeout,rules,\"Skirmish\",\"build, windtrap\",2,1,1,70,50,0,0"));
+
+    std::filesystem::current_path(previous);
+    std::filesystem::remove_all(directory);
+}

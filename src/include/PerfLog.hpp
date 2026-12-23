@@ -38,7 +38,7 @@
 // and adds a row once per whole second.
 // All games of one setup share one CSV file: a game appends its rows when it stops, with the run (start time of the
 // program), game number and result in the first columns.
-// Player results go to a second file, see addPlayerResult().
+// Player results and rule profiles go to files next to it, see addPlayerResult() and ruleProfile().
 // A part that did not run in a second has no row. Only for the main thread. Nothing is recorded until start().
 namespace perf {
 
@@ -93,6 +93,24 @@ inline std::string formatCounts(const std::map<std::string, int> &counts) {
     return text;
 }
 
+// what one rule of a rule file cost and did in a game
+struct RuleProfile {
+    std::uint64_t evalCount = 0; // WHEN tested
+    std::uint64_t trueCount = 0; // WHEN true
+    std::uint64_t fireCount = 0; // DO done
+    std::uint64_t totalNs = 0; // of testing the WHEN
+    std::uint64_t maxNs = 0; // the slowest single test
+    std::uint64_t blockedByChannel = 0; // another rule took the channel (or the worm had its order)
+    std::uint64_t blockedByQueue = 0; // due, but its building was busy: the WHEN was not tested
+
+    void addEval(std::uint64_t ns, bool holds) {
+        evalCount++;
+        trueCount += holds ? 1 : 0;
+        totalNs += ns;
+        maxNs = std::max(maxNs, ns);
+    }
+};
+
 class PerfLog {
 public:
     using Clock = std::chrono::steady_clock;
@@ -133,6 +151,7 @@ public:
         m_active = true;
         m_rows.clear();
         m_playerResults.clear();
+        m_ruleProfiles.clear();
         m_entries = {};
         // game time starts at zero with the game, so every game of an auto-test has the same seconds
         m_start = m_intervalStart = m_gameTime ? Clock::time_point{} : clockNow();
@@ -156,6 +175,12 @@ public:
         }
         m_rows.clear();
         writePlayerResults(result);
+        writeRuleProfiles(result);
+    }
+
+    // of the running game, goes to the rules file when it stops. nullptr without a game
+    RuleProfile *ruleProfile(const std::string &ruleSet, const std::string &rule) {
+        return m_active ? &m_ruleProfiles[{ruleSet, rule}] : nullptr;
     }
 
     // goes to the players file when the game stops
@@ -203,22 +228,42 @@ public:
     }
 
 private:
-    // one row per player per game, in a file next to the timings
-    void writePlayerResults(const std::string &result) {
-        if (m_playerResults.empty()) return;
+    // a file next to the timings, to append to; a new one gets the header
+    std::ofstream openBeside(const char *suffix, const char *header) const {
         std::filesystem::path path = m_path;
-        path.replace_filename(m_path.stem().string() + "_players.csv");
+        path.replace_filename(m_path.stem().string() + suffix);
         std::error_code error;
         const bool isNew = !std::filesystem::exists(path, error) || std::filesystem::file_size(path, error) == 0;
         std::ofstream file(path, std::ios::app);
         if (!file) {
-            Logger::warn(COMP_GAME, "PerfLog", "Could not open {}, the players of game {} are lost", path.string(), m_game);
+            Logger::warn(COMP_GAME, "PerfLog", "Could not open {}, the rows of game {} are lost", path.string(), m_game);
         }
         if (isNew) {
-            file << "run,game,result,game_time_s,brain,player,house,alive,winner,credits,units,buildings,harvesters,"
-                    "power_produced,power_used,units_built,units_lost,units_killed,buildings_built,buildings_lost,"
-                    "buildings_killed,spice_harvested,units_by_type,buildings_by_type\n";
+            file << header << '\n';
         }
+        return file;
+    }
+
+    // one row per rule per game, for all players with the same rules together
+    void writeRuleProfiles(const std::string &result) {
+        if (m_ruleProfiles.empty()) return;
+        std::ofstream file = openBeside("_rules.csv", "run,game,result,brain,rule_set,rule,eval_count,true_count,"
+                                        "fire_count,total_ns,max_ns,blocked_by_channel,blocked_by_queue");
+        for (const auto &[key, p] : m_ruleProfiles) {
+            file << std::format("{},{},{},{},\"{}\",\"{}\",{},{},{},{},{},{},{}\n", m_run, m_game, result, m_brain,
+                                key.first, key.second, p.evalCount, p.trueCount, p.fireCount, p.totalNs, p.maxNs,
+                                p.blockedByChannel, p.blockedByQueue);
+        }
+        m_ruleProfiles.clear();
+    }
+
+    // one row per player per game, in a file next to the timings
+    void writePlayerResults(const std::string &result) {
+        if (m_playerResults.empty()) return;
+        std::ofstream file = openBeside("_players.csv", "run,game,result,game_time_s,brain,player,house,alive,winner,"
+                                        "credits,units,buildings,harvesters,power_produced,power_used,units_built,"
+                                        "units_lost,units_killed,buildings_built,buildings_lost,buildings_killed,"
+                                        "spice_harvested,units_by_type,buildings_by_type");
         for (const auto &[p, gameTime] : m_playerResults) {
             const bool winner = result == std::format("p{}-won", p.player);
             file << std::format("{},{},{},{},{},{},{},{:d},{:d},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}\n",
@@ -243,6 +288,7 @@ private:
     std::array<std::array<Entry, static_cast<int>(Part::COUNT)>, PLAYERS + 1> m_entries{};
     std::vector<std::string> m_rows; // of the running game, written when it stops
     std::vector<std::pair<PlayerResult, std::chrono::seconds>> m_playerResults; // same
+    std::map<std::pair<std::string, std::string>, RuleProfile> m_ruleProfiles; // same, by rule set and rule name
     bool m_active = false;
     int m_game = 0;
     std::string m_run;
