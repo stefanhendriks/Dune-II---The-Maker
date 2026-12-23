@@ -27,6 +27,8 @@ extra_harvester = 0
 ideal_orni = 0
 ; TRUE once the light factory, radar and heavy factory stand (or are not offered)
 basics = FALSE
+; TRUE once the first carry-all is on its way or flying
+first_carryall = FALSE
 
 ; alarms
 base_attacked = FALSE
@@ -510,6 +512,20 @@ THROTTLE 5
 WHEN economy IS 2 AND count_unit(HARVESTER) < count_building(REFINERY) * 2 AND NOT is_training_unit(HARVESTER) AND factory_idle(HEAVYFACTORY)
 DO train_unit(HARVESTER)
 PRIORITY 6
+COOLDOWN 10
+THROTTLE 5
+
+[Rule: The first carry-all is on its way]
+WHEN first_carryall IS FALSE AND (0 < count_unit(CARRYALL) OR is_training_unit(CARRYALL))
+DO SET first_carryall TO TRUE
+PRIORITY 7
+COOLDOWN 10
+THROTTLE 5
+
+[Rule: First carry-all as soon as the hi-tech exists]
+WHEN first_carryall IS FALSE AND count_unit(CARRYALL) < 1 AND NOT is_training_unit(CARRYALL) AND factory_idle(HIGHTECH)
+DO train_unit(CARRYALL)
+PRIORITY 7
 COOLDOWN 10
 THROTTLE 5
 
