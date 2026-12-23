@@ -4001,14 +4001,14 @@ TEST_CASE("Build queues - the rules of a busy queue wait together for the lowest
     brains::AIRuleRunner runner(queueRules());
     brains::ScriptMemory memory;
 
-    tick(runner, blackboard, commander, 1, false, &memory); // the first tick: the rules start with a random rest
-    blackboard.busyQueues.clear();
-    tick(runner, blackboard, commander, 1, false, &memory);
-    // the tank (THROTTLE 3) and the launcher (THROTTLE 2) both wait the 2 ticks of the lowest throttle
+    // busy: the tank (THROTTLE 3) and the launcher (THROTTLE 2) wait together for the lowest throttle
+    tick(runner, blackboard, commander, 6, false, &memory);
     CHECK(std::ranges::count(commander.trained, unitTypeID::TANK) == 0);
     CHECK(std::ranges::count(commander.trained, unitTypeID::LAUNCHER) == 0);
 
-    tick(runner, blackboard, commander, 2, false, &memory);
+    // the building is idle again: the queue wakes and the first rule that can act does, on time
+    blackboard.busyQueues.clear();
+    tick(runner, blackboard, commander, 1, false, &memory);
     CHECK(std::ranges::count(commander.trained, unitTypeID::TANK) == 1);
 }
 
@@ -4055,4 +4055,72 @@ TEST_CASE("CreditReservation - what started in this tick is spent until the next
     reservation.newTick();
     CHECK(reservation.committed() == 0);
     CHECK(reservation.allows(1000, 999, brains::BuildItem{structureID::PALACE}));
+}
+TEST_CASE("Build queues - a queue in which no rule started something sleeps until an event wakes it", "[ai][queue]")
+{
+    FakeBlackboard blackboard;
+    FakeCommander commander;
+    setUpFactories(blackboard);
+    brains::AIRuleRunner runner(rulesFrom(
+        "[StateVariables]\ngo = 0\n"
+        "[Rule: Tank]\nWHEN go IS 1\nDO train_unit(TANK)\nPRIORITY 5\nCOOLDOWN 4\nTHROTTLE 5\n"
+        "[Rule: Launcher]\nWHEN go IS 1\nDO train_unit(LAUNCHER)\nPRIORITY 4\nCOOLDOWN 4\nTHROTTLE 5\n"));
+    brains::ScriptMemory memory;
+
+    tick(runner, blackboard, commander, 1, false, &memory); // nothing holds: the queue sleeps
+    memory.setVar("go", brains::ScriptValue{1});
+    tick(runner, blackboard, commander, 2, false, &memory);
+    CHECK(commander.trained.empty());
+
+    runner.wakeQueues();
+    tick(runner, blackboard, commander, 1, false, &memory);
+    CHECK(commander.trained == std::vector<unitTypeID>{unitTypeID::TANK});
+}
+
+TEST_CASE("Build queues - without an event a sleeping queue is checked again after its THROTTLE", "[ai][queue]")
+{
+    FakeBlackboard blackboard;
+    FakeCommander commander;
+    setUpFactories(blackboard);
+    brains::AIRuleRunner runner(rulesFrom(
+        "[StateVariables]\ngo = 0\n"
+        "[Rule: Tank]\nWHEN go IS 1\nDO train_unit(TANK)\nPRIORITY 5\nCOOLDOWN 4\nTHROTTLE 5\n"));
+    brains::ScriptMemory memory;
+
+    tick(runner, blackboard, commander, 1, false, &memory);
+    memory.setVar("go", brains::ScriptValue{1});
+    tick(runner, blackboard, commander, 4, false, &memory);
+    CHECK(commander.trained.empty());
+    tick(runner, blackboard, commander, 2, false, &memory);
+    CHECK(commander.trained == std::vector<unitTypeID>{unitTypeID::TANK});
+}
+
+TEST_CASE("Build queues - a wake does not cut a COOLDOWN short", "[ai][queue]")
+{
+    FakeBlackboard blackboard;
+    FakeCommander commander;
+    setUpFactories(blackboard);
+    brains::AIRuleRunner runner(rulesFrom(
+        "[Rule: Tank]\nWHEN 0 < 1\nDO train_unit(TANK)\nPRIORITY 5\nCOOLDOWN 10\nTHROTTLE 2\n"));
+
+    tick(runner, blackboard, commander, 1, false);
+    CHECK(commander.trained.size() == 1);
+    runner.wakeQueues();
+    tick(runner, blackboard, commander, 5, false);
+    CHECK(commander.trained.size() == 1);
+}
+
+TEST_CASE("Build queues - a building that becomes idle wakes its queue", "[ai][queue]")
+{
+    FakeBlackboard blackboard;
+    FakeCommander commander;
+    setUpFactories(blackboard);
+    blackboard.busyQueues = {BuildQueue::HEAVY_FACTORY};
+    brains::AIRuleRunner runner(rulesFrom(
+        "[Rule: Tank]\nWHEN 0 < 1\nDO train_unit(TANK)\nPRIORITY 5\nCOOLDOWN 4\nTHROTTLE 5\n"));
+
+    tick(runner, blackboard, commander, 2, false); // busy: the rule waits its THROTTLE
+    blackboard.busyQueues.clear();
+    tick(runner, blackboard, commander, 1, false);
+    CHECK(commander.trained == std::vector<unitTypeID>{unitTypeID::TANK});
 }
