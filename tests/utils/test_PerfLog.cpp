@@ -75,3 +75,36 @@ TEST_CASE("PerfLog: games of the same setup share one file", "[perflog]") {
     std::filesystem::current_path(previous);
     std::filesystem::remove_all(directory);
 }
+
+TEST_CASE("PerfLog: a game writes one row per player to a players file", "[perflog]") {
+    const auto previous = std::filesystem::current_path();
+    const auto directory = std::filesystem::temp_directory_path() / "d2tm_test_perflog_players";
+    std::filesystem::remove_all(directory);
+    std::filesystem::create_directory(directory);
+    std::filesystem::current_path(directory);
+
+    perf::PerfLog log;
+    log.setSetup("Map", "a");
+    for (int game = 1; game <= 2; game++) {
+        log.useGameTime(game, false);
+        log.start(true);
+        log.addPlayerResult({.player = 1, .house = "Ordos", .alive = true, .credits = 500, .units = 3,
+                             .unitsByType = {{"Trike", 2}, {"Quad", 1}}}, std::chrono::seconds(90));
+        log.addPlayerResult({.player = 2, .house = "Atreides"}, std::chrono::seconds(90));
+        log.stop("p1-won");
+    }
+
+    std::vector<std::filesystem::path> files;
+    for (const auto &entry : std::filesystem::directory_iterator(directory)) {
+        if (entry.path().filename().string().ends_with("_players.csv")) files.push_back(entry.path());
+    }
+    REQUIRE(files.size() == 1);
+    const auto lines = readLines(files[0]);
+    REQUIRE(lines.size() == 5); // one header, two players in two games
+    CHECK(lines[0].starts_with("run,game,result,game_time_s,brain,player,house,alive,winner,credits,units,buildings,"));
+    CHECK(lines[1].ends_with(",1,p1-won,90,rules,1,Ordos,1,1,500,3,0,0,0,0,0,0,0,0,0,0,0,Quad:1;Trike:2,"));
+    CHECK(lines[2].find(",rules,2,Atreides,0,0,") != std::string::npos);
+
+    std::filesystem::current_path(previous);
+    std::filesystem::remove_all(directory);
+}

@@ -755,7 +755,50 @@ void cGame::runAutoTest(cSetupSkirmishState &setup)
         }
         Logger::info(COMP_GAME, "runAutoTest", "Game {} ended: {} after {} s game time{}", game, result, (now - start) / 1000,
                      m_gameSettings->isAutoTestNoDraw() ? " (nodraw)" : "");
+        addPlayerResults(std::chrono::seconds((now - start) / 1000));
         perfLog.stop(result);
+    }
+}
+
+/**
+ * Hands the state of every computer player of the game that just ended to the PerfLog
+ */
+void cGame::addPlayerResults(std::chrono::seconds gameTime)
+{
+    // the statistics have the house from the start of the game, a defeated player loses it
+    const MissionStats stats = m_missionStatsCollector->snapshot(gameTime.count());
+    for (int p = 1; p < AI_CPU5; p++) {
+        const PlayerMissionStats &playerStats = stats.players[p];
+        if (playerStats.house == houseID::GENERALHOUSE) continue; // did not play
+
+        cPlayer *player = m_gameObjectsContext->getPlayer(p);
+        perf::PlayerResult result{
+            .player = p,
+            .house = cPlayer::getHouseNameForId(playerStats.house),
+            .alive = player->isAlive(),
+            .credits = player->getCredits(),
+            .powerProduced = player->getPowerProduced(),
+            .powerUsed = player->getPowerUsage(),
+            .unitsBuilt = playerStats.unitsBuilt,
+            .unitsLost = playerStats.unitsLost,
+            .unitsKilled = playerStats.unitsDestroyed,
+            .structuresBuilt = playerStats.structuresBuilt,
+            .structuresLost = playerStats.structuresLost,
+            .structuresKilled = playerStats.structuresDestroyed,
+            .spiceHarvested = playerStats.spiceHarvested,
+        };
+        for (const int id : player->getAllMyUnits()) {
+            const unitTypeID type = m_gameObjectsContext->getUnit(id)->iType;
+            result.units++;
+            if (type == unitTypeID::HARVESTER) result.harvesters++;
+            result.unitsByType[m_infoContext->getUnitInfo(type).name]++;
+        }
+        for (const int id : player->getAllMyStructuresAsId()) {
+            const structureID type = m_gameObjectsContext->getStructure(id)->getType();
+            result.structures++;
+            result.structuresByType[m_infoContext->getStructureInfo(type).name]++;
+        }
+        perf::PerfLog::instance().addPlayerResult(result, gameTime);
     }
 }
 

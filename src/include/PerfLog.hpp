@@ -26,16 +26,19 @@
 #include <filesystem>
 #include <format>
 #include <fstream>
+#include <map>
 #include <optional>
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <utility>
 #include <vector>
 
 // CPU time measurement of a skirmish: PerfScope times a piece of code, PerfLog adds the times up per player and part
 // and adds a row once per whole second.
 // All games of one setup share one CSV file: a game appends its rows when it stops, with the run (start time of the
 // program), game number and result in the first columns.
+// Player results go to a second file, see addPlayerResult().
 // A part that did not run in a second has no row. Only for the main thread. Nothing is recorded until start().
 namespace perf {
 
@@ -58,6 +61,37 @@ struct Context {
     int units = 0;
     int structures = 0;
 };
+
+// how a player stood when a game ended
+struct PlayerResult {
+    int player = 0;
+    std::string house;
+    bool alive = false;
+    int credits = 0;
+    int units = 0;
+    int structures = 0;
+    int harvesters = 0;
+    int powerProduced = 0;
+    int powerUsed = 0;
+    int unitsBuilt = 0;
+    int unitsLost = 0;
+    int unitsKilled = 0;
+    int structuresBuilt = 0;
+    int structuresLost = 0;
+    int structuresKilled = 0;
+    int spiceHarvested = 0;
+    std::map<std::string, int> unitsByType{};
+    std::map<std::string, int> structuresByType{};
+};
+
+// "Quad:3;Trike:2", one CSV column
+inline std::string formatCounts(const std::map<std::string, int> &counts) {
+    std::string text;
+    for (const auto &[name, count] : counts) {
+        text += std::format("{}{}:{}", text.empty() ? "" : ";", name, count);
+    }
+    return text;
+}
 
 class PerfLog {
 public:
@@ -98,6 +132,7 @@ public:
         m_game = m_gameNumber.value_or(m_game + 1);
         m_active = true;
         m_rows.clear();
+        m_playerResults.clear();
         m_entries = {};
         // game time starts at zero with the game, so every game of an auto-test has the same seconds
         m_start = m_intervalStart = m_gameTime ? Clock::time_point{} : clockNow();
@@ -120,6 +155,12 @@ public:
             file << std::format("{},{},{},{}\n", m_run, m_game, result, row);
         }
         m_rows.clear();
+        writePlayerResults(result);
+    }
+
+    // goes to the players file when the game stops
+    void addPlayerResult(const PlayerResult &player, std::chrono::seconds gameTime) {
+        if (m_active) m_playerResults.emplace_back(player, gameTime);
     }
 
     // for a simulation that runs faster than real time: the rows get this game number, and elapsed_s
@@ -162,6 +203,34 @@ public:
     }
 
 private:
+    // one row per player per game, in a file next to the timings
+    void writePlayerResults(const std::string &result) {
+        if (m_playerResults.empty()) return;
+        std::filesystem::path path = m_path;
+        path.replace_filename(m_path.stem().string() + "_players.csv");
+        std::error_code error;
+        const bool isNew = !std::filesystem::exists(path, error) || std::filesystem::file_size(path, error) == 0;
+        std::ofstream file(path, std::ios::app);
+        if (!file) {
+            Logger::warn(COMP_GAME, "PerfLog", "Could not open {}, the players of game {} are lost", path.string(), m_game);
+        }
+        if (isNew) {
+            file << "run,game,result,game_time_s,brain,player,house,alive,winner,credits,units,buildings,harvesters,"
+                    "power_produced,power_used,units_built,units_lost,units_killed,buildings_built,buildings_lost,"
+                    "buildings_killed,spice_harvested,units_by_type,buildings_by_type\n";
+        }
+        for (const auto &[p, gameTime] : m_playerResults) {
+            const bool winner = result == std::format("p{}-won", p.player);
+            file << std::format("{},{},{},{},{},{},{},{:d},{:d},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}\n",
+                                m_run, m_game, result, gameTime.count(), m_brain, p.player, p.house, p.alive, winner,
+                                p.credits, p.units, p.structures, p.harvesters, p.powerProduced, p.powerUsed,
+                                p.unitsBuilt, p.unitsLost, p.unitsKilled, p.structuresBuilt, p.structuresLost,
+                                p.structuresKilled, p.spiceHarvested, formatCounts(p.unitsByType),
+                                formatCounts(p.structuresByType));
+        }
+        m_playerResults.clear();
+    }
+
     Clock::time_point clockNow() const { return m_gameTime.value_or(Clock::now()); }
 
     struct Entry {
@@ -173,6 +242,7 @@ private:
 
     std::array<std::array<Entry, static_cast<int>(Part::COUNT)>, PLAYERS + 1> m_entries{};
     std::vector<std::string> m_rows; // of the running game, written when it stops
+    std::vector<std::pair<PlayerResult, std::chrono::seconds>> m_playerResults; // same
     bool m_active = false;
     int m_game = 0;
     std::string m_run;

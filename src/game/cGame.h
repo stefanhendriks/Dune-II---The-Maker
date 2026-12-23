@@ -144,6 +144,7 @@ public:
     void loadScenario();
 
     void runAutoTest(cSetupSkirmishState &setup);
+    void addPlayerResults(std::chrono::seconds gameTime);
     void run();			            // run the game (MAIN LOOP)
 
     void initiateFadingOut();        // fade out with current screen_bmp, this is a little game loop itself!
