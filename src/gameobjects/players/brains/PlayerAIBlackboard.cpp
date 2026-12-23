@@ -93,7 +93,7 @@ PlayerAIBlackboard::PlayerAIBlackboard(cPlayer *player, cGameObjectContext *obje
 
 int PlayerAIBlackboard::money() const
 {
-    return m_player->getCredits();
+    return m_player->getCredits() - m_reservation.committed();
 }
 
 int PlayerAIBlackboard::reservedMoney() const
@@ -195,6 +195,43 @@ bool PlayerAIBlackboard::isConstructionYardIdle() const
 {
     return m_player->hasAtleastOneStructure(structureID::CONSTYARD) &&
            isLineFree(*m_player, eListType::LIST_CONSTYARD, SUBLIST_CONSTYARD);
+}
+
+BuildQueue PlayerAIBlackboard::queueOf(unitTypeID type) const
+{
+    // the same lists as isFactoryIdle(): the sidebar list and sublist are what makes a building busy
+    const s_UnitInfo &info = m_player->getInfos()->getUnitInfo(type);
+    if (info.listType == eListType::LIST_FOOT_UNITS) {
+        if (info.subListId == SUBLIST_INFANTRY) return BuildQueue::BARRACKS;
+        if (info.subListId == SUBLIST_TROOPERS) return BuildQueue::WOR;
+    } else if (info.listType == eListType::LIST_UNITS) {
+        if (info.subListId == SUBLIST_LIGHTFCTRY) return BuildQueue::LIGHT_FACTORY;
+        if (info.subListId == SUBLIST_HEAVYFCTRY) return BuildQueue::HEAVY_FACTORY;
+        if (info.subListId == SUBLIST_HIGHTECH) return BuildQueue::HIGHTECH;
+    }
+    return BuildQueue::GENERAL;
+}
+
+bool PlayerAIBlackboard::isQueueBusy(BuildQueue queue) const
+{
+    switch (queue) {
+        case BuildQueue::CONSTRUCTION_YARD:
+            return m_player->hasAtleastOneStructure(structureID::CONSTYARD) && !isConstructionYardIdle();
+        case BuildQueue::HEAVY_FACTORY:
+            return m_player->hasAtleastOneStructure(structureID::HEAVYFACTORY) && !isFactoryIdle(structureID::HEAVYFACTORY);
+        case BuildQueue::LIGHT_FACTORY:
+            return m_player->hasAtleastOneStructure(structureID::LIGHTFACTORY) && !isFactoryIdle(structureID::LIGHTFACTORY);
+        case BuildQueue::WOR:
+            return m_player->hasAtleastOneStructure(structureID::WOR) && !isFactoryIdle(structureID::WOR);
+        case BuildQueue::BARRACKS:
+            return m_player->hasAtleastOneStructure(structureID::BARRACKS) && !isFactoryIdle(structureID::BARRACKS);
+        case BuildQueue::HIGHTECH:
+            return m_player->hasAtleastOneStructure(structureID::HIGHTECH) && !isFactoryIdle(structureID::HIGHTECH);
+        case BuildQueue::GENERAL:
+        case BuildQueue::STARPORT:
+            return false;
+    }
+    return false;
 }
 
 bool PlayerAIBlackboard::isFactoryIdle(structureID factory) const

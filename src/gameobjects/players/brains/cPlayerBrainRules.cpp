@@ -64,6 +64,7 @@ void cPlayerBrainRules::think()
     m_brainTicks++;
     thinkUnitsEjectedFromRepair();
     m_sensors.think(m_scriptMemory);
+    m_reservation.newTick();
     m_ruleRunner.think(*m_blackboard, m_scriptMemory, *m_commander, true);
 }
 

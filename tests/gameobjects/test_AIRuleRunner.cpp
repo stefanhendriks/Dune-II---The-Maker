@@ -71,6 +71,8 @@ struct FakeBlackboard : brains::AIBlackboard {
     std::set<brains::SquadId> squadTargets;
     std::set<brains::SquadId> arrived;
     bool starportOpen = false;
+    std::map<unitTypeID, brains::BuildQueue> unitQueues; // a unit that is not in it has the GENERAL queue
+    std::set<brains::BuildQueue> busyQueues;
     mutable int randomBelow = 0; // the number randomNumberBelow() was last asked for
 
     bool starportAcceptsOrders() const override { return starportOpen; }
@@ -82,6 +84,8 @@ struct FakeBlackboard : brains::AIBlackboard {
     bool isFactoryIdle(structureID factory) const override { return idleFactories.contains(factory); }
     std::map<structureID, int> drains;
     int powerDrain(structureID type) const override { return drains.contains(type) ? drains.at(type) : 0; }
+    brains::BuildQueue queueOf(unitTypeID type) const override { return unitQueues.contains(type) ? unitQueues.at(type) : brains::BuildQueue::GENERAL; }
+    bool isQueueBusy(brains::BuildQueue queue) const override { return busyQueues.contains(queue); }
     int lostStructureCount(structureID type) const override { return lost.contains(type) ? lost.at(type) : 0; }
     bool hasLostStructure() const override { return std::ranges::any_of(lost, [](const auto &entry) { return entry.second > 0; }); }
     structureID awaitingType = structureID::WINDTRAP;
@@ -164,7 +168,7 @@ struct FakeCommander : brains::AICommander {
     void createSandworm(CellId cell) override { created.push_back(cell); }
     bool trainUnit(unitTypeID type) override
     {
-        if (!canDo) return false;
+        if (!canDo || cannotTrain.contains(type)) return false;
         trained.push_back(type);
         return true;
     }
@@ -302,6 +306,7 @@ struct FakeCommander : brains::AICommander {
     bool canDo = true;    // false: train_unit() and place_structure() do nothing
     bool canBuild = true; // false: build_structure() does nothing
     std::set<structureID> cannotBuild; // build_structure() does nothing for these
+    std::set<unitTypeID> cannotTrain; // train_unit() does nothing for these
 
     std::vector<unitTypeID> trained;
     std::vector<structureID> built;
@@ -2208,11 +2213,11 @@ TEST_CASE("Shipped skirmish rules - a roll on which nothing can be ordered is no
     rules.commander.starportOffers = {};
     rules.ticks(2); // the lucky roll finds nothing offered
     REQUIRE(rules.commander.ordered.empty());
-    REQUIRE(rules.memory.getVar("starport_roll") == brains::ScriptValue{100});
 
     rules.commander.starportOffers = {unitTypeID::QUAD};
     rules.ticks(14);
     REQUIRE(rules.commander.ordered.empty());
+    REQUIRE(rules.memory.getVar("starport_roll") == brains::ScriptValue{100}); // forgotten, the throttle of the rule aside
     rules.ticks(1);
     REQUIRE(rules.commander.ordered == std::vector<unitTypeID>{unitTypeID::QUAD});
 }
@@ -3876,4 +3881,155 @@ TEST_CASE("Shipped rules - every rule that is not about a worm has a THROTTLE of
     for (const brains::AIRule &rule : loadedShippedRules("SandwormRules.brn").rules) {
         CHECK(std::to_underlying(rule.throttle) == 0); // the rules of a worm have no THROTTLE
     }
+}
+
+namespace {
+
+using brains::BuildQueue;
+
+// two rules for the same factory, a third for another one
+brains::AIRuleSet queueRules()
+{
+    return rulesFrom(
+        "[Rule: Tank]\nWHEN 0 < 1\nDO train_unit(TANK)\nPRIORITY 5\nCOOLDOWN 4\nTHROTTLE 3\n"
+        "[Rule: Launcher]\nWHEN 0 < 1\nDO train_unit(LAUNCHER)\nPRIORITY 4\nCOOLDOWN 4\nTHROTTLE 2\n"
+        "[Rule: Quad]\nWHEN 0 < 1\nDO train_unit(QUAD)\nPRIORITY 1\nCOOLDOWN 4\nTHROTTLE 5\n");
+}
+
+void setUpFactories(FakeBlackboard &blackboard)
+{
+    blackboard.unitQueues = {{unitTypeID::TANK, BuildQueue::HEAVY_FACTORY},
+                             {unitTypeID::LAUNCHER, BuildQueue::HEAVY_FACTORY},
+                             {unitTypeID::QUAD, BuildQueue::LIGHT_FACTORY}};
+}
+
+}
+
+TEST_CASE("Build queues - a rule that starts something ends the walk through its queue for this tick", "[ai][queue]")
+{
+    FakeBlackboard blackboard;
+    FakeCommander commander;
+    setUpFactories(blackboard);
+    brains::AIRuleRunner runner(queueRules());
+
+    tick(runner, blackboard, commander, 1, false);
+
+    // the tank and the quad, each from its own factory; the launcher would find the heavy factory busy
+    CHECK(std::ranges::count(commander.trained, unitTypeID::TANK) == 1);
+    CHECK(std::ranges::count(commander.trained, unitTypeID::QUAD) == 1);
+    CHECK(std::ranges::count(commander.trained, unitTypeID::LAUNCHER) == 0);
+}
+
+TEST_CASE("Build queues - the queues go in a fixed order, whatever the PRIORITY of their rules", "[ai][queue]")
+{
+    FakeBlackboard blackboard;
+    FakeCommander commander;
+    blackboard.unitQueues = {{unitTypeID::TANK, BuildQueue::HEAVY_FACTORY}, {unitTypeID::QUAD, BuildQueue::LIGHT_FACTORY}};
+    brains::AIRuleRunner runner(rulesFrom(
+        "[StateVariables]\ngo = 0\n"
+        "[Rule: Quad]\nWHEN 0 < 1\nDO train_unit(QUAD)\nPRIORITY 100\nCOOLDOWN 4\n"
+        "[Rule: Tank]\nWHEN 0 < 1\nDO train_unit(TANK)\nPRIORITY 1\nCOOLDOWN 4\n"
+        "[Rule: Yard]\nWHEN go IS 1\nDO build_structure(WINDTRAP)\nPRIORITY 1\nCOOLDOWN 4\n"
+        "[Rule: Start]\nWHEN 0 < 1\nDO SET go TO 1\nPRIORITY 1\nCOOLDOWN 4\n"));
+
+    tick(runner, blackboard, commander, 1, false);
+
+    CHECK(commander.trained == std::vector<unitTypeID>{unitTypeID::TANK, unitTypeID::QUAD});
+    // the general rule (SET) goes first, so the yard rule that reads it can act in the same tick
+    CHECK(commander.built == std::vector<structureID>{structureID::WINDTRAP});
+}
+
+TEST_CASE("Build queues - a rule that fails for its own reason lets the next rule of the queue try", "[ai][queue]")
+{
+    FakeBlackboard blackboard;
+    FakeCommander commander;
+    setUpFactories(blackboard);
+    commander.cannotTrain = {unitTypeID::TANK}; // the player can not pay for it
+    brains::AIRuleRunner runner(queueRules());
+
+    tick(runner, blackboard, commander, 1, false);
+
+    CHECK(std::ranges::count(commander.trained, unitTypeID::LAUNCHER) == 1);
+}
+
+TEST_CASE("Build queues - a busy building stops its rules without a check, the others go on", "[ai][queue]")
+{
+    FakeBlackboard blackboard;
+    FakeCommander commander;
+    setUpFactories(blackboard);
+    blackboard.busyQueues = {BuildQueue::HEAVY_FACTORY};
+    brains::AIRuleRunner runner(queueRules());
+
+    tick(runner, blackboard, commander, 1, false);
+
+    CHECK(commander.trained == std::vector<unitTypeID>{unitTypeID::QUAD});
+    for (const auto &rule : runner.snapshot(brains::ScriptMemory{}).rules) {
+        // the first rule of the queue found it busy, the rest was not even asked
+        CHECK((rule.name == "Tank") == (rule.blocked == brains::RuleBlock::QUEUE));
+    }
+}
+
+TEST_CASE("Build queues - the rules of a busy queue wait together for the lowest THROTTLE of the queue", "[ai][queue]")
+{
+    FakeBlackboard blackboard;
+    FakeCommander commander;
+    setUpFactories(blackboard);
+    blackboard.busyQueues = {BuildQueue::HEAVY_FACTORY};
+    brains::AIRuleRunner runner(queueRules());
+    brains::ScriptMemory memory;
+
+    tick(runner, blackboard, commander, 1, false, &memory); // the first tick: the rules start with a random rest
+    blackboard.busyQueues.clear();
+    tick(runner, blackboard, commander, 1, false, &memory);
+    // the tank (THROTTLE 3) and the launcher (THROTTLE 2) both wait the 2 ticks of the lowest throttle
+    CHECK(std::ranges::count(commander.trained, unitTypeID::TANK) == 0);
+    CHECK(std::ranges::count(commander.trained, unitTypeID::LAUNCHER) == 0);
+
+    tick(runner, blackboard, commander, 2, false, &memory);
+    CHECK(std::ranges::count(commander.trained, unitTypeID::TANK) == 1);
+}
+
+TEST_CASE("Build queues - place_structure does not wait for a free construction yard", "[ai][queue]")
+{
+    FakeBlackboard blackboard;
+    FakeCommander commander;
+    blackboard.busyQueues = {BuildQueue::CONSTRUCTION_YARD};
+    brains::AIRuleRunner runner(rulesFrom(
+        "[Rule: Build]\nWHEN 0 < 1\nDO build_structure(WINDTRAP)\nPRIORITY 9\nCOOLDOWN 4\n"
+        "[Rule: Place]\nWHEN 0 < 1\nDO place_structure()\nPRIORITY 1\nCOOLDOWN 4\n"));
+
+    tick(runner, blackboard, commander, 1, false);
+
+    CHECK(commander.built.empty());
+    CHECK(commander.placed == 1);
+}
+
+TEST_CASE("Build queues - a unit without a factory in its queue does not stop the other rules", "[ai][queue]")
+{
+    FakeBlackboard blackboard;
+    FakeCommander commander;
+    brains::AIRuleRunner runner(queueRules()); // the units have no queue: GENERAL
+
+    tick(runner, blackboard, commander, 1, false);
+
+    CHECK(commander.trained.size() == 3);
+}
+
+TEST_CASE("CreditReservation - what started in this tick is spent until the next tick", "[ai][reserve]")
+{
+    brains::CreditReservation reservation;
+
+    CHECK(reservation.allows(1000, 600));
+    reservation.commit(600);
+    CHECK(reservation.committed() == 600);
+    CHECK_FALSE(reservation.allows(1000, 600));
+    CHECK(reservation.allows(1000, 400));
+
+    // the item that has the reservation cannot spend credits that are gone
+    reservation.reserve(brains::BuildItem{structureID::PALACE}, 999);
+    CHECK_FALSE(reservation.allows(1000, 999, brains::BuildItem{structureID::PALACE}));
+
+    reservation.newTick();
+    CHECK(reservation.committed() == 0);
+    CHECK(reservation.allows(1000, 999, brains::BuildItem{structureID::PALACE}));
 }

@@ -62,6 +62,7 @@ bool PlayerAICommander::trainUnit(unitTypeID type)
     if (!m_reservation.allows(m_player->getCredits(), m_player->getInfos()->getUnitInfo(type).cost, type)) return false;
 
     m_player->startBuildingUnit(type);
+    m_reservation.commit(m_player->getInfos()->getUnitInfo(type).cost);
     m_reservation.onStarted(type);
     return true;
 }
@@ -72,6 +73,7 @@ bool PlayerAICommander::buildStructure(structureID type)
     if (!m_reservation.allows(m_player->getCredits(), m_player->getInfos()->getStructureInfo(type).cost, type)) return false;
 
     m_player->startBuildingStructure(type);
+    m_reservation.commit(m_player->getInfos()->getStructureInfo(type).cost);
     m_reservation.onStarted(type);
     return true;
 }
@@ -180,6 +182,7 @@ bool PlayerAICommander::startUpgrade(upgradeTypeID type)
 
     const bool started = m_player->startUpgrading(std::to_underlying(type));
     if (started) {
+        m_reservation.commit(m_player->getInfos()->getUpgradeInfo(type).cost);
         m_player->log(std::format("PlayerAICommander::startUpgrade(): started upgrade [{}]", type));
     }
     return started;

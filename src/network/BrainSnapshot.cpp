@@ -57,6 +57,8 @@ const char *blockedName(brains::RuleBlock blocked)
     switch (blocked) {
         case brains::RuleBlock::NONE:
             return "";
+        case brains::RuleBlock::QUEUE:
+            return "queue";
         case brains::RuleBlock::CHANNEL:
             return "channel";
         case brains::RuleBlock::COMMANDER:
