@@ -173,6 +173,7 @@ For the brain of a player (`cPlayerBrainRules`, and the skirmish brain for `Skir
 | `idle_unit_count(<unit>)` | Units of that type that stand idle, can move and are in no squad: the ones `assign_unit()` can take. |
 | `unassigned_unit_count(<unit>)` | Living units of that type that the player has and that are in no squad, whatever they are doing. Unlike `idle_unit_count()` it also counts units that are busy or can not move, so it is never smaller. |
 | `enemy_detected()` | TRUE once the player has seen an enemy unit or structure, or an enemy has seen something of the player (sandworms do not count). It stays TRUE. |
+| `enemy_base_found()` | TRUE while the player has explored a structure of an enemy that still stands (walls and slabs do not count). FALSE again when all it has seen is destroyed. Use it to keep scouting until there is a base to attack. |
 | `squad_has_target(<number or template>)` | TRUE when the squad has a target. |
 | `squad_arrived(<number or template>)` | TRUE when an idle unit of the squad is within 4 cells of its target, or a moving one within 2. |
 | `squad_complete(<template>)` | TRUE when the squad of the template has every unit of its composition. See [Squad templates](#squad-templates). |

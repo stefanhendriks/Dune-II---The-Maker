@@ -243,6 +243,7 @@ TEST_CASE("AIRulesLoader reads the functions about buildings and units", "[ai][r
     CHECK(loads("construction_yard_idle() AND NOT is_building_structure(WINDTRAP)"));
     CHECK(loads("lost_structure_count(WINDTRAP) < 1 AND structure_awaiting_placement(WINDTRAP)"));
     CHECK(loads("NOT enemy_detected()"));
+    CHECK(loads("NOT enemy_base_found()"));
     CHECK(loads("factory_idle(WOR) AND NOT is_training_unit(TROOPER) IS FALSE"));
     CHECK(loads("can_afford_entity(WINDTRAP) AND can_afford_entity(TRIKE) IS TRUE"));
     CHECK(loads("factory_idle(HIGHTECH) AND NOT is_training_unit(CARRYALL) AND NOT is_training_unit(ORNITHOPTER)"));

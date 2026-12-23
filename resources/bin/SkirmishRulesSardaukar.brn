@@ -638,24 +638,20 @@ THROTTLE 5
 ; ---------------------------------------------------------------------------------------------------------------
 ; Scouting and the guard (squad 5: one quad and two tanks that stay home).
 ; ---------------------------------------------------------------------------------------------------------------
+; Scouting goes on until a structure of an enemy is found. A second scout type joins in, and a
+; spare is trained when squads hold all of a type.
 [Rule: Train a $u to scout]
-FOR u IN TRIKE
-WHEN NOT enemy_detected() AND count_unit($u) < 1 AND NOT is_training_unit($u) AND factory_idle(LIGHTFACTORY)
+FOR u IN TRIKE, QUAD
+WHEN NOT enemy_base_found() AND unassigned_unit_count($u) < 1 AND count_unit($u) < 3 AND NOT is_training_unit($u) AND factory_idle(LIGHTFACTORY)
 DO train_unit($u)
 PRIORITY 2
 COOLDOWN 10
 THROTTLE 5
 
-[Rule: Train a quad to scout]
-WHEN NOT enemy_detected() AND count_unit(QUAD) < 1 AND NOT can_build_entity(TRIKE) AND NOT is_training_unit(QUAD) AND factory_idle(LIGHTFACTORY)
-DO train_unit(QUAD)
-PRIORITY 2
-COOLDOWN 10
-THROTTLE 5
-
-[Rule: Scout]
-WHEN NOT enemy_detected()
-DO scout()
+[Rule: Scout with a $u]
+FOR u IN TRIKE, QUAD
+WHEN NOT enemy_base_found()
+DO scout($u)
 PRIORITY 2
 COOLDOWN 10
 THROTTLE 5

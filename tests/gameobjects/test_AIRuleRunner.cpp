@@ -64,6 +64,7 @@ struct FakeBlackboard : brains::AIBlackboard {
     bool awaitingPlacement = false;
     bool placementBlocked = false;
     bool enemyDetected = false;
+    bool enemyBaseFound = false;
     std::map<brains::SquadId, int> squadSizes;
     std::map<unitTypeID, int> idleUnits;
     std::map<unitTypeID, int> unassignedUnits;
@@ -92,6 +93,7 @@ struct FakeBlackboard : brains::AIBlackboard {
     bool isStructureAwaitingPlacement(structureID type) const override { return awaitingPlacement && awaitingType == type; }
     bool isPlacementBlocked() const override { return placementBlocked; }
     bool isEnemyDetected() const override { return enemyDetected; }
+    bool isEnemyBaseFound() const override { return enemyBaseFound; }
     int squadSize(brains::SquadId squad) const override { return squadSizes.contains(squad) ? squadSizes.at(squad) : 0; }
     int squadUnitCount(brains::SquadId squad, unitTypeID type) const override { return squadUnits.contains({squad, type}) ? squadUnits.at({squad, type}) : 0; }
     int unassignedUnitCount(unitTypeID type) const override { return unassignedUnits.contains(type) ? unassignedUnits.at(type) : 0; }
@@ -3270,6 +3272,30 @@ TEST_CASE("Shipped skirmish brain rules - a complete wave is sent to the enemy",
     }
     rules.ticks(1);
     REQUIRE(rules.commander.selected.size() == 4);
+}
+
+TEST_CASE("Shipped skirmish brain rules - scouting goes on until the enemy base is found", "[ai][skirmish]")
+{
+    const std::vector<std::pair<std::string, std::vector<unitTypeID>>> houses = {
+        {"SkirmishRulesAtreides.brn", {unitTypeID::TRIKE, unitTypeID::QUAD}},
+        {"SkirmishRulesHarkonnen.brn", {unitTypeID::QUAD, unitTypeID::TROOPER}},
+        {"SkirmishRulesOrdos.brn", {unitTypeID::RAIDER, unitTypeID::QUAD}},
+        {"SkirmishRulesSardaukar.brn", {unitTypeID::TRIKE, unitTypeID::QUAD}},
+    };
+    for (const auto &[file, scouts] : houses) {
+        CAPTURE(file);
+        ShippedSkirmishBrainRules rules(file);
+        rules.blackboard.enemyDetected = true; // seeing a unit of the enemy is not enough
+        rules.ticks(1);
+        for (unitTypeID scout : scouts) {
+            CHECK(std::ranges::contains(rules.commander.scoutedWith, std::optional<unitTypeID>{scout}));
+        }
+
+        rules.blackboard.enemyBaseFound = true;
+        rules.commander.scoutedWith.clear();
+        rules.ticks(30);
+        CHECK(rules.commander.scoutedWith.empty());
+    }
 }
 
 TEST_CASE("Shipped skirmish brain rules - the saboteur is sent to an enemy structure", "[ai][skirmish]")

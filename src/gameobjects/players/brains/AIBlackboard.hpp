@@ -169,6 +169,9 @@ public:
     // whether the player has met an enemy (or an enemy has met the player)
     virtual bool isEnemyDetected() const { return false; }
 
+    // the player has explored a structure of an enemy, and that structure still stands
+    virtual bool isEnemyBaseFound() const { return false; }
+
     virtual bool squadArrived(SquadId /*squad*/) const { return false; }
 
     // the player has a starport, and it takes a new order (none is being delivered)

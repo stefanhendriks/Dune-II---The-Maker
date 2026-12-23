@@ -205,6 +205,7 @@ enum class PlayerSensor {
     SQUAD_HAS_TARGET,
     SQUAD_ARRIVED,
     ENEMY_DETECTED,
+    ENEMY_BASE_FOUND,
     SQUAD_COMPLETE, // the squad of a template has all its units
     SQUAD_MISSING_IDLE, // an idle unit of the next missing type of a template squad exists
     SQUAD_MISSING_TRAINING, // the next missing type of a template squad is in production
@@ -227,7 +228,8 @@ inline bool isYesNo(PlayerSensor sensor) {
            sensor == PlayerSensor::STRUCTURE_AWAITING_PLACEMENT || sensor == PlayerSensor::PLACEMENT_BLOCKED ||
            sensor == PlayerSensor::HAS_LOST_STRUCTURE ||
            sensor == PlayerSensor::SQUAD_HAS_TARGET || sensor == PlayerSensor::SQUAD_ARRIVED ||
-           sensor == PlayerSensor::ENEMY_DETECTED || sensor == PlayerSensor::SQUAD_COMPLETE ||
+           sensor == PlayerSensor::ENEMY_DETECTED || sensor == PlayerSensor::ENEMY_BASE_FOUND ||
+           sensor == PlayerSensor::SQUAD_COMPLETE ||
            sensor == PlayerSensor::SQUAD_MISSING_IDLE || sensor == PlayerSensor::SQUAD_MISSING_TRAINING ||
            sensor == PlayerSensor::CAN_ASSEMBLE_SQUAD || sensor == PlayerSensor::STARPORT_ACCEPTS_ORDERS;
 }
