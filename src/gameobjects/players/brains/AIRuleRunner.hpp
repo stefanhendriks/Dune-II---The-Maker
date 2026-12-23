@@ -94,6 +94,12 @@ public:
     // call once every brain tick. Without controlsWorms only the game rules run.
     void think(const AIBlackboard &blackboard, ScriptMemory &memory, AICommander &commander, bool controlsWorms);
 
+    // Something happened that can make a rule of a building queue able to act: a structure or unit of the player is
+    // finished, lost or hit. Every build queue that sleeps wakes at once and its rules that wait for their THROTTLE are
+    // checked in the next think(). Rules that wait for a COOLDOWN keep waiting. A building that becomes idle wakes
+    // its queue by itself.
+    void wakeQueues();
+
     // brain ticks a rule with load_rules() waits after a file that could not be used
     static constexpr int LOAD_RETRY_TICKS = 100;
 
@@ -110,6 +116,7 @@ private:
         bool skipped = false; // a game rule that was inactive in this think()
         bool didNothing = false; // a game rule whose action did nothing in this think()
         BuildQueue queue = BuildQueue::GENERAL; // of a game rule: the building it waits for, set at the start of think()
+        bool throttled = false; // its inactive ticks are a THROTTLE wait (a COOLDOWN after its action is not)
         // for snapshot()
         int weight = 1;
         bool when = false;
@@ -143,6 +150,15 @@ private:
     // it already did: its building is busy, so none of them could do anything. Not the rule that started something
     // (except), it has its COOLDOWN.
     void shareWait(BuildQueue queue, const ScheduledRule *except);
+
+    // after a pass through a build queue in which its rules were checked and none started something, the queue sleeps
+    // for as many ticks as its first rule needs to be checked again (the lowest THROTTLE of its rules, or less when one
+    // rests for a COOLDOWN): the walk skips the rules that start something. wakeQueues() ends the sleep.
+    static constexpr std::size_t QUEUE_COUNT = BUILD_QUEUES.size();
+    std::array<int, QUEUE_COUNT> m_queueSleep{}; // ticks left per BuildQueue
+    std::array<bool, QUEUE_COUNT> m_queueWasIdle{}; // per BuildQueue, to see a building become idle
+    void wakeQueue(BuildQueue queue);
+    void startSleepOf(BuildQueue queue);
 
     void thinkQueues(const std::vector<ScheduledRule *> &order, const AIBlackboard &blackboard, ScriptMemory &memory,
                      AICommander &commander);
