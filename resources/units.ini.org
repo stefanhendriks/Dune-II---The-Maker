@@ -968,11 +968,11 @@ Cost=650
 ; -----------------
 [RAIDERQUAD]
 Name=Raider Quad
-Width=28
-Height=28
-Bitmap=UNIT_RAIDER
-Shadow=UNIT_RAIDER_SHADOW
-Icon=ICON_UNIT_RAIDER
+Width=32
+Height=32
+Bitmap=UNIT_QUAD
+Shadow=UNIT_QUAD_SHADOW
+Icon=ICON_UNIT_QUAD
 DeathSound=SOUND_TRIKEDIE
 StartPixel=0
 Frames=1
