@@ -28,6 +28,7 @@ set(TEST_FILES
     ${CMAKE_CURRENT_SOURCE_DIR}/gameobjects/test_AIRuleRunner.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/gameobjects/test_BasePlan.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/gameobjects/test_Squads.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/gameobjects/test_WaveHitLog.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/gameobjects/test_CellsNearby.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/gameobjects/test_StructureID.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/gameobjects/test_SpiceStorage.cpp

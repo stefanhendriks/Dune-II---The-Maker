@@ -68,6 +68,8 @@ void cBullet::init()
     iPlayer = -1;
 
     iFrame = 0;           // frame (for rockets)
+    m_unitsHit.clear();
+    m_structuresHit.clear();
 
     TIMER_frame = 0;      // timer for switching frames
 
@@ -265,6 +267,8 @@ void cBullet::think_move()
     int idOfStructureAtCell = m_objects->getMap()->getCellIdStructuresLayer(iCell);
     int cellTypeAtCell = m_objects->getMap()->getCellType(iCell);
 
+    damageEnemiesPassedOver();
+
     if (!isGroundBullet()) {
         return;
     }
@@ -436,6 +440,31 @@ bool cBullet::isInfantryBullet() const
 bool cBullet::isSonicWave() const
 {
     return iType == BULLET_SHIMMER;
+}
+
+void cBullet::damageEnemiesPassedOver()
+{
+    if (!isSonicWave()) return;
+    // the target cell is damaged by the arrival logic; skipping it here prevents double damage
+    if (iCell == m_mapCamera->getCellFromAbsolutePosition(targetX, targetY)) return;
+
+    const cPlayer *owner = getPlayer();
+
+    const int unitId = m_objects->getMap()->getCellIdUnitLayer(iCell);
+    if (unitId >= 0 && unitId != iOwnerUnit && m_objects->getUnit(unitId)->isValid()) {
+        const bool friendly = m_objects->getUnit(unitId)->getPlayer()->isSameTeamAs(owner);
+        if (m_unitsHit.shouldDamage(unitId, friendly)) {
+            damageGroundUnit(iCell, 1.0);
+        }
+    }
+
+    const int structureId = m_objects->getMap()->getCellIdStructuresLayer(iCell);
+    if (structureId >= 0) {
+        const bool friendly = m_objects->getStructures()[structureId]->getPlayer()->isSameTeamAs(owner);
+        if (m_structuresHit.shouldDamage(structureId, friendly)) {
+            damageStructure(iCell, 1.0);
+        }
+    }
 }
 
 /**
