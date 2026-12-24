@@ -295,11 +295,11 @@ DeathParticle=EXPLOSION_BULLET
 Sound=SOUND_GUNTURRET
 
 ; -----------------
-; Bullet: Shimmer of a Sonic tank (no bitmap)
+; Bullet: Shimmer of a Sonic tank (10 frames stacked vertically)
 ; -----------------
 [BULLET_SHIMMER]
-BitmapWidth=0
-BitmapFrames=0
+BitmapWidth=32
+BitmapFrames=10
 BitmapExplFrames=0
 MoveSpeed=2
 DamageVehicle=55
@@ -309,6 +309,7 @@ DeviateProbability=0
 GroundBullet=false
 CanDamageAirUnits=false
 CanDamageGround=false
+Bitmap=BULLET_SHIMMER
 Sound=SOUND_SHIMMER
 
 ; -----------------

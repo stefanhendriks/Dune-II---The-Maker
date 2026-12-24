@@ -145,7 +145,9 @@ TEST_CASE("The shipped bullets.ini describes every bullet")
                            ROCKET_SMALL_GAS}) {
         CHECK(infos[static_cast<std::size_t>(type)].description != "Unknown");
     }
-    CHECK(infos[BULLET_SHIMMER].bmp == nullptr);
+    CHECK(infos[BULLET_SHIMMER].bmp != nullptr);
+    CHECK(infos[BULLET_SHIMMER].bmp_width == 32);
+    CHECK(infos[BULLET_SHIMMER].max_frames == 10);
     CHECK(infos[ROCKET_BIG].bmp != nullptr);
     CHECK(infos[ROCKET_BIG].deathParticle == D2TM_PARTICLE_EXPLOSION_STRUCTURE01);
     CHECK(infos[ROCKET_NORMAL_GAS].deviateProbability == 34);
