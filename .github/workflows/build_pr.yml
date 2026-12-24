@@ -230,6 +230,8 @@ jobs:
           gh pr comment "${{ github.event.pull_request.number }}" --edit-last --create-if-none --body-file coverage-comment.md             || echo "Could not post PR comment (fork PR?)"
   MACOSX:
     name: Mac OS X (Arm64)
+    # macOS runners often fail on capacity: do not fail a pull request on them (build_master.yml still does)
+    continue-on-error: ${{ github.event_name == 'pull_request' }}
     needs: [changes]
     if: needs.changes.outputs.relevant == 'true'
     runs-on: [ macos-15 ]
