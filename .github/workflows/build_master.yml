@@ -144,6 +144,10 @@ jobs:
       CCACHE_MAXSIZE: 300M
       # the compiler is installed anew on every run, so its timestamp says nothing
       CCACHE_COMPILERCHECK: content
+      # SDL3 is installed into a cached user directory instead of /usr/local
+      SDL_PREFIX: /home/runner/sdl3-prefix
+      CMAKE_PREFIX_PATH: /home/runner/sdl3-prefix
+      LD_LIBRARY_PATH: /home/runner/sdl3-prefix/lib
     steps:
       - name: Set up GCC
         uses: egor-tensin/setup-gcc@v1
@@ -155,6 +159,12 @@ jobs:
         with:
           submodules: recursive
           fetch-depth: 0   # fetch full history to see all files
+      # the SDL3 libraries are built from source (~2 minutes): keyed on the install script, which pins their versions
+      - name: Restore and save SDL3 libraries
+        uses: actions/cache@v4
+        with:
+          path: /home/runner/sdl3-prefix
+          key: sdl3-${{ env.ImageOS }}-${{ runner.arch }}-${{ hashFiles('install_dependencies_ubuntu.sh') }}
       - name: Install dependencies
         run: |
           cd "${{ github.workspace }}"
