@@ -46,6 +46,8 @@ void setDefaults(s_BulletInfo& info)
     info.groundBullet = false;
     info.canDamageAirUnits = false;
     info.canDamageGround = false;
+    info.waveMinDamagePercent = 100;
+    info.waveAbsorbPercent = 0;
     info.description = "Unknown";
 }
 
@@ -98,6 +100,8 @@ bool BulletInfosLoader::load(const std::string& filename, cBulletInfos& bulletIn
         readInt(section, "MoveSpeed", info.moveSpeed);
         readInt(section, "BitmapWidth", info.bmp_width);
         readInt(section, "BitmapFrames", info.max_frames);
+        readInt(section, "WaveMinDamagePercent", info.waveMinDamagePercent);
+        readInt(section, "WaveAbsorbPercent", info.waveAbsorbPercent);
         readInt(section, "BitmapExplFrames", info.max_deadframes);
         readBool(section, "CanDamageAirUnits", info.canDamageAirUnits);
         readBool(section, "CanDamageGround", info.canDamageGround);
