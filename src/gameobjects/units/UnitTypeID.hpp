@@ -61,6 +61,13 @@ enum class unitTypeID : std::uint8_t {
     // Frigate
     FRIGATE = 29, // air unit (should be last!!)
 
+    // Ordos infantry that fires gas like the Deviator, a single and a squad (see #2154)
+    DEVIANT = 30,
+    DEVIANTS = 31,
+
+    // Raider Quad, a Raider Trike style vehicle (see #2154)
+    RAIDERQUAD = 32,
+
     COUNT = 50, // not a unit: the size of an EnumArray<T, unitTypeID> (maximum of unit types), and the first value that is out of range
 
     INVALID = 0xFFu // no unit type at all

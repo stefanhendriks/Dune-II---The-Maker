@@ -334,6 +334,7 @@ unsigned deathEffectsOf(unitTypeID unitType)
     switch (unitType) {
         case unitTypeID::TRIKE:
         case unitTypeID::RAIDER:
+        case unitTypeID::RAIDERQUAD:
         case unitTypeID::QUAD:
             return QUICK_BOOM;
         case unitTypeID::SIEGETANK:
@@ -359,6 +360,7 @@ unsigned deathEffectsOf(unitTypeID unitType)
         case unitTypeID::SARDAUKAR:
         case unitTypeID::HARKONNEN_TROOPER:
         case unitTypeID::HARKONNEN_GUNNER:
+        case unitTypeID::DEVIANT:
             return SINGLE_BODY;
         case unitTypeID::TROOPERS:
         case unitTypeID::INFANTRY:
@@ -367,6 +369,7 @@ unsigned deathEffectsOf(unitTypeID unitType)
         case unitTypeID::SARDAUKARS:
         case unitTypeID::HARKONNEN_TROOPERS:
         case unitTypeID::HARKONNEN_GUNNERS:
+        case unitTypeID::DEVIANTS:
             return GROUP_BODY;
         default:
             return NO_EFFECT;
@@ -391,6 +394,8 @@ std::optional<unitTypeID> singleOfSquad(unitTypeID unitType)
             return unitTypeID::HARKONNEN_TROOPER;
         case unitTypeID::HARKONNEN_GUNNERS:
             return unitTypeID::HARKONNEN_GUNNER;
+        case unitTypeID::DEVIANTS:
+            return unitTypeID::DEVIANT;
         default:
             return std::nullopt;
     }
@@ -3358,7 +3363,7 @@ bool cUnit::isInfantryUnit() const
 
 bool cUnit::isWheelUnit() const
 {
-    return (iType == unitTypeID::TRIKE || iType == unitTypeID::RAIDER || iType == unitTypeID::QUAD);
+    return (iType == unitTypeID::TRIKE || iType == unitTypeID::RAIDER || iType == unitTypeID::RAIDERQUAD || iType == unitTypeID::QUAD);
 }
 
 bool cUnit::isTankUnit() const

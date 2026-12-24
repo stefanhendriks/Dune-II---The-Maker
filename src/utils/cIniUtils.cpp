@@ -153,7 +153,10 @@ const std::unordered_map<std::string, unitTypeID> cIniUtils::unitNameMap = {
     {"HARKONNEN_TROOPER", unitTypeID::HARKONNEN_TROOPER},
     {"HARKONNEN_TROOPERS", unitTypeID::HARKONNEN_TROOPERS},
     {"HARKONNEN_GUNNER", unitTypeID::HARKONNEN_GUNNER},
-    {"HARKONNEN_GUNNERS", unitTypeID::HARKONNEN_GUNNERS}
+    {"HARKONNEN_GUNNERS", unitTypeID::HARKONNEN_GUNNERS},
+    {"DEVIANT", unitTypeID::DEVIANT},
+    {"DEVIANTS", unitTypeID::DEVIANTS},
+    {"RAIDERQUAD", unitTypeID::RAIDERQUAD}
 };
 
 const std::unordered_map<houseID, char> cIniUtils::houseLetterMap = {
@@ -183,7 +186,10 @@ const std::unordered_map<std::string, upgradeTypeID> cIniUtils::upgradeNameMap =
     {"WOR_HARKONNEN_TROOPERS", upgradeTypeID::WOR_HARKONNEN_TROOPERS},
     {"WOR_HARKONNEN_GUNNERS", upgradeTypeID::WOR_HARKONNEN_GUNNERS},
     {"BARRACKS_FREMEN_SOLDIER", upgradeTypeID::BARRACKS_FREMEN_SOLDIER},
-    {"BARRACKS_FREMEN_SOLDIERS", upgradeTypeID::BARRACKS_FREMEN_SOLDIERS}
+    {"BARRACKS_FREMEN_SOLDIERS", upgradeTypeID::BARRACKS_FREMEN_SOLDIERS},
+    {"LIGHTFCTRY_RAIDERQUAD", upgradeTypeID::LIGHTFCTRY_RAIDERQUAD},
+    {"BARRACKS_DEVIANT", upgradeTypeID::BARRACKS_DEVIANT},
+    {"BARRACKS_DEVIANTS", upgradeTypeID::BARRACKS_DEVIANTS}
 };
 
 const std::unordered_map<std::string, int> cIniUtils::bulletNameMap = {
