@@ -114,9 +114,11 @@ jobs:
       CCACHE_MAXSIZE: 300M
       # the compiler is installed anew on every run, so its timestamp says nothing
       CCACHE_COMPILERCHECK: content
-      # SDL3 is installed into a cached user directory instead of /usr/local
+      # SDL3 is installed into a cached user directory instead of /usr/local: the compiler and linker need to be told
       SDL_PREFIX: /home/runner/sdl3-prefix
       CMAKE_PREFIX_PATH: /home/runner/sdl3-prefix
+      CPATH: /home/runner/sdl3-prefix/include
+      LIBRARY_PATH: /home/runner/sdl3-prefix/lib
       LD_LIBRARY_PATH: /home/runner/sdl3-prefix/lib
     steps:
       - name: Set up GCC
@@ -129,11 +131,14 @@ jobs:
         with:
           submodules: recursive
       # the SDL3 libraries are built from source (~2 minutes): keyed on the install script, which pins their versions
+      - name: Find Ubuntu version
+        id: ubuntu
+        run: echo "version=$(lsb_release -rs)" >> "$GITHUB_OUTPUT"
       - name: Restore and save SDL3 libraries
         uses: actions/cache@v4
         with:
           path: /home/runner/sdl3-prefix
-          key: sdl3-${{ env.ImageOS }}-${{ runner.arch }}-${{ hashFiles('install_dependencies_ubuntu.sh') }}
+          key: sdl3-ubuntu-${{ steps.ubuntu.outputs.version }}-${{ runner.arch }}-${{ hashFiles('install_dependencies_ubuntu.sh') }}
       - name: Install dependencies
         run: |
           cd "${{ github.workspace }}"
@@ -179,9 +184,11 @@ jobs:
       CCACHE_MAXSIZE: 300M
       # the compiler is installed anew on every run, so its timestamp says nothing
       CCACHE_COMPILERCHECK: content
-      # SDL3 is installed into a cached user directory instead of /usr/local
+      # SDL3 is installed into a cached user directory instead of /usr/local: the compiler and linker need to be told
       SDL_PREFIX: /home/runner/sdl3-prefix
       CMAKE_PREFIX_PATH: /home/runner/sdl3-prefix
+      CPATH: /home/runner/sdl3-prefix/include
+      LIBRARY_PATH: /home/runner/sdl3-prefix/lib
       LD_LIBRARY_PATH: /home/runner/sdl3-prefix/lib
     steps:
       - name: Checkout
@@ -189,11 +196,14 @@ jobs:
         with:
           submodules: recursive
       # the SDL3 libraries are built from source (~2 minutes): keyed on the install script, which pins their versions
+      - name: Find Ubuntu version
+        id: ubuntu
+        run: echo "version=$(lsb_release -rs)" >> "$GITHUB_OUTPUT"
       - name: Restore and save SDL3 libraries
         uses: actions/cache@v4
         with:
           path: /home/runner/sdl3-prefix
-          key: sdl3-${{ env.ImageOS }}-${{ runner.arch }}-${{ hashFiles('install_dependencies_ubuntu.sh') }}
+          key: sdl3-ubuntu-${{ steps.ubuntu.outputs.version }}-${{ runner.arch }}-${{ hashFiles('install_dependencies_ubuntu.sh') }}
       - name: Install dependencies
         run: |
           chmod +x install_dependencies_ubuntu.sh
