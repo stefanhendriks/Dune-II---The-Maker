@@ -141,13 +141,16 @@ TEST_CASE("The shipped bullets.ini describes every bullet")
     REQUIRE(loader.load(std::string(D2TM_SOURCE_DIR) + "/resources/bullets.ini.org", infos));
 
     for (const int type : {ROCKET_SMALL, ROCKET_NORMAL, ROCKET_BIG, BULLET_SMALL, BULLET_TRIKE, BULLET_QUAD, BULLET_TANK, BULLET_SIEGE,
-                           BULLET_DEVASTATOR, ROCKET_NORMAL_GAS, BULLET_TURRET, BULLET_SHIMMER, ROCKET_SMALL_ORNI, ROCKET_RTURRET, ROCKET_SMALL_FREMEN}) {
+                           BULLET_DEVASTATOR, ROCKET_NORMAL_GAS, BULLET_TURRET, BULLET_SHIMMER, ROCKET_SMALL_ORNI, ROCKET_RTURRET, ROCKET_SMALL_FREMEN,
+                           ROCKET_SMALL_GAS}) {
         CHECK(infos[static_cast<std::size_t>(type)].description != "Unknown");
     }
     CHECK(infos[BULLET_SHIMMER].bmp == nullptr);
     CHECK(infos[ROCKET_BIG].bmp != nullptr);
     CHECK(infos[ROCKET_BIG].deathParticle == D2TM_PARTICLE_EXPLOSION_STRUCTURE01);
     CHECK(infos[ROCKET_NORMAL_GAS].deviateProbability == 34);
+    CHECK(infos[ROCKET_SMALL_GAS].deviateProbability == 34);
+    CHECK(infos[ROCKET_SMALL_GAS].deathParticle == D2TM_PARTICLE_EXPLOSION_GAS);
 }
 
 TEST_CASE("particleIdFromName resolves names without the prefix")

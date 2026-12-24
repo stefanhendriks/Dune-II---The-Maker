@@ -141,6 +141,7 @@ void cBullet::draw()
 
     if (iType == ROCKET_SMALL ||
             iType == ROCKET_SMALL_FREMEN ||
+            iType == ROCKET_SMALL_GAS ||
             iType == ROCKET_SMALL_ORNI) {
         sy = (iFrame * 16);
     }

@@ -207,7 +207,8 @@ const std::unordered_map<std::string, int> cIniUtils::bulletNameMap = {
     {"BULLET_SHIMMER",BULLET_SHIMMER },
     {"ROCKET_SMALL_ORNI", ROCKET_SMALL_ORNI },
     {"ROCKET_RTURRET",ROCKET_RTURRET },
-    {"ROCKET_SMALL_FREMEN", ROCKET_SMALL_FREMEN }
+    {"ROCKET_SMALL_FREMEN", ROCKET_SMALL_FREMEN },
+    {"ROCKET_SMALL_GAS", ROCKET_SMALL_GAS }
 };
 
 std::optional<structureID> cIniUtils::findStructureType(const std::string& structureName)
