@@ -85,6 +85,17 @@ void SDLDrawer::renderStrechSprite(Texture *src, cRectangle src_pos, cRectangle 
     SDL_RenderTexture(renderer, src->tex.get(), &srcRect, &destRect);
 }
 
+void SDLDrawer::renderStrechSpriteRotated(Texture *src, cRectangle src_pos, cRectangle dest_pos, double angleDegrees, Uint8 opacity)
+{
+    if (src == nullptr || src->tex.get() == nullptr) return;
+    SDL_SetTextureBlendMode(src->tex.get(), SDL_BLENDMODE_BLEND);
+    SDL_SetTextureAlphaMod(src->tex.get(), opacity);
+    SDL_FRect srcRect = src_pos.toSDLF();
+    SDL_FRect destRect = dest_pos.toSDLF();
+    // rotates clockwise around the center of destRect
+    SDL_RenderTextureRotated(renderer, src->tex.get(), &srcRect, &destRect, angleDegrees, nullptr, SDL_FLIP_NONE);
+}
+
 void SDLDrawer::renderStrechFullSprite(Texture *src, cRectangle dest_pos, Uint8 opacity)
 {
     if (src == nullptr || src->tex.get() == nullptr) return;
