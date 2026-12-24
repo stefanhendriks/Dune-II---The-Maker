@@ -101,4 +101,10 @@ TEST_CASE("findUnitType - knows the Sardaukar unit names", "[unit_names]")
     REQUIRE(cIniUtils::findUnitType("HARKONNEN_GUNNERS") == unitTypeID::HARKONNEN_GUNNERS);
     REQUIRE(cIniUtils::findUnitType("FREMEN_SOLDIER") == unitTypeID::FREMEN_SOLDIER);
     REQUIRE(cIniUtils::findUnitType("FREMEN_SOLDIERS") == unitTypeID::FREMEN_SOLDIERS);
+    REQUIRE(cIniUtils::findUnitType("DEVIANT") == unitTypeID::DEVIANT);
+    REQUIRE(cIniUtils::findUnitType("DEVIANTS") == unitTypeID::DEVIANTS);
+    REQUIRE(cIniUtils::findUnitType("RAIDERQUAD") == unitTypeID::RAIDERQUAD);
+    REQUIRE(cIniUtils::findUpgradeType("LIGHTFCTRY_RAIDERQUAD") == upgradeTypeID::LIGHTFCTRY_RAIDERQUAD);
+    REQUIRE(cIniUtils::findUpgradeType("BARRACKS_DEVIANT") == upgradeTypeID::BARRACKS_DEVIANT);
+    REQUIRE(cIniUtils::findUpgradeType("BARRACKS_DEVIANTS") == upgradeTypeID::BARRACKS_DEVIANTS);
 }

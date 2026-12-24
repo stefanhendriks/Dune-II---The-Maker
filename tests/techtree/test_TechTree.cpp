@@ -195,3 +195,32 @@ TEST_CASE("TechTree validation removes a node that requires an upgrade that is n
     CHECK(errors.size() == 1);
     CHECK(tree.getNodes().empty());
 }
+
+TEST_CASE("TechTreeLoader knows the Deviant, Deviants and Raider Quad units and their upgrades")
+{
+    std::vector<std::string> errors;
+    const TechTree tree = loadTree(
+        "[UPGRADE_BARRACKS_DEVIANT]\nBuilding=BARRACKS\nTechLevel=3\n"
+        "[UPGRADE_BARRACKS_DEVIANTS]\nBuilding=BARRACKS\nTechLevel=4\n"
+        "[UPGRADE_LIGHTFCTRY_RAIDERQUAD]\nBuilding=LIGHTFACTORY\nTechLevel=3\n"
+        "[DEVIANT]\nBuilding=BARRACKS\nUpgrade=BARRACKS_DEVIANT\n"
+        "[DEVIANTS]\nBuilding=BARRACKS\nUpgrade=BARRACKS_DEVIANTS\n"
+        "[RAIDERQUAD]\nBuilding=LIGHTFACTORY\nUpgrade=LIGHTFCTRY_RAIDERQUAD\n", errors);
+
+    CHECK(errors.empty());
+    CHECK(tree.getNodes().size() == 6);
+
+    const TechNode *deviant = find(tree, "DEVIANT");
+    REQUIRE(deviant != nullptr);
+    CHECK(deviant->unitType == unitTypeID::DEVIANT);
+    CHECK(deviant->requiredUpgrades == std::vector<upgradeTypeID>{upgradeTypeID::BARRACKS_DEVIANT});
+
+    const TechNode *deviants = find(tree, "DEVIANTS");
+    REQUIRE(deviants != nullptr);
+    CHECK(deviants->unitType == unitTypeID::DEVIANTS);
+
+    const TechNode *raiderQuad = find(tree, "RAIDERQUAD");
+    REQUIRE(raiderQuad != nullptr);
+    CHECK(raiderQuad->unitType == unitTypeID::RAIDERQUAD);
+    CHECK(raiderQuad->requiredUpgrades == std::vector<upgradeTypeID>{upgradeTypeID::LIGHTFCTRY_RAIDERQUAD});
+}
