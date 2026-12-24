@@ -202,7 +202,7 @@ const std::unordered_map<std::string, int> cIniUtils::bulletNameMap = {
     {"BULLET_TANK",   BULLET_TANK },
     {"BULLET_SIEGE",  BULLET_SIEGE },
     {"BULLET_DEVASTATOR", BULLET_DEVASTATOR },
-    {"BULLET_GAS",    BULLET_GAS },
+    {"ROCKET_NORMAL_GAS",    ROCKET_NORMAL_GAS },
     {"BULLET_TURRET", BULLET_TURRET },
     {"BULLET_SHIMMER",BULLET_SHIMMER },
     {"ROCKET_SMALL_ORNI", ROCKET_SMALL_ORNI },

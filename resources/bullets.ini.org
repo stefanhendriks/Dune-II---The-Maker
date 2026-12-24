@@ -237,7 +237,7 @@ Sound=SOUND_EXPL_ROCKET
 ; -----------------
 ; Bullet: Gas rocket of a deviator
 ; -----------------
-[BULLET_GAS]
+[ROCKET_NORMAL_GAS]
 BitmapWidth=32
 BitmapFrames=1
 BitmapExplFrames=4
