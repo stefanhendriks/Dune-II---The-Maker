@@ -148,6 +148,10 @@ TEST_CASE("The shipped bullets.ini describes every bullet")
     CHECK(infos[BULLET_SHIMMER].bmp != nullptr);
     CHECK(infos[BULLET_SHIMMER].bmp_width == 32);
     CHECK(infos[BULLET_SHIMMER].max_frames == 10);
+    CHECK(infos[BULLET_SHIMMER].waveMinDamagePercent == 40);
+    CHECK(infos[BULLET_SHIMMER].waveAbsorbPercent == 25);
+    CHECK(infos[ROCKET_BIG].waveMinDamagePercent == 100);
+    CHECK(infos[ROCKET_BIG].waveAbsorbPercent == 0);
     CHECK(infos[ROCKET_BIG].bmp != nullptr);
     CHECK(infos[ROCKET_BIG].deathParticle == D2TM_PARTICLE_EXPLOSION_STRUCTURE01);
     CHECK(infos[ROCKET_NORMAL_GAS].deviateProbability == 34);
