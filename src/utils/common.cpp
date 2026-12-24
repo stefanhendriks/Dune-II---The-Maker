@@ -209,6 +209,9 @@ int createBullet(int type, int fromCell, int targetCell, int unitWhichShoots, in
         }
     }
 
+    newBullet.startX = newBullet.posX;
+    newBullet.startY = newBullet.posY;
+
     newBullet.bAlive = true;
     newBullet.iFrame = 0;
 
