@@ -128,6 +128,7 @@ inline constexpr int ROCKET_SMALL_ORNI = 12; // small rocket ornithopter
 inline constexpr int ROCKET_RTURRET = 13; // rocket turrets have weaker turrets!
 inline constexpr int BULLET_SAB = 14; // a fake bullet , to make it easier to blow up stuff
 inline constexpr int ROCKET_SMALL_FREMEN = 15; // small rocket (trooper/troopers) - FOR FREMEN
+inline constexpr int ROCKET_SMALL_GAS = 16; // small gas rocket of a Deviant
 
 // Particle types
 const int D2TM_PARTICLE_MOVE	                = 1; // particle used for indicating when move order has been received

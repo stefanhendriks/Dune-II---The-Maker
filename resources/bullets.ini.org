@@ -101,6 +101,27 @@ DeathParticle=EXPLOSION_ROCKET_SMALL
 Sound=SOUND_ROCKET_SMALL
 
 ; -----------------
+; Bullet: Small gas rocket of a Deviant
+; -----------------
+[ROCKET_SMALL_GAS]
+BitmapWidth=16
+BitmapFrames=1
+BitmapExplFrames=1
+MoveSpeed=4
+DamageVehicle=22
+DamageInfantry=20
+ExplosionSize=1
+DeviateProbability=34
+GroundBullet=false
+CanDamageAirUnits=false
+CanDamageGround=false
+; TODO(#2154) - use BULLET_ROCKET_SMALL_GAS once the graphics data has it
+Bitmap=BULLET_ROCKET_SMALL
+DeathParticle=EXPLOSION_GAS
+Sound=SOUND_ROCKET_SMALL
+DeviateSound=SOUND_GAS
+
+; -----------------
 ; Bullet: Normal rocket (launcher)
 ; -----------------
 [ROCKET_NORMAL]
