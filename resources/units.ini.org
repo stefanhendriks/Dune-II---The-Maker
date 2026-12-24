@@ -895,6 +895,108 @@ Cost=185
 DamageOnEnterStructure=35
 
 ; -----------------
+; Unit: Deviant
+; -----------------
+[DEVIANT]
+Name=Deviant
+Width=32
+Height=32
+Bitmap=UNIT_DEVIANT
+Icon=ICON_UNIT_DEVIATOR
+DeathSound=SOUND_SQUISH
+StartPixel=0
+Frames=3
+Bullet=BULLET_GAS
+ListType=LIST_FOOT_UNITS
+SubListId=SUBLIST_TROOPERS
+IsInfantry=true
+CanSquishInfantry=false
+CanBeSquished=true
+CanGuard=true
+CanAttackUnits=true
+CanAttackAirUnits=false
+CanDamageStructures=false
+; Unit properties
+HitPoints=40
+MoveSpeed=3
+TurnSpeed=1
+AttackFrequency=35
+Sight=4
+Range=6
+
+; Build properties + Sidebar
+BuildTime=30
+Cost=300
+
+; -----------------
+; Unit: Deviant Squad
+; -----------------
+[DEVIANTS]
+Name=Deviant Squad
+Width=32
+Height=32
+Bitmap=UNIT_DEVIANTS
+Icon=ICON_UNIT_DEVIATOR
+DeathSound=SOUND_SQUISH
+StartPixel=0
+Frames=3
+Bullet=BULLET_GAS
+ListType=LIST_FOOT_UNITS
+SubListId=SUBLIST_TROOPERS
+FireTwice=true
+IsInfantry=true
+CanSquishInfantry=false
+CanBeSquished=true
+CanGuard=true
+CanAttackUnits=true
+CanAttackAirUnits=false
+CanDamageStructures=false
+; Unit properties
+HitPoints=110
+MoveSpeed=3
+TurnSpeed=1
+AttackFrequency=35
+Sight=5
+Range=6
+
+; Build properties + Sidebar
+BuildTime=60
+Cost=650
+
+; -----------------
+; Unit: Raider Quad
+; -----------------
+[RAIDERQUAD]
+Name=Raider Quad
+Width=28
+Height=28
+Bitmap=UNIT_RAIDER
+Shadow=UNIT_RAIDER_SHADOW
+Icon=ICON_UNIT_RAIDER
+DeathSound=SOUND_TRIKEDIE
+StartPixel=0
+Frames=1
+Bullet=BULLET_TRIKE
+ListType=LIST_UNITS
+SubListId=SUBLIST_LIGHTFCTRY
+CanSquishInfantry=false
+CanGuard=true
+CanAttackUnits=true
+SmokeWhenDamaged=true
+SmokeHpFactor=0.5
+; Unit properties
+HitPoints=40
+MoveSpeed=0
+TurnSpeed=1
+AttackFrequency=5
+Sight=5
+Range=2
+
+; Build properties + Sidebar
+BuildTime=24
+Cost=125
+
+; -----------------
 ; Unit: Mobile Construction Vehicle
 ; -----------------
 [MCV]
