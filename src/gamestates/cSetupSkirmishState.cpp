@@ -108,6 +108,7 @@ cSetupSkirmishState::cSetupSkirmishState(sGameServices* services, cPreviewMaps* 
         sSkirmishPlayer.team = (i + 1); // all different team
     }
 
+    m_spectator = m_settings->isAutoTest(); // an auto-test has no human player
     iStartingPoints = 2;
     iSkirmishMap = -1;
     mapStartingIndexToDisplay = 0;
@@ -806,7 +807,7 @@ void cSetupSkirmishState::onMouseLeftButtonClickedAtPlayerList()
             // on click:
             // only allow changing 'playing' state of CPU 2 or 3 (not 1, as there should always be one playing CPU)
             if (brainRect.isPointWithin(m_mouse->getX(),m_mouse->getY())) {
-                if (p == HUMAN) {
+                if (p == HUMAN && !m_settings->isAutoTest()) {
                     m_spectator = !m_spectator;
                     stopPlayersWithoutRow();
                 }

@@ -13,6 +13,7 @@
  * This is a non-commercial educational project.
  */
 
+#include "include/PerfLog.hpp"
 #include "building/cItemBuilder.h"
 #include "gameobjects/players/HouseID.hpp"
 #include "controls/eMouseTile.h"
@@ -109,6 +110,8 @@
 #include <map>
 #include <random>
 #include <vector>
+#include <ctime>
+#include <iomanip>
 #include <iostream>
 #include <filesystem>
 #include <string_view>
@@ -348,6 +351,10 @@ void cGame::applySettings(std::unique_ptr<InitialGameSettings> gs)
     m_gameSettings->m_disableReinforcements = gs->disableReinforcements;
     m_gameSettings->m_noAiRest = gs->noAiRest;
     m_gameSettings->m_noRules = gs->noRules;
+    m_gameSettings->m_autoTest = gs->autoTest;
+    m_gameSettings->m_autoTestMinutes = gs->autoTestMinutes;
+    m_gameSettings->m_autoTestGames = gs->autoTestGames;
+    m_gameSettings->m_autoTestNoDraw = gs->autoTestNoDraw;
     m_gameSettings->m_drawUsages = gs->drawUsages;
     m_gameSettings->m_fogOfWarEnabled = gs->fogOfWarEnabled;
     m_gameSettings->m_playCreditsSound = gs->playCreditsSound;
@@ -450,6 +457,7 @@ void cGame::init()
 // initialize for missions
 void cGame::missionInit()
 {
+    perf::PerfLog::instance().stop(); // ends the rows of the previous game
     m_mapCamera->resetZoom();
     m_mapCamera->resetViewportBookmarks();
 
@@ -660,6 +668,15 @@ void cGame::run()
         m_sdlDrawer->renderClearToColor();
         drawState(); // run game state, includes interaction + drawing
         transitionStateIfRequired();
+
+        // the auto-test takes over as soon as the player has started a skirmish
+        if (m_gameSettings->isAutoTest() && m_gameSettings->isSkirmish() &&
+                m_stateMachine->getState() == eGameState::PLAYING) {
+            m_sdlDrawer->endDrawingToTexture();
+            auto *setup = dynamic_cast<cSetupSkirmishState *>(m_creatorState->getState(eGameState::SETUPSKIRMISH));
+            runAutoTest(*setup);
+            return;
+        }
         shakeScreenAndBlitBuffer();
 
         m_sdlDrawer->endDrawingToTexture();
@@ -667,6 +684,136 @@ void cGame::run()
         m_sdlDrawer->renderSprite(actualRenderer, m_screenShake->getX(), m_screenShake->getY());
         SDL_RenderPresent(renderer);
         m_timeManager->waitForCPU(); // wait for CPU to catch up, so we don't run too fast
+    }
+}
+
+/**
+ * Plays the skirmish that was just started again and again, as fast as the machine can: every frame advances the game
+ * time as far as a frame at 60 FPS does. The frames are drawn, as game logic may depend on that, but never shown,
+ * so there is no waiting for vsync or the clock.
+ */
+void cGame::runAutoTest(cSetupSkirmishState &setup)
+{
+    const int games = m_gameSettings->getAutoTestGames();
+    static constexpr uint64_t FRAME_MS = 16;
+    const uint64_t timeLimitMs = m_gameSettings->getAutoTestMinutes() * 60ULL * 1000; // game time
+
+    perf::PerfLog &perfLog = perf::PerfLog::instance();
+    uint64_t now = SDL_GetTicks();
+    m_timeManager->setGlobalSpeed(5);
+
+    for (int game = 1; game <= games && m_gameSettings->m_playing; game++) {
+        // every game, also the first, starts from the menu so that all of them begin the same way. The setup screen
+        // is kept, with the configuration the player made
+        setState(eGameState::MENU);
+        missionInit();
+        perfLog.useGameTime(game, m_gameSettings->isAutoTestNoDraw());
+        setup.startAgain();
+        transitionStateIfRequired();
+
+        // on the console, to follow a long test while it runs
+        const auto printToConsole = [](const std::string &text) {
+            const std::time_t wallClock = std::time(nullptr);
+            std::cout << std::put_time(std::localtime(&wallClock), "%H:%M") << ' ' << text << std::endl;
+        };
+        printToConsole(std::format("game {}", game));
+
+        const uint64_t start = now;
+        std::string result = "aborted";
+        std::string ending = result; // as printed on the console
+        while (m_gameSettings->m_playing) {
+            SDL_Event event;
+            while (SDL_PollEvent(&event)) {
+                if (event.type == SDL_EVENT_QUIT) m_gameSettings->m_playing = false;
+            }
+
+            now += FRAME_MS;
+            perfLog.setGameTime(std::chrono::milliseconds(now - start));
+            m_timeManager->processTime(now);
+            m_stateMachine->getCurrentState()->update();
+
+            if (m_gameSettings->isAutoTestNoDraw()) {
+                transitionStateIfRequired();
+            } else {
+                m_sdlDrawer->beginDrawingToTexture(actualRenderer);
+                m_sdlDrawer->renderClearToColor();
+                drawState();
+                transitionStateIfRequired();
+                shakeScreenAndBlitBuffer();
+                m_sdlDrawer->endDrawingToTexture();
+                SDL_FlushRenderer(renderer);
+            }
+
+            // AI players only, the human is a spectator
+            int alive = 0;
+            std::string winner = "nobody";
+            int winnerNumber = 0;
+            for (int p = 1; p < AI_CPU5; p++) {
+                cPlayer *player = m_gameObjectsContext->getPlayer(p);
+                if (player->isAlive()) {
+                    alive++;
+                    winner = std::format("p{}", p);
+                    winnerNumber = p;
+                }
+            }
+            if (alive <= 1) {
+                result = winner + "-won";
+                ending = alive == 1 ? std::format("player {}", winnerNumber) : winner;
+                break;
+            }
+            if (now - start >= timeLimitMs) {
+                result = "timeout";
+                ending = result;
+                break;
+            }
+        }
+        Logger::info(COMP_GAME, "runAutoTest", "Game {} ended: {} after {} s game time{}", game, result, (now - start) / 1000,
+                     m_gameSettings->isAutoTestNoDraw() ? " (nodraw)" : "");
+        printToConsole("end : " + ending);
+        addPlayerResults(std::chrono::seconds((now - start) / 1000));
+        perfLog.stop(result);
+    }
+}
+
+/**
+ * Hands the state of every computer player of the game that just ended to the PerfLog
+ */
+void cGame::addPlayerResults(std::chrono::seconds gameTime)
+{
+    // the statistics have the house from the start of the game, a defeated player loses it
+    const MissionStats stats = m_missionStatsCollector->snapshot(gameTime.count());
+    for (int p = 1; p < AI_CPU5; p++) {
+        const PlayerMissionStats &playerStats = stats.players[p];
+        if (playerStats.house == houseID::GENERALHOUSE) continue; // did not play
+
+        cPlayer *player = m_gameObjectsContext->getPlayer(p);
+        perf::PlayerResult result{
+            .player = p,
+            .house = cPlayer::getHouseNameForId(playerStats.house),
+            .alive = player->isAlive(),
+            .credits = player->getCredits(),
+            .powerProduced = player->getPowerProduced(),
+            .powerUsed = player->getPowerUsage(),
+            .unitsBuilt = playerStats.unitsBuilt,
+            .unitsLost = playerStats.unitsLost,
+            .unitsKilled = playerStats.unitsDestroyed,
+            .structuresBuilt = playerStats.structuresBuilt,
+            .structuresLost = playerStats.structuresLost,
+            .structuresKilled = playerStats.structuresDestroyed,
+            .spiceHarvested = playerStats.spiceHarvested,
+        };
+        for (const int id : player->getAllMyUnits()) {
+            const unitTypeID type = m_gameObjectsContext->getUnit(id)->iType;
+            result.units++;
+            if (type == unitTypeID::HARVESTER) result.harvesters++;
+            result.unitsByType[m_infoContext->getUnitInfo(type).name]++;
+        }
+        for (const int id : player->getAllMyStructuresAsId()) {
+            const structureID type = m_gameObjectsContext->getStructure(id)->getType();
+            result.structures++;
+            result.structuresByType[m_infoContext->getStructureInfo(type).name]++;
+        }
+        perf::PerfLog::instance().addPlayerResult(result, gameTime);
     }
 }
 

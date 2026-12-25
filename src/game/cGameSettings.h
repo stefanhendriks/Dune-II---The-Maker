@@ -104,6 +104,19 @@ public:
     void setSkirmish(bool value) {
         m_skirmish = value;
     }
+    // performance test: computer-only skirmishes without clicks or display, see cGame::runAutoTest()
+    bool isAutoTest() const {
+        return m_autoTest;
+    }
+    int getAutoTestMinutes() const {
+        return m_autoTestMinutes;
+    }
+    int getAutoTestGames() const {
+        return m_autoTestGames;
+    }
+    bool isAutoTestNoDraw() const {
+        return m_autoTestNoDraw;
+    }
     // a skirmish the human only watches
     bool isSpectator() const {
         return m_skirmish && m_spectator;
@@ -166,6 +179,10 @@ public:
 
 private:
     bool m_spectator = false;
+    bool m_autoTest = false;
+    int m_autoTestMinutes = 15;
+    int m_autoTestGames = 5;
+    bool m_autoTestNoDraw = false;
     // resolution of the game
     int m_screenW;
     int m_screenH;

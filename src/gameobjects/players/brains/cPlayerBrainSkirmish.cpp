@@ -13,6 +13,7 @@
  * This is a non-commercial educational project.
  */
 
+#include "include/PerfLog.hpp"
 #include "cPlayerBrainSkirmish.h"
 #include "PlayerAIBlackboard.hpp"
 #include "cPlayerBrainRules.h"
@@ -125,6 +126,7 @@ void cPlayerBrainSkirmish::think()
 {
     thinkUnitsEjectedFromRepair();
     m_TIMER_ai++;
+    const perf::PerfScope perfScope(perf::Part::BrainDecide, perf::PLAYER_OF_PARENT);
     // in the end game (no construction yard left) only the code below plays
     if (m_thinkState != ePlayerBrainSkirmishThinkState::PLAYERBRAIN_SKIRMISH_STATE_ENDGAME) {
         m_enemyDetected = m_state == ePlayerBrainState::PLAYERBRAIN_ENEMY_DETECTED;
@@ -373,6 +375,7 @@ void cPlayerBrainSkirmish::onMyStructureAttacked(const DamagedEvent &event)
 
 void cPlayerBrainSkirmish::respondToThreat(cUnit *threat, cUnit *victim, int cellOriginOfThreat, int maxUnitsToOrder)
 {
+    const perf::PerfScope perfScope(perf::Part::ActAttack, perf::PLAYER_OF_PARENT);
     // when we pass in a cell here by accident, it gets easily > 20
     d2tm_assert(maxUnitsToOrder < 20 && "Are you sure you used the correct parameter here?");
 
@@ -394,6 +397,7 @@ void cPlayerBrainSkirmish::onMyStructureDecayed(const CommonEvent &event)
 
 void cPlayerBrainSkirmish::thinkState_Base()
 {
+    const perf::PerfScope perfScope(perf::Part::ActBuild, perf::PLAYER_OF_PARENT);
     log("thinkState_ScanBase()");
 
     // structure placement is done in thinkState_ProcessBuildOrders() !
@@ -473,6 +477,8 @@ void cPlayerBrainSkirmish::thinkState_Base()
 void cPlayerBrainSkirmish::thinkState_Missions()
 {
     log("thinkState_Missions()");
+    std::optional<perf::PerfScope> perfScope;
+    perfScope.emplace(perf::Part::ActAttack, perf::PLAYER_OF_PARENT);
 
     if (m_settings->isDebugMode()) {
         log("Missions - before deleting");
@@ -502,6 +508,8 @@ void cPlayerBrainSkirmish::thinkState_Missions()
         logMissions();
     }
 
+    perfScope.reset();
+    perfScope.emplace(perf::Part::ActProduce, perf::PLAYER_OF_PARENT);
     if (m_TIMER_ai > m_TIMER_mayBuildAdditionalUnits) {
         if (m_economyState == PLAYERBRAIN_ECONOMY_STATE_BAD) {
             // build additional harvesters and carryalls
@@ -973,6 +981,7 @@ void cPlayerBrainSkirmish::addMission(ePlayerBrainMissionKind kind, std::vector<
 
 void cPlayerBrainSkirmish::thinkState_Evaluate()
 {
+    const perf::PerfScope perfScope(perf::Part::BrainSense, perf::PLAYER_OF_PARENT);
     log(std::format("thinkState_Evaluate() : credits [{}], m_economyScore [{}], m_economyState [{}]",
                     player->getCredits(),
                     m_economyScore,
@@ -1055,6 +1064,7 @@ ePlayerBrainSkirmishEconomyState cPlayerBrainSkirmish::determineEconomyState()
 
 void cPlayerBrainSkirmish::thinkState_EndGame()
 {
+    const perf::PerfScope perfScope(perf::Part::ActAttack, perf::PLAYER_OF_PARENT);
     bool foundIdleUnit = false;
     std::vector<int> ids = player->getAllMyUnits();
     for (auto &id : ids) {
@@ -1118,6 +1128,10 @@ void cPlayerBrainSkirmish::thinkState_ProcessBuildOrders()
 
         d2tm_assert(buildOrder.buildId > -1 && "(cPlayerBrainSkirmish) A build order with no buildId got in the m_buildOrders list, which is not allowed!");
 
+        const perf::PerfScope perfScope(buildOrder.buildType == eBuildType::STRUCTURE ? perf::Part::ActBuild
+                                        : buildOrder.buildType == eBuildType::UNIT  ? perf::Part::ActProduce
+                                                                                    : perf::Part::ActAttack,
+                                        perf::PLAYER_OF_PARENT);
         if (buildOrder.buildType == eBuildType::STRUCTURE) {
             if (player->canBuildStructure(toStructureID(buildOrder.buildId)) == eCantBuildReason::NONE) {
                 if (player->startBuildingStructure(toStructureID(buildOrder.buildId))) {
@@ -1203,6 +1217,7 @@ void cPlayerBrainSkirmish::thinkState_ProcessBuildOrders()
 
     // TODO: use an event "structure ready for placement" for this?
     if (player->isBuildingStructureAwaitingPlacement()) {
+        const perf::PerfScope perfScope(perf::Part::ActBuild, perf::PLAYER_OF_PARENT);
         structureID structureType = player->getStructureTypeBeingBuilt();
 
         s_buildOrder *matchingOrder = nullptr;
@@ -1689,6 +1704,7 @@ bool cPlayerBrainSkirmish::mayBuildAdditionalResources()
 
 void cPlayerBrainSkirmish::thinkFast()
 {
+    const perf::PerfScope perfScope(perf::Part::BrainThinkFast, player->getId());
     for (auto &mission : m_missions) {
         mission.thinkFast();
     }

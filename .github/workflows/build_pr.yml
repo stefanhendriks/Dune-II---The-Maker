@@ -233,10 +233,10 @@ jobs:
       - name: Collect coverage
         run: |
           lcov --capture --directory build --output-file tests.info --ignore-errors mismatch,gcov,source
-          lcov --add-tracefile baseline.info --add-tracefile tests.info --output-file coverage.info --ignore-errors mismatch,source
-          lcov --extract coverage.info "$GITHUB_WORKSPACE/src/*" --output-file coverage-src.info --ignore-errors unused
-          genhtml coverage-src.info --output-directory coverage-html --ignore-errors source
-          lcov --summary coverage-src.info 2>&1 | grep -E "lines|functions" | sed 's/^ *//' > coverage-summary.txt
+          lcov --add-tracefile baseline.info --add-tracefile tests.info --output-file coverage.info --ignore-errors mismatch,source,inconsistent
+          lcov --extract coverage.info "$GITHUB_WORKSPACE/src/*" --output-file coverage-src.info --ignore-errors unused,inconsistent
+          genhtml coverage-src.info --output-directory coverage-html --ignore-errors source,inconsistent
+          lcov --summary coverage-src.info --ignore-errors inconsistent 2>&1 | grep -E "lines|functions" | sed 's/^ *//' > coverage-summary.txt
           cat coverage-summary.txt
           test -s coverage-summary.txt
       - name: Upload HTML report

@@ -14,6 +14,7 @@
  */
 
 #include "gamestates/SkirmishLauncher.hpp"
+#include "include/PerfLog.hpp"
 #include "gameobjects/players/HouseID.hpp"
 #include "gameobjects/structures/StructureID.hpp"
 #include "gameobjects/map/TerrainTypes.hpp"
@@ -181,8 +182,10 @@ void SkirmishLauncher::launch(const SkirmishSetup &setup, int iSkirmishMap)
         }
     }
 
-    Logger::info(COMP_SKIRMISHSETUP, "SkirmishLauncher", "Shuffling starting positions");
-    std::shuffle(iStartPositions.begin(), iStartPositions.end(), RNG::getGenerator());
+    if (!m_settings->isAutoTest()) { // an auto-test keeps every player on the same start position
+        Logger::info(COMP_SKIRMISHSETUP, "SkirmishLauncher", "Shuffling starting positions");
+        std::shuffle(iStartPositions.begin(), iStartPositions.end(), RNG::getGenerator());
+    }
 
     if (m_settings->isDebugMode()) {
         Logger::info(COMP_SKIRMISHSETUP, "SkirmishLauncher", "Starting positions after shuffling:");
@@ -335,7 +338,7 @@ void SkirmishLauncher::launch(const SkirmishSetup &setup, int iSkirmishMap)
             cPlayer* pPlayer = m_objects->getPlayer(p);
             const s_SkirmishPlayer &pSkirmishPlayer = setup.players[p];
 
-            if (!pSkirmishPlayer.bPlaying || (p == HUMAN && setup.spectator)) continue; // skip non playing players
+            if (!pSkirmishPlayer.bPlaying || (p == HUMAN && setup.spectator)) continue; // skip non playing players and a watcher
 
             if (u >= pSkirmishPlayer.startingUnits) {
                 continue; // skip this player
@@ -430,6 +433,23 @@ void SkirmishLauncher::launch(const SkirmishSetup &setup, int iSkirmishMap)
     else {
         Logger::info(COMP_SKIRMISHSETUP, "SkirmishLauncher", "Skirmish game without sandworms");
     }
+
+    perf::PerfLog::instance().stop(); // ends the rows of the previous game
+    // everything that makes games comparable, see PerfLog::setSetup()
+    std::string perfSetup = std::format("{},{},{},{},{},{},{},{}", setup.techLevel, setup.spawnWorms, setup.spawnBlooms,
+                                        setup.detonateBlooms, setup.spectator, m_settings->isOneAi(),
+                                        m_settings->isDisableAI(),
+                                        m_settings->isAutoTest() ? m_settings->getAutoTestMinutes() : 0);
+    for (int p = 0; p < AI_CPU5; p++) {
+        const s_SkirmishPlayer &player = setup.players[p];
+        if (!player.bPlaying) continue;
+        perfSetup += std::format(";{},{},{},{},{}", p, std::to_underlying(player.iHouse), player.iCredits,
+                                 player.startingUnits, player.team);
+    }
+    for (const int terrain : selectedMap->terrainType) { // random maps all have the same name
+        perfSetup += std::format(",{}", terrain);
+    }
+    perf::PerfLog::instance().setSetup(selectedMap->name, perfSetup);
 
     auto drawManager = m_services->drawManager;
     drawManager->missionInit();

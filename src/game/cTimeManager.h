@@ -29,6 +29,8 @@ class cTimeManager {
 public:
     explicit cTimeManager(cGame *game);
     void processTime();
+    // as above, but with the given time in ms instead of the clock: the auto-test runs faster than real time
+    void processTime(uint64_t now);
 
     // returns the current FPS
     int getFps() const;

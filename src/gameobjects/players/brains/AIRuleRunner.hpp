@@ -17,7 +17,9 @@
 
 #include "AICommander.hpp"
 #include "AIRule.hpp"
+#include "include/PerfLog.hpp"
 
+#include <chrono>
 #include <set>
 #include <string>
 #include <utility>
@@ -123,6 +125,23 @@ private:
         bool fired = false;
         RuleBlock blocked = RuleBlock::NONE;
     };
+
+    // the measurements of the rule in the running game, nullptr without one
+    perf::RuleProfile *profileOf(const AIRule &rule) const {
+        return perf::PerfLog::instance().ruleProfile(m_name, rule.name);
+    }
+
+    // tests the WHEN of the rule and adds it to the measurements
+    template<typename When>
+    bool profiled(const AIRule &rule, When when) const {
+        const auto start = std::chrono::steady_clock::now();
+        const bool holds = when();
+        const auto spent = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - start);
+        if (perf::RuleProfile *profile = profileOf(rule)) {
+            profile->addEval(static_cast<std::uint64_t>(spent.count()), holds);
+        }
+        return holds;
+    }
 
     static ScheduledRule scheduledAt(AIRule rule);
     static int cooldownOf(const AIRule &rule, const AIBlackboard &blackboard);
