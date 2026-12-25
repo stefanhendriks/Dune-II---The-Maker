@@ -16,7 +16,7 @@ Every map in the folder is checked (sub folders and other files are ignored). A 
 - the file cannot be read as a map.
 
 Failed maps are moved to the sub folder `work`, together with `work/README.md`, which lists each
-map and what is wrong, for example "width 62, needs 64 (add 2 columns)". Maps that pass stay where they are.
+map and what is wrong, for example "width 62, needs 64 (add 2 column(s))". Maps that pass stay where they are.
 If a file with the same name is already in `work`, the script stops and moves nothing.
 If `work/README.md` already exists, the new list is written to `README_2.md` (and so on).
 

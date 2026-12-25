@@ -19,7 +19,7 @@ class CheckTextTest(unittest.TestCase):
 
     def test_width_and_height_not_on_grid(self):
         problems = check_maps.check_text(make_map(62, 63))
-        self.assertIn("width 62, needs 64 (add 2 columns)", problems)
+        self.assertIn("width 62, needs 64 (add 2 column(s))", problems)
         self.assertIn("height 63, needs 64 (add 1 row(s))", problems)
 
     def test_rows_do_not_match(self):
@@ -55,7 +55,7 @@ class RunTest(unittest.TestCase):
         with open(os.path.join(work, "README.md")) as f:
             readme = f.read()
         self.assertIn("2 map(s)", readme)
-        self.assertIn("width 6, needs 8 (add 2 columns)", readme)
+        self.assertIn("width 6, needs 8 (add 2 column(s))", readme)
 
     def test_second_run_writes_next_readme(self):
         check_maps.run(self.folder, False)
