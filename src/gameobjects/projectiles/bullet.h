@@ -60,6 +60,10 @@ public:
     float posX;
     float posY;
 
+    // where the bullet started, for bullets that animate over the distance travelled
+    float startX;
+    float startY;
+
     float targetX;
     float targetY;
 
@@ -72,6 +76,8 @@ private:
     int pos_y() const;
     int draw_x();
     int draw_y();
+
+    int getShimmerFrame() const;
 
     int getBulletBmpWidth() const;
 

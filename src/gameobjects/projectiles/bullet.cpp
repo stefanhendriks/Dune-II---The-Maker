@@ -35,6 +35,7 @@
 #include "utils/d2tm_math.h"
 #include <format>
 #include <cmath>
+#include <numbers>
 
 #include "data/SoundPools.h"
 #include "context/cInfoContext.h"
@@ -59,6 +60,8 @@ void cBullet::init()
     posY = -1;
     targetX = -1;
     targetY = -1;
+    startX = -1;
+    startY = -1;
 
     iOwnerUnit = -1;     // unit who shoots
     iOwnerStructure = -1;// structure who shoots (rocket turret?)
@@ -159,17 +162,32 @@ void cBullet::draw()
         sx = 0;
     }
 
-    // Whenever this bullet is a shimmer, draw a shimmer and leave
+    // The shimmer wave has no facing columns: its frames are stacked, from the tank (0) to the target (last)
     if (iType == BULLET_SHIMMER) {
-        //@Mira sdlDrawer->shimmer(bmp_screen, mapCamera->factorZoomLevel(16), x, y, mapCamera->factorZoomLevel(4));
-        return;
+        sx = 0;
+        sy = getShimmerFrame() * h;
     }
 
     if (m_info->getBulletInfo(iType).bmp != nullptr) {
         cRectangle src = {sx,sy, bmp_width, bmp_width};
         cRectangle dest = {x,y, static_cast<int>(round(m_mapCamera->factorZoomLevel(bmp_width))), static_cast<int>(round(m_mapCamera->factorZoomLevel(bmp_width)))};
+        if (iType == BULLET_SHIMMER) {
+            // the sprite points south (0 degrees); rotate clockwise to the firing direction
+            const double angle = std::atan2(startX - targetX, targetY - startY) * 180.0 / std::numbers::pi;
+            m_renderer->renderStrechSpriteRotated(m_info->getBulletInfo(iType).bmp, src, dest, angle);
+            return;
+        }
         m_renderer->renderStrechSprite(m_info->getBulletInfo(iType).bmp, src, dest);
     }
+}
+
+int cBullet::getShimmerFrame() const
+{
+    const int lastFrame = std::max(0, m_info->getBulletInfo(iType).max_frames - 1);
+    const float total = std::hypot(targetX - startX, targetY - startY);
+    if (total <= 0.0f) return 0;
+    const float travelled = std::hypot(posX - startX, posY - startY);
+    return std::clamp(static_cast<int>(travelled / total * (lastFrame + 1)), 0, lastFrame);
 }
 
 int cBullet::getBulletBmpWidth() const

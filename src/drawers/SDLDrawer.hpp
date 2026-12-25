@@ -32,6 +32,8 @@ public:
     virtual ~SDLDrawer();
     void renderSprite(Texture *src,int x, int y,Uint8 opacity = 255);
     void renderStrechSprite(Texture *src, cRectangle src_pos, cRectangle dest_pos, Uint8 opacity = 255);
+    // angle in degrees, clockwise, around the center of dest_pos
+    void renderStrechSpriteRotated(Texture *src, cRectangle src_pos, cRectangle dest_pos, double angleDegrees, Uint8 opacity = 255);
     void renderStrechFullSprite(Texture *src, cRectangle dest_pos, Uint8 opacity = 255);
     void renderFromSurface(SDL_Surface *src, int x, int y,Uint8 opacity = 255);
     void renderTexture(SDL_Texture *tex, int x, int y, int w, int h, Uint8 opacity = 255);
