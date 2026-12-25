@@ -51,6 +51,13 @@ struct s_BulletInfo {
 
     bool canDamageGround;   // when true, this bullet can damage ground (ie walls, concrete, etc)
     int moveSpeed;
+
+    // when true, the bullet damages the enemies it passes over while travelling (the sonic wave); the two wave values below only apply then
+    bool damageWhileTravelling;
+    // damage at max range as a percentage of the max damage (100 = no falloff)
+    int waveMinDamagePercent;
+    // sonic wave only: percentage of the wave's strength each unit it damages absorbs (0 = none)
+    int waveAbsorbPercent;
 };
 
 

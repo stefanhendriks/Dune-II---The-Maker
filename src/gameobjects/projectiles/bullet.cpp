@@ -68,6 +68,9 @@ void cBullet::init()
     iPlayer = -1;
 
     iFrame = 0;           // frame (for rockets)
+    m_unitsHit.clear();
+    m_structuresHit.clear();
+    m_unitsAbsorbed = 0;
 
     TIMER_frame = 0;      // timer for switching frames
 
@@ -265,6 +268,8 @@ void cBullet::think_move()
     int idOfStructureAtCell = m_objects->getMap()->getCellIdStructuresLayer(iCell);
     int cellTypeAtCell = m_objects->getMap()->getCellType(iCell);
 
+    damageEnemiesPassedOver();
+
     if (!isGroundBullet()) {
         return;
     }
@@ -335,6 +340,9 @@ void cBullet::arrivedAtDestinationLogic()
     int endX = x + (halfExplosionSize + 1);
     int endY = y + (halfExplosionSize + 1);
 
+    // a sonic wave arrives with whatever strength is left
+    const double waveStrength = isSonicWave() ? getWaveStrength() : 1.0;
+
     float maxDistanceFromCenter = halfExplosionSize + 0.5f;
     for (int sx = startX; sx < endX; sx++) {
         for (int sy = startY; sy < endY; sy++) {
@@ -348,6 +356,7 @@ void cBullet::arrivedAtDestinationLogic()
             if (actualDistance > 1.0f) {
                 factor = 1.0f - (actualDistance / maxDistanceFromCenter);
             }
+            factor *= waveStrength;
 
             int half = 16;
             int randomX = -8 + RNG::rnd(half);
@@ -436,6 +445,44 @@ bool cBullet::isInfantryBullet() const
 bool cBullet::isSonicWave() const
 {
     return iType == BULLET_SHIMMER;
+}
+
+double cBullet::getWaveStrength() const
+{
+    const s_BulletInfo &info = gets_Bullet();
+    double range = std::hypot(targetX - startX, targetY - startY) / TILESIZE_WIDTH_PIXELS;
+    if (m_objects->getUnits()->isValidUnit(iOwnerUnit)) {
+        range = m_info->getUnitInfo(m_objects->getUnit(iOwnerUnit)->iType).range;
+    }
+    const double distance = std::hypot(posX - startX, posY - startY) / TILESIZE_WIDTH_PIXELS;
+    return sonicwave::distanceFactor(distance, range, info.waveMinDamagePercent) *
+           sonicwave::absorbFactor(m_unitsAbsorbed, info.waveAbsorbPercent);
+}
+
+void cBullet::damageEnemiesPassedOver()
+{
+    if (!gets_Bullet().damageWhileTravelling) return;
+    // the target cell is damaged by the arrival logic; skipping it here prevents double damage
+    if (iCell == m_mapCamera->getCellFromAbsolutePosition(targetX, targetY)) return;
+
+    const cPlayer *owner = getPlayer();
+
+    const int unitId = m_objects->getMap()->getCellIdUnitLayer(iCell);
+    if (unitId >= 0 && unitId != iOwnerUnit && m_objects->getUnit(unitId)->isValid()) {
+        const bool friendly = m_objects->getUnit(unitId)->getPlayer()->isSameTeamAs(owner);
+        if (m_unitsHit.shouldDamage(unitId, friendly)) {
+            damageGroundUnit(iCell, getWaveStrength());
+            m_unitsAbsorbed++;
+        }
+    }
+
+    const int structureId = m_objects->getMap()->getCellIdStructuresLayer(iCell);
+    if (structureId >= 0) {
+        const bool friendly = m_objects->getStructures()[structureId]->getPlayer()->isSameTeamAs(owner);
+        if (m_structuresHit.shouldDamage(structureId, friendly)) {
+            damageStructure(iCell, getWaveStrength());
+        }
+    }
 }
 
 /**
