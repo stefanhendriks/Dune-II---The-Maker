@@ -1,0 +1,148 @@
+"""Map checker for D2TM skirmish maps: finds maps that are not on the 4x grid.
+
+  python check_maps.py                run in the folder where this script sits
+  python check_maps.py some\\folder    check another folder
+  python check_maps.py --dry-run      only show what would happen, move nothing
+
+Every .ini file in the folder (not the sub folders) is read as a skirmish map: a [SKIRMISH] section with
+Width and Height and a [MAP] section with one row of terrain characters per line.
+A map fails when its width or height is not a multiple of 4, when Width/Height do not match the real
+[MAP] rows, or when it cannot be read. Failed maps are moved into the sub folder "work", together with a
+README.md that explains in plain English what is wrong with each map. Maps that pass stay where they are.
+"""
+import argparse
+import os
+import shutil
+import sys
+
+GRID = 4
+WORK_FOLDER = "work"
+
+
+def read_map(text):
+    """Text of a map .ini to (width, height, rows). Raises ValueError when it is not a map."""
+    section = None
+    values = {}
+    rows = []
+    for line in text.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("["):
+            section = stripped.upper()
+        elif section == "[MAP]":
+            if stripped:
+                rows.append(stripped)
+        elif section == "[SKIRMISH]" and "=" in stripped:
+            key, _, value = stripped.partition("=")
+            values[key.strip().lower()] = value.strip()
+    if "[MAP]" not in text.upper() or not rows:
+        raise ValueError("there is no [MAP] section with rows")
+    try:
+        return int(values["width"]), int(values["height"]), rows
+    except (KeyError, ValueError):
+        raise ValueError("Width or Height is missing or is not a number")
+
+
+def grid_problem(name, size, noun):
+    """'' when size is on the grid, else a sentence like 'width 62, needs 64 (add 2 columns)'."""
+    if size % GRID == 0:
+        return ""
+    needs = (size // GRID + 1) * GRID
+    return "%s %d, needs %d (add %d %s)" % (name, size, needs, needs - size, noun)
+
+
+def check_text(text):
+    """Text of a map .ini to a list of problems in plain English. Empty list: the map is fine."""
+    try:
+        width, height, rows = read_map(text)
+    except ValueError as error:
+        return ["cannot be read: %s" % error]
+    problems = []
+    for problem in (grid_problem("width", width, "columns"), grid_problem("height", height, "rows")):
+        if problem:
+            problems.append(problem)
+    if len(rows) != height:
+        problems.append("Height says %d but the map has %d rows" % (height, len(rows)))
+    wrong = sorted({len(row) for row in rows if len(row) != width})
+    if wrong:
+        problems.append("Width says %d but some rows are %s wide" % (width, ", ".join(str(n) for n in wrong)))
+    return problems
+
+
+def check_file(path):
+    try:
+        with open(path, encoding="utf-8-sig", errors="replace") as f:
+            return check_text(f.read())
+    except OSError as error:
+        return ["cannot be read: %s" % error.strerror]
+
+
+def check_folder(folder):
+    """Returns {file name: problems} for every failing .ini in the folder (not recursive), sorted by name."""
+    failed = {}
+    for name in sorted(os.listdir(folder), key=str.lower):
+        path = os.path.join(folder, name)
+        if name.lower().endswith(".ini") and os.path.isfile(path):
+            problems = check_file(path)
+            if problems:
+                failed[name] = problems
+    return failed
+
+
+def readme_text(failed):
+    lines = ["# Maps to fix", "", "%d map(s) need work:" % len(failed), ""]
+    for name, problems in failed.items():
+        lines.append("- **%s**" % name)
+        lines.extend("  - %s" % problem for problem in problems)
+    lines.append("")
+    return "\n".join(lines)
+
+
+def free_readme_name(work):
+    name, number = "README.md", 1
+    while os.path.exists(os.path.join(work, name)):
+        number += 1
+        name = "README_%d.md" % number
+    return name
+
+
+def run(folder, dry_run):
+    """Returns the exit code: 0 all fine or done, 1 the work folder is in the way."""
+    all_maps = [n for n in os.listdir(folder) if n.lower().endswith(".ini") and os.path.isfile(os.path.join(folder, n))]
+    failed = check_folder(folder)
+    work = os.path.join(folder, WORK_FOLDER)
+    clashes = [n for n in failed if os.path.exists(os.path.join(work, n))]
+    if clashes:
+        print("STOPPED, nothing was moved. These files already exist in '%s': %s" % (WORK_FOLDER, ", ".join(clashes)))
+        print("Rename or remove them there and run again.")
+        return 1
+    prefix = "Would move" if dry_run else "Moved"
+    for name, problems in failed.items():
+        print("%s %s to %s/ : %s" % (prefix, name, WORK_FOLDER, "; ".join(problems)))
+    if failed and not dry_run:
+        os.makedirs(work, exist_ok=True)
+        readme = free_readme_name(work)
+        for name in failed:
+            shutil.move(os.path.join(folder, name), os.path.join(work, name))
+        with open(os.path.join(work, readme), "w", encoding="utf-8") as f:
+            f.write(readme_text(failed))
+        print("Wrote %s/%s" % (WORK_FOLDER, readme))
+    print("%d map(s) checked, %d fine, %d %s%s" % (
+        len(all_maps), len(all_maps) - len(failed), len(failed),
+        "would be moved" if dry_run else "moved", " (dry run)" if dry_run else ""))
+    return 0
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Checks that skirmish maps are on the 4x grid.")
+    parser.add_argument("folder", nargs="?", default=os.path.dirname(os.path.abspath(__file__)),
+                        help="folder with the maps (default: the folder of this script)")
+    parser.add_argument("--dry-run", action="store_true", help="only print what would happen")
+    args = parser.parse_args()
+    if not os.path.isdir(args.folder):
+        print("Folder not found: %s" % args.folder)
+        return 1
+    return run(args.folder, args.dry_run)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
