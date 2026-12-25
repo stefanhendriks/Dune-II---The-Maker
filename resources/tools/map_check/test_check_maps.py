@@ -20,7 +20,7 @@ class CheckTextTest(unittest.TestCase):
     def test_width_and_height_not_on_grid(self):
         problems = check_maps.check_text(make_map(62, 63))
         self.assertIn("width 62, needs 64 (add 2 columns)", problems)
-        self.assertIn("height 63, needs 64 (add 1 rows)", problems)
+        self.assertIn("height 63, needs 64 (add 1 row(s))", problems)
 
     def test_rows_do_not_match(self):
         problems = check_maps.check_text(make_map(8, 8, rows=4, row_width=6))
@@ -56,6 +56,16 @@ class RunTest(unittest.TestCase):
             readme = f.read()
         self.assertIn("2 map(s)", readme)
         self.assertIn("width 6, needs 8 (add 2 columns)", readme)
+
+    def test_second_run_writes_next_readme(self):
+        check_maps.run(self.folder, False)
+        with open(os.path.join(self.folder, "bad2.ini"), "w") as f:
+            f.write(make_map(5, 4))
+        check_maps.run(self.folder, False)
+        self.assertIn("README_2.md", os.listdir(os.path.join(self.folder, "work")))
+
+    def test_unreadable_file(self):
+        self.assertTrue(check_maps.check_file(os.path.join(self.folder, "missing.ini"))[0].startswith("cannot be read"))
 
     def test_stops_when_file_exists_in_work(self):
         os.mkdir(os.path.join(self.folder, "work"))
