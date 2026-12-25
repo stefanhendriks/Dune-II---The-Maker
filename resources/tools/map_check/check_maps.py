@@ -57,7 +57,7 @@ def check_text(text):
     except ValueError as error:
         return ["cannot be read: %s" % error]
     problems = []
-    for problem in (grid_problem("width", width, "columns"), grid_problem("height", height, "rows")):
+    for problem in (grid_problem("width", width, "column(s)"), grid_problem("height", height, "row(s)")):
         if problem:
             problems.append(problem)
     if len(rows) != height:
@@ -115,17 +115,23 @@ def run(folder, dry_run):
         print("STOPPED, nothing was moved. These files already exist in '%s': %s" % (WORK_FOLDER, ", ".join(clashes)))
         print("Rename or remove them there and run again.")
         return 1
-    prefix = "Would move" if dry_run else "Moved"
-    for name, problems in failed.items():
-        print("%s %s to %s/ : %s" % (prefix, name, WORK_FOLDER, "; ".join(problems)))
-    if failed and not dry_run:
+    if dry_run:
+        for name, problems in failed.items():
+            print("Would move %s to %s/ : %s" % (name, WORK_FOLDER, "; ".join(problems)))
+    elif failed:
         os.makedirs(work, exist_ok=True)
-        readme = free_readme_name(work)
-        for name in failed:
-            shutil.move(os.path.join(folder, name), os.path.join(work, name))
-        with open(os.path.join(work, readme), "w", encoding="utf-8") as f:
-            f.write(readme_text(failed))
-        print("Wrote %s/%s" % (WORK_FOLDER, readme))
+        moved = {}
+        try:
+            for name, problems in failed.items():
+                shutil.move(os.path.join(folder, name), os.path.join(work, name))
+                moved[name] = problems
+                print("Moved %s to %s/ : %s" % (name, WORK_FOLDER, "; ".join(problems)))
+        finally:
+            if moved:  # also after a failed move, so the maps that did move are listed
+                readme = free_readme_name(work)
+                with open(os.path.join(work, readme), "w", encoding="utf-8") as f:
+                    f.write(readme_text(moved))
+                print("Wrote %s/%s" % (WORK_FOLDER, readme))
     print("%d map(s) checked, %d fine, %d %s%s" % (
         len(all_maps), len(all_maps) - len(failed), len(failed),
         "would be moved" if dry_run else "moved", " (dry run)" if dry_run else ""))
