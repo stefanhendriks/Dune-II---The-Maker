@@ -461,7 +461,7 @@ double cBullet::getWaveStrength() const
 
 void cBullet::damageEnemiesPassedOver()
 {
-    if (!isSonicWave()) return;
+    if (!gets_Bullet().damageWhileTravelling) return;
     // the target cell is damaged by the arrival logic; skipping it here prevents double damage
     if (iCell == m_mapCamera->getCellFromAbsolutePosition(targetX, targetY)) return;
 
