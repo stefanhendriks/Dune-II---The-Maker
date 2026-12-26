@@ -61,11 +61,12 @@ mkdir bin\ini\techtree || exit /b 1
 copy resources\bin\ini\techtree\*.ini bin\ini\techtree || exit /b 1
 copy resources\bin\ini\settings.ini bin\ini || exit /b 1
 copy resources\bin\ini\AI.ini bin\ini || exit /b 1
-copy resources\bin\SandwormRules.brn bin || exit /b 1
-copy resources\bin\EmptyRules.brn bin || exit /b 1
-copy resources\bin\CampaignRules*.brn bin || exit /b 1
-copy resources\bin\AwakeCommon.brn bin || exit /b 1
-copy resources\bin\SkirmishRules*.brn bin || exit /b 1
+mkdir bin\brn || exit /b 1
+copy resources\bin\brn\SandwormRules.brn bin\brn || exit /b 1
+copy resources\bin\brn\EmptyRules.brn bin\brn || exit /b 1
+copy resources\bin\brn\CampaignRules*.brn bin\brn || exit /b 1
+copy resources\bin\brn\AwakeCommon.brn bin\brn || exit /b 1
+copy resources\bin\brn\SkirmishRules*.brn bin\brn || exit /b 1
 echo 13. Copy txt files
 copy resources\doc\versionhistory.txt bin || exit /b 1
 copy resources\doc\controls.txt bin || exit /b 1

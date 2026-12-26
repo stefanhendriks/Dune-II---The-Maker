@@ -672,7 +672,7 @@ TEST_CASE("AIRulesLoader reads the shipped SkirmishRules.brn without errors", "[
 {
     brains::AIRuleSet rules;
     std::vector<std::string> errors;
-    CHECK(AIRulesLoader().load(std::string(D2TM_SOURCE_DIR) + "/resources/bin/SkirmishRules.brn", rules, errors));
+    CHECK(AIRulesLoader().load(std::string(D2TM_SOURCE_DIR) + "/resources/bin/brn/SkirmishRules.brn", rules, errors));
     CHECK(errors.empty());
 }
 
@@ -682,7 +682,7 @@ TEST_CASE("AIRulesLoader reads the shipped skirmish rules of every house without
         brains::AIRuleSet rules;
         std::vector<std::string> errors;
         const std::string file = std::string("SkirmishRules") + house + ".brn";
-        CHECK(AIRulesLoader().load(std::string(D2TM_SOURCE_DIR) + "/resources/bin/" + file, rules, errors));
+        CHECK(AIRulesLoader().load(std::string(D2TM_SOURCE_DIR) + "/resources/bin/brn/" + file, rules, errors));
         for (const std::string& error : errors) {
             UNSCOPED_INFO(file << ": " << error);
         }
@@ -694,7 +694,7 @@ TEST_CASE("AIRulesLoader reads the shipped SteeringRules.brn without errors", "[
 {
     brains::AIRuleSet rules;
     std::vector<std::string> errors;
-    CHECK(AIRulesLoader().load(std::string(D2TM_SOURCE_DIR) + "/resources/bin/SteeringRules.brn", rules, errors));
+    CHECK(AIRulesLoader().load(std::string(D2TM_SOURCE_DIR) + "/resources/bin/brn/SteeringRules.brn", rules, errors));
     CHECK(errors.empty());
 }
 
@@ -727,7 +727,7 @@ namespace {
 // the shipped SkirmishRules.brn with one piece of it replaced
 LoadResult loadSkirmishRulesWith(const std::string& from, const std::string& to)
 {
-    std::ifstream file(std::string(D2TM_SOURCE_DIR) + "/resources/bin/SkirmishRules.brn");
+    std::ifstream file(std::string(D2TM_SOURCE_DIR) + "/resources/bin/brn/SkirmishRules.brn");
     std::string contents((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
     const std::size_t at = contents.find(from);
     REQUIRE(at != std::string::npos);
@@ -1000,9 +1000,9 @@ TEST_CASE("AIRulesLoader reads > like <, with the words split on spaces", "[ai][
     CHECK_FALSE(loadRules("[Rule: r]\nWHEN unit_within(3) > TRUE" + tail).success);
 }
 
-TEST_CASE("AIRulesLoader reads every example in resources/bin/examples without errors", "[ai][rules]")
+TEST_CASE("AIRulesLoader reads every example in resources/bin/brn/examples without errors", "[ai][rules]")
 {
-    const std::filesystem::path folder = std::filesystem::path(D2TM_SOURCE_DIR) / "resources" / "bin" / "examples";
+    const std::filesystem::path folder = std::filesystem::path(D2TM_SOURCE_DIR) / "resources" / "bin" / "brn" / "examples";
     REQUIRE(std::filesystem::is_directory(folder));
 
     int count = 0;

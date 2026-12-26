@@ -292,7 +292,7 @@ std::optional<AIRuleSet> PlayerAICommander::loadRules(const std::string &filenam
 {
     AIRuleSet ruleSet;
     std::vector<std::string> errors;
-    const std::string path = (std::filesystem::path(m_player->getInfos()->getRulesDirectory()) / filename).string();
+    const std::string path = (std::filesystem::path(m_player->getInfos()->getRulesDirectory()) / "brn" / filename).string();
     if (!AIRulesLoader().load(path, ruleSet, errors)) {
         for (const std::string &error : errors) {
             Logger::error(COMP_GAMERULES, "PlayerAICommander::loadRules", "{}: {}", filename, error);

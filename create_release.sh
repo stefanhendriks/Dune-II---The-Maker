@@ -62,11 +62,12 @@ mkdir -p bin/ini/techtree
 cp resources/bin/ini/techtree/*.ini bin/ini/techtree
 cp resources/bin/ini/settings.ini bin/ini
 cp resources/bin/ini/AI.ini bin/ini
-cp resources/bin/SandwormRules.brn bin
-cp resources/bin/EmptyRules.brn bin
-cp resources/bin/CampaignRules*.brn bin
-cp resources/bin/AwakeCommon.brn bin
-cp resources/bin/SkirmishRules*.brn bin
+mkdir bin/brn
+cp resources/bin/brn/SandwormRules.brn bin/brn
+cp resources/bin/brn/EmptyRules.brn bin/brn
+cp resources/bin/brn/CampaignRules*.brn bin/brn
+cp resources/bin/brn/AwakeCommon.brn bin/brn
+cp resources/bin/brn/SkirmishRules*.brn bin/brn
 echo "13. Copy txt files"
 cp resources/doc/versionhistory.txt bin
 cp resources/doc/controls.txt bin

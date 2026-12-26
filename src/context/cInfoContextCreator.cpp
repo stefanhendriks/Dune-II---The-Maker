@@ -168,7 +168,7 @@ static brains::AIRuleSet loadRules(const std::string& filename) {
 void cInfoContextCreator::installAIRules(cInfoContext& infoContext) {
     infoContext.setRulesDirectory(m_rulesDirectory);
     const auto load = [this](const char* file) {
-        return loadRules((std::filesystem::path(m_rulesDirectory) / file).string());
+        return loadRules((std::filesystem::path(m_rulesDirectory) / "brn" / file).string());
     };
     infoContext.setSandwormRules(load("SandwormRules.brn"));
     infoContext.setEmptyRules(load("EmptyRules.brn"));
