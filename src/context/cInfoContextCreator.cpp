@@ -68,14 +68,14 @@ std::unique_ptr<cUnitInfos> cInfoContextCreator::createUnitInfos() {
         [this](std::string_view name) { return m_gfxdata->getTexture(m_gfxdata->getTextureID(name)); },
         [this](std::string_view name) { return m_gfxinter->getTextureID(name); },
         [this](std::string_view name) { return m_audio->indexOf(name); });
-    loader.load((std::filesystem::path(m_rulesDirectory) / "units.ini").string(), *unitInfos);
+    loader.load((std::filesystem::path(m_rulesDirectory) / "ini" / "units.ini").string(), *unitInfos);
     return unitInfos;
 }
 
 std::unique_ptr<cParticleInfos> cInfoContextCreator::createParticleInfos() {
     auto particleInfos = std::make_unique<cParticleInfos>();
     const ParticleInfosLoader loader([this](std::string_view name) { return m_gfxdata->getTextureID(name); });
-    loader.load((std::filesystem::path(m_rulesDirectory) / "particles.ini").string(), *particleInfos);
+    loader.load((std::filesystem::path(m_rulesDirectory) / "ini" / "particles.ini").string(), *particleInfos);
     return particleInfos;
 }
 
@@ -85,7 +85,7 @@ std::unique_ptr<cStructureInfos> cInfoContextCreator::createStructureInfos() {
         [this](std::string_view name) { return m_gfxdata->getSurface(m_gfxdata->getSurfaceID(name)); },
         [this](std::string_view name) { return m_gfxdata->getTexture(m_gfxdata->getTextureID(name)); },
         [this](std::string_view name) { return m_gfxinter->getTextureID(name); });
-    loader.load((std::filesystem::path(m_rulesDirectory) / "structures.ini").string(), *structureInfos);
+    loader.load((std::filesystem::path(m_rulesDirectory) / "ini" / "structures.ini").string(), *structureInfos);
     return structureInfos;
 }
 
@@ -94,14 +94,14 @@ std::unique_ptr<cBulletInfos> cInfoContextCreator::createBulletInfos() {
     const BulletInfosLoader loader(
         [this](std::string_view name) { return m_gfxdata->getTexture(m_gfxdata->getTextureID(name)); },
         [this](std::string_view name) { return m_audio->indexOf(name); });
-    loader.load((std::filesystem::path(m_rulesDirectory) / "bullets.ini").string(), *bulletInfos);
+    loader.load((std::filesystem::path(m_rulesDirectory) / "ini" / "bullets.ini").string(), *bulletInfos);
     return bulletInfos;
 }
 
 std::unique_ptr<cSpecialInfos> cInfoContextCreator::createSpecialInfos() {
     auto specialInfos = std::make_unique<cSpecialInfos>();
     const SpecialInfosLoader loader([this](std::string_view name) { return m_gfxinter->getTextureID(name); });
-    loader.load((std::filesystem::path(m_rulesDirectory) / "specials.ini").string(), *specialInfos);
+    loader.load((std::filesystem::path(m_rulesDirectory) / "ini" / "specials.ini").string(), *specialInfos);
     return specialInfos;
 }
 
@@ -112,14 +112,14 @@ std::unique_ptr<cUpgradeInfos> cInfoContextCreator::createUpgradeInfos(const cIn
         [infoContext](structureID structureType) { return infoContext->getStructureInfo(structureType).cost; },
         [infoContext](unitTypeID unitType) { return infoContext->getUnitInfo(unitType).cost; },
         settings->isCheatMode());
-    loader.load((std::filesystem::path(m_rulesDirectory) / "upgrades.ini").string(), *upgradeInfos);
+    loader.load((std::filesystem::path(m_rulesDirectory) / "ini" / "upgrades.ini").string(), *upgradeInfos);
     return upgradeInfos;
 }
 
 std::unique_ptr<s_TerrainInfo> cInfoContextCreator::createTerrainInfos() {
     auto terrainInfo = std::make_unique<s_TerrainInfo>();
     const TerrainInfoLoader loader;
-    loader.load((std::filesystem::path(m_rulesDirectory) / "terrain.ini").string(), *terrainInfo);
+    loader.load((std::filesystem::path(m_rulesDirectory) / "ini" / "terrain.ini").string(), *terrainInfo);
     return terrainInfo;
 }
 
@@ -147,7 +147,7 @@ void cInfoContextCreator::installInfos(cInfoContext& infoContext) {
 brains::s_AiParameters cInfoContextCreator::createAiParameters()
 {
     brains::s_AiParameters aiParameters;
-    AiParametersLoader().load("AI.ini", aiParameters);
+    AiParametersLoader().load("ini/AI.ini", aiParameters);
     return aiParameters;
 }
 
@@ -168,7 +168,7 @@ static brains::AIRuleSet loadRules(const std::string& filename) {
 void cInfoContextCreator::installAIRules(cInfoContext& infoContext) {
     infoContext.setRulesDirectory(m_rulesDirectory);
     const auto load = [this](const char* file) {
-        return loadRules((std::filesystem::path(m_rulesDirectory) / file).string());
+        return loadRules((std::filesystem::path(m_rulesDirectory) / "brn" / file).string());
     };
     infoContext.setSandwormRules(load("SandwormRules.brn"));
     infoContext.setEmptyRules(load("EmptyRules.brn"));
@@ -188,7 +188,7 @@ void cInfoContextCreator::installAIRules(cInfoContext& infoContext) {
  House Rules
  ********************************/
 
-// The rules of the houses are in <rules directory>/techtree/<House>.ini, those of the campaign computer players in <House>Campaign.ini
+// The rules of the houses are in <rules directory>/ini/techtree/<House>.ini, those of the campaign computer players in <House>Campaign.ini
 void cInfoContextCreator::installTechTrees(cInfoContext& infoContext) {
     struct sHouseName {
         houseID house;
@@ -210,7 +210,7 @@ void cInfoContextCreator::installTechTrees(cInfoContext& infoContext) {
 }
 
 void cInfoContextCreator::installTechTree(cInfoContext& infoContext, houseID house, TechTreeKind kind, const std::string& file) {
-    const std::string path = (std::filesystem::path(m_rulesDirectory) / "techtree" / file).string();
+    const std::string path = (std::filesystem::path(m_rulesDirectory) / "ini" / "techtree" / file).string();
     auto techTree = std::make_unique<TechTree>();
     std::vector<std::string> errors;
     if (!TechTreeLoader().load(path, *techTree, errors)) {

@@ -95,7 +95,7 @@ TEST_CASE("The shipped houses.ini.org holds the old house difficulty factors")
     cHousesInfo shipped;
     cHousesInfo defaults;
     auto ini = std::make_shared<cIniFile>();
-    REQUIRE(ini->load(std::string(D2TM_SOURCE_DIR) + "/resources/houses.ini.org"));
+    REQUIRE(ini->load(std::string(D2TM_SOURCE_DIR) + "/resources/bin/ini/houses.ini.org"));
     shipped.installHouses(ini);
 
     for (const houseID house : {houseID::ATREIDES, houseID::ORDOS, houseID::HARKONNEN, houseID::SARDAUKAR}) {
@@ -152,7 +152,7 @@ TEST_CASE("Both house profiles explicitly name every original unit selection")
     for (const auto* profile : {"houses.ini", "houses.ini.org"}) {
         CAPTURE(profile);
         auto ini = std::make_shared<cIniFile>();
-        REQUIRE(ini->load(std::string(D2TM_SOURCE_DIR) + "/resources/" + profile));
+        REQUIRE(ini->load(std::string(D2TM_SOURCE_DIR) + "/resources/bin/ini/" + profile));
         cHousesInfo houses;
         houses.installHouses(ini);
         for (const auto& expected : legacyUnits) {

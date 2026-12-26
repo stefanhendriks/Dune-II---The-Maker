@@ -49,23 +49,25 @@ echo "TODO TODO TODO"
 echo "11. Copy executable"
 cp -p build/d2tm bin
 echo "12. Copy houses file (houses.ini)"
-cp resources/houses.ini.org bin/houses.ini
-cp resources/structures.ini.org bin/structures.ini
-cp resources/units.ini.org bin/units.ini
-cp resources/bullets.ini.org bin/bullets.ini
-cp resources/terrain.ini.org bin/terrain.ini
-cp resources/specials.ini.org bin/specials.ini
-cp resources/upgrades.ini.org bin/upgrades.ini
-cp resources/particles.ini.org bin/particles.ini
-mkdir -p bin/techtree
-cp resources/techtree/*.ini bin/techtree
-cp resources/bin/settings.ini bin
-cp resources/bin/AI.ini bin
-cp resources/bin/SandwormRules.brn bin
-cp resources/bin/EmptyRules.brn bin
-cp resources/bin/CampaignRules*.brn bin
-cp resources/bin/AwakeCommon.brn bin
-cp resources/bin/SkirmishRules*.brn bin
+mkdir bin/ini
+cp resources/bin/ini/houses.ini.org bin/ini/houses.ini
+cp resources/bin/ini/structures.ini.org bin/ini/structures.ini
+cp resources/bin/ini/units.ini.org bin/ini/units.ini
+cp resources/bin/ini/bullets.ini.org bin/ini/bullets.ini
+cp resources/bin/ini/terrain.ini.org bin/ini/terrain.ini
+cp resources/bin/ini/specials.ini.org bin/ini/specials.ini
+cp resources/bin/ini/upgrades.ini.org bin/ini/upgrades.ini
+cp resources/bin/ini/particles.ini.org bin/ini/particles.ini
+mkdir -p bin/ini/techtree
+cp resources/bin/ini/techtree/*.ini bin/ini/techtree
+cp resources/bin/ini/settings.ini bin/ini
+cp resources/bin/ini/AI.ini bin/ini
+mkdir bin/brn
+cp resources/bin/brn/SandwormRules.brn bin/brn
+cp resources/bin/brn/EmptyRules.brn bin/brn
+cp resources/bin/brn/CampaignRules*.brn bin/brn
+cp resources/bin/brn/AwakeCommon.brn bin/brn
+cp resources/bin/brn/SkirmishRules*.brn bin/brn
 echo "13. Copy txt files"
 cp resources/doc/versionhistory.txt bin
 cp resources/doc/controls.txt bin

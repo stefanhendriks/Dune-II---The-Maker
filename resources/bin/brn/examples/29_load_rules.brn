@@ -3,7 +3,7 @@
 ; the same name as a running rule replaces it; nothing else goes away, and variables keep their values.
 ; The file is read when the action runs, so you can edit it while the game is on. A file that can not be read
 ; (error in it, unknown name) is written to the log and changes nothing; the rule tries again after 100 brain ticks.
-; The path is relative to the directory the game runs in. The package is 29_load_rules_package.brn.
+; The path is relative to the brn folder of the rules directory. The package is 29_load_rules_package.brn.
 
 [Meta]
 name = "Example 29 Load rules"

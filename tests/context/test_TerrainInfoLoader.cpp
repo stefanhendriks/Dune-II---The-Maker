@@ -75,7 +75,7 @@ TEST_CASE("The shipped terrain.ini holds the old values")
 {
     s_TerrainInfo info{};
 
-    REQUIRE(TerrainInfoLoader().load(std::string(D2TM_SOURCE_DIR) + "/resources/terrain.ini.org", info));
+    REQUIRE(TerrainInfoLoader().load(std::string(D2TM_SOURCE_DIR) + "/resources/bin/ini/terrain.ini.org", info));
 
     CHECK(info.bloomTimerDuration == 200);
     CHECK(info.terrainSpiceMinSpice == 50);

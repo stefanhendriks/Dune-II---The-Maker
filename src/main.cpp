@@ -71,7 +71,7 @@ int main(int argc, char **argv)
 
     cGame game;
 
-    std::unique_ptr<InitialGameSettings> settings = loadSettingsFromIni("settings.ini");
+    std::unique_ptr<InitialGameSettings> settings = loadSettingsFromIni("ini/settings.ini");
     
     // -prefs: start from the options saved at the end of the previous run, the other arguments still override them
     if (std::any_of(argv + 1, argv + argc, [](const char *arg) { return std::string_view(arg) == "-prefs"; })) {

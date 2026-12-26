@@ -138,7 +138,7 @@ TEST_CASE("The shipped bullets.ini describes every bullet")
     const BulletInfosLoader loader(textureLookup(askedTextures), soundLookup(askedSounds));
     cBulletInfos infos;
 
-    REQUIRE(loader.load(std::string(D2TM_SOURCE_DIR) + "/resources/bullets.ini.org", infos));
+    REQUIRE(loader.load(std::string(D2TM_SOURCE_DIR) + "/resources/bin/ini/bullets.ini.org", infos));
 
     for (const int type : {ROCKET_SMALL, ROCKET_NORMAL, ROCKET_BIG, BULLET_SMALL, BULLET_TRIKE, BULLET_QUAD, BULLET_TANK, BULLET_SIEGE,
                            BULLET_DEVASTATOR, ROCKET_NORMAL_GAS, BULLET_TURRET, BULLET_SHIMMER, ROCKET_SMALL_ORNI, ROCKET_RTURRET, ROCKET_SMALL_FREMEN,
