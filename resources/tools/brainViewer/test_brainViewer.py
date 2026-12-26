@@ -1,9 +1,9 @@
-"""Run with: python -m unittest test_brain_viewer (in this folder). Needs no display."""
+"""Run with: python -m unittest test_brainViewer (in this folder). Needs no display."""
 import json
 import os
 import unittest
 
-import brain_viewer
+import brainViewer
 
 SAMPLE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sample_brain.txt")
 
@@ -22,46 +22,46 @@ def rule(name, **extra):
 
 class ParseLineTest(unittest.TestCase):
     def test_ok_line(self):
-        self.assertEqual(brain_viewer.parse_line("OK SUBSCRIBE BRAIN version=1"), ("ok", "1"))
-        self.assertIsNone(brain_viewer.parse_line("OK SUBSCRIBE POSITIONS version=1 width=1 height=1"))
+        self.assertEqual(brainViewer.parse_line("OK SUBSCRIBE BRAIN version=1"), ("ok", "1"))
+        self.assertIsNone(brainViewer.parse_line("OK SUBSCRIBE POSITIONS version=1 width=1 height=1"))
 
     def test_error_line(self):
-        self.assertEqual(brain_viewer.parse_line("ERROR unknown topic"), ("error", "ERROR unknown topic"))
+        self.assertEqual(brainViewer.parse_line("ERROR unknown topic"), ("error", "ERROR unknown topic"))
 
     def test_notices_and_noise_are_skipped(self):
         for line in ("", "# 3 lines dropped", "not json", "{broken", "[1,2]", "42"):
-            self.assertIsNone(brain_viewer.parse_line(line), line)
+            self.assertIsNone(brainViewer.parse_line(line), line)
 
     def test_frame(self):
-        kind, data = brain_viewer.parse_line(frame(5))
+        kind, data = brainViewer.parse_line(frame(5))
         self.assertEqual((kind, data["tick"]), ("frame", 5))
 
     def test_parse_address(self):
-        self.assertEqual(brain_viewer.parse_address(""), ("127.0.0.1", 5700))
-        self.assertEqual(brain_viewer.parse_address("pc:99"), ("pc", 99))
+        self.assertEqual(brainViewer.parse_address(""), ("127.0.0.1", 5700))
+        self.assertEqual(brainViewer.parse_address("pc:99"), ("pc", 99))
 
 
 class HelpersTest(unittest.TestCase):
     def test_show_value(self):
-        self.assertEqual(brain_viewer.show_value(True), "true")
-        self.assertEqual(brain_viewer.show_value(False), "false")
-        self.assertEqual(brain_viewer.show_value(None), "")
-        self.assertEqual(brain_viewer.show_value(7), "7")
+        self.assertEqual(brainViewer.show_value(True), "true")
+        self.assertEqual(brainViewer.show_value(False), "false")
+        self.assertEqual(brainViewer.show_value(None), "")
+        self.assertEqual(brainViewer.show_value(7), "7")
 
     def test_rule_columns_known_first_unknown_after(self):
-        columns = brain_viewer.rule_columns([{"zzz": 1, "fired": False, "name": "a", "prio": 1}, {"extra": 2}])
+        columns = brainViewer.rule_columns([{"zzz": 1, "fired": False, "name": "a", "prio": 1}, {"extra": 2}])
         self.assertEqual(columns, ["prio", "name", "fired", "zzz", "extra"])
 
     def test_rule_tag(self):
-        self.assertEqual(brain_viewer.rule_tag(rule("a", fired=True)), "good")
-        self.assertEqual(brain_viewer.rule_tag(rule("a", blocked="channel")), "warn")
-        self.assertEqual(brain_viewer.rule_tag(rule("a", when=False)), "dim")
-        self.assertEqual(brain_viewer.rule_tag(rule("a")), "")
+        self.assertEqual(brainViewer.rule_tag(rule("a", fired=True)), "good")
+        self.assertEqual(brainViewer.rule_tag(rule("a", blocked="channel")), "warn")
+        self.assertEqual(brainViewer.rule_tag(rule("a", when=False)), "dim")
+        self.assertEqual(brainViewer.rule_tag(rule("a")), "")
 
 
 class StateTest(unittest.TestCase):
     def test_frame_fills_header_vars_and_rules(self):
-        state = brain_viewer.BrainState()
+        state = brainViewer.BrainState()
         state.feed("OK SUBSCRIBE BRAIN version=1")
         changed, error = state.feed(frame(7, paused=1, vars={"eat_count": 2}, rules=[rule("Hunt")]))
         self.assertEqual((changed, error), (True, None))
@@ -70,7 +70,7 @@ class StateTest(unittest.TestCase):
         self.assertEqual(state.rules[0]["name"], "Hunt")
 
     def test_optional_keys_are_none_when_absent(self):
-        state = brain_viewer.BrainState()
+        state = brainViewer.BrainState()
         state.feed(frame(1))
         self.assertEqual((state.reads, state.squads, state.events), (None, None, None))
         state.feed(frame(2, reads={"money()": 5}, squads=[{"id": 1}], events=[{"tick": 2, "rule": "r", "text": "t"}]))
@@ -79,12 +79,12 @@ class StateTest(unittest.TestCase):
         self.assertEqual(state.log(), ([{"tick": 2, "rule": "r", "text": "t"}], True))
 
     def test_unknown_keys_and_wrong_types_are_ignored(self):
-        state = brain_viewer.BrainState()
+        state = brainViewer.BrainState()
         state.feed(frame(1, future="x", vars=[1], rules="no", reads=3))
         self.assertEqual((state.variables, state.rules, state.reads), ({}, [], None))
 
     def test_events_are_derived_from_fired_rules(self):
-        state = brain_viewer.BrainState()
+        state = brainViewer.BrainState()
         state.feed(frame(10, rules=[rule("Hunt", action="attack_unit", fired=True), rule("Wander")]))
         events, from_game = state.log()
         self.assertFalse(from_game)
@@ -95,23 +95,23 @@ class StateTest(unittest.TestCase):
         self.assertEqual([e["tick"] for e in state.log()[0]], [11, 10])  # newest first
 
     def test_derived_events_keep_the_newest_50(self):
-        state = brain_viewer.BrainState()
+        state = brainViewer.BrainState()
         for tick in range(80):
             state.feed(frame(tick, rules=[rule("Hunt", fired=True)]))
         events = state.log()[0]
         self.assertEqual((len(events), events[0]["tick"]), (50, 79))
 
     def test_ok_line_forgets_everything(self):
-        state = brain_viewer.BrainState()
+        state = brainViewer.BrainState()
         state.feed(frame(10, rules=[rule("Hunt", fired=True)]))
         state.feed("OK SUBSCRIBE BRAIN version=1")
         self.assertEqual((state.tick, state.rules, state.log()[0]), (None, [], []))
 
     def test_error_line_is_reported(self):
-        self.assertEqual(brain_viewer.BrainState().feed("ERROR no such player"), (False, "ERROR no such player"))
+        self.assertEqual(brainViewer.BrainState().feed("ERROR no such player"), (False, "ERROR no such player"))
 
     def test_sample_file(self):
-        state = brain_viewer.BrainState()
+        state = brainViewer.BrainState()
         with open(SAMPLE, encoding="utf-8") as f:
             for line in f:
                 state.feed(line)
