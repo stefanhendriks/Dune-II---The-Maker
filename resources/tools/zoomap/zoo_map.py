@@ -39,7 +39,7 @@ WORM_CELL = (55, 10)  # open sand, away from the base
 def sections(name):
     """Returns {section: {key: value}} of a rules file."""
     result, current = {}, None
-    for line in (RESOURCES / name).read_text(encoding="latin-1").splitlines():
+    for line in (RESOURCES / "bin" / "ini" / name).read_text(encoding="latin-1").splitlines():
         header = re.match(r"\s*\[(\w+)\]", line)
         if header:
             current = result.setdefault(header.group(1), {})

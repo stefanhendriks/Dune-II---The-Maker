@@ -63,8 +63,8 @@ class ArtTest(unittest.TestCase):
 class GameDataTest(unittest.TestCase):
     def test_every_unit_renders(self):
         resources = unit_viewer.RESOURCES
-        units = unit_viewer.load_units(os.path.join(resources, "units.ini.org"))
-        houses = unit_viewer.load_houses(os.path.join(resources, "houses.ini.org"))
+        units = unit_viewer.load_units(os.path.join(resources, "bin", "ini", "units.ini.org"))
+        houses = unit_viewer.load_houses(os.path.join(resources, "bin", "ini", "houses.ini.org"))
         sheets = unit_viewer.Sheets(os.path.join(resources, "bin", "data", "sdl_data.dat"), {})
         self.assertIn("ORNITHOPTER", units)
         for unit in units.values():

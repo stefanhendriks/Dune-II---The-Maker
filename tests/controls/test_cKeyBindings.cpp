@@ -160,7 +160,7 @@ TEST_CASE("cKeyBindings::getActionTable - every action has an ini name", "[keybi
 
 TEST_CASE("settings.ini - the [KEYS] section lists every action with its code default", "[keybindings]")
 {
-    const cIniFile settings(std::string(D2TM_SOURCE_DIR) + "/resources/bin/settings.ini");
+    const cIniFile settings(std::string(D2TM_SOURCE_DIR) + "/resources/bin/ini/settings.ini");
     REQUIRE(settings.isLoadSuccess());
     const cSection keys = settings.getSection("KEYS");
 

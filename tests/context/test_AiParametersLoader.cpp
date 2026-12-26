@@ -159,7 +159,7 @@ TEST_CASE("The shipped AI.ini holds the default values")
     parameters.missions.buildOrderWaitBuildTimeFactor = -1.0f;
     parameters.fremenSuperWeapon.keepStructureTargetAbove = -1;
 
-    REQUIRE(AiParametersLoader().load(std::string(D2TM_SOURCE_DIR) + "/resources/bin/AI.ini", parameters));
+    REQUIRE(AiParametersLoader().load(std::string(D2TM_SOURCE_DIR) + "/resources/bin/ini/AI.ini", parameters));
 
     CHECK(parameters == brains::s_AiParameters{});
 }

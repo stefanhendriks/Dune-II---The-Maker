@@ -266,8 +266,8 @@ def main():
     parser.add_argument("--art", help="folder with your own PNG sheets")
     args = parser.parse_args()
 
-    units = load_units(os.path.join(RESOURCES, "units.ini.org"))
-    houses = load_houses(os.path.join(RESOURCES, "houses.ini.org"))
+    units = load_units(os.path.join(RESOURCES, "bin", "ini", "units.ini.org"))
+    houses = load_houses(os.path.join(RESOURCES, "bin", "ini", "houses.ini.org"))
     art = read_art(args.art) if args.art else {}
     add_art(units, art)
     run_window(units, houses, Sheets(os.path.join(RESOURCES, "bin", "data", "sdl_data.dat"), art))

@@ -40,7 +40,7 @@ struct s_AiParameters;
 
 class cInfoContextCreator {
 public:
-    // rulesDirectory holds the rules INI files (bullets.ini), set with -game, default is the current directory
+    // rulesDirectory holds the rules INI files in ini/ (bullets.ini), set with -game, default is the current directory
     cInfoContextCreator(GraphicsContext* graphicsContext, const AudioContext* audioContext, std::string rulesDirectory);
     ~cInfoContextCreator() = default;
 
@@ -51,12 +51,12 @@ public:
     std::unique_ptr<cUpgradeInfos> createUpgradeInfos(const cInfoContext* infoContext, const cGameSettings* settings);
     std::unique_ptr<cUnitInfos> createUnitInfos();
     std::unique_ptr<s_TerrainInfo> createTerrainInfos();
-    // AI.ini is read from the current directory, next to settings.ini
+    // ini/AI.ini is read from the current directory, next to ini/settings.ini
     brains::s_AiParameters createAiParameters();
 
     void installInfos(cInfoContext& infoContext);
     void installAIRules(cInfoContext& infoContext);
-    // Reads techtree/<House>.ini of the rules directory for every house that has one
+    // Reads ini/techtree/<House>.ini of the rules directory for every house that has one
     void installTechTrees(cInfoContext& infoContext);
     void installTechTree(cInfoContext& infoContext, houseID house, TechTreeKind kind, const std::string& file);
 
