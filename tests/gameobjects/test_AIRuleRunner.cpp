@@ -321,7 +321,7 @@ brains::AIRuleSet loadedShippedRules(const std::string &filename)
 {
     brains::AIRuleSet rules;
     std::vector<std::string> errors;
-    REQUIRE(AIRulesLoader().load(std::string(D2TM_SOURCE_DIR) + "/resources/bin/" + filename, rules, errors));
+    REQUIRE(AIRulesLoader().load(std::string(D2TM_SOURCE_DIR) + "/resources/bin/brn/" + filename, rules, errors));
     return rules;
 }
 
@@ -703,7 +703,7 @@ TEST_CASE("Shipped empty rules - no rules, runs without seeing or doing anything
 {
     brains::AIRuleSet rules;
     std::vector<std::string> errors;
-    REQUIRE(AIRulesLoader().load(std::string(D2TM_SOURCE_DIR) + "/resources/bin/EmptyRules.brn", rules, errors));
+    REQUIRE(AIRulesLoader().load(std::string(D2TM_SOURCE_DIR) + "/resources/bin/brn/EmptyRules.brn", rules, errors));
     REQUIRE(rules.rules.empty());
 
     brains::AIBlackboard blackboard;
