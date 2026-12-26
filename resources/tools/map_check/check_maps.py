@@ -266,12 +266,13 @@ def run_pad(folder, write, out):
     changed = skipped = flagged = 0
     for name in names:
         try:
-            with open(os.path.join(folder, name), encoding="utf-8-sig", errors="replace") as f:
+            with open(os.path.join(folder, name), encoding="utf-8-sig") as f:  # strict: never write back replaced characters
                 text = f.read()
             new_text, report = pad_text(text)
         except (ValueError, OSError) as error:
             skipped += 1
-            print("Skipped %s: %s" % (name, error if isinstance(error, ValueError) else error.strerror))
+            print("Skipped %s: %s" % (name, "is not valid UTF-8, left alone" if isinstance(error, UnicodeDecodeError)
+                                              else error if isinstance(error, ValueError) else error.strerror))
             continue
         if (report["new_width"], report["new_height"]) == (report["width"], report["height"]):
             continue
