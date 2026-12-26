@@ -105,7 +105,7 @@ Keep the posted review short. A maintainer should read it in under a minute.
   the sanctioned set.
 - Does not break `build_pr.yml` / `build_master.yml`. Cross-platform paths use
   the existing helpers, not hardcoded separators.
-- If a key binding changed: `keys.md` and `resources/bin/settings.ini` are both
+- If a key binding changed: `keys.md` and `resources/bin/ini/settings.ini` are both
   updated (see `.claude/rules/key-bindings.md`).
 - Public/gameplay-facing behavior changes are reflected in docs where the repo
   already documents them (`CONTEXT.md`, `docs/adr/`).
