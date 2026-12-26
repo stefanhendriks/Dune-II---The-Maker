@@ -10,7 +10,7 @@ Needs Python 3 with tkinter and Pillow (`pip install pillow`).
     python unit_viewer.py
     python unit_viewer.py --art path/to/my_pngs
 
-Units come from `resources/units.ini.org`, colours from `resources/houses.ini.org`, sprites from
+Units come from `resources/bin/ini/units.ini.org`, colours from `resources/bin/ini/houses.ini.org`, sprites from
 `resources/bin/data/sdl_data.dat`. Pick a unit on the left, then the house, terrain, facing (sheet column), frame
 (sheet row) and zoom. A facing or frame the sheet does not have shows the first one.
 

@@ -5,7 +5,7 @@ A developer scenario with every unit and structure side by side, for looking at 
 
 ## Start it
 
-Set `Debug=true` in `bin/settings.ini`, run the game, choose Campaign and click the small blue star left of the
+Set `Debug=true` in `bin/ini/settings.ini`, run the game, choose Campaign and click the small blue star left of the
 planet on the "Select your House" screen.
 
 After changing `zoo.ini`, package the game again (`create_release`).
@@ -13,7 +13,7 @@ After changing `zoo.ini`, package the game again (`create_release`).
 ## Change it
 
 `zoo.ini` is generated: edit `zoo_map.py` and run `python zoo_map.py`. The unit and structure types come from
-`resources/units.ini.org` and `resources/structures.ini.org`. The script stops when a new type has no place.
+`resources/bin/ini/units.ini.org` and `resources/bin/ini/structures.ini.org`. The script stops when a new type has no place.
 
 - Structures, walls and concrete need rock (or concrete). On sand the game skips them without a message.
 - Ground units stand on rock so the sandworm, which is out on the sand, leaves them alone.
