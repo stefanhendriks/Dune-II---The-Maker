@@ -30,3 +30,4 @@ config.h
 test
 *.bmp
 /dist
+__pycache__/

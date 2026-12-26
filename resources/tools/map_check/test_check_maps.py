@@ -142,6 +142,13 @@ class PadRunTest(unittest.TestCase):
         with open(os.path.join(self.folder, "a.ini")) as f:
             self.assertIn("Width = 63", f.read())
 
+    def test_map_that_is_not_utf8_is_skipped_not_rewritten(self):
+        with open(os.path.join(self.folder, "latin.ini"), "wb") as f:
+            f.write(sample_63().replace("Title=t", "Title=caf\xe9").encode("latin-1"))
+        out = os.path.join(self.tmp.name, "padded")
+        self.assertEqual(check_maps.run_pad(self.folder, True, out), 0)
+        self.assertEqual(os.listdir(out), ["a.ini"])
+
     def test_write_refuses_bad_folders(self):
         full = os.path.join(self.tmp.name, "full")
         os.mkdir(full)
