@@ -1,8 +1,8 @@
 """Map viewer for D2TM: draws the map of the running game on screen.
 
-  map_viewer.py                    window with a GET_MAP button; it asks 127.0.0.1:5700 for the map
-  map_viewer.py host[:port]        the same for a game on another machine (default port 5700)
-  map_viewer.py --file map.txt     draw a saved sample (a skirmish map .ini or a saved GET_MAPS answer), no network
+  mapViewer.py                    window with a GET_MAP button; it asks 127.0.0.1:5700 for the map
+  mapViewer.py host[:port]        the same for a game on another machine (default port 5700)
+  mapViewer.py --file map.txt     draw a saved sample (a skirmish map .ini or a saved GET_MAPS answer), no network
 
 The game only listens when it is started with -network (or useNetwork = True in settings.ini).
 After GET_MAP the viewer sends the line GET_MAPS and reads until the game closes the connection.
@@ -13,7 +13,7 @@ and then about 10 times a second
   POS <tick> <block> <block> ...     block = player/house/rrggbb/infantry/mechanical/flying/buildings
 (four comma separated cell lists). Lines starting with # are notices and ignored. Units and buildings are
 drawn on top of the map in the colour of their house. When the connection drops the viewer reconnects.
-  map_viewer.py --replay positions.txt   plays a saved stream (OK line + POS lines) at 10 frames a second
+  mapViewer.py --replay positions.txt   plays a saved stream (OK line + POS lines) at 10 frames a second
 
 The text is the format cPreviewMaps::saveSkirmishMap writes: a [SKIRMISH] section with
 Width, Height, StartCell=, Bloom=, Field= (cell numbers, comma separated, in a grid that has a
