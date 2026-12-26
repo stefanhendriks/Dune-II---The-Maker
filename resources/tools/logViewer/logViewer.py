@@ -1,8 +1,8 @@
 """Log viewer for the nlog.txt of D2TM.
 
-  log_viewer.py                    watch the running game: connect to localhost:5700, send GET_LOG, show the lines as they arrive
-  log_viewer.py host[:port]        the same for a game on another machine (default port 5700)
-  log_viewer.py path/to/nlog.txt   read a log file, no network
+  logViewer.py                    watch the running game: connect to localhost:5700, send GET_LOG, show the lines as they arrive
+  logViewer.py host[:port]        the same for a game on another machine (default port 5700)
+  logViewer.py path/to/nlog.txt   read a log file, no network
 
 The game only listens when it is started with -network (or useNetwork = True in settings.ini).
 The network connection is receive-only: after GET_LOG this tool sends nothing.
