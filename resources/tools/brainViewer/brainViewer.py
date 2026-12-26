@@ -1,9 +1,9 @@
 """Brain viewer for D2TM: shows what a rule based AI brain (ECA rules) is doing.
 
-  brain_viewer.py --player 3             connect to 127.0.0.1:5700 and watch the brain of player 3
-  brain_viewer.py host[:port] --player 3 the same for a game on another machine (default port 5700)
-  brain_viewer.py --replay brain.txt     play a saved stream (see sample_brain.txt), no network
-  brain_viewer.py --file brain.txt       the same as --replay
+  brainViewer.py --player 3             connect to 127.0.0.1:5700 and watch the brain of player 3
+  brainViewer.py host[:port] --player 3 the same for a game on another machine (default port 5700)
+  brainViewer.py --replay brain.txt     play a saved stream (see sample_brain.txt), no network
+  brainViewer.py --file brain.txt       the same as --replay
 
 The game only listens when it is started with -network (or useNetwork = True in settings.ini).
 The viewer sends the line
