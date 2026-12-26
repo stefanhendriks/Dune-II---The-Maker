@@ -23,7 +23,11 @@ $(BUILD_DIR)/Gann.o: Gann.cpp Gann.hpp | $(BUILD_DIR)
 
 $(BUILD_DIR)/GannGenetics.o: GannGenetics.cpp GannGenetics.hpp Gann.hpp | $(BUILD_DIR)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -std=c++23 -c $< -o $@
-$(LIBRARY): $(BUILD_DIR)/Gann.o
+
+$(BUILD_DIR)/GannPopulation.o: GannPopulation.cpp GannPopulation.hpp Gann.hpp GannGenetics.hpp | $(BUILD_DIR)
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -std=c++23 -c $< -o $@
+
+$(LIBRARY): $(BUILD_DIR)/Gann.o $(BUILD_DIR)/GannGenetics.o $(BUILD_DIR)/GannPopulation.o
 	$(AR) rcs $@ $^
 
 $(GANN_TEST_BINARY): test_Gann.cpp Gann.hpp $(LIBRARY) | $(BUILD_DIR)
