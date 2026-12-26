@@ -137,7 +137,7 @@ set SDL_SOUNDFONTS=C:\path\to\FluidR3_GM.sf2    # Windows
 Add the `export` line to your shell profile (`~/.zshrc`, `~/.bashrc`) to make it permanent.
 
 # Settings
-Game settings live in `settings.ini` (source: `resources/bin/settings.ini`, copied into `bin/`). Most can be
+Game settings live in `ini/settings.ini` (source: `resources/bin/ini/settings.ini`, copied into `bin/ini/`). Most can be
 changed in the in-game options menu, which saves them back. A few of them:
 
 - `AllTurretsDownOnLowPower` / `RocketTurretsDownOnLowPower`: turrets stop firing when the player is low on power.

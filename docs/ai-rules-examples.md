@@ -1,6 +1,6 @@
 # AI rule examples
 
-Small example rule files to learn the rule language. Each file teaches one idea and explains every line in comments. They are in `resources/bin/examples/`. Read them in this order. The words are explained in [ai-rules.md](ai-rules.md).
+Small example rule files to learn the rule language. Each file teaches one idea and explains every line in comments. They are in `resources/bin/brn/examples/`. Read them in this order. The words are explained in [ai-rules.md](ai-rules.md).
 
 | File | What it teaches |
 |---|---|
