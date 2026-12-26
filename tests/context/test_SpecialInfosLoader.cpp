@@ -91,7 +91,7 @@ TEST_CASE("The shipped specials.ini holds the old values")
 {
     cSpecialInfos infos;
 
-    REQUIRE(makeLoader().load(std::string(D2TM_SOURCE_DIR) + "/resources/specials.ini.org", infos));
+    REQUIRE(makeLoader().load(std::string(D2TM_SOURCE_DIR) + "/resources/bin/ini/specials.ini.org", infos));
 
     const s_SpecialInfo& saboteur = infos[SPECIAL_SABOTEUR];
     CHECK(saboteur.house == eHouseBitFlag::Ordos);

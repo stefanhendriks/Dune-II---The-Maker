@@ -159,7 +159,7 @@ TEST_CASE("UpgradeInfosLoader knows the Harkonnen trooper and gunner squad upgra
 TEST_CASE("The shipped upgrades.ini holds the old values")
 {
     cUpgradeInfos infos;
-    REQUIRE(makeLoader().load(std::string(D2TM_SOURCE_DIR) + "/resources/upgrades.ini.org", infos));
+    REQUIRE(makeLoader().load(std::string(D2TM_SOURCE_DIR) + "/resources/bin/ini/upgrades.ini.org", infos));
 
 
     const s_UpgradeInfo& slab = infos[upgradeTypeID::CONSTYARD_SLAB4];
@@ -201,7 +201,7 @@ TEST_CASE("The shipped upgrades.ini holds the old values")
     CHECK(infos[upgradeTypeID::HEAVYFCTRY_DEVASTATOR].providesTypeId == std::to_underlying(unitTypeID::DEVASTATOR));
 
     cUpgradeInfos cheatInfos;
-    REQUIRE(makeLoader(true).load(std::string(D2TM_SOURCE_DIR) + "/resources/upgrades.ini.org", cheatInfos));
+    REQUIRE(makeLoader(true).load(std::string(D2TM_SOURCE_DIR) + "/resources/bin/ini/upgrades.ini.org", cheatInfos));
     CHECK(cheatInfos[upgradeTypeID::WOR_TROOPERS].buildTime == 5);
     CHECK(cheatInfos[upgradeTypeID::HEAVYFCTRY_DEVASTATOR].buildTime == 5);
     CHECK(cheatInfos[upgradeTypeID::CONSTYARD_SLAB4].buildTime == 50);

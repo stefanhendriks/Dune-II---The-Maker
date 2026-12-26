@@ -128,7 +128,7 @@ TEST_CASE("The shipped structures.ini describes every structure")
 {
     cStructureInfos infos;
 
-    REQUIRE(makeLoader().load(std::string(D2TM_SOURCE_DIR) + "/resources/structures.ini.org", infos));
+    REQUIRE(makeLoader().load(std::string(D2TM_SOURCE_DIR) + "/resources/bin/ini/structures.ini.org", infos));
 
     for (const structureID type : {structureID::PALACE, structureID::WINDTRAP, structureID::HEAVYFACTORY, structureID::LIGHTFACTORY, structureID::CONSTYARD, structureID::SILO, structureID::HIGHTECH, structureID::IX, structureID::REPAIR, structureID::RADAR, structureID::REFINERY, structureID::WOR, structureID::BARRACKS,
                            structureID::STARPORT, structureID::TURRET, structureID::RTURRET, structureID::SLAB1, structureID::SLAB4, structureID::WALL}) {
