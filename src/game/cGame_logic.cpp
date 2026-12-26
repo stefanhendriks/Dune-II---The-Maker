@@ -718,8 +718,8 @@ bool cGame::setupGame()
     Logger::g_loggerInstance->setDebug(m_gameSettings->m_debugMode);
 
     // SETTINGS.INI
-    std::shared_ptr<cIniFile> settings = std::make_shared<cIniFile>("settings.ini");
-    std::shared_ptr<cIniFile> gamesCfg = std::make_shared<cIniFile>((std::filesystem::path(m_rulesDirectory) / "houses.ini").string());
+    std::shared_ptr<cIniFile> settings = std::make_shared<cIniFile>("ini/settings.ini");
+    std::shared_ptr<cIniFile> gamesCfg = std::make_shared<cIniFile>((std::filesystem::path(m_rulesDirectory) / "ini" / "houses.ini").string());
 
     m_reinforcements = std::make_unique<cReinforcements>();
     m_reinforcements->serviceInit(m_services.get());

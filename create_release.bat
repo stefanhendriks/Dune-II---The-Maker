@@ -48,18 +48,19 @@ copy resources\dll\*.* bin || exit /b 1
 echo 11. Copy executable from build dir
 copy build\*.exe bin || exit /b 1
 echo 12. Copy houses file (houses.ini)
-copy resources\houses.ini.org bin\houses.ini || exit /b 1
-copy resources\structures.ini.org bin\structures.ini || exit /b 1
-copy resources\units.ini.org bin\units.ini || exit /b 1
-copy resources\bullets.ini.org bin\bullets.ini || exit /b 1
-copy resources\terrain.ini.org bin\terrain.ini || exit /b 1
-copy resources\specials.ini.org bin\specials.ini || exit /b 1
-copy resources\upgrades.ini.org bin\upgrades.ini || exit /b 1
-copy resources\particles.ini.org bin\particles.ini || exit /b 1
-mkdir bin\techtree || exit /b 1
-copy resources\techtree\*.ini bin\techtree || exit /b 1
-copy resources\bin\settings.ini bin || exit /b 1
-copy resources\bin\AI.ini bin || exit /b 1
+mkdir bin\ini || exit /b 1
+copy resources\bin\ini\houses.ini.org bin\ini\houses.ini || exit /b 1
+copy resources\bin\ini\structures.ini.org bin\ini\structures.ini || exit /b 1
+copy resources\bin\ini\units.ini.org bin\ini\units.ini || exit /b 1
+copy resources\bin\ini\bullets.ini.org bin\ini\bullets.ini || exit /b 1
+copy resources\bin\ini\terrain.ini.org bin\ini\terrain.ini || exit /b 1
+copy resources\bin\ini\specials.ini.org bin\ini\specials.ini || exit /b 1
+copy resources\bin\ini\upgrades.ini.org bin\ini\upgrades.ini || exit /b 1
+copy resources\bin\ini\particles.ini.org bin\ini\particles.ini || exit /b 1
+mkdir bin\ini\techtree || exit /b 1
+copy resources\bin\ini\techtree\*.ini bin\ini\techtree || exit /b 1
+copy resources\bin\ini\settings.ini bin\ini || exit /b 1
+copy resources\bin\ini\AI.ini bin\ini || exit /b 1
 copy resources\bin\SandwormRules.brn bin || exit /b 1
 copy resources\bin\EmptyRules.brn bin || exit /b 1
 copy resources\bin\CampaignRules*.brn bin || exit /b 1

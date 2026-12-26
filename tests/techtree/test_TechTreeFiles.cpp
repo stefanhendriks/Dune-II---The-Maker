@@ -14,7 +14,7 @@
  */
 
 
-// The shipped tech tree files (resources/techtree) must give every house the same build lists as the
+// The shipped tech tree files (resources/bin/ini/techtree) must give every house the same build lists as the
 // hard coded rules did. The oracle below is a copy of that old, event driven code (skirmish mode, which
 // is also what a human player gets): it only adds items when a structure is created.
 
@@ -58,7 +58,7 @@ TechTree loadHouse(const std::string &file)
 {
     TechTree tree;
     std::vector<std::string> errors;
-    const auto path = std::filesystem::path(D2TM_SOURCE_DIR) / "resources" / "techtree" / (file + ".ini");
+    const auto path = std::filesystem::path(D2TM_SOURCE_DIR) / "resources" / "bin" / "ini" / "techtree" / (file + ".ini");
     TechTreeLoader().load(path.string(), tree, errors);
     INFO("errors in " << path.string() << ": " << errors.size() << (errors.empty() ? "" : " first: " + errors.front()));
     REQUIRE(errors.empty());
@@ -298,7 +298,7 @@ TEST_CASE("the super tank of a house leaves the tech tree when the House of IX i
 
 TEST_CASE("every upgrade of upgrades.ini is in the tech tree of a house, and every upgrade node has an upgrade")
 {
-    cIniFile upgradesFile(std::string(D2TM_SOURCE_DIR) + "/resources/upgrades.ini.org");
+    cIniFile upgradesFile(std::string(D2TM_SOURCE_DIR) + "/resources/bin/ini/upgrades.ini.org");
     REQUIRE(upgradesFile.isLoadSuccess());
 
     std::set<upgradeTypeID> inTrees;

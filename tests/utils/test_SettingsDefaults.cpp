@@ -56,7 +56,7 @@ std::string readFile(const std::string &relativePath)
 // commented out example ("#key=value" or "# key = value"): both are documented for the player.
 std::set<std::string> keysInSection(const std::string &section)
 {
-    std::istringstream in(readFile("resources/bin/settings.ini"));
+    std::istringstream in(readFile("resources/bin/ini/settings.ini"));
     std::set<std::string> keys;
     std::string line;
     bool inSection = false;
@@ -186,7 +186,7 @@ TEST_CASE("Settings defaults - a [SETTINGS] section without known keys changes n
 TEST_CASE("Settings ini - the shipped settings.ini loads into the documented values", "[settings]")
 {
     cIniFile ini;
-    REQUIRE(ini.load((std::filesystem::path(D2TM_SOURCE_DIR) / "resources/bin/settings.ini").string()));
+    REQUIRE(ini.load((std::filesystem::path(D2TM_SOURCE_DIR) / "resources/bin/ini/settings.ini").string()));
     REQUIRE(ini.hasSection("SETTINGS"));
     REQUIRE(ini.hasSection("KEYS"));
     REQUIRE(ini.hasSection("PAD"));
@@ -216,7 +216,7 @@ TEST_CASE("Settings ini - every [SETTINGS] key read in code is in settings.ini",
     const auto readInCode = keysInPreferences(READ_PREFIX, READ_SUFFIX);
     REQUIRE(readInCode.size() > 10);
     const auto inIni = keysInSection("SETTINGS");
-    // On failure: add the key to resources/bin/settings.ini (commented out when off by default)
+    // On failure: add the key to resources/bin/ini/settings.ini (commented out when off by default)
     INFO("read in Preferences.cpp, missing in settings.ini:" << missingFrom(readInCode, inIni));
     CHECK(missingFrom(readInCode, inIni).empty());
 }

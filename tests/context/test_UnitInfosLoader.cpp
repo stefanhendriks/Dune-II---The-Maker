@@ -162,7 +162,7 @@ TEST_CASE("The shipped units.ini describes every unit")
 {
     cUnitInfos infos;
 
-    REQUIRE(makeLoader().load(std::string(D2TM_SOURCE_DIR) + "/resources/units.ini.org", infos));
+    REQUIRE(makeLoader().load(std::string(D2TM_SOURCE_DIR) + "/resources/bin/ini/units.ini.org", infos));
 
     for (const unitTypeID type : {unitTypeID::SOLDIER, unitTypeID::TROOPER, unitTypeID::INFANTRY, unitTypeID::TROOPERS, unitTypeID::TRIKE, unitTypeID::RAIDER, unitTypeID::QUAD, unitTypeID::TANK, unitTypeID::SIEGETANK, unitTypeID::LAUNCHER, unitTypeID::DEVASTATOR, unitTypeID::DEVIATOR,
                            unitTypeID::SONICTANK, unitTypeID::HARVESTER, unitTypeID::MCV, unitTypeID::CARRYALL, unitTypeID::ORNITHOPTER, unitTypeID::SANDWORM, unitTypeID::SABOTEUR, unitTypeID::FREMENTROOPER, unitTypeID::FREMENTROOPERS, unitTypeID::FRIGATE,

@@ -2998,7 +2998,7 @@ FakeBlackboard blackboardFor(const CampaignStart &start)
 {
     TechTree techTree;
     std::vector<std::string> errors;
-    REQUIRE(TechTreeLoader().load(std::string(D2TM_SOURCE_DIR) + "/resources/techtree/" + campaignHouseName(start.house) + "Campaign.ini",
+    REQUIRE(TechTreeLoader().load(std::string(D2TM_SOURCE_DIR) + "/resources/bin/ini/techtree/" + campaignHouseName(start.house) + "Campaign.ini",
                                   techTree, errors));
 
     PlayerTechState state;
