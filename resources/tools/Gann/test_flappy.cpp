@@ -4,6 +4,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
+#include <array>
 #include <limits>
 #include <sstream>
 #include <stdexcept>
@@ -222,4 +223,27 @@ TEST_CASE("Flappy: the printed network keeps the order of weights and biases")
     REQUIRE(text.find("Layer 1, neuron 0: bias=-1; weights=0, 1, 2") != std::string::npos);
     REQUIRE(text.find("Layer 1, neuron 1: bias=3; weights=4, 5, 6") != std::string::npos);
     REQUIRE(text.find("Layer 2, neuron 0: bias=7; weights=8, 9") != std::string::npos);
+}
+
+TEST_CASE("Flappy: the integer print scales by 10000 and truncates toward zero")
+{
+    GannConfig config;
+    config.layers = {2, 2, 1};
+    config.hidden_activation = Activation::Tanh;
+    config.output_activation = Activation::Linear;
+    auto network = Gann::create(config);
+    REQUIRE(network.has_value());
+    const std::array<float, 9> values{0.12345678F, -0.12345678F, 0.00019F,
+                                      -0.00019F,   -0.00005F,    1.5F,
+                                      -2.0F,       0.99999F,     -0.99999F};
+    REQUIRE(network->weights().size() == values.size());
+    std::ranges::copy(values, network->weights().begin());
+
+    std::ostringstream output;
+    GannPrint(output, *network).printInteger();
+    REQUIRE(output.str() == "Network: 2 2 1\n"
+                            "Activations: hidden=Tanh, output=Linear\n"
+                            "Layer 1, neuron 0: bias=1234; weights=-1234, 1\n"
+                            "Layer 1, neuron 1: bias=-1; weights=0, 15000\n"
+                            "Layer 2, neuron 0: bias=-20000; weights=9999, -9999\n");
 }

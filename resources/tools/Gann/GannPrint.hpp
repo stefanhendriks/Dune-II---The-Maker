@@ -33,6 +33,9 @@ public:
     /* Prints the layers, activations, biases and connections of the network. */
     void print() const;
 
+    /* For export, not for training: like print(), with weights and biases times 10000, truncated to integers. */
+    void printInteger() const;
+
     /* Index of the first weight of a layer after the input layer. */
     static std::size_t networkLayerOffset(const GannConfig& config, std::size_t layer);
 

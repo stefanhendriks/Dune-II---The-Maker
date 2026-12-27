@@ -68,3 +68,30 @@ void GannPrint::print() const
     }
     out_.precision(old_precision);
 }
+
+void GannPrint::printInteger() const
+{
+    const auto& config = network_.config();
+    const auto weights = network_.weights();
+    out_ << "Network:";
+    for (const auto count : config.layers) {
+        out_ << ' ' << count;
+    }
+    out_ << "\nActivations: hidden=" << activationName(config.hidden_activation)
+         << ", output=" << activationName(config.output_activation) << '\n';
+
+    for (std::size_t layer = 1; layer < config.layers.size(); ++layer) {
+        const auto inputs = config.layers[layer - 1];
+        const auto offset = networkLayerOffset(config, layer);
+        for (std::size_t neuron = 0; neuron < config.layers[layer]; ++neuron) {
+            const auto start = offset + neuron * (inputs + 1);
+            out_ << "Layer " << layer << ", neuron " << neuron
+                 << ": bias=" << static_cast<int>(weights[start] * 10000) << "; weights=";
+            for (std::size_t input = 0; input < inputs; ++input) {
+                if (input > 0) out_ << ", ";
+                out_ << static_cast<int>(weights[start + 1 + input] * 10000);
+            }
+            out_ << '\n';
+        }
+    }
+}
