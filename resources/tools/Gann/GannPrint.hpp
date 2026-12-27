@@ -25,8 +25,20 @@
 #include <cstddef>
 #include <iosfwd>
 
-/* Index of the first weight of a layer after the input layer. */
-std::size_t networkLayerOffset(const GannConfig& config, std::size_t layer);
+/* Prints a network to a stream. Both must outlive the printer. */
+class GannPrint {
+public:
+    GannPrint(std::ostream& out, const Gann& network);
 
-/* Prints the layers, activations, biases and connections of a network. */
-void printGann(std::ostream& out, const Gann& network);
+    /* Prints the layers, activations, biases and connections of the network. */
+    void print() const;
+
+    /* Index of the first weight of a layer after the input layer. */
+    static std::size_t networkLayerOffset(const GannConfig& config, std::size_t layer);
+
+private:
+    static const char *activationName(Activation activation);
+
+    std::ostream& out_;
+    const Gann& network_;
+};

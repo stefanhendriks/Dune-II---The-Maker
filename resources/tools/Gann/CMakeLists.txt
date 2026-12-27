@@ -5,7 +5,7 @@ set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 add_library(gann STATIC Gann.cpp GannGenetics.cpp GannPopulation.cpp)
-add_library(flappy STATIC World.cpp FlappyTraining.cpp printGann.cpp)
+add_library(flappy STATIC World.cpp FlappyTraining.cpp GannPrint.cpp)
 target_link_libraries(flappy PUBLIC gann)
 
 add_executable(flappy_sim flappy_sim.cpp)

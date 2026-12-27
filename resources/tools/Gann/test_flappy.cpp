@@ -1,5 +1,5 @@
 #include "FlappyTraining.hpp"
-#include "printGann.hpp"
+#include "GannPrint.hpp"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -211,11 +211,11 @@ TEST_CASE("Flappy: the printed network keeps the order of weights and biases")
     for (std::size_t i = 0; i < network->weights().size(); ++i) {
         network->weights()[i] = static_cast<float>(i) - 1.0F;
     }
-    REQUIRE(networkLayerOffset(config, 1) == 0);
-    REQUIRE(networkLayerOffset(config, 2) == 8);
+    REQUIRE(GannPrint::networkLayerOffset(config, 1) == 0);
+    REQUIRE(GannPrint::networkLayerOffset(config, 2) == 8);
 
     std::ostringstream output;
-    printGann(output, *network);
+    GannPrint(output, *network).print();
     const auto text = output.str();
     REQUIRE(text.find("Network: 3 2 1") != std::string::npos);
     REQUIRE(text.find("hidden=Tanh, output=Linear") != std::string::npos);
