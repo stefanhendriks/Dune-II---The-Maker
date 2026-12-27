@@ -27,6 +27,7 @@
 #include <optional>
 #include <random>
 #include <span>
+#include <string>
 #include <vector>
 
 /* Fonction d'activation appliquée à la somme pondérée d'une couche. */
@@ -76,10 +77,11 @@ public:
     static std::optional<Gann> create(const GannConfig& config);
 
     /* Charge un réseau sauvegardé au format Gann2 depuis un flux.
-       Retourne std::nullopt si l'en-tête, la topologie ou les poids sont invalides. */
-    static std::optional<Gann> load(std::istream& in);
+       Retourne std::nullopt si l'en-tête, la topologie, les activations ou les poids
+       sont invalides ; error, s'il est fourni, reçoit alors la raison. Voir FORMAT.md. */
+    static std::optional<Gann> load(std::istream& in, std::string* error = nullptr);
 
-    /* Sauvegarde la configuration et tous les poids au format Gann2. */
+    /* Sauvegarde les couches, les activations et tous les poids au format Gann2. */
     bool save(std::ostream& out) const;
 
     /* Remplace tous les poids par des valeurs aléatoires uniformes dans [-0.5, 0.5].

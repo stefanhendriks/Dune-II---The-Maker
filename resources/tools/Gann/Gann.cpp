@@ -9,7 +9,9 @@
 #include <limits>
 #include <ostream>
 #include <random>
+#include <sstream>
 #include <string>
+#include <utility>
 
 namespace {
 
@@ -89,6 +91,35 @@ float derivative(Activation act, float y) noexcept
     return y * (1.0F - y);
 }
 
+constexpr std::array<std::pair<Activation, const char *>, 6> kActivationNames{{
+    {Activation::Sigmoid, "sigmoid"},
+    {Activation::SigmoidCached, "sigmoid_cached"},
+    {Activation::Linear, "linear"},
+    {Activation::Threshold, "threshold"},
+    {Activation::Tanh, "tanh"},
+    {Activation::Relu, "relu"},
+}};
+
+const char *activation_name(Activation act) noexcept
+{
+    for (const auto &[value, name] : kActivationNames) {
+        if (value == act) return name;
+    }
+    return "unknown";
+}
+
+std::optional<Activation> parse_activation(const std::string &text)
+{
+    std::istringstream stream(text);
+    std::string word;
+    std::string extra;
+    if (!(stream >> word) || stream >> extra) return std::nullopt;
+    for (const auto &[value, name] : kActivationNames) {
+        if (word == name) return value;
+    }
+    return std::nullopt;
+}
+
 } // namespace
 
 const GannConfig &Gann::config() const noexcept
@@ -163,25 +194,46 @@ std::optional<Gann> Gann::create(const GannConfig& config)
     return Gann(config, total_weights, total_neurons);
 }
 
-std::optional<Gann> Gann::load(std::istream& in)
+std::optional<Gann> Gann::load(std::istream& in, std::string* error)
 {
+    const auto fail = [error](const char *message) -> std::optional<Gann> {
+        if (error) *error = message;
+        return std::nullopt;
+    };
+
+    std::string line;
+    std::getline(in, line);
+    std::istringstream header_line(line);
     GannConfig cfg{};
     std::string header;
-    if (!(in >> header) || header != "Gann2") return std::nullopt;
-
+    std::string extra;
     std::size_t count = 0;
-    if (!(in >> count) || count < 2 || count > kMaxDimension) return std::nullopt;
+    if (!(header_line >> header) || header != "Gann2") return fail("ligne 1 : en-tête Gann2 attendu");
+    if (!(header_line >> count) || count < 2 || count > kMaxDimension) return fail("ligne 1 : nombre de couches invalide");
     cfg.layers.resize(count);
     for (auto& layer : cfg.layers) {
-        if (!(in >> layer)) return std::nullopt;
+        if (!(header_line >> layer)) return fail("ligne 1 : taille de couche invalide");
     }
+    if (header_line >> extra) return fail("ligne 1 : données en trop (ancien format sur une seule ligne ?)");
+
+    std::getline(in, line);
+    const auto comma = line.find(',');
+    if (comma == std::string::npos) return fail("ligne 2 : deux fonctions d'activation attendues");
+    const auto hidden = parse_activation(line.substr(0, comma));
+    const auto output = parse_activation(line.substr(comma + 1));
+    if (!hidden || !output) return fail("ligne 2 : fonction d'activation inconnue");
+    cfg.hidden_activation = *hidden;
+    cfg.output_activation = *output;
 
     auto net = create(cfg);
-    if (!net) return std::nullopt;
+    if (!net) return fail("ligne 1 : topologie invalide");
 
+    std::getline(in, line);
+    std::istringstream weight_line(line);
     for (float &w : net->weights_) {
-        if (!(in >> w)) return std::nullopt;
+        if (!(weight_line >> w)) return fail("ligne 3 : poids manquant ou invalide");
     }
+    if (weight_line >> extra) return fail("ligne 3 : trop de poids");
     return net;
 }
 
@@ -191,14 +243,19 @@ bool Gann::save(std::ostream& out) const
     for (const auto count : config_.layers) {
         out << ' ' << count;
     }
+    out << '\n' << activation_name(config_.hidden_activation)
+        << ", " << activation_name(config_.output_activation) << '\n';
 
     const auto prev_flags = out.flags();
     const auto prev_prec = out.precision();
     out << std::scientific << std::setprecision(std::numeric_limits<float>::max_digits10);
 
+    const char *separator = "";
     for (const float w : weights_) {
-        out << ' ' << w;
+        out << separator << w;
+        separator = " ";
     }
+    out << '\n';
 
     out.flags(prev_flags);
     out.precision(prev_prec);

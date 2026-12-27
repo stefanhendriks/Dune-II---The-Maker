@@ -8,6 +8,7 @@
 #include <cmath>
 #include <limits>
 #include <sstream>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -87,6 +88,33 @@ TEST_CASE("Gann sauvegarde les couches dans le format Gann2", "[Gann][Configurat
     REQUIRE(loaded);
     REQUIRE(loaded->config().layers == net->config().layers);
     REQUIRE(std::ranges::equal(loaded->weights(), net->weights()));
+}
+
+TEST_CASE("Gann rechargé donne les mêmes sorties pour les mêmes entrées", "[Gann][Serialization]")
+{
+    auto net = Gann::create({{3, 4, 1}, Activation::Tanh, Activation::Sigmoid});
+    REQUIRE(net);
+    std::mt19937_64 rng(7);
+    net->randomize(rng);
+
+    std::stringstream stream;
+    REQUIRE(net->save(stream));
+    REQUIRE(stream.str().starts_with("Gann2 3 3 4 1\ntanh, sigmoid\n"));
+    auto loaded = Gann::load(stream);
+    REQUIRE(loaded);
+    REQUIRE(loaded->config().hidden_activation == Activation::Tanh);
+    REQUIRE(loaded->config().output_activation == Activation::Sigmoid);
+
+    const std::array<float, 3> inputs{0.3F, -0.7F, 0.9F};
+    REQUIRE(loaded->run(inputs)[0] == net->run(inputs)[0]);
+}
+
+TEST_CASE("Gann refuse l'ancien format sur une seule ligne", "[Gann][Serialization]")
+{
+    std::istringstream stream("Gann2 2 1 1 0.5 0.25\n");
+    std::string error;
+    REQUIRE_FALSE(Gann::load(stream, &error));
+    REQUIRE_FALSE(error.empty());
 }
 
 TEST_CASE("Gann run calcule une couche linéaire avec des poids fixes", "[Gann][Propagation][run]")
