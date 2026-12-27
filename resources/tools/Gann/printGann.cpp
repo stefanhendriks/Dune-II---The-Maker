@@ -6,15 +6,21 @@
 #include <ostream>
 
 namespace {
-const char* activationName(Activation activation)
+const char *activationName(Activation activation)
 {
     switch (activation) {
-        case Activation::Sigmoid: return "Sigmoid";
-        case Activation::SigmoidCached: return "SigmoidCached";
-        case Activation::Linear: return "Linear";
-        case Activation::Threshold: return "Threshold";
-        case Activation::Tanh: return "Tanh";
-        case Activation::Relu: return "Relu";
+        case Activation::Sigmoid:
+            return "Sigmoid";
+        case Activation::SigmoidCached:
+            return "SigmoidCached";
+        case Activation::Linear:
+            return "Linear";
+        case Activation::Threshold:
+            return "Threshold";
+        case Activation::Tanh:
+            return "Tanh";
+        case Activation::Relu:
+            return "Relu";
     }
     return "Inconnue";
 }

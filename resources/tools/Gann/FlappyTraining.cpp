@@ -23,8 +23,8 @@ GannPopulation createPopulation(const GannPopulationConfig& config, std::mt19937
 
 FlappyTraining::FlappyTraining(const GannPopulationConfig& config, std::uint64_t seed, std::size_t target_pipes)
     : seed_(seed), target_pipes_(target_pipes), rng_(seed),
-    population_(createPopulation(config, rng_)),
-    world_(population_.size(), seed), actions_(std::make_unique<bool[]>(population_.size()))
+      population_(createPopulation(config, rng_)),
+      world_(population_.size(), seed), actions_(std::make_unique<bool[]>(population_.size()))
 {
     if (target_pipes == 0) {
         throw std::invalid_argument("Le nombre de tuyaux cible doit être positif");

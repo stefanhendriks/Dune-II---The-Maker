@@ -130,7 +130,7 @@ void World::step(std::span<const bool> jump_actions)
         ++b.ticks_alive;
 
         if (std::any_of(pipes_.begin(), pipes_.end(), [this, &b](const Pipe& pipe) {
-            return collides(b, pipe);
+        return collides(b, pipe);
         })) {
             b.alive = false;
             --alive_count_;
