@@ -11,10 +11,19 @@ LIBRARY := $(BUILD_DIR)/libgann.a
 GANN_TEST_BINARY := $(BUILD_DIR)/gann_tests
 GANN_GENETICS_TEST_BINARY := $(BUILD_DIR)/gann_genetics_tests
 GANN_POPULATION_TEST_BINARY := $(BUILD_DIR)/gann_population_tests
+FLAPPY_TEST_BINARY := $(BUILD_DIR)/flappy_tests
+FLAPPY_DEMO_BINARY := $(BUILD_DIR)/flappy_demo
+FLAPPY_SIM_BINARY := $(BUILD_DIR)/flappy_sim
+FLAPPY_OBJECTS := $(BUILD_DIR)/World.o $(BUILD_DIR)/FlappyTraining.o $(BUILD_DIR)/printGann.o
+SDL3_AVAILABLE := $(shell command -v $(PKG_CONFIG) >/dev/null 2>&1 && $(PKG_CONFIG) --exists sdl3 >/dev/null 2>&1 && echo yes)
 
-.PHONY: all test clean
+ifeq ($(SDL3_AVAILABLE),yes)
+ALL_DEMO_TARGETS := $(FLAPPY_DEMO_BINARY)
+endif
 
-all: $(LIBRARY)
+.PHONY: all test demo clean
+
+all: $(LIBRARY) $(FLAPPY_SIM_BINARY) $(ALL_DEMO_TARGETS)
 
 $(BUILD_DIR):
 	mkdir -p $@
@@ -26,6 +35,15 @@ $(BUILD_DIR)/GannGenetics.o: GannGenetics.cpp GannGenetics.hpp Gann.hpp | $(BUIL
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -std=c++23 -c $< -o $@
 
 $(BUILD_DIR)/GannPopulation.o: GannPopulation.cpp GannPopulation.hpp Gann.hpp GannGenetics.hpp | $(BUILD_DIR)
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -std=c++23 -c $< -o $@
+
+$(BUILD_DIR)/World.o: World.cpp World.hpp | $(BUILD_DIR)
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -std=c++23 -c $< -o $@
+
+$(BUILD_DIR)/FlappyTraining.o: FlappyTraining.cpp FlappyTraining.hpp World.hpp GannPopulation.hpp GannGenetics.hpp Gann.hpp | $(BUILD_DIR)
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -std=c++23 -c $< -o $@
+
+$(BUILD_DIR)/printGann.o: printGann.cpp printGann.hpp Gann.hpp | $(BUILD_DIR)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -std=c++23 -c $< -o $@
 
 $(LIBRARY): $(BUILD_DIR)/Gann.o $(BUILD_DIR)/GannGenetics.o $(BUILD_DIR)/GannPopulation.o
@@ -43,10 +61,24 @@ $(GANN_POPULATION_TEST_BINARY): test_GannPopulation.cpp GannPopulation.hpp Gann.
 	@$(PKG_CONFIG) --exists 'catch2-with-main >= 3' || { echo 'Catch2 v3 and pkg-config are required for tests.' >&2; exit 1; }
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -std=c++23 $$($(PKG_CONFIG) --cflags catch2-with-main) $< $(LIBRARY) $(LDFLAGS) $$($(PKG_CONFIG) --libs catch2-with-main) $(LDLIBS) -o $@
 
-test: $(GANN_TEST_BINARY) $(GANN_GENETICS_TEST_BINARY) $(GANN_POPULATION_TEST_BINARY)
+$(FLAPPY_TEST_BINARY): test_flappy.cpp FlappyTraining.hpp World.hpp printGann.hpp $(FLAPPY_OBJECTS) $(LIBRARY) | $(BUILD_DIR)
+	@$(PKG_CONFIG) --exists 'catch2-with-main >= 3' || { echo 'Catch2 v3 and pkg-config are required for tests.' >&2; exit 1; }
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -std=c++23 $$($(PKG_CONFIG) --cflags catch2-with-main) $< $(FLAPPY_OBJECTS) $(LIBRARY) $(LDFLAGS) $$($(PKG_CONFIG) --libs catch2-with-main) $(LDLIBS) -o $@
+
+$(FLAPPY_DEMO_BINARY): flappy_demo.cpp FlappyTraining.hpp World.hpp printGann.hpp $(FLAPPY_OBJECTS) $(LIBRARY) | $(BUILD_DIR)
+	@$(PKG_CONFIG) --exists sdl3 || { echo 'SDL3 and pkg-config are required for the demo.' >&2; exit 1; }
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -std=c++23 $$($(PKG_CONFIG) --cflags sdl3) $< $(FLAPPY_OBJECTS) $(LIBRARY) $(LDFLAGS) $$($(PKG_CONFIG) --libs sdl3) $(LDLIBS) -o $@
+
+$(FLAPPY_SIM_BINARY): flappy_sim.cpp FlappyTraining.hpp World.hpp printGann.hpp $(FLAPPY_OBJECTS) $(LIBRARY) | $(BUILD_DIR)
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -std=c++23 $< $(FLAPPY_OBJECTS) $(LIBRARY) $(LDFLAGS) $(LDLIBS) -o $@
+
+demo: $(FLAPPY_DEMO_BINARY)
+
+test: $(GANN_TEST_BINARY) $(GANN_GENETICS_TEST_BINARY) $(GANN_POPULATION_TEST_BINARY) $(FLAPPY_TEST_BINARY)
 	./$(GANN_TEST_BINARY)
 	./$(GANN_GENETICS_TEST_BINARY)
 	./$(GANN_POPULATION_TEST_BINARY)
+	./$(FLAPPY_TEST_BINARY)
 
 clean:
 	rm -rf $(BUILD_DIR)
