@@ -96,7 +96,7 @@ void printFinalProgress(const FlappyTraining& training, const std::string& save_
     std::cout << "Target reached: bird " << winner_index + 1
               << ", pipes passed=" << winner.pipes_passed
               << ", fitness=" << individual.fitness << std::endl;
-    GannPrint(std::cout, individual.network).print();
+    std::cout << GannPrint(individual.network);
     std::cout.flush();
     const auto champion_path = saveChampion(individual.network);
     std::cout << "Champion saved: " << champion_path.string() << std::endl;

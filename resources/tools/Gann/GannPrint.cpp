@@ -5,9 +5,19 @@
 #include <limits>
 #include <ostream>
 
-GannPrint::GannPrint(std::ostream& out, const Gann& network)
-    : out_(out), network_(network)
+GannPrint::GannPrint(const Gann& network)
+    : GannPrint(network, false)
 {
+}
+
+GannPrint::GannPrint(const Gann& network, bool as_integer)
+    : network_(network), as_integer_(as_integer)
+{
+}
+
+GannPrint GannPrint::integer(const Gann& network)
+{
+    return GannPrint(network, true);
 }
 
 const char *GannPrint::activationName(Activation activation)
@@ -39,59 +49,41 @@ std::size_t GannPrint::networkLayerOffset(const GannConfig& config, std::size_t 
     return offset;
 }
 
-void GannPrint::print() const
+std::ostream& operator<<(std::ostream& out, const GannPrint& printer)
 {
-    const auto& config = network_.config();
-    const auto weights = network_.weights();
-    const auto old_precision = out_.precision();
-    out_ << std::setprecision(std::numeric_limits<float>::max_digits10);
-    out_ << "Network:";
+    const auto& config = printer.network_.config();
+    const auto weights = printer.network_.weights();
+    const auto writeValue = [&out, &printer](float value) {
+        if (printer.as_integer_) {
+            out << static_cast<int>(value * 10000);
+        } else {
+            out << value;
+        }
+    };
+    const auto old_precision = out.precision();
+    out << std::setprecision(std::numeric_limits<float>::max_digits10);
+    out << "Network:";
     for (const auto count : config.layers) {
-        out_ << ' ' << count;
+        out << ' ' << count;
     }
-    out_ << "\nActivations: hidden=" << activationName(config.hidden_activation)
-         << ", output=" << activationName(config.output_activation) << '\n';
+    out << "\nActivations: hidden=" << GannPrint::activationName(config.hidden_activation)
+        << ", output=" << GannPrint::activationName(config.output_activation) << '\n';
 
     for (std::size_t layer = 1; layer < config.layers.size(); ++layer) {
         const auto inputs = config.layers[layer - 1];
-        const auto offset = networkLayerOffset(config, layer);
+        const auto offset = GannPrint::networkLayerOffset(config, layer);
         for (std::size_t neuron = 0; neuron < config.layers[layer]; ++neuron) {
             const auto start = offset + neuron * (inputs + 1);
-            out_ << "Layer " << layer << ", neuron " << neuron
-                 << ": bias=" << weights[start] << "; weights=";
+            out << "Layer " << layer << ", neuron " << neuron << ": bias=";
+            writeValue(weights[start]);
+            out << "; weights=";
             for (std::size_t input = 0; input < inputs; ++input) {
-                if (input > 0) out_ << ", ";
-                out_ << weights[start + 1 + input];
+                if (input > 0) out << ", ";
+                writeValue(weights[start + 1 + input]);
             }
-            out_ << '\n';
+            out << '\n';
         }
     }
-    out_.precision(old_precision);
-}
-
-void GannPrint::printInteger() const
-{
-    const auto& config = network_.config();
-    const auto weights = network_.weights();
-    out_ << "Network:";
-    for (const auto count : config.layers) {
-        out_ << ' ' << count;
-    }
-    out_ << "\nActivations: hidden=" << activationName(config.hidden_activation)
-         << ", output=" << activationName(config.output_activation) << '\n';
-
-    for (std::size_t layer = 1; layer < config.layers.size(); ++layer) {
-        const auto inputs = config.layers[layer - 1];
-        const auto offset = networkLayerOffset(config, layer);
-        for (std::size_t neuron = 0; neuron < config.layers[layer]; ++neuron) {
-            const auto start = offset + neuron * (inputs + 1);
-            out_ << "Layer " << layer << ", neuron " << neuron
-                 << ": bias=" << static_cast<int>(weights[start] * 10000) << "; weights=";
-            for (std::size_t input = 0; input < inputs; ++input) {
-                if (input > 0) out_ << ", ";
-                out_ << static_cast<int>(weights[start + 1 + input] * 10000);
-            }
-            out_ << '\n';
-        }
-    }
+    out.precision(old_precision);
+    return out;
 }

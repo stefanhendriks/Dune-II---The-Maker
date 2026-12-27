@@ -25,23 +25,27 @@
 #include <cstddef>
 #include <iosfwd>
 
-/* Prints a network to a stream. Both must outlive the printer. */
+/*
+ * Prints the layers, activations, biases and connections of a network: out << GannPrint(network).
+ * The network must outlive the printer.
+ */
 class GannPrint {
 public:
-    GannPrint(std::ostream& out, const Gann& network);
+    explicit GannPrint(const Gann& network);
 
-    /* Prints the layers, activations, biases and connections of the network. */
-    void print() const;
+    /* For export, not for training: weights and biases times 10000, truncated to integers. */
+    static GannPrint integer(const Gann& network);
 
-    /* For export, not for training: like print(), with weights and biases times 10000, truncated to integers. */
-    void printInteger() const;
+    friend std::ostream& operator<<(std::ostream& out, const GannPrint& printer);
 
     /* Index of the first weight of a layer after the input layer. */
     static std::size_t networkLayerOffset(const GannConfig& config, std::size_t layer);
 
 private:
+    GannPrint(const Gann& network, bool as_integer);
+
     static const char *activationName(Activation activation);
 
-    std::ostream& out_;
     const Gann& network_;
+    bool as_integer_;
 };

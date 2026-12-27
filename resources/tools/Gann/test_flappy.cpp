@@ -216,7 +216,7 @@ TEST_CASE("Flappy: the printed network keeps the order of weights and biases")
     REQUIRE(GannPrint::networkLayerOffset(config, 2) == 8);
 
     std::ostringstream output;
-    GannPrint(output, *network).print();
+    output << GannPrint(*network);
     const auto text = output.str();
     REQUIRE(text.find("Network: 3 2 1") != std::string::npos);
     REQUIRE(text.find("hidden=Tanh, output=Linear") != std::string::npos);
@@ -240,7 +240,7 @@ TEST_CASE("Flappy: the integer print scales by 10000 and truncates toward zero")
     std::ranges::copy(values, network->weights().begin());
 
     std::ostringstream output;
-    GannPrint(output, *network).printInteger();
+    output << GannPrint::integer(*network);
     REQUIRE(output.str() == "Network: 2 2 1\n"
                             "Activations: hidden=Tanh, output=Linear\n"
                             "Layer 1, neuron 0: bias=1234; weights=-1234, 1\n"
