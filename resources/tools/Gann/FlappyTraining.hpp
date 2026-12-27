@@ -73,6 +73,14 @@ public:
         return last_stats_;
     }
 
+    /*
+     * Copy of the fittest individual of all evaluated rounds, kept even when
+     * evolution drops it. nullopt while no round has been fully evaluated.
+     */
+    const std::optional<GannIndividual> &best_ever() const noexcept {
+        return best_ever_;
+    }
+
     /* True once the pipe target is reached and training stopped. */
     bool completed() const noexcept {
         return completed_;
@@ -101,6 +109,8 @@ private:
     std::unique_ptr<bool[]> actions_;
     /* Last statistics of a fully evaluated generation. */
     std::optional<GannPopulationStats> last_stats_;
+    /* Fittest individual so far. */
+    std::optional<GannIndividual> best_ever_;
     /* True once a bird reached target_pipes_; blocks further evolution. */
     bool completed_{false};
 };

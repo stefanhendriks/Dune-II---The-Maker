@@ -57,6 +57,9 @@ bool FlappyTraining::step()
         population_.set_fitness(i, static_cast<float>(world_.birds()[i].fitness()));
     }
     last_stats_ = population_.statistics();
+    if (!best_ever_ || last_stats_->best_fitness > best_ever_->fitness) {
+        best_ever_ = population_.individual(last_stats_->best_individual);
+    }
     if (completed_) return true;
 
     if (!population_.evolve(rng_)) {
