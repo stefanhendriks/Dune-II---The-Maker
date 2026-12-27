@@ -97,7 +97,7 @@ TEST_CASE("GannGenetics croisement uniforme produit des poids parents", "[GannGe
     auto child = genetics.crossover(*parent_a, *parent_b, rng);
     REQUIRE(child);
 
-    REQUIRE(child->config().layers == std::vector<std::size_t>{2, 2, 1});
+    REQUIRE(child->config().layers == std::vector<std::size_t> {2, 2, 1});
     REQUIRE(std::ranges::all_of(child->weights(), [](float weight) {
         return weight == -0.25F || weight == 0.25F;
     }));
@@ -204,6 +204,6 @@ TEST_CASE("GannGenetics trie les élites et ignore les fitness invalides", "[Gan
         std::numeric_limits<float>::infinity()
     };
 
-    REQUIRE(genetics.select_elites(fitness) == std::vector<std::size_t>{1, 3, 4});
+    REQUIRE(genetics.select_elites(fitness) == std::vector<std::size_t> {1, 3, 4});
     REQUIRE(genetics.select_elites({}).empty());
 }

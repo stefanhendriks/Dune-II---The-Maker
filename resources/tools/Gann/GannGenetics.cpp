@@ -68,8 +68,8 @@ void GannGenetics::mutate(Gann& network, std::mt19937_64& rng) const
 }
 
 std::optional<Gann> GannGenetics::crossover(const Gann& parent_a,
-                                            const Gann& parent_b,
-                                            std::mt19937_64& rng) const
+        const Gann& parent_b,
+        std::mt19937_64& rng) const
 {
     if (!crossover_config_matches(parent_a, parent_b)) {
         return std::nullopt;
@@ -93,17 +93,20 @@ std::optional<Gann> GannGenetics::crossover(const Gann& parent_a,
         for (std::size_t i = 0; i < child_weights.size(); ++i) {
             if (probability(rng) < config_.crossover_rate) {
                 child_weights[i] = probability(rng) < 0.5F ? weights_a[i] : weights_b[i];
-            } else {
+            }
+            else {
                 child_weights[i] = weights_a[i];
             }
         }
-    } else {
+    }
+    else {
         std::uniform_real_distribution<float> blend(0.0F, 1.0F);
         for (std::size_t i = 0; i < child_weights.size(); ++i) {
             if (probability(rng) < config_.crossover_rate) {
                 const float ratio = blend(rng);
                 child_weights[i] = weights_a[i] + (weights_b[i] - weights_a[i]) * ratio;
-            } else {
+            }
+            else {
                 child_weights[i] = weights_a[i];
             }
         }
@@ -113,7 +116,7 @@ std::optional<Gann> GannGenetics::crossover(const Gann& parent_a,
 }
 
 std::optional<std::size_t> GannGenetics::select_tournament(std::span<const float> fitness,
-                                                           std::mt19937_64& rng) const
+        std::mt19937_64& rng) const
 {
     if (fitness.empty()) {
         return std::nullopt;
