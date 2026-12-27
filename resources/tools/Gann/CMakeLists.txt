@@ -11,6 +11,9 @@ target_link_libraries(flappy PUBLIC gann)
 add_executable(flappy_sim flappy_sim.cpp)
 target_link_libraries(flappy_sim PRIVATE flappy)
 
+add_executable(flappy_validate flappy_validate.cpp)
+target_link_libraries(flappy_validate PRIVATE flappy)
+
 find_package(SDL3 CONFIG QUIET)
 if(SDL3_FOUND)
     add_executable(flappy_demo flappy_demo.cpp)

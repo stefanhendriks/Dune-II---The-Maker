@@ -14,6 +14,7 @@ GANN_POPULATION_TEST_BINARY := $(BUILD_DIR)/gann_population_tests
 FLAPPY_TEST_BINARY := $(BUILD_DIR)/flappy_tests
 FLAPPY_DEMO_BINARY := $(BUILD_DIR)/flappy_demo
 FLAPPY_SIM_BINARY := $(BUILD_DIR)/flappy_sim
+FLAPPY_VALIDATE_BINARY := $(BUILD_DIR)/flappy_validate
 FLAPPY_OBJECTS := $(BUILD_DIR)/World.o $(BUILD_DIR)/FlappyTraining.o $(BUILD_DIR)/GannPrint.o
 SDL3_AVAILABLE := $(shell command -v $(PKG_CONFIG) >/dev/null 2>&1 && $(PKG_CONFIG) --exists sdl3 >/dev/null 2>&1 && echo yes)
 
@@ -23,7 +24,7 @@ endif
 
 .PHONY: all test demo clean
 
-all: $(LIBRARY) $(FLAPPY_SIM_BINARY) $(ALL_DEMO_TARGETS)
+all: $(LIBRARY) $(FLAPPY_SIM_BINARY) $(FLAPPY_VALIDATE_BINARY) $(ALL_DEMO_TARGETS)
 
 $(BUILD_DIR):
 	mkdir -p $@
@@ -71,6 +72,9 @@ $(FLAPPY_DEMO_BINARY): flappy_demo.cpp FlappyArguments.hpp FlappyTraining.hpp Wo
 
 $(FLAPPY_SIM_BINARY): flappy_sim.cpp FlappyArguments.hpp FlappyTraining.hpp World.hpp GannPrint.hpp $(FLAPPY_OBJECTS) $(LIBRARY) | $(BUILD_DIR)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -std=c++23 $< $(FLAPPY_OBJECTS) $(LIBRARY) $(LDFLAGS) $(LDLIBS) -o $@
+
+$(FLAPPY_VALIDATE_BINARY): flappy_validate.cpp World.hpp Gann.hpp $(BUILD_DIR)/World.o $(LIBRARY) | $(BUILD_DIR)
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -std=c++23 $< $(BUILD_DIR)/World.o $(LIBRARY) $(LDFLAGS) $(LDLIBS) -o $@
 
 demo: $(FLAPPY_DEMO_BINARY)
 
