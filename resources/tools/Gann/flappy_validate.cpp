@@ -3,16 +3,20 @@
 #include "Gann.hpp"
 #include "World.hpp"
 
+#include <algorithm>
 #include <array>
+#include <atomic>
 #include <charconv>
 #include <cstddef>
 #include <cstdint>
 #include <exception>
 #include <fstream>
+#include <functional>
 #include <iostream>
 #include <random>
 #include <string>
 #include <string_view>
+#include <thread>
 #include <vector>
 
 namespace {
@@ -33,6 +37,27 @@ bool passesWorld(const Gann& network, std::uint64_t seed)
         if (world.birds()[0].pipes_passed >= kTargetPipes) return true;
     }
     return false;
+}
+
+/* Runs one world per seed on a pool of threads and counts the passed worlds. */
+std::size_t countPassed(const Gann& network, const std::vector<std::uint64_t>& seeds)
+{
+    std::atomic<std::size_t> next{0};
+    std::atomic<std::size_t> passed{0};
+    const auto worker = [&] {
+        for (std::size_t i = next++; i < seeds.size(); i = next++) {
+            if (passesWorld(network, seeds[i])) ++passed;
+        }
+    };
+
+    const std::size_t cores = std::max(1U, std::thread::hardware_concurrency());
+    {
+        std::vector<std::jthread> pool;
+        for (std::size_t i = 0; i < std::min(cores, seeds.size()); ++i) {
+            pool.emplace_back(worker);
+        }
+    }
+    return passed;
 }
 }
 
@@ -70,12 +95,10 @@ int main(int argc, char** argv)
         }
 
         std::random_device device;
-        std::mt19937_64 seeds(device());
-        std::size_t passed = 0;
-        for (std::size_t i = 0; i < worlds; ++i) {
-            if (passesWorld(*network, seeds())) ++passed;
-        }
-        std::cout << passed << " / " << worlds << std::endl;
+        std::mt19937_64 generator(device());
+        std::vector<std::uint64_t> seeds(worlds);
+        std::generate(seeds.begin(), seeds.end(), std::ref(generator));
+        std::cout << countPassed(*network, seeds) << " / " << worlds << std::endl;
     }
     catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
