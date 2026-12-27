@@ -8,11 +8,12 @@ add_library(gann STATIC Gann.cpp GannGenetics.cpp GannPopulation.cpp)
 add_library(flappy STATIC World.cpp FlappyTraining.cpp GannPrint.cpp)
 target_link_libraries(flappy PUBLIC gann)
 
+find_package(Threads REQUIRED)
+
 add_executable(flappy_sim flappy_sim.cpp)
-target_link_libraries(flappy_sim PRIVATE flappy)
+target_link_libraries(flappy_sim PRIVATE flappy Threads::Threads)
 
 add_executable(flappy_validate flappy_validate.cpp)
-find_package(Threads REQUIRED)
 target_link_libraries(flappy_validate PRIVATE flappy Threads::Threads)
 
 find_package(SDL3 CONFIG QUIET)

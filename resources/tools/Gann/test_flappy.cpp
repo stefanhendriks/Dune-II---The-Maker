@@ -1,3 +1,4 @@
+#include "FlappyParameters.hpp"
 #include "FlappyTraining.hpp"
 #include "GannPrint.hpp"
 
@@ -246,4 +247,27 @@ TEST_CASE("Flappy: the integer print scales by 10000 and truncates toward zero")
                             "Layer 1, neuron 0: bias=1234; weights=-1234, 1\n"
                             "Layer 1, neuron 1: bias=-1; weights=0, 15000\n"
                             "Layer 2, neuron 0: bias=-20000; weights=9999, -9999\n");
+}
+
+TEST_CASE("Flappy: a batch line needs every genetics parameter exactly once")
+{
+    const std::string line = "mutation_rate=0.2 mutation_strength=0.5 mutation_method=reset "
+                             "crossover_rate=0.7 crossover_method=blend tournament_size=4 elite_count=12";
+    std::string error;
+
+    const auto config = parseGeneticsLine(line, error);
+    REQUIRE(config);
+    CHECK(config->mutation_method == MutationMethod::Reset);
+    CHECK(config->crossover_method == CrossoverMethod::Blend);
+    CHECK(config->tournament_size == 4);
+    CHECK(config->elite_count == 12);
+
+    CHECK_FALSE(parseGeneticsLine(line.substr(0, line.find(" elite_count")), error));
+    CHECK(error == "missing parameter: elite_count");
+    CHECK_FALSE(parseGeneticsLine(line + " speed=1", error));
+    CHECK(error == "unknown parameter: speed");
+    CHECK_FALSE(parseGeneticsLine(line + " elite_count=1", error));
+    CHECK(error == "repeated parameter: elite_count");
+    CHECK_FALSE(parseGeneticsLine("mutation_rate=2", error));
+    CHECK(error == "invalid value: mutation_rate=2");
 }
