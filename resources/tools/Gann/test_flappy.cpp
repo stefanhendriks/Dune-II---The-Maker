@@ -23,7 +23,7 @@ GannPopulationConfig makeConfig(std::size_t population_size)
 }
 }
 
-TEST_CASE("Flappy : les oiseaux tombent, sautent et meurent aux limites")
+TEST_CASE("Flappy: birds fall, jump and die at the edges")
 {
     World falling(1, 42);
     const double initial_y = falling.birds()[0].y;
@@ -43,7 +43,7 @@ TEST_CASE("Flappy : les oiseaux tombent, sautent et meurent aux limites")
     REQUIRE(falling.birds()[0].ticks_alive == ticks);
 }
 
-TEST_CASE("Flappy : le parcours est reproductible après réinitialisation")
+TEST_CASE("Flappy: the course is the same after a reset")
 {
     World world(1, 42);
     const double initial_gap = world.pipes()[0].gap_y;
@@ -56,7 +56,7 @@ TEST_CASE("Flappy : le parcours est reproductible après réinitialisation")
     REQUIRE(world.birds()[0].fitness() == 0.0);
 }
 
-TEST_CASE("Flappy : collision avec un tuyau et récompense de franchissement")
+TEST_CASE("Flappy: pipe collision and reward for passing")
 {
     Config narrow;
     narrow.bird_x = narrow.world_width + 120.0;
@@ -76,7 +76,7 @@ TEST_CASE("Flappy : collision avec un tuyau et récompense de franchissement")
     REQUIRE(passed.birds()[0].fitness() == 501.0);
 }
 
-TEST_CASE("Flappy : le nombre de tuyaux arrête l'entraînement et conserve le gagnant")
+TEST_CASE("Flappy: the pipe target stops training and keeps the winner")
 {
     FlappyTraining training(makeConfig(200), 42, 2);
     REQUIRE_FALSE(training.last_stats().has_value());
@@ -118,7 +118,7 @@ TEST_CASE("Flappy : le nombre de tuyaux arrête l'entraînement et conserve le g
     REQUIRE(training.world().tick() == ticks);
 }
 
-TEST_CASE("Flappy : une génération évolue seulement après la mort de tous les oiseaux")
+TEST_CASE("Flappy: a generation evolves only after every bird died")
 {
     FlappyTraining training(makeConfig(1), 42, 100000);
     for (std::size_t i = 0; i < 1000 && training.population().generation() == 0; ++i) {
@@ -132,7 +132,7 @@ TEST_CASE("Flappy : une génération évolue seulement après la mort de tous le
     REQUIRE(training.world().alive_count() == 1);
 }
 
-TEST_CASE("Flappy : l'entraînement est reproductible et valide ses paramètres")
+TEST_CASE("Flappy: training is reproducible and validates its settings")
 {
     REQUIRE_THROWS_AS(FlappyTraining(makeConfig(0), 42), std::invalid_argument);
     REQUIRE_THROWS_AS(FlappyTraining(makeConfig(1), 42, 0), std::invalid_argument);
@@ -152,7 +152,7 @@ TEST_CASE("Flappy : l'entraînement est reproductible et valide ses paramètres"
     }
 }
 
-TEST_CASE("Flappy : la configuration de la population est fournie par l'appelant")
+TEST_CASE("Flappy: the caller provides the population settings")
 {
     auto config = makeConfig(5);
     config.network_config.layers = {3, 6, 2, 1};
@@ -187,7 +187,7 @@ TEST_CASE("Flappy : la configuration de la population est fournie par l'appelant
     REQUIRE_FALSE(training.completed());
 }
 
-TEST_CASE("Flappy : la topologie doit correspondre aux capteurs et à l'action")
+TEST_CASE("Flappy: the topology must match the sensors and the action")
 {
     auto config = makeConfig(1);
     config.network_config.layers = {};
@@ -200,7 +200,7 @@ TEST_CASE("Flappy : la topologie doit correspondre aux capteurs et à l'action")
     REQUIRE_THROWS_AS(FlappyTraining(config, 42), std::invalid_argument);
 }
 
-TEST_CASE("Flappy : l'affichage du réseau respecte l'ordre des poids et des biais")
+TEST_CASE("Flappy: the printed network keeps the order of weights and biases")
 {
     GannConfig config;
     config.layers = {3, 2, 1};
@@ -217,9 +217,9 @@ TEST_CASE("Flappy : l'affichage du réseau respecte l'ordre des poids et des bia
     std::ostringstream output;
     printGann(output, *network);
     const auto text = output.str();
-    REQUIRE(text.find("Reseau utilisé : 3 2 1") != std::string::npos);
-    REQUIRE(text.find("cachee=Tanh, sortie=Linear") != std::string::npos);
-    REQUIRE(text.find("Couche 1, neurone 0 : biais=-1 ; poids=0, 1, 2") != std::string::npos);
-    REQUIRE(text.find("Couche 1, neurone 1 : biais=3 ; poids=4, 5, 6") != std::string::npos);
-    REQUIRE(text.find("Couche 2, neurone 0 : biais=7 ; poids=8, 9") != std::string::npos);
+    REQUIRE(text.find("Network: 3 2 1") != std::string::npos);
+    REQUIRE(text.find("hidden=Tanh, output=Linear") != std::string::npos);
+    REQUIRE(text.find("Layer 1, neuron 0: bias=-1; weights=0, 1, 2") != std::string::npos);
+    REQUIRE(text.find("Layer 1, neuron 1: bias=3; weights=4, 5, 6") != std::string::npos);
+    REQUIRE(text.find("Layer 2, neuron 0: bias=7; weights=8, 9") != std::string::npos);
 }

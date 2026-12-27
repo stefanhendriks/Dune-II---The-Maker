@@ -30,76 +30,77 @@
 #include <random>
 
 /*
- * Orchestre l'évaluation de réseaux Gann dans le monde Flappy et leur évolution.
- * Chaque réseau contrôle l'oiseau de même index dans la population.
+ * Runs Gann networks in the Flappy world and evolves them.
+ * Each network controls the bird with the same index in the population.
  */
 class FlappyTraining {
 public:
     /*
-     * Crée la population et le monde associé.
-     * config est transmise à GannPopulation ; la topologie doit avoir 3 entrées
-     * (capteurs Flappy) et 1 sortie (décision de saut).
-     * seed initialise la population, le générateur génétique et le parcours
-     * reproductible des manches. target_pipes est le nombre de tuyaux qu'un
-     * oiseau doit franchir pour arrêter définitivement l'entraînement.
-     * Lève std::invalid_argument si la population, la topologie ou la cible
-     * n'est pas valide.
+     * Creates the population and its world.
+     * config goes to GannPopulation; the topology needs 3 inputs (the Flappy
+     * sensors) and 1 output (jump or not). seed initializes the population, the
+     * genetic generator and the course that every round replays. target_pipes is
+     * the number of pipes one bird must pass to stop training for good.
+     * Throws std::invalid_argument when the population, topology or target is
+     * invalid.
      */
     FlappyTraining(const GannPopulationConfig& config, std::uint64_t seed, std::size_t target_pipes = 1000);
 
     /*
-     * Évalue une action par oiseau vivant puis avance le monde d'un tick.
-     * Retourne false si la manche continue, true si une génération est terminée
-     * (la population évolue et le monde est réinitialisé) ou si un oiseau atteint
-     * target_pipes (la population et le monde gagnants sont conservés).
-     * Après l'arrêt définitif, les appels suivants retournent false sans avancer.
-     * last_stats() contient les statistiques de la manche évaluée.
+     * Picks one action per living bird and advances the world one tick.
+     * Returns false while the round runs, true when a generation ended (the
+     * population evolves and the world resets) or when a bird reached target_pipes
+     * (the winning population and world are kept). After that, further calls
+     * return false and do nothing. last_stats() describes the evaluated round.
      */
     bool step();
 
-    /* Renvoie en lecture seule le monde de la manche courante ou gagnante. */
+    /* Read-only world of the current or winning round. */
     const World &world() const noexcept {
         return world_;
     }
 
-    /* Renvoie en lecture seule la population courante ou la population gagnante. */
+    /* Read-only current or winning population. */
     const GannPopulation &population() const noexcept {
         return population_;
     }
 
     /*
-     * Renvoie les statistiques de la dernière génération évaluée, ou nullopt
-     * tant qu'aucune manche complète n'a encore été évaluée.
+     * Statistics of the last evaluated generation, or nullopt while no round has
+     * been fully evaluated.
      */
     const std::optional<GannPopulationStats> &last_stats() const noexcept {
         return last_stats_;
     }
 
-    /* Indique si l'objectif de tuyaux est atteint et l'entraînement arrêté. */
+    /* True once the pipe target is reached and training stopped. */
     bool completed() const noexcept {
         return completed_;
     }
 
-    /* Renvoie l'objectif de tuyaux franchis par un seul oiseau au cours d'une manche. */
+    /* Pipes one bird must pass within one round. */
     std::size_t target_pipes() const noexcept {
         return target_pipes_;
     }
 
 private:
-    /* Graine réutilisée pour recréer le même parcours à chaque génération. */
+    /* Seed reused to rebuild the same course every generation. */
     std::uint64_t seed_;
-    /* Nombre de tuyaux à franchir pour déclarer la victoire. */
+    /* Pipes to pass to win. */
     std::size_t target_pipes_;
-    /* Générateur aléatoire partagé par l'initialisation et l'évolution génétique. */
+    /* Random generator shared by initialization and evolution. */
     std::mt19937_64 rng_;
-    /* Réseaux Gann, scores de fitness et configuration génétique. */
+    /* Networks, fitness scores and genetic settings. */
     GannPopulation population_;
-    /* Monde simulant un oiseau par individu de la population. */
+    /* World with one bird per individual. */
     World world_;
-    /* Tampon des actions de saut, indexé comme les oiseaux et les réseaux. */
+    /*
+     * Jump actions, indexed like the birds and networks. Not a std::vector<bool>,
+     * because that cannot be passed as a span.
+     */
     std::unique_ptr<bool[]> actions_;
-    /* Dernières statistiques calculées sur une génération complètement évaluée. */
+    /* Last statistics of a fully evaluated generation. */
     std::optional<GannPopulationStats> last_stats_;
-    /* Vrai dès qu'un oiseau atteint target_pipes_ ; empêche toute évolution ultérieure. */
+    /* True once a bird reached target_pipes_; blocks further evolution. */
     bool completed_{false};
 };

@@ -53,7 +53,7 @@ const Pipe *World::next_pipe() const noexcept
 
 bool World::collides(const Bird& bird, const Pipe& pipe) const noexcept
 {
-    /* Sol / plafond */
+    /* Floor / ceiling */
     if (bird.y - cfg_.bird_radius <= 0.0 || bird.y + cfg_.bird_radius >= cfg_.world_height) {
         return true;
     }
@@ -93,7 +93,7 @@ void World::step(std::span<const bool> jump_actions)
 
     const double dt = cfg_.fixed_dt;
 
-    /* 1. Déplacement des tuyaux */
+    /* 1. Move the pipes */
     double rightmost_x = 0.0;
     for (const auto& p : pipes_) {
         rightmost_x = std::max(rightmost_x, p.x);
@@ -109,7 +109,7 @@ void World::step(std::span<const bool> jump_actions)
         }
     }
 
-    /* 2. Mise à jour des oiseaux */
+    /* 2. Update the birds */
     std::size_t passed_count = 0;
     for (const Pipe& pipe : pipes_) {
         if (!pipe.passed && pipe.x + cfg_.pipe_width < cfg_.bird_x - cfg_.bird_radius) {

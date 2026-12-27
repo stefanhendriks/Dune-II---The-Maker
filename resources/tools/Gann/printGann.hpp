@@ -25,8 +25,8 @@
 #include <cstddef>
 #include <iosfwd>
 
-/* Index du premier poids d'une couche non initiale. */
+/* Index of the first weight of a layer after the input layer. */
 std::size_t networkLayerOffset(const GannConfig& config, std::size_t layer);
 
-/* Affiche les couches, activations, biais et connexions d'un réseau Gann. */
+/* Prints the layers, activations, biases and connections of a network. */
 void printGann(std::ostream& out, const Gann& network);

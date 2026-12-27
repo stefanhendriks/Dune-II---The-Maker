@@ -9,7 +9,7 @@
 #include <random>
 #include <vector>
 
-TEST_CASE("GannGenetics normalise sa configuration", "[GannGenetics][Configuration]")
+TEST_CASE("GannGenetics normalizes its settings", "[GannGenetics][Configuration]")
 {
     GannGeneticsConfig config;
     config.mutation_rate = -1.0F;
@@ -25,7 +25,7 @@ TEST_CASE("GannGenetics normalise sa configuration", "[GannGenetics][Configurati
     REQUIRE(genetics.config().tournament_size == 1);
 }
 
-TEST_CASE("GannGenetics normalise les valeurs non finies", "[GannGenetics][Configuration]")
+TEST_CASE("GannGenetics normalizes non-finite values", "[GannGenetics][Configuration]")
 {
     GannGeneticsConfig config;
     config.mutation_rate = std::numeric_limits<float>::quiet_NaN();
@@ -39,7 +39,7 @@ TEST_CASE("GannGenetics normalise les valeurs non finies", "[GannGenetics][Confi
     REQUIRE(genetics.config().mutation_strength == 0.0F);
 }
 
-TEST_CASE("GannGenetics mutation reset est limitée et n'utilise pas les poids externes", "[GannGenetics][Mutation][Reset]")
+TEST_CASE("GannGenetics reset mutation replaces weights within its range", "[GannGenetics][Mutation][Reset]")
 {
     GannGeneticsConfig config;
     config.mutation_rate = 1.0F;
@@ -59,7 +59,7 @@ TEST_CASE("GannGenetics mutation reset est limitée et n'utilise pas les poids e
     }));
 }
 
-TEST_CASE("GannGenetics mutation gaussienne ne modifie pas tout avec un taux nul", "[GannGenetics][Mutation][Gaussian]")
+TEST_CASE("GannGenetics Gaussian mutation changes nothing at rate zero", "[GannGenetics][Mutation][Gaussian]")
 {
     GannGeneticsConfig config;
     config.mutation_rate = 0.0F;
@@ -78,7 +78,7 @@ TEST_CASE("GannGenetics mutation gaussienne ne modifie pas tout avec un taux nul
     REQUIRE(std::ranges::equal(network->weights(), before));
 }
 
-TEST_CASE("GannGenetics croisement uniforme produit des poids parents", "[GannGenetics][Crossover][Uniform]")
+TEST_CASE("GannGenetics uniform crossover takes weights from the parents", "[GannGenetics][Crossover][Uniform]")
 {
     GannGeneticsConfig config;
     config.crossover_rate = 1.0F;
@@ -103,7 +103,7 @@ TEST_CASE("GannGenetics croisement uniforme produit des poids parents", "[GannGe
     }));
 }
 
-TEST_CASE("GannGenetics croisement blend reste entre les deux parents", "[GannGenetics][Crossover][Blend]")
+TEST_CASE("GannGenetics blend crossover stays between the parents", "[GannGenetics][Crossover][Blend]")
 {
     GannGeneticsConfig config;
     config.crossover_rate = 1.0F;
@@ -127,7 +127,7 @@ TEST_CASE("GannGenetics croisement blend reste entre les deux parents", "[GannGe
     }));
 }
 
-TEST_CASE("GannGenetics refuse les croisements incompatibles", "[GannGenetics][Crossover][Invalid]")
+TEST_CASE("GannGenetics rejects incompatible crossovers", "[GannGenetics][Crossover][Invalid]")
 {
     const GannGenetics genetics(GannGeneticsConfig{});
 
@@ -140,7 +140,7 @@ TEST_CASE("GannGenetics refuse les croisements incompatibles", "[GannGenetics][C
     REQUIRE_FALSE(genetics.crossover(*parent_a, *parent_b, rng));
 }
 
-TEST_CASE("GannGenetics sélectionne le meilleur individu du tournoi", "[GannGenetics][Selection][Tournament]")
+TEST_CASE("GannGenetics selects a tournament participant", "[GannGenetics][Selection][Tournament]")
 {
     GannGeneticsConfig config;
     config.tournament_size = 1;
@@ -158,7 +158,7 @@ TEST_CASE("GannGenetics sélectionne le meilleur individu du tournoi", "[GannGen
     }
 }
 
-TEST_CASE("GannGenetics tournoi ignore les valeurs non finies", "[GannGenetics][Selection][Tournament][Invalid]")
+TEST_CASE("GannGenetics tournament ignores non-finite values", "[GannGenetics][Selection][Tournament][Invalid]")
 {
     GannGeneticsConfig config;
     config.tournament_size = 20;
@@ -176,7 +176,7 @@ TEST_CASE("GannGenetics tournoi ignore les valeurs non finies", "[GannGenetics][
     REQUIRE(*selected == 1);
 }
 
-TEST_CASE("GannGenetics tournoi retourne nullopt sur aucune fitness finie", "[GannGenetics][Selection][Tournament][Invalid]")
+TEST_CASE("GannGenetics tournament returns nullopt without a finite fitness", "[GannGenetics][Selection][Tournament][Invalid]")
 {
     const GannGenetics genetics(GannGeneticsConfig{});
     const std::array<float, 2> fitness{
@@ -189,7 +189,7 @@ TEST_CASE("GannGenetics tournoi retourne nullopt sur aucune fitness finie", "[Ga
     REQUIRE_FALSE(genetics.select_tournament({}, rng));
 }
 
-TEST_CASE("GannGenetics trie les élites et ignore les fitness invalides", "[GannGenetics][Elitism]")
+TEST_CASE("GannGenetics sorts the elites and ignores invalid fitness", "[GannGenetics][Elitism]")
 {
     GannGeneticsConfig config;
     config.elite_count = 3;

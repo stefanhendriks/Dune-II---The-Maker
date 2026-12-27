@@ -30,129 +30,141 @@
 #include <string>
 #include <vector>
 
-/* Fonction d'activation appliquée à la somme pondérée d'une couche. */
+/* Activation function applied to the weighted sum of a layer. */
 enum class Activation {
     /* 1 / (1 + exp(-x)). */
     Sigmoid,
-    /* Sigmoid rapide calculée à partir d'une table de recherche. */
+    /* Fast sigmoid read from a lookup table. */
     SigmoidCached,
-    /* Retourne x sans modification. */
+    /* Returns x unchanged. */
     Linear,
-    /* Retourne 1 lorsque x est strictement positif, sinon 0. */
+    /* Returns 1 when x is strictly positive, else 0. */
     Threshold,
-    /* Tangente hyperbolique. */
+    /* Hyperbolic tangent. */
     Tanh,
-    /* Retourne x lorsqu'il est positif, sinon 0. */
+    /* Returns x when positive, else 0. */
     Relu
 };
 
-/* Configuration complète d'un réseau Gann. */
+/* Full configuration of a Gann network. */
 struct GannConfig {
-    /* Nombre de neurones de chaque couche, de l'entrée vers la sortie.
-       Exemple : {3, 5, 2, 1} crée une entrée de 3 neurones,
-       deux couches cachées de 5 et 2 neurones, puis une sortie de 1 neurone. */
+    /*
+     * Number of neurons per layer, from input to output.
+     * Example: {3, 5, 2, 1} has 3 inputs, hidden layers of 5 and 2 neurons
+     * and 1 output.
+     */
     std::vector<std::size_t> layers;
 
-    /* Fonction d'activation utilisée pour les couches cachées. */
+    /* Activation of the hidden layers. */
     Activation hidden_activation{Activation::SigmoidCached};
 
-    /* Fonction d'activation utilisée pour la couche de sortie. */
+    /* Activation of the output layer. */
     Activation output_activation{Activation::SigmoidCached};
 };
 
 /*
  * Genetic Artificial Neural Network.
  *
- * Implémentation légère de réseau neuronal à propagation avant, rétropropagation
- * et couches de tailles variables. Chaque connexion possède un poids, et chaque
- * neurone possède un poids de biais stocké comme poids indépendant.
+ * A small feedforward network with backpropagation and layers of any size.
+ * Every connection has a weight, and every neuron has its own bias weight.
  */
 class Gann {
 public:
-    /* Limite maximale admise pour une dimension de couche. */
+    /* Largest allowed size of a layer. */
     static constexpr std::size_t kMaxDimension = (1ULL << 20);
 
-    /* Valide la configuration, calcule les tailles internes et crée un réseau.
-       Retourne std::nullopt si la topologie ou ses dimensions sont invalides. */
+    /*
+     * Validates the configuration, computes the sizes and creates a network.
+     * Returns std::nullopt when the topology or its sizes are invalid.
+     */
     static std::optional<Gann> create(const GannConfig& config);
 
-    /* Charge un réseau sauvegardé au format Gann2 depuis un flux.
-       Retourne std::nullopt si l'en-tête, la topologie, les activations ou les poids
-       sont invalides ; error, s'il est fourni, reçoit alors la raison. Voir FORMAT.md. */
+    /*
+     * Loads a network in the Gann2 format from a stream.
+     * Returns std::nullopt when the header, topology, activations or weights are
+     * invalid; error, when given, then receives the reason. See FORMAT.md.
+     */
     static std::optional<Gann> load(std::istream& in, std::string* error = nullptr);
 
-    /* Sauvegarde les couches, les activations et tous les poids au format Gann2. */
+    /* Saves the layers, the activations and all weights in the Gann2 format. */
     bool save(std::ostream& out) const;
 
-    /* Remplace tous les poids par des valeurs aléatoires uniformes dans [-0.5, 0.5].
-       Utilise un générateur aléatoire initialisé automatiquement. */
+    /*
+     * Sets all weights to uniform random values in [-0.5, 0.5].
+     * Uses a generator that is seeded automatically.
+     */
     void randomize();
 
-    /* Remplace tous les poids avec les valeurs générées par rng,
-       uniformément choisies dans [-0.5, 0.5]. */
+    /* Sets all weights to values from rng, uniform in [-0.5, 0.5]. */
     void randomize(std::mt19937_64& rng);
 
-    /* Exécute une propagation avant avec les valeurs inputs.
-       inputs doit contenir exactement autant d'éléments que la couche d'entrée
-       et des valeurs finies ; les poids doivent également être finis.
-       Cette méthode est optimisée pour les appels fréquents : aucune vérification
-       de NaN, d'infini ou de taille n'est effectuée à l'exécution. */
+    /*
+     * Forward pass over inputs.
+     * inputs must have exactly the size of the input layer and hold finite values,
+     * and the weights must be finite too. This is the hot path: size, NaN and
+     * infinity are not checked at run time.
+     */
     std::span<const float> run(std::span<const float> inputs);
 
-    /* Exécute une propagation avant pure avec un buffer externe workspace.
-       Cette surcharge est const : elle ne modifie ni les poids ni l'état interne.
-       inputs doit avoir la taille de l'entrée et contenir des valeurs finies.
-       Aucun contrôle de validation n'est effectué dans la boucle hot-path.
-       workspace est redimensionné si nécessaire. */
+    /*
+     * Forward pass with an external buffer (workspace).
+     * This overload is const: it changes neither the weights nor the state.
+     * inputs must have the size of the input layer and hold finite values.
+     * Nothing is validated in the hot path. workspace is resized when needed.
+     */
     std::span<const float> run(std::span<const float> inputs, std::vector<float> &workspace) const;
 
-    /* Effectue une rétropropagation sur un exemple.
-       inputs et desired_outputs doivent avoir les tailles des couches correspondantes.
-       Toutes les valeurs doivent être finies; learning_rate doit être fini et positif ou nul.
-       Des assertions vérifient ces préconditions dans les builds Debug. */
+    /*
+     * One backpropagation step on one example.
+     * inputs and desired_outputs must match the sizes of their layers. All values
+     * must be finite; learning_rate must be finite and zero or positive.
+     * Debug builds assert these preconditions.
+     */
     void train(std::span<const float> inputs, std::span<const float> desired_outputs, float learning_rate);
 
-    /* Retourne la configuration utilisée par le réseau. */
+    /* Returns the configuration of the network. */
     const GannConfig &config() const noexcept;
 
-    /* Retourne le nombre total de poids, poids de biais compris. */
+    /* Returns the number of weights, bias weights included. */
     std::size_t total_weights() const noexcept;
 
-    /* Retourne le nombre total de neurones dans toutes les couches. */
+    /* Returns the number of neurons over all layers. */
     std::size_t total_neurons() const noexcept;
 
-    /* Retourne une vue modifiable sur tous les poids. */
+    /* Writable view on all weights. */
     std::span<float> weights() noexcept;
 
-    /* Retourne une vue en lecture seule sur tous les poids. */
+    /* Read-only view on all weights. */
     std::span<const float> weights() const noexcept;
 
-    /* Retourne une vue en lecture seule sur les sorties de la dernière couche,
-       telles que produites par le dernier appel à run() ou train(). */
+    /*
+     * Read-only view on the outputs of the last layer, as produced by the last
+     * call to run() or train().
+     */
     std::span<const float> last_outputs() const noexcept;
 
-    /* Change la fonction d'activation des couches cachées. */
+    /* Changes the activation of the hidden layers. */
     void set_hidden_activation(Activation act) noexcept;
 
-    /* Change la fonction d'activation de la couche de sortie. */
+    /* Changes the activation of the output layer. */
     void set_output_activation(Activation act) noexcept;
 
 private:
-    /* Constructeur interne : utiliser create() pour valider la configuration. */
+    /* Internal constructor: use create() so the configuration is validated. */
     explicit Gann(const GannConfig& config, std::size_t total_weights, std::size_t total_neurons);
 
-    /* Remplit un buffer avec les valeurs calculées pour toutes les couches. */
+    /* Fills a buffer with the computed values of all layers. */
     void forward_into(std::span<const float> inputs, std::span<float> outputs) const noexcept;
 
-    /* Topologie et fonctions d'activation du réseau. */
+    /* Topology and activation functions. */
     GannConfig config_;
 
-    /* Poids de toutes les connexions et biais, assemblés dans un tableau contigu. */
+    /* Weights of all connections and biases, in one contiguous array. */
     std::vector<float> weights_;
 
-    /* Dernières valeurs calculées pour toutes les couches. */
+    /* Last computed values of all layers. */
     std::vector<float> outputs_;
 
-    /* Erreurs locales utilisées pendant l'entraînement par rétropropagation. */
+    /* Local errors used during backpropagation. */
     std::vector<float> deltas_;
 };

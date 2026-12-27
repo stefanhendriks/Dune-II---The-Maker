@@ -45,16 +45,16 @@ namespace {
 void checkRender(bool success, const char* operation)
 {
     if (!success) {
-        throw std::runtime_error(std::string(operation) + " : " + SDL_GetError());
+        throw std::runtime_error(std::string(operation) + ": " + SDL_GetError());
     }
 }
 
 void printStats(const GannPopulationStats& stats)
 {
-    std::cout << "Génération " << stats.generation + 1
-              << " : meilleur=" << stats.best_fitness
-              << ", moyenne=" << stats.average_fitness
-              << ", minimum=" << stats.worst_fitness << std::endl;
+    std::cout << "Generation " << stats.generation + 1
+              << ": best=" << stats.best_fitness
+              << ", average=" << stats.average_fitness
+              << ", worst=" << stats.worst_fitness << std::endl;
 }
 
 std::size_t winnerIndex(const FlappyTraining& training)
@@ -64,7 +64,7 @@ std::size_t winnerIndex(const FlappyTraining& training)
         return bird.pipes_passed >= training.target_pipes();
     });
     if (winner == birds.end()) {
-        throw std::logic_error("Aucun oiseau n'a atteint l'objectif");
+        throw std::logic_error("No bird reached the target");
     }
     return static_cast<std::size_t>(winner - birds.begin());
 }
@@ -94,7 +94,7 @@ std::filesystem::path saveChampion(const Gann& network)
 
     std::ofstream output(path);
     if (!output || !network.save(output) || !output.flush()) {
-        throw std::runtime_error("Impossible de sauvegarder le champion : " + path.string());
+        throw std::runtime_error("Cannot save the champion: " + path.string());
     }
     return path;
 }
@@ -107,19 +107,19 @@ void printProgress(const FlappyTraining& training, const std::string& save_path)
         const auto winner_index = winnerIndex(training);
         const auto& winner = training.world().birds()[winner_index];
         const auto& network = training.population().individual(winner_index).network;
-        std::cout << "Objectif atteint : oiseau " << winner_index + 1
-                  << ", tuyaux franchis=" << winner.pipes_passed
+        std::cout << "Target reached: bird " << winner_index + 1
+                  << ", pipes passed=" << winner.pipes_passed
                   << ", fitness=" << training.population().individual(winner_index).fitness << std::endl;
         printGann(std::cout, network);
         std::cout.flush();
         const auto champion_path = saveChampion(network);
-        std::cout << "Champion sauvegardé : " << champion_path.string() << std::endl;
+        std::cout << "Champion saved: " << champion_path.string() << std::endl;
         if (!save_path.empty()) {
             std::ofstream output(save_path);
             if (!output || !network.save(output) || !output.flush()) {
-                throw std::runtime_error("Impossible d'écrire une copie du champion : " + save_path);
+                throw std::runtime_error("Cannot write a copy of the champion: " + save_path);
             }
-            std::cout << "Copie du champion sauvegardée : " << save_path << std::endl;
+            std::cout << "Champion copy saved: " << save_path << std::endl;
         }
     }
 }
@@ -165,72 +165,10 @@ void drawWorld(SDL_Renderer* renderer, const World& world)
     drawBirds(renderer, world);
 }
 
-/*
-void drawNetwork(SDL_Renderer* renderer, const Gann& network)
-{
-    const auto& layers = network.config().layers;
-    const auto weights = network.weights();
-    const SDL_FRect panel{25.0F, 30.0F, 750.0F, 540.0F};
-    checkRender(SDL_SetRenderDrawColor(renderer, 20, 29, 48, 255), "SDL_SetRenderDrawColor");
-    checkRender(SDL_RenderFillRect(renderer, &panel), "SDL_RenderFillRect");
-    checkRender(SDL_SetRenderDrawColor(renderer, 240, 244, 250, 255), "SDL_SetRenderDrawColor");
-    checkRender(SDL_RenderDebugText(renderer, 50.0F, 55.0F, "RESEAU DE L'OISEAU GAGNANT"), "SDL_RenderDebugText");
-    checkRender(SDL_RenderDebugText(renderer, 50.0F, 75.0F, "Vert : poids positif | Rouge : poids negatif | b : biais (entree -1)"), "SDL_RenderDebugText");
-
-    if (layers.size() > 12 || *std::max_element(layers.begin(), layers.end()) > 20) {
-        checkRender(SDL_RenderDebugText(renderer, 50.0F, 120.0F,
-                                        "Reseau trop grand pour le dessin ; voir les details dans le terminal."),
-                    "SDL_RenderDebugText");
-        return;
-    }
-
-    const auto xFor = [&layers](std::size_t layer) {
-        return 80.0F + 620.0F * static_cast<float>(layer) / static_cast<float>(layers.size() - 1);
-    };
-    const auto yFor = [&layers](std::size_t layer, std::size_t neuron) {
-        return 135.0F + 340.0F * static_cast<float>(neuron + 1) / static_cast<float>(layers[layer] + 1);
-    };
-
-    for (std::size_t layer = 1; layer < layers.size(); ++layer) {
-        const auto offset = networkLayerOffset(network.config(), layer);
-        for (std::size_t neuron = 0; neuron < layers[layer]; ++neuron) {
-            const auto start = offset + neuron * (layers[layer - 1] + 1);
-            for (std::size_t input = 0; input < layers[layer - 1]; ++input) {
-                const float weight = weights[start + 1 + input];
-                const auto brightness = static_cast<Uint8>(80.0F + 175.0F * std::min(std::abs(weight), 1.0F));
-                checkRender(SDL_SetRenderDrawColor(renderer, weight < 0.0F ? brightness : 50,
-                                                  weight < 0.0F ? 50 : brightness, 90, 255), "SDL_SetRenderDrawColor");
-                checkRender(SDL_RenderLine(renderer, xFor(layer - 1), yFor(layer - 1, input),
-                                           xFor(layer), yFor(layer, neuron)), "SDL_RenderLine");
-            }
-        }
-    }
-
-    for (std::size_t layer = 0; layer < layers.size(); ++layer) {
-        const auto offset = layer > 0 ? networkLayerOffset(network.config(), layer) : 0;
-        char label[64];
-        std::snprintf(label, sizeof(label), "Couche %zu", layer);
-        checkRender(SDL_SetRenderDrawColor(renderer, 240, 244, 250, 255), "SDL_SetRenderDrawColor");
-        checkRender(SDL_RenderDebugText(renderer, xFor(layer) - 25.0F, 120.0F, label), "SDL_RenderDebugText");
-        for (std::size_t neuron = 0; neuron < layers[layer]; ++neuron) {
-            const SDL_FRect node{xFor(layer) - 6.0F, yFor(layer, neuron) - 6.0F, 12.0F, 12.0F};
-            checkRender(SDL_SetRenderDrawColor(renderer, 255, 215, 0, 255), "SDL_SetRenderDrawColor");
-            checkRender(SDL_RenderFillRect(renderer, &node), "SDL_RenderFillRect");
-            if (layer > 0) {
-                const float bias = weights[offset + neuron * (layers[layer - 1] + 1)];
-                std::snprintf(label, sizeof(label), "b=%.2f", static_cast<double>(bias));
-                checkRender(SDL_SetRenderDrawColor(renderer, 240, 244, 250, 255), "SDL_SetRenderDrawColor");
-                checkRender(SDL_RenderDebugText(renderer, xFor(layer) + 10.0F, yFor(layer, neuron), label), "SDL_RenderDebugText");
-            }
-        }
-    }
-}
-*/
-
 int runVisual(FlappyTraining& training, const std::string& save_path)
 {
     if (!SDL_Init(SDL_INIT_VIDEO)) {
-        std::cerr << "Initialisation SDL impossible : " << SDL_GetError() << '\n';
+        std::cerr << "SDL initialization failed: " << SDL_GetError() << '\n';
         return 1;
     }
     struct SDLGuard {
@@ -242,7 +180,7 @@ int runVisual(FlappyTraining& training, const std::string& save_path)
     SDL_Window* raw_window = nullptr;
     SDL_Renderer* raw_renderer = nullptr;
     if (!SDL_CreateWindowAndRenderer("Gann - Flappy", 800, 600, 0, &raw_window, &raw_renderer)) {
-        std::cerr << "Création de la fenêtre impossible : " << SDL_GetError() << '\n';
+        std::cerr << "Cannot create the window: " << SDL_GetError() << '\n';
         return 1;
     }
     const std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(raw_window, SDL_DestroyWindow);
@@ -272,9 +210,9 @@ int runVisual(FlappyTraining& training, const std::string& save_path)
             }
         }
         const std::string title = "Gann - Flappy | generation " +
-                                  std::to_string(training.population().generation() + 1) + " | vivants " +
+                                  std::to_string(training.population().generation() + 1) + " | alive " +
                                   std::to_string(training.world().alive_count()) + " | x" + std::to_string(speed) +
-                                  (training.completed() ? " | objectif atteint" : (paused ? " | pause" : ""));
+                                  (training.completed() ? " | target reached" : (paused ? " | pause" : ""));
         SDL_SetWindowTitle(window.get(), title.c_str());
         drawWorld(renderer.get(), training.world());
         if (training.completed()) {
@@ -301,12 +239,12 @@ int main(int argc, char** argv)
             const auto result = std::from_chars(value.data(), value.data() + value.size(), target_pipes);
             if (result.ec != std::errc{} || result.ptr != value.data() + value.size() ||
                     target_pipes == 0) {
-                std::cerr << "Le nombre de tuyaux cible doit être un entier positif.\n";
+                std::cerr << "The pipe target must be a positive integer.\n";
                 return 1;
             }
         }
         else {
-            std::cerr << "Usage : " << argv[0] << " [--pipes nombre] [--save-best fichier]\n";
+            std::cerr << "Usage: " << argv[0] << " [--pipes number] [--save-best file]\n";
             return 1;
         }
     }

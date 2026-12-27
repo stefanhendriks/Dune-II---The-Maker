@@ -39,10 +39,10 @@
 namespace {
 void printStats(const GannPopulationStats& stats)
 {
-    std::cout << "Génération " << stats.generation + 1
-              << " : meilleur=" << stats.best_fitness
-              << ", moyenne=" << stats.average_fitness
-              << ", minimum=" << stats.worst_fitness << std::endl;
+    std::cout << "Generation " << stats.generation + 1
+              << ": best=" << stats.best_fitness
+              << ", average=" << stats.average_fitness
+              << ", worst=" << stats.worst_fitness << std::endl;
 }
 
 std::size_t winnerIndex(const FlappyTraining& training)
@@ -52,7 +52,7 @@ std::size_t winnerIndex(const FlappyTraining& training)
         return bird.pipes_passed >= training.target_pipes();
     });
     if (winner == birds.end()) {
-        throw std::logic_error("Aucun oiseau n'a atteint l'objectif");
+        throw std::logic_error("No bird reached the target");
     }
     return static_cast<std::size_t>(winner - birds.begin());
 }
@@ -82,7 +82,7 @@ std::filesystem::path saveChampion(const Gann& network)
 
     std::ofstream output(path);
     if (!output || !network.save(output) || !output.flush()) {
-        throw std::runtime_error("Impossible de sauvegarder le champion : " + path.string());
+        throw std::runtime_error("Cannot save the champion: " + path.string());
     }
     return path;
 }
@@ -94,19 +94,19 @@ void printFinalProgress(const FlappyTraining& training, const std::string& save_
     const auto winner_index = winnerIndex(training);
     const auto& winner = training.world().birds()[winner_index];
     const auto& individual = training.population().individual(winner_index);
-    std::cout << "Objectif atteint : oiseau " << winner_index + 1
-              << ", tuyaux franchis=" << winner.pipes_passed
+    std::cout << "Target reached: bird " << winner_index + 1
+              << ", pipes passed=" << winner.pipes_passed
               << ", fitness=" << individual.fitness << std::endl;
     printGann(std::cout, individual.network);
     std::cout.flush();
     const auto champion_path = saveChampion(individual.network);
-    std::cout << "Champion sauvegardé : " << champion_path.string() << std::endl;
+    std::cout << "Champion saved: " << champion_path.string() << std::endl;
     if (!save_path.empty()) {
         std::ofstream output(save_path);
         if (!output || !individual.network.save(output) || !output.flush()) {
-            throw std::runtime_error("Impossible d'écrire une copie du champion : " + save_path);
+            throw std::runtime_error("Cannot write a copy of the champion: " + save_path);
         }
-        std::cout << "Copie du champion sauvegardée : " << save_path << std::endl;
+        std::cout << "Champion copy saved: " << save_path << std::endl;
     }
 }
 }
@@ -125,12 +125,12 @@ int main(int argc, char** argv)
             const auto result = std::from_chars(value.data(), value.data() + value.size(), target_pipes);
             if (result.ec != std::errc{} || result.ptr != value.data() + value.size() ||
                     target_pipes == 0) {
-                std::cerr << "Le nombre de tuyaux cible doit être un entier positif.\n";
+                std::cerr << "The pipe target must be a positive integer.\n";
                 return 1;
             }
         }
         else {
-            std::cerr << "Usage : " << argv[0] << " [--pipes nombre] [--save-best fichier]\n";
+            std::cerr << "Usage: " << argv[0] << " [--pipes number] [--save-best file]\n";
             return 1;
         }
     }

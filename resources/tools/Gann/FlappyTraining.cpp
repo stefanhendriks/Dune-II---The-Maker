@@ -10,12 +10,12 @@ GannPopulation createPopulation(const GannPopulationConfig& config, std::mt19937
 {
     const auto& layers = config.network_config.layers;
     if (layers.size() < 2 || layers.front() != 3 || layers.back() != 1) {
-        throw std::invalid_argument("Flappy nécessite un réseau avec 3 entrées et 1 sortie");
+        throw std::invalid_argument("Flappy needs a network with 3 inputs and 1 output");
     }
 
     auto population = GannPopulation::create(config, rng);
     if (!population) {
-        throw std::invalid_argument("Impossible de créer la population Gann");
+        throw std::invalid_argument("Cannot create the Gann population");
     }
     return std::move(*population);
 }
@@ -27,7 +27,7 @@ FlappyTraining::FlappyTraining(const GannPopulationConfig& config, std::uint64_t
       world_(population_.size(), seed), actions_(std::make_unique<bool[]>(population_.size()))
 {
     if (target_pipes == 0) {
-        throw std::invalid_argument("Le nombre de tuyaux cible doit être positif");
+        throw std::invalid_argument("The pipe target must be positive");
     }
 }
 
@@ -60,9 +60,9 @@ bool FlappyTraining::step()
     if (completed_) return true;
 
     if (!population_.evolve(rng_)) {
-        throw std::runtime_error("Impossible de créer la génération suivante");
+        throw std::runtime_error("Cannot create the next generation");
     }
-    /* Même parcours pour comparer les individus et les générations équitablement. */
+    /* Same course, so individuals and generations are compared fairly. */
     world_.reset(seed_);
     return true;
 }

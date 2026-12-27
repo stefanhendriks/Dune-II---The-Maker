@@ -29,101 +29,106 @@
 #include <span>
 #include <vector>
 
-/* Configuration globale d'une population évolutive Gann. */
+/* Settings of an evolving Gann population. */
 struct GannPopulationConfig {
-    /* Nombre d'individus créés au démarrage.
-       Une valeur nulle provoque l'échec de GannPopulation::create(). */
+    /*
+     * Number of individuals created at the start.
+     * Zero makes GannPopulation::create() fail.
+     */
     std::size_t population_size{100};
 
-    /* Topologie et activations utilisées pour chaque réseau de la population. */
+    /* Topology and activations of every network in the population. */
     GannConfig network_config;
 
-    /* Paramètres de mutation, de croisement, de tournoi et d'élitisme. */
+    /* Mutation, crossover, tournament and elitism settings. */
     GannGeneticsConfig genetics_config;
 };
 
-/* Individu contenu dans une population. */
+/* One member of a population. */
 struct GannIndividual {
-    /* Réseau neuronal associé à cet individu. */
+    /* The neural network of this individual. */
     Gann network;
 
-    /* Valeur de fitness attribuée après évaluation.
-       Une fitness élevée est considérée comme meilleure. */
+    /* Fitness given after evaluation. Higher is better. */
     float fitness{0.0F};
 };
 
-/* Résumé numérique de l'état courant de la population. */
+/* Numbers that describe the current population. */
 struct GannPopulationStats {
-    /* Numéro de génération courante. */
+    /* Current generation number. */
     std::size_t generation{0};
 
-    /* Fitness maximale parmi les individus finement évalués. */
+    /* Highest fitness of all individuals. */
     float best_fitness{0.0F};
 
-    /* Moyenne arithmétique des fitness de la population. */
+    /* Average fitness of the population. */
     float average_fitness{0.0F};
 
-    /* Fitness minimale parmi les individus finement évalués. */
+    /* Lowest fitness of all individuals. */
     float worst_fitness{0.0F};
 
-    /* Index de l'individu ayant la meilleure fitness. */
+    /* Index of the individual with the best fitness. */
     std::size_t best_individual{0};
 };
 
 /*
- * Population évolutive composée de réseaux Gann.
+ * An evolving population of Gann networks.
  *
- * Un cycle complet est : création, affectation de toutes les fitness,
- * evolution(), puis affectation des nouvelles fitness pour la génération suivante.
+ * One full cycle: create, set every fitness, evolve(), then set the fitness of
+ * the next generation.
  */
 class GannPopulation {
 public:
 
-    /* Crée une population complète avec des réseaux initialisés par randomize(rng).
-       Retourne std::nullopt si population_size vaut 0 ou si une topologie est invalide. */
+    /*
+     * Creates a full population of networks initialized by randomize(rng).
+     * Returns std::nullopt when population_size is 0 or the topology is invalid.
+     */
     static std::optional<GannPopulation> create(const GannPopulationConfig& config, std::mt19937_64& rng);
 
-    /* Affecte la fitness d'un individu précis.
-       index doit désigner un individu existant. */
+    /* Sets the fitness of one individual. index must exist. */
     void set_fitness(std::size_t individual, float fitness);
 
-    /* Affecte toutes les fitness de la population dans l'ordre des individus.
-       Le tableau doit contenir exactement population_size éléments. Une taille
-       incorrecte invalide l'ensemble des données d'évaluation courantes. */
+    /*
+     * Sets every fitness, in the order of the individuals. The span must hold
+     * exactly population_size values. A wrong size discards all current
+     * evaluation data.
+     */
     void set_fitness(std::span<const float> fitness);
 
-    /* Produit la génération suivante si toutes les individus ont été évalués.
-       Elle conserve les élites, puis complète la population par sélection,
-       croisement et mutation. Retourne false si l'évaluation est incomplète,
-       ou si la génération suivante ne peut pas être construite. */
+    /*
+     * Builds the next generation once every individual is evaluated.
+     * Keeps the elites, then fills the population through selection, crossover
+     * and mutation. Returns false when evaluation is incomplete or the next
+     * generation cannot be built.
+     */
     bool evolve(std::mt19937_64& rng);
 
-    /* Retourne le nombre d'individus de la population. */
+    /* Number of individuals in the population. */
     std::size_t size() const noexcept;
 
-    /* Retourne le numéro de génération courante, initialement égal à 0. */
+    /* Current generation number, starting at 0. */
     std::size_t generation() const noexcept;
 
-    /* Retourne l'individu à index en lecture seule.
-       index doit être strictement inférieur à size(). */
+    /* Read-only access to the individual at index. index must be below size(). */
     const GannIndividual &individual(std::size_t index) const;
 
-    /* Retourne l'individu à index avec accès modifiable.
-       index doit être strictement inférieur à size(). */
+    /* Writable access to the individual at index. index must be below size(). */
     GannIndividual &individual(std::size_t index);
 
-    /* Retourne une vue en lecture seule sur tous les individus. */
+    /* Read-only view on all individuals. */
     std::span<const GannIndividual> individuals() const noexcept;
 
-    /* Calcule les statistiques des fitness de la génération courante.
-       Les valeurs sont prises directement depuis les derniers individus évalués. */
+    /*
+     * Computes fitness statistics of the current generation, straight from the
+     * values of the individuals.
+     */
     GannPopulationStats statistics() const;
 
-    /* Retourne l'individu ayant la meilleure fitness courante,
-       ou nullptr si la population est vide. */
+    /* Individual with the best current fitness, or nullptr when empty. */
     const GannIndividual *best_individual() const noexcept;
 
-    /* Retourne la configuration utilisée par la population. */
+    /* Settings used by the population. */
     const GannPopulationConfig &config() const noexcept;
 
 private:

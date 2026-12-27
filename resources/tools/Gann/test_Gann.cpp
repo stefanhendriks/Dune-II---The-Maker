@@ -12,7 +12,7 @@
 #include <utility>
 #include <vector>
 
-TEST_CASE("Gann valide les dimensions des couches", "[Gann][Configuration]")
+TEST_CASE("Gann validates the layer sizes", "[Gann][Configuration]")
 {
     REQUIRE_FALSE(Gann::create({{}}));
     REQUIRE_FALSE(Gann::create({{3}}));
@@ -25,7 +25,7 @@ TEST_CASE("Gann valide les dimensions des couches", "[Gann][Configuration]")
     REQUIRE(net->total_weights() == 30);
 }
 
-TEST_CASE("Gann propage et conserve les sorties de couches inégales", "[Gann][Propagation]")
+TEST_CASE("Gann runs layers of different sizes and keeps the outputs", "[Gann][Propagation]")
 {
     auto net = Gann::create({{2, 3, 2, 1}, Activation::Linear, Activation::Linear});
     REQUIRE(net);
@@ -38,7 +38,7 @@ TEST_CASE("Gann propage et conserve les sorties de couches inégales", "[Gann][P
     REQUIRE(std::as_const(*net).run(inputs, workspace)[0] == Catch::Approx(21.0F));
 }
 
-TEST_CASE("Gann calcule les gradients pour chaque topologie", "[Gann][Apprentissage]")
+TEST_CASE("Gann computes the gradients for every topology", "[Gann][Training]")
 {
     for (const auto& layers : std::vector<std::vector<std::size_t>> {{2, 1}, {2, 3, 1}, {2, 3, 2, 1}, {2, 1, 4, 2}}) {
         auto net = Gann::create({layers, Activation::Tanh, Activation::Tanh});
@@ -77,7 +77,7 @@ TEST_CASE("Gann calcule les gradients pour chaque topologie", "[Gann][Apprentiss
     }
 }
 
-TEST_CASE("Gann sauvegarde les couches dans le format Gann2", "[Gann][Configuration][Serialization]")
+TEST_CASE("Gann saves the layers in the Gann2 format", "[Gann][Configuration][Serialization]")
 {
     auto net = Gann::create({{2, 3, 2, 1}});
     REQUIRE(net);
@@ -90,7 +90,7 @@ TEST_CASE("Gann sauvegarde les couches dans le format Gann2", "[Gann][Configurat
     REQUIRE(std::ranges::equal(loaded->weights(), net->weights()));
 }
 
-TEST_CASE("Gann rechargé donne les mêmes sorties pour les mêmes entrées", "[Gann][Serialization]")
+TEST_CASE("A reloaded Gann gives the same outputs for the same inputs", "[Gann][Serialization]")
 {
     auto net = Gann::create({{3, 4, 1}, Activation::Tanh, Activation::Sigmoid});
     REQUIRE(net);
@@ -109,7 +109,7 @@ TEST_CASE("Gann rechargé donne les mêmes sorties pour les mêmes entrées", "[
     REQUIRE(loaded->run(inputs)[0] == net->run(inputs)[0]);
 }
 
-TEST_CASE("Gann refuse l'ancien format sur une seule ligne", "[Gann][Serialization]")
+TEST_CASE("Gann rejects the old one line format", "[Gann][Serialization]")
 {
     std::istringstream stream("Gann2 2 1 1 0.5 0.25\n");
     std::string error;
@@ -117,7 +117,7 @@ TEST_CASE("Gann refuse l'ancien format sur une seule ligne", "[Gann][Serializati
     REQUIRE_FALSE(error.empty());
 }
 
-TEST_CASE("Gann run calcule une couche linéaire avec des poids fixes", "[Gann][Propagation][run]")
+TEST_CASE("Gann run computes a linear layer with fixed weights", "[Gann][Propagation][run]")
 {
     auto net = Gann::create({{2, 1}, Activation::Linear, Activation::Linear});
     REQUIRE(net);
@@ -134,7 +134,7 @@ TEST_CASE("Gann run calcule une couche linéaire avec des poids fixes", "[Gann][
     REQUIRE(net->last_outputs()[0] == Catch::Approx(-3.5F));
 }
 
-TEST_CASE("Gann run respecte les activations Tanh, ReLU et Threshold", "[Gann][Propagation][run]")
+TEST_CASE("Gann run applies the Tanh, ReLU and Threshold activations", "[Gann][Propagation][run]")
 {
     SECTION("Tanh") {
         auto net = Gann::create({{1, 1}, Activation::Linear, Activation::Tanh});
@@ -163,7 +163,7 @@ TEST_CASE("Gann run respecte les activations Tanh, ReLU et Threshold", "[Gann][P
     }
 }
 
-TEST_CASE("Gann run const utilise un buffer externe sans modifier les poids", "[Gann][Propagation][run][workspace]")
+TEST_CASE("Gann const run uses an external buffer without changing the weights", "[Gann][Propagation][run][workspace]")
 {
     auto net = Gann::create({{2, 3, 2, 1}, Activation::Linear, Activation::Linear});
     REQUIRE(net);
@@ -180,7 +180,7 @@ TEST_CASE("Gann run const utilise un buffer externe sans modifier les poids", "[
     REQUIRE(std::ranges::equal(net->weights(), weights_before));
 }
 
-TEST_CASE("Gann train modifie exactement les poids d'une couche linéaire", "[Gann][Apprentissage][train]")
+TEST_CASE("Gann train changes the weights of a linear layer exactly", "[Gann][Training][train]")
 {
     auto net = Gann::create({{1, 1}, Activation::Linear, Activation::Linear});
     REQUIRE(net);
@@ -199,7 +199,7 @@ TEST_CASE("Gann train modifie exactement les poids d'une couche linéaire", "[Ga
     REQUIRE(std::abs(trained_error) < std::abs(initial_error));
 }
 
-TEST_CASE("Gann train réduit l'erreur sur un réseau à couches cachées", "[Gann][Apprentissage][train]")
+TEST_CASE("Gann train lowers the error of a network with hidden layers", "[Gann][Training][train]")
 {
     auto net = Gann::create({{1, 2, 1}, Activation::Linear, Activation::Linear});
     REQUIRE(net);
@@ -215,7 +215,7 @@ TEST_CASE("Gann train réduit l'erreur sur un réseau à couches cachées", "[Ga
     REQUIRE(trained_error < initial_error);
 }
 
-TEST_CASE("Gann run supporte les valeurs flottantes extrêmes finies", "[Gann][Propagation][run][extreme]")
+TEST_CASE("Gann run handles extreme finite float values", "[Gann][Propagation][run][extreme]")
 {
     auto net = Gann::create({{1, 1}, Activation::Linear, Activation::Threshold});
     REQUIRE(net);

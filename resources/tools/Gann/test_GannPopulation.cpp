@@ -26,7 +26,7 @@ GannPopulationConfig create_config(std::size_t population_size = 6)
 
 } // namespace
 
-TEST_CASE("GannPopulation crée une population aléatoire cohérente", "[GannPopulation][Creation]")
+TEST_CASE("GannPopulation creates a consistent random population", "[GannPopulation][Creation]")
 {
     std::mt19937_64 rng(42);
     const auto population = GannPopulation::create(create_config(5), rng);
@@ -42,7 +42,7 @@ TEST_CASE("GannPopulation crée une population aléatoire cohérente", "[GannPop
     }
 }
 
-TEST_CASE("GannPopulation refuse une population vide ou une topologie invalide", "[GannPopulation][Creation][Invalid]")
+TEST_CASE("GannPopulation rejects an empty population or invalid topology", "[GannPopulation][Creation][Invalid]")
 {
     std::mt19937_64 rng(1);
 
@@ -55,7 +55,7 @@ TEST_CASE("GannPopulation refuse une population vide ou une topologie invalide",
     REQUIRE_FALSE(GannPopulation::create(invalid, rng));
 }
 
-TEST_CASE("GannPopulation exige toutes les fitness individuelles avant évolution", "[GannPopulation][Evaluation]")
+TEST_CASE("GannPopulation needs every fitness before evolving", "[GannPopulation][Evaluation]")
 {
     std::mt19937_64 rng(100);
     auto population = GannPopulation::create(create_config(4), rng);
@@ -71,7 +71,7 @@ TEST_CASE("GannPopulation exige toutes les fitness individuelles avant évolutio
     REQUIRE(population->generation() == 1);
 }
 
-TEST_CASE("GannPopulation accepte les fitness individuelles en rafale", "[GannPopulation][Evaluation]")
+TEST_CASE("GannPopulation accepts all fitness values at once", "[GannPopulation][Evaluation]")
 {
     std::mt19937_64 rng(101);
     auto population = GannPopulation::create(create_config(4), rng);
@@ -87,7 +87,7 @@ TEST_CASE("GannPopulation accepte les fitness individuelles en rafale", "[GannPo
     REQUIRE(population->evolve(rng));
 }
 
-TEST_CASE("GannPopulation invalide les données après une taille de fitness incorrecte", "[GannPopulation][Evaluation][Invalid]")
+TEST_CASE("GannPopulation discards its data after a wrong fitness size", "[GannPopulation][Evaluation][Invalid]")
 {
     std::mt19937_64 rng(102);
     auto population = GannPopulation::create(create_config(4), rng);
@@ -98,7 +98,7 @@ TEST_CASE("GannPopulation invalide les données après une taille de fitness inc
     REQUIRE_FALSE(population->evolve(rng));
 }
 
-TEST_CASE("GannPopulation remplace les valeurs non finies par zéro", "[GannPopulation][Evaluation][Invalid]")
+TEST_CASE("GannPopulation replaces non-finite values with zero", "[GannPopulation][Evaluation][Invalid]")
 {
     std::mt19937_64 rng(103);
     auto population = GannPopulation::create(create_config(3), rng);
@@ -116,7 +116,7 @@ TEST_CASE("GannPopulation remplace les valeurs non finies par zéro", "[GannPopu
     REQUIRE(population->individual(2).fitness == 0.0F);
 }
 
-TEST_CASE("GannPopulation calcule les statistiques courantes", "[GannPopulation][Statistics]")
+TEST_CASE("GannPopulation computes the current statistics", "[GannPopulation][Statistics]")
 {
     std::mt19937_64 rng(104);
     auto population = GannPopulation::create(create_config(4), rng);
@@ -138,7 +138,7 @@ TEST_CASE("GannPopulation calcule les statistiques courantes", "[GannPopulation]
     REQUIRE(best == &population->individual(1));
 }
 
-TEST_CASE("GannPopulation conserve le nombre d'individus après évolution", "[GannPopulation][Evolution]")
+TEST_CASE("GannPopulation keeps its size after evolving", "[GannPopulation][Evolution]")
 {
     std::mt19937_64 rng(105);
     auto population = GannPopulation::create(create_config(8), rng);
@@ -158,7 +158,7 @@ TEST_CASE("GannPopulation conserve le nombre d'individus après évolution", "[G
     REQUIRE(stats.worst_fitness == 0.0F);
 }
 
-TEST_CASE("GannPopulation élitisme conserve les meilleurs individus", "[GannPopulation][Evolution][Elitism]")
+TEST_CASE("GannPopulation elitism keeps the best individuals", "[GannPopulation][Evolution][Elitism]")
 {
     std::mt19937_64 rng(106);
     GannPopulationConfig config = create_config(5);
@@ -181,7 +181,7 @@ TEST_CASE("GannPopulation élitisme conserve les meilleurs individus", "[GannPop
                 population->individual(0).network.weights(), elite_a.network.weights()));
 }
 
-TEST_CASE("GannPopulation remet les fitness à zéro après évolution", "[GannPopulation][Evolution][Evaluation]")
+TEST_CASE("GannPopulation resets the fitness after evolving", "[GannPopulation][Evolution][Evaluation]")
 {
     std::mt19937_64 rng(107);
     auto population = GannPopulation::create(create_config(4), rng);
@@ -197,7 +197,7 @@ TEST_CASE("GannPopulation remet les fitness à zéro après évolution", "[GannP
     REQUIRE_FALSE(population->evolve(rng));
 }
 
-TEST_CASE("GannPopulation configuration accessible est identique", "[GannPopulation][Configuration]")
+TEST_CASE("GannPopulation exposes the same settings", "[GannPopulation][Configuration]")
 {
     std::mt19937_64 rng(108);
     GannPopulationConfig config = create_config(3);

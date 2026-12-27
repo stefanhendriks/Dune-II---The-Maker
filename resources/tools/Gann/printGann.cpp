@@ -22,7 +22,7 @@ const char *activationName(Activation activation)
         case Activation::Relu:
             return "Relu";
     }
-    return "Inconnue";
+    return "Unknown";
 }
 }
 
@@ -42,20 +42,20 @@ void printGann(std::ostream& out, const Gann& network)
     const auto weights = network.weights();
     const auto old_precision = out.precision();
     out << std::setprecision(std::numeric_limits<float>::max_digits10);
-    out << "Reseau utilisé :";
+    out << "Network:";
     for (const auto count : config.layers) {
         out << ' ' << count;
     }
-    out << "\nActivations : cachee=" << activationName(config.hidden_activation)
-        << ", sortie=" << activationName(config.output_activation) << '\n';
+    out << "\nActivations: hidden=" << activationName(config.hidden_activation)
+        << ", output=" << activationName(config.output_activation) << '\n';
 
     for (std::size_t layer = 1; layer < config.layers.size(); ++layer) {
         const auto inputs = config.layers[layer - 1];
         const auto offset = networkLayerOffset(config, layer);
         for (std::size_t neuron = 0; neuron < config.layers[layer]; ++neuron) {
             const auto start = offset + neuron * (inputs + 1);
-            out << "Couche " << layer << ", neurone " << neuron
-                << " : biais=" << weights[start] << " ; poids=";
+            out << "Layer " << layer << ", neuron " << neuron
+                << ": bias=" << weights[start] << "; weights=";
             for (std::size_t input = 0; input < inputs; ++input) {
                 if (input > 0) out << ", ";
                 out << weights[start + 1 + input];

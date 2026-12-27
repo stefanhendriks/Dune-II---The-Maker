@@ -28,83 +28,99 @@
 #include <span>
 #include <vector>
 
-/* Méthode appliquée à chaque poids sélectionné pour mutation. */
+/* How a weight selected for mutation is changed. */
 enum class MutationMethod {
-    /* Ajoute une perturbation tirée selon une distribution normale autour de 0. */
+    /* Adds a normally distributed change around 0. */
     Gaussian,
-    /* Remplace le poids par une nouvelle valeur aléatoire dans [-0.5, 0.5]. */
+    /* Replaces the weight with a new random value in [-0.5, 0.5]. */
     Reset
 };
 
-/* Méthode utilisée pour combiner les poids de deux parents. */
+/* How the weights of two parents are combined. */
 enum class CrossoverMethod {
-    /* Sélectionne chaque poids auprès d'un seul des deux parents. */
+    /* Takes each weight from one of the two parents. */
     Uniform,
-    /* Interpole chaque poids entre les valeurs des deux parents. */
+    /* Interpolates each weight between the values of the two parents. */
     Blend
 };
 
-/* Paramètres de mutation, croisement, sélection et élitisme. */
+/* Mutation, crossover, selection and elitism settings. */
 struct GannGeneticsConfig {
-    /* Probabilité qu'un poids soit muté. Clampée dans [0, 1] par le constructeur.
-       Une valeur NaN ou infinie devient 0. */
+    /*
+     * Chance that a weight mutates. The constructor clamps it to [0, 1].
+     * NaN or infinity becomes 0.
+     */
     float mutation_rate{0.05F};
 
-    /* Écart-type d'une mutation gaussienne. Doit être fini et positif ou nul.
-       Une valeur négative ou invalide devient 0. */
+    /*
+     * Standard deviation of a Gaussian mutation. Must be finite and not negative.
+     * A negative or invalid value becomes 0.
+     */
     float mutation_strength{0.10F};
 
-    /* Opération appliquée aux poids mutés. */
+    /* Operation applied to mutated weights. */
     MutationMethod mutation_method{MutationMethod::Gaussian};
 
-    /* Probabilité qu'un poids de l'enfant soit issu du croisement.
-       Clampée dans [0, 1] par le constructeur. */
+    /*
+     * Chance that a weight of the child is crossed over.
+     * The constructor clamps it to [0, 1].
+     */
     float crossover_rate{0.80F};
 
-    /* Opération utilisée pour créer les poids de l'enfant. */
+    /* Operation used to build the weights of the child. */
     CrossoverMethod crossover_method{CrossoverMethod::Uniform};
 
-    /* Nombre de participants du tournoi. Les valeurs nulles deviennent 1. */
+    /* Number of tournament participants. Zero becomes 1. */
     std::size_t tournament_size{3};
 
-    /* Nombre maximum d'individus conservés par élitisme.
-       Ajusté à la taille disponible lors de la sélection. */
+    /*
+     * Largest number of individuals kept by elitism.
+     * Limited to what is available at selection time.
+     */
     std::size_t elite_count{10};
 };
 
-/* Opérations génétiques appliquées aux réseaux Gann. */
+/* Genetic operations on Gann networks. */
 class GannGenetics {
 public:
-    /* Construit les paramètres génétiques normalisés.
-       Les probabilités sont limitées à [0, 1], la force de mutation est validée,
-       et tournament_size est au minimum égal à 1. */
+    /*
+     * Normalizes the settings: chances are limited to [0, 1], the mutation
+     * strength is validated and tournament_size is at least 1.
+     */
     explicit GannGenetics(const GannGeneticsConfig& config);
 
-    /* Mut e le réseau en place.
-       Chaque poids est considéré séparément. Avec Gaussian, on ajoute une
-       perturbation normale. Avec Reset, on remplace le poids par une valeur
-       uniforme dans [-0.5, 0.5]. rng doit être fourni par l'appelant. */
+    /*
+     * Mutates the network in place.
+     * Every weight is considered on its own. Gaussian adds a normal change, Reset
+     * replaces the weight with a uniform value in [-0.5, 0.5]. The caller
+     * provides rng.
+     */
     void mutate(Gann& network, std::mt19937_64& rng) const;
 
-    /* Croise deux parents compatibles.
-       Les configurations doivent avoir les mêmes couches et activations.
-       Retourne un nouvel enfant possédant la topologie de parent_a.
-       Retourne std::nullopt si les topologies diffèrent, si les poids ont
-       des tailles différentes ou si l'enfant ne peut pas être créé. */
+    /*
+     * Crosses two compatible parents.
+     * Both must have the same layers and activations. Returns a new child with the
+     * topology of parent_a, or std::nullopt when the topologies or weight counts
+     * differ or the child cannot be created.
+     */
     std::optional<Gann> crossover(const Gann& parent_a, const Gann& parent_b, std::mt19937_64& rng) const;
 
-    /* Sélectionne un gagnant par tournoi pour maximiser la fitness.
-       fitness[i] est la valeur associée à l'individu i. Les valeurs NaN et
-       infinies sont ignorées. Retourne std::nullopt si le tableau est vide
-       ou ne contient aucune valeur finie. */
+    /*
+     * Picks a tournament winner, maximizing fitness.
+     * fitness[i] belongs to individual i. NaN and infinite values are ignored.
+     * Returns std::nullopt when the span is empty or when no finite value was
+     * drawn.
+     */
     std::optional<std::size_t> select_tournament(std::span<const float> fitness, std::mt19937_64& rng) const;
 
-    /* Retourne les indices des meilleurs individus de fitness décroissante.
-       Les valeurs NaN et infinies sont exclues. Le nombre d'indices ne dépasse
-       ni elite_count ni le nombre de valeurs finies disponibles. */
+    /*
+     * Returns the indices of the best individuals, highest fitness first.
+     * NaN and infinite values are left out. Returns at most elite_count indices
+     * and never more than there are finite values.
+     */
     std::vector<std::size_t> select_elites(std::span<const float> fitness) const;
 
-    /* Retourne la configuration normalisée utilisée par cet objet. */
+    /* Returns the normalized settings used by this object. */
     const GannGeneticsConfig &config() const noexcept;
 
 private:

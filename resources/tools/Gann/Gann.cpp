@@ -208,32 +208,32 @@ std::optional<Gann> Gann::load(std::istream& in, std::string* error)
     std::string header;
     std::string extra;
     std::size_t count = 0;
-    if (!(header_line >> header) || header != "Gann2") return fail("ligne 1 : en-tête Gann2 attendu");
-    if (!(header_line >> count) || count < 2 || count > kMaxDimension) return fail("ligne 1 : nombre de couches invalide");
+    if (!(header_line >> header) || header != "Gann2") return fail("line 1: expected the Gann2 header");
+    if (!(header_line >> count) || count < 2 || count > kMaxDimension) return fail("line 1: invalid number of layers");
     cfg.layers.resize(count);
     for (auto& layer : cfg.layers) {
-        if (!(header_line >> layer)) return fail("ligne 1 : taille de couche invalide");
+        if (!(header_line >> layer)) return fail("line 1: invalid layer size");
     }
-    if (header_line >> extra) return fail("ligne 1 : données en trop (ancien format sur une seule ligne ?)");
+    if (header_line >> extra) return fail("line 1: unexpected data (old one line format?)");
 
     std::getline(in, line);
     const auto comma = line.find(',');
-    if (comma == std::string::npos) return fail("ligne 2 : deux fonctions d'activation attendues");
+    if (comma == std::string::npos) return fail("line 2: expected two activation functions");
     const auto hidden = parse_activation(line.substr(0, comma));
     const auto output = parse_activation(line.substr(comma + 1));
-    if (!hidden || !output) return fail("ligne 2 : fonction d'activation inconnue");
+    if (!hidden || !output) return fail("line 2: unknown activation function");
     cfg.hidden_activation = *hidden;
     cfg.output_activation = *output;
 
     auto net = create(cfg);
-    if (!net) return fail("ligne 1 : topologie invalide");
+    if (!net) return fail("line 1: invalid topology");
 
     std::getline(in, line);
     std::istringstream weight_line(line);
     for (float &w : net->weights_) {
-        if (!(weight_line >> w)) return fail("ligne 3 : poids manquant ou invalide");
+        if (!(weight_line >> w)) return fail("line 3: missing or invalid weight");
     }
-    if (weight_line >> extra) return fail("ligne 3 : trop de poids");
+    if (weight_line >> extra) return fail("line 3: too many weights");
     return net;
 }
 
