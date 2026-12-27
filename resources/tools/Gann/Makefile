@@ -65,11 +65,11 @@ $(FLAPPY_TEST_BINARY): test_flappy.cpp FlappyTraining.hpp World.hpp printGann.hp
 	@$(PKG_CONFIG) --exists 'catch2-with-main >= 3' || { echo 'Catch2 v3 and pkg-config are required for tests.' >&2; exit 1; }
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -std=c++23 $$($(PKG_CONFIG) --cflags catch2-with-main) $< $(FLAPPY_OBJECTS) $(LIBRARY) $(LDFLAGS) $$($(PKG_CONFIG) --libs catch2-with-main) $(LDLIBS) -o $@
 
-$(FLAPPY_DEMO_BINARY): flappy_demo.cpp FlappyTraining.hpp World.hpp printGann.hpp $(FLAPPY_OBJECTS) $(LIBRARY) | $(BUILD_DIR)
+$(FLAPPY_DEMO_BINARY): flappy_demo.cpp FlappyArguments.hpp FlappyTraining.hpp World.hpp printGann.hpp $(FLAPPY_OBJECTS) $(LIBRARY) | $(BUILD_DIR)
 	@$(PKG_CONFIG) --exists sdl3 || { echo 'SDL3 and pkg-config are required for the demo.' >&2; exit 1; }
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -std=c++23 $$($(PKG_CONFIG) --cflags sdl3) $< $(FLAPPY_OBJECTS) $(LIBRARY) $(LDFLAGS) $$($(PKG_CONFIG) --libs sdl3) $(LDLIBS) -o $@
 
-$(FLAPPY_SIM_BINARY): flappy_sim.cpp FlappyTraining.hpp World.hpp printGann.hpp $(FLAPPY_OBJECTS) $(LIBRARY) | $(BUILD_DIR)
+$(FLAPPY_SIM_BINARY): flappy_sim.cpp FlappyArguments.hpp FlappyTraining.hpp World.hpp printGann.hpp $(FLAPPY_OBJECTS) $(LIBRARY) | $(BUILD_DIR)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -std=c++23 $< $(FLAPPY_OBJECTS) $(LIBRARY) $(LDFLAGS) $(LDLIBS) -o $@
 
 demo: $(FLAPPY_DEMO_BINARY)
