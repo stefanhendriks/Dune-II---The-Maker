@@ -128,6 +128,7 @@ struct Simulation {
     std::size_t line;
     std::string parameters;
     GannGeneticsConfig genetics;
+    std::uint64_t seed;
 };
 
 struct Result {
@@ -152,7 +153,7 @@ std::vector<Simulation> readSimulations(const std::string& path)
 
     std::vector<Simulation> simulations;
     for (const auto& row : *rows) {
-        simulations.push_back({simulations.size() + 1, row.parameters, row.genetics});
+        simulations.push_back({simulations.size() + 1, row.parameters, row.genetics, row.seed});
     }
     if (simulations.empty()) {
         throw std::runtime_error("No simulations in the batch file: " + path);
@@ -163,21 +164,19 @@ std::vector<Simulation> readSimulations(const std::string& path)
 /* Uses no shared state, so simulations can run on any thread. */
 Result runSimulation(const Simulation& simulation, std::size_t target_pipes, std::size_t generations)
 {
-    /* Line 1 gets the seed of the single simulation. */
-    const std::uint64_t seed = 42 + simulation.line - 1;
     std::ostringstream text;
     text << "=== simulation " << simulation.line << " ===\n"
          << "line: " << simulation.line << '\n'
          << "parameters: " << simulation.parameters << '\n'
-         << "seed: " << seed << '\n';
+         << "seed: " << simulation.seed << '\n';
     FlappyCsvRow csv;
     csv.line = simulation.line;
-    csv.seed = seed;
+    csv.seed = simulation.seed;
     csv.genetics = simulation.genetics;
     try {
         auto config = populationConfig();
         config.genetics_config = simulation.genetics;
-        FlappyTraining training(config, seed, target_pipes);
+        FlappyTraining training(config, simulation.seed, target_pipes);
         std::size_t generation = 0;
         while (!training.completed() && generation < generations) {
             if (training.step()) ++generation;

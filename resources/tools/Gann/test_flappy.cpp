@@ -287,8 +287,8 @@ TEST_CASE("Flappy: the CSV files hold one row per simulation")
 TEST_CASE("Flappy: a batch CSV file is read by its header")
 {
     const std::string header = "elite_count,tournament_size,crossover_method,crossover_rate,"
-                               "mutation_method,mutation_strength,mutation_rate";
-    const std::string row = "12,4,blend,0.7,reset,0.5,0.2";
+                               "mutation_method,mutation_strength,seed,mutation_rate";
+    const std::string row = "12,4,blend,0.7,reset,0.5,99,0.2";
     std::string error;
     const auto read = [&error](const std::string& text) {
         std::istringstream input(text);
@@ -304,6 +304,7 @@ TEST_CASE("Flappy: a batch CSV file is read by its header")
     CHECK(genetics.crossover_method == CrossoverMethod::Blend);
     CHECK(genetics.mutation_method == MutationMethod::Reset);
     CHECK(genetics.mutation_rate == 0.2F);
+    CHECK(simulations->front().seed == 99);
 
     CHECK_FALSE(read(header.substr(0, header.rfind(',')) + "\n"));
     CHECK(error == "line 1: missing parameter: mutation_rate");
@@ -311,12 +312,17 @@ TEST_CASE("Flappy: a batch CSV file is read by its header")
     CHECK(error == "line 1: unknown parameter: speed");
     CHECK_FALSE(read(header + ",elite_count\n"));
     CHECK(error == "line 1: repeated parameter: elite_count");
-    CHECK_FALSE(read(header + "\n" + row + "\n12,4,blend,0.7,reset,0.5,2\n"));
+    CHECK_FALSE(read(header + "\n" + row + "\n12,4,blend,0.7,reset,0.5,99,2\n"));
     CHECK(error == "line 3: invalid value: mutation_rate=2");
-    CHECK_FALSE(read(header + "\n12,0,blend,0.7,reset,0.5,0.2\n"));
+    CHECK_FALSE(read(header + "\n12,0,blend,0.7,reset,0.5,99,0.2\n"));
     CHECK(error == "line 2: invalid value: tournament_size=0");
-    CHECK_FALSE(read(header + "\n12,4,blend,0.7,reset, 0.5,0.2\n"));
+    CHECK_FALSE(read(header + "\n12,4,blend,0.7,reset, 0.5,99,0.2\n"));
     CHECK(error == "line 2: invalid value: mutation_strength= 0.5");
+    CHECK_FALSE(read(header + "\n12,4,blend,0.7,reset,0.5,-1,0.2\n"));
+    CHECK(error == "line 2: invalid value: seed=-1");
+    CHECK_FALSE(read("elite_count,tournament_size,crossover_method,crossover_rate,"
+                     "mutation_method,mutation_strength,mutation_rate\n"));
+    CHECK(error == "line 1: missing parameter: seed");
     CHECK_FALSE(read(header + "\n" + row + ",1\n"));
     CHECK(error == "line 2: too many values");
     CHECK_FALSE(read(header + "\n12,4,blend\n"));

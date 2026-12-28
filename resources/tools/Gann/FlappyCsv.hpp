@@ -5,6 +5,7 @@
 #include "GannGenetics.hpp"
 
 #include <algorithm>
+#include <charconv>
 #include <cstddef>
 #include <cstdint>
 #include <format>
@@ -77,14 +78,15 @@ inline void writeNetworksCsv(std::ostream& out, std::span<const FlappyCsvRow> ro
 
 /* One data row of a batch CSV file. */
 struct FlappyCsvSimulation {
-    /* The row as name=value words, in the column order of the file. */
+    /* The genetics parameters as name=value words, in the column order of the file. */
     std::string parameters;
     GannGeneticsConfig genetics;
+    std::uint64_t seed{0};
 };
 
 /*
- * Reads a batch CSV file: a header with the names of all genetics parameters, then
- * one simulation per row. See FORMAT.md. Returns std::nullopt and sets error,
+ * Reads a batch CSV file: a header with the names of all genetics parameters and
+ * seed, then one simulation per row. See FORMAT.md. Returns std::nullopt and sets error,
  * which starts with the line number, when the header or a row is invalid.
  */
 inline std::optional<std::vector<FlappyCsvSimulation>> readSimulationsCsv(std::istream& in, std::string& error)
@@ -118,7 +120,8 @@ inline std::optional<std::vector<FlappyCsvSimulation>> readSimulationsCsv(std::i
 
         if (number == 1) {
             for (const auto& name : cells) {
-                if (std::ranges::find(kGeneticsParameterNames, name) == kGeneticsParameterNames.end()) {
+                if (name != "seed"
+                        && std::ranges::find(kGeneticsParameterNames, name) == kGeneticsParameterNames.end()) {
                     return fail("unknown parameter: " + name);
                 }
                 if (std::ranges::find(names, name) != names.end()) {
@@ -131,6 +134,9 @@ inline std::optional<std::vector<FlappyCsvSimulation>> readSimulationsCsv(std::i
                     return fail("missing parameter: " + name);
                 }
             }
+            if (std::ranges::find(names, "seed") == names.end()) {
+                return fail("missing parameter: seed");
+            }
             continue;
         }
 
@@ -138,17 +144,24 @@ inline std::optional<std::vector<FlappyCsvSimulation>> readSimulationsCsv(std::i
         if (cells.size() > names.size()) return fail("too many values");
         std::string parameters;
         GannGeneticsConfig genetics;
+        std::uint64_t seed = 0;
         for (std::size_t i = 0; i < names.size(); ++i) {
             const std::string word = names[i] + "=" + cells[i];
+            if (names[i] == "seed") {
+                const char* end = cells[i].data() + cells[i].size();
+                const auto result = std::from_chars(cells[i].data(), end, seed);
+                if (result.ec != std::errc{} || result.ptr != end) return fail("invalid value: " + word);
+                continue;
+            }
             /* Number parsing would skip leading spaces. */
             if (cells[i].find_first_of(" \t\r\v\f") != std::string::npos
                     || !setGeneticsParameter(genetics, names[i], cells[i])) {
                 return fail("invalid value: " + word);
             }
-            if (i > 0) parameters += ' ';
+            if (!parameters.empty()) parameters += ' ';
             parameters += word;
         }
-        simulations.push_back({parameters, genetics});
+        simulations.push_back({parameters, genetics, seed});
     }
     if (number == 0) {
         number = 1;
