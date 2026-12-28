@@ -86,7 +86,7 @@ struct FlappyCsvSimulation {
 
 /*
  * Reads a batch CSV file: a header with the names of all genetics parameters and
- * seed, then one simulation per row; a row starting with # is skipped. See FORMAT.md. Returns std::nullopt and sets error,
+ * seed, then one simulation per row; a line starting with # is skipped, also before the header. See FORMAT.md. Returns std::nullopt and sets error,
  * which starts with the line number, when the header or a row is invalid.
  */
 inline std::optional<std::vector<FlappyCsvSimulation>> readSimulationsCsv(std::istream& in, std::string& error)
@@ -114,12 +114,12 @@ inline std::optional<std::vector<FlappyCsvSimulation>> readSimulationsCsv(std::i
     while (std::getline(in, line)) {
         ++number;
         if (number == 1 && line.starts_with("\xEF\xBB\xBF")) line.erase(0, 3);
-        if (number > 1 && line.starts_with('#')) continue;
+        if (line.starts_with('#')) continue;
         if (!line.empty() && line.back() == '\r') line.pop_back();
         if (line.empty()) return fail("empty line");
         const auto cells = split(line);
 
-        if (number == 1) {
+        if (names.empty()) {
             for (const auto& name : cells) {
                 if (name != "seed"
                         && std::ranges::find(kGeneticsParameterNames, name) == kGeneticsParameterNames.end()) {
@@ -164,9 +164,9 @@ inline std::optional<std::vector<FlappyCsvSimulation>> readSimulationsCsv(std::i
         }
         simulations.push_back({parameters, genetics, seed});
     }
-    if (number == 0) {
-        number = 1;
-        return fail("empty line");
+    if (names.empty()) {
+        number = std::max<std::size_t>(number, 1);
+        return fail("missing header");
     }
     return simulations;
 }

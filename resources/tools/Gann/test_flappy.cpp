@@ -306,6 +306,14 @@ TEST_CASE("Flappy: a batch CSV file is read by its header")
     CHECK(genetics.mutation_rate == 0.2F);
     CHECK(simulations->front().seed == 99);
 
+    const auto titled = read("\xEF\xBB\xBF# my title\r\n#\r\n" + header + "\r\n" + row + "\r\n");
+    REQUIRE(titled);
+    CHECK(titled->size() == 1);
+    CHECK_FALSE(read("# my title\n" + header + ",speed\n"));
+    CHECK(error == "line 2: unknown parameter: speed");
+    CHECK_FALSE(read("# my title\n"));
+    CHECK(error == "line 1: missing header");
+
     const auto active = read(header + "\n#" + row + "\n" + row + "\n# not a row\n");
     REQUIRE(active);
     CHECK(active->size() == 1);

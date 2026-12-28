@@ -61,8 +61,8 @@ After every win the champion network is saved in the Gann2 format (see
 a copy to that path, overwriting an existing file.
 
 `./build/flappy_sim --batch runs.csv` runs one simulation per data row of a CSV
-file of genetics parameters and seeds, in parallel; rows starting with `#` are
-skipped. See `FORMAT.md` for the input and the
+file of genetics parameters and seeds, in parallel; lines starting with `#` are
+skipped, also title lines before the header. See `FORMAT.md` for the input and the
 result files.
 
 The tests need Catch2 v3, not SDL3:
