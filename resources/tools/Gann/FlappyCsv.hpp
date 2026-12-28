@@ -1,16 +1,20 @@
 #pragma once
 
+#include "FlappyParameters.hpp"
 #include "Gann.hpp"
 #include "GannGenetics.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <format>
+#include <istream>
 #include <optional>
 #include <ostream>
 #include <span>
 #include <sstream>
 #include <string>
+#include <vector>
 
 /* The CSV data of one batch simulation. A failed one has no result and no network. */
 struct FlappyCsvRow {
@@ -69,4 +73,86 @@ inline void writeNetworksCsv(std::ostream& out, std::span<const FlappyCsvRow> ro
         }
         out << '\n';
     }
+}
+
+/* One data row of a batch CSV file. */
+struct FlappyCsvSimulation {
+    /* The row as name=value words, in the column order of the file. */
+    std::string parameters;
+    GannGeneticsConfig genetics;
+};
+
+/*
+ * Reads a batch CSV file: a header with the names of all genetics parameters, then
+ * one simulation per row. See FORMAT.md. Returns std::nullopt and sets error,
+ * which starts with the line number, when the header or a row is invalid.
+ */
+inline std::optional<std::vector<FlappyCsvSimulation>> readSimulationsCsv(std::istream& in, std::string& error)
+{
+    const auto split = [](const std::string& line) {
+        std::vector<std::string> cells;
+        std::size_t start = 0;
+        for (auto comma = line.find(','); comma != std::string::npos; comma = line.find(',', start)) {
+            cells.push_back(line.substr(start, comma - start));
+            start = comma + 1;
+        }
+        cells.push_back(line.substr(start));
+        return cells;
+    };
+
+    std::vector<std::string> names;
+    std::vector<FlappyCsvSimulation> simulations;
+    std::string line;
+    std::size_t number = 0;
+    const auto fail = [&](const std::string& reason) {
+        error = "line " + std::to_string(number) + ": " + reason;
+        return std::nullopt;
+    };
+
+    while (std::getline(in, line)) {
+        ++number;
+        if (number == 1 && line.starts_with("\xEF\xBB\xBF")) line.erase(0, 3);
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        if (line.empty()) return fail("empty line");
+        const auto cells = split(line);
+
+        if (number == 1) {
+            for (const auto& name : cells) {
+                if (std::ranges::find(kGeneticsParameterNames, name) == kGeneticsParameterNames.end()) {
+                    return fail("unknown parameter: " + name);
+                }
+                if (std::ranges::find(names, name) != names.end()) {
+                    return fail("repeated parameter: " + name);
+                }
+                names.push_back(name);
+            }
+            for (const std::string name : kGeneticsParameterNames) {
+                if (std::ranges::find(names, name) == names.end()) {
+                    return fail("missing parameter: " + name);
+                }
+            }
+            continue;
+        }
+
+        if (cells.size() < names.size()) return fail("missing parameter: " + names[cells.size()]);
+        if (cells.size() > names.size()) return fail("too many values");
+        std::string parameters;
+        GannGeneticsConfig genetics;
+        for (std::size_t i = 0; i < names.size(); ++i) {
+            const std::string word = names[i] + "=" + cells[i];
+            /* Number parsing would skip leading spaces. */
+            if (cells[i].find_first_of(" \t\r\v\f") != std::string::npos
+                    || !setGeneticsParameter(genetics, names[i], cells[i])) {
+                return fail("invalid value: " + word);
+            }
+            if (i > 0) parameters += ' ';
+            parameters += word;
+        }
+        simulations.push_back({parameters, genetics});
+    }
+    if (number == 0) {
+        number = 1;
+        return fail("empty line");
+    }
+    return simulations;
 }

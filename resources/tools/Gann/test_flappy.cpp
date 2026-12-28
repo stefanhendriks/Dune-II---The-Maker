@@ -1,5 +1,4 @@
 #include "FlappyCsv.hpp"
-#include "FlappyParameters.hpp"
 #include "FlappyTraining.hpp"
 #include "GannPrint.hpp"
 
@@ -250,29 +249,6 @@ TEST_CASE("Flappy: the integer print scales by 10000 and truncates toward zero")
                             "Layer 2, neuron 0: bias=-20000; weights=9999, -9999\n");
 }
 
-TEST_CASE("Flappy: a batch line needs every genetics parameter exactly once")
-{
-    const std::string line = "mutation_rate=0.2 mutation_strength=0.5 mutation_method=reset "
-                             "crossover_rate=0.7 crossover_method=blend tournament_size=4 elite_count=12";
-    std::string error;
-
-    const auto config = parseGeneticsLine(line, error);
-    REQUIRE(config);
-    CHECK(config->mutation_method == MutationMethod::Reset);
-    CHECK(config->crossover_method == CrossoverMethod::Blend);
-    CHECK(config->tournament_size == 4);
-    CHECK(config->elite_count == 12);
-
-    CHECK_FALSE(parseGeneticsLine(line.substr(0, line.find(" elite_count")), error));
-    CHECK(error == "missing parameter: elite_count");
-    CHECK_FALSE(parseGeneticsLine(line + " speed=1", error));
-    CHECK(error == "unknown parameter: speed");
-    CHECK_FALSE(parseGeneticsLine(line + " elite_count=1", error));
-    CHECK(error == "repeated parameter: elite_count");
-    CHECK_FALSE(parseGeneticsLine("mutation_rate=2", error));
-    CHECK(error == "invalid value: mutation_rate=2");
-}
-
 TEST_CASE("Flappy: the CSV files hold one row per simulation")
 {
     GannConfig config;
@@ -306,4 +282,45 @@ TEST_CASE("Flappy: the CSV files hold one row per simulation")
     CHECK(networks.str() == "line,topology,hidden_activation,output_activation\n"
                             "1,1-1,tanh,linear,5.00000000e-01,-1.25000000e+00\n"
                             "2\n");
+}
+
+TEST_CASE("Flappy: a batch CSV file is read by its header")
+{
+    const std::string header = "elite_count,tournament_size,crossover_method,crossover_rate,"
+                               "mutation_method,mutation_strength,mutation_rate";
+    const std::string row = "12,4,blend,0.7,reset,0.5,0.2";
+    std::string error;
+    const auto read = [&error](const std::string& text) {
+        std::istringstream input(text);
+        return readSimulationsCsv(input, error);
+    };
+
+    const auto simulations = read("\xEF\xBB\xBF" + header + "\r\n" + row + "\r\n");
+    REQUIRE(simulations);
+    REQUIRE(simulations->size() == 1);
+    const auto& genetics = simulations->front().genetics;
+    CHECK(genetics.elite_count == 12);
+    CHECK(genetics.tournament_size == 4);
+    CHECK(genetics.crossover_method == CrossoverMethod::Blend);
+    CHECK(genetics.mutation_method == MutationMethod::Reset);
+    CHECK(genetics.mutation_rate == 0.2F);
+
+    CHECK_FALSE(read(header.substr(0, header.rfind(',')) + "\n"));
+    CHECK(error == "line 1: missing parameter: mutation_rate");
+    CHECK_FALSE(read(header + ",speed\n"));
+    CHECK(error == "line 1: unknown parameter: speed");
+    CHECK_FALSE(read(header + ",elite_count\n"));
+    CHECK(error == "line 1: repeated parameter: elite_count");
+    CHECK_FALSE(read(header + "\n" + row + "\n12,4,blend,0.7,reset,0.5,2\n"));
+    CHECK(error == "line 3: invalid value: mutation_rate=2");
+    CHECK_FALSE(read(header + "\n12,0,blend,0.7,reset,0.5,0.2\n"));
+    CHECK(error == "line 2: invalid value: tournament_size=0");
+    CHECK_FALSE(read(header + "\n12,4,blend,0.7,reset, 0.5,0.2\n"));
+    CHECK(error == "line 2: invalid value: mutation_strength= 0.5");
+    CHECK_FALSE(read(header + "\n" + row + ",1\n"));
+    CHECK(error == "line 2: too many values");
+    CHECK_FALSE(read(header + "\n12,4,blend\n"));
+    CHECK(error == "line 2: missing parameter: crossover_rate");
+    CHECK_FALSE(read(header + "\n\n" + row + "\n"));
+    CHECK(error == "line 2: empty line");
 }

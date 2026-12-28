@@ -20,7 +20,6 @@
 
 #include "FlappyArguments.hpp"
 #include "FlappyCsv.hpp"
-#include "FlappyParameters.hpp"
 #include "FlappyTraining.hpp"
 #include "GannPrint.hpp"
 
@@ -145,17 +144,15 @@ std::vector<Simulation> readSimulations(const std::string& path)
         throw std::runtime_error("Cannot open the batch file: " + path);
     }
 
+    std::string error;
+    const auto rows = readSimulationsCsv(input, error);
+    if (!rows) {
+        throw std::runtime_error(path + " " + error);
+    }
+
     std::vector<Simulation> simulations;
-    std::string line;
-    while (std::getline(input, line)) {
-        const std::size_t number = simulations.size() + 1;
-        if (!line.empty() && line.back() == '\r') line.pop_back();
-        std::string error;
-        const auto genetics = parseGeneticsLine(line, error);
-        if (!genetics) {
-            throw std::runtime_error(path + " line " + std::to_string(number) + ": " + error);
-        }
-        simulations.push_back({number, line, *genetics});
+    for (const auto& row : *rows) {
+        simulations.push_back({simulations.size() + 1, row.parameters, row.genetics});
     }
     if (simulations.empty()) {
         throw std::runtime_error("No simulations in the batch file: " + path);

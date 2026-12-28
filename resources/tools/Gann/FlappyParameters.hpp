@@ -2,20 +2,23 @@
 
 #include "GannGenetics.hpp"
 
+#include <array>
 #include <charconv>
 #include <cmath>
 #include <cstddef>
-#include <optional>
-#include <set>
 #include <sstream>
 #include <string>
 
+inline constexpr std::array<const char*, 7> kGeneticsParameterNames{
+    "mutation_rate", "mutation_strength", "mutation_method", "crossover_rate",
+    "crossover_method", "tournament_size", "elite_count"
+};
+
 /*
- * Parses one line of a flappy_sim batch file: every genetics parameter once, as
- * name=value, separated by spaces. There are no defaults. Returns std::nullopt
- * and sets error when a parameter is missing, unknown, repeated or invalid.
+ * Sets one genetics parameter from its text. name must be one of
+ * kGeneticsParameterNames. Returns false when the value is invalid.
  */
-inline std::optional<GannGeneticsConfig> parseGeneticsLine(const std::string& line, std::string& error)
+inline bool setGeneticsParameter(GannGeneticsConfig& config, const std::string& name, const std::string& value)
 {
     const auto parseCount = [](const std::string& text, std::size_t& count) {
         const auto result = std::from_chars(text.data(), text.data() + text.size(), count);
@@ -26,61 +29,25 @@ inline std::optional<GannGeneticsConfig> parseGeneticsLine(const std::string& li
         return (stream >> number) && stream.eof() && std::isfinite(number) && number >= 0.0F;
     };
 
-    GannGeneticsConfig config;
-    std::set<std::string> seen;
-    std::istringstream words(line);
-    std::string word;
-    while (words >> word) {
-        const auto separator = word.find('=');
-        const std::string name = word.substr(0, separator);
-        const std::string value = separator == std::string::npos ? "" : word.substr(separator + 1);
-        bool valid = false;
-
-        if (name == "mutation_rate") {
-            valid = parseNumber(value, config.mutation_rate) && config.mutation_rate <= 1.0F;
-        }
-        else if (name == "mutation_strength") {
-            valid = parseNumber(value, config.mutation_strength);
-        }
-        else if (name == "mutation_method") {
-            valid = value == "gaussian" || value == "reset";
-            config.mutation_method = value == "reset" ? MutationMethod::Reset : MutationMethod::Gaussian;
-        }
-        else if (name == "crossover_rate") {
-            valid = parseNumber(value, config.crossover_rate) && config.crossover_rate <= 1.0F;
-        }
-        else if (name == "crossover_method") {
-            valid = value == "uniform" || value == "blend";
-            config.crossover_method = value == "blend" ? CrossoverMethod::Blend : CrossoverMethod::Uniform;
-        }
-        else if (name == "tournament_size") {
-            valid = parseCount(value, config.tournament_size) && config.tournament_size > 0;
-        }
-        else if (name == "elite_count") {
-            valid = parseCount(value, config.elite_count);
-        }
-        else {
-            error = "unknown parameter: " + name;
-            return std::nullopt;
-        }
-
-        if (!valid) {
-            error = "invalid value: " + word;
-            return std::nullopt;
-        }
-        if (!seen.insert(name).second) {
-            error = "repeated parameter: " + name;
-            return std::nullopt;
-        }
+    if (name == "mutation_rate") {
+        return parseNumber(value, config.mutation_rate) && config.mutation_rate <= 1.0F;
     }
-
-    for (const char* name : {"mutation_rate", "mutation_strength", "mutation_method", "crossover_rate",
-                             "crossover_method", "tournament_size", "elite_count"
-                            }) {
-        if (!seen.contains(name)) {
-            error = std::string("missing parameter: ") + name;
-            return std::nullopt;
-        }
+    if (name == "mutation_strength") {
+        return parseNumber(value, config.mutation_strength);
     }
-    return config;
+    if (name == "mutation_method") {
+        config.mutation_method = value == "reset" ? MutationMethod::Reset : MutationMethod::Gaussian;
+        return value == "gaussian" || value == "reset";
+    }
+    if (name == "crossover_rate") {
+        return parseNumber(value, config.crossover_rate) && config.crossover_rate <= 1.0F;
+    }
+    if (name == "crossover_method") {
+        config.crossover_method = value == "blend" ? CrossoverMethod::Blend : CrossoverMethod::Uniform;
+        return value == "uniform" || value == "blend";
+    }
+    if (name == "tournament_size") {
+        return parseCount(value, config.tournament_size) && config.tournament_size > 0;
+    }
+    return name == "elite_count" && parseCount(value, config.elite_count);
 }
