@@ -306,6 +306,12 @@ TEST_CASE("Flappy: a batch CSV file is read by its header")
     CHECK(genetics.mutation_rate == 0.2F);
     CHECK(simulations->front().seed == 99);
 
+    const auto active = read(header + "\n#" + row + "\n" + row + "\n# not a row\n");
+    REQUIRE(active);
+    CHECK(active->size() == 1);
+    CHECK_FALSE(read(header + "\n#" + row + "\n12,4,blend\n"));
+    CHECK(error == "line 3: missing parameter: crossover_rate");
+
     CHECK_FALSE(read(header.substr(0, header.rfind(',')) + "\n"));
     CHECK(error == "line 1: missing parameter: mutation_rate");
     CHECK_FALSE(read(header + ",speed\n"));

@@ -86,7 +86,7 @@ struct FlappyCsvSimulation {
 
 /*
  * Reads a batch CSV file: a header with the names of all genetics parameters and
- * seed, then one simulation per row. See FORMAT.md. Returns std::nullopt and sets error,
+ * seed, then one simulation per row; a row starting with # is skipped. See FORMAT.md. Returns std::nullopt and sets error,
  * which starts with the line number, when the header or a row is invalid.
  */
 inline std::optional<std::vector<FlappyCsvSimulation>> readSimulationsCsv(std::istream& in, std::string& error)
@@ -114,6 +114,7 @@ inline std::optional<std::vector<FlappyCsvSimulation>> readSimulationsCsv(std::i
     while (std::getline(in, line)) {
         ++number;
         if (number == 1 && line.starts_with("\xEF\xBB\xBF")) line.erase(0, 3);
+        if (number > 1 && line.starts_with('#')) continue;
         if (!line.empty() && line.back() == '\r') line.pop_back();
         if (line.empty()) return fail("empty line");
         const auto cells = split(line);

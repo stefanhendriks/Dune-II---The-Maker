@@ -16,13 +16,13 @@ The older one line format is not supported: loading it fails with an error.
 
 # Batch input
 
-`flappy_sim --batch <file>` reads a CSV file, whatever its name. It uses a comma as separator and a decimal point, without quoted cells. Its first line is a header that names the seven genetics parameters and `seed` once each, in any order: `mutation_rate`, `mutation_strength`, `mutation_method`, `crossover_rate`, `crossover_method`, `tournament_size`, `elite_count` and `seed`. Every following line holds one value for each of them. There are no defaults, and empty lines are errors. A UTF-8 byte order mark and Windows line ends are accepted. `mutation_rate` and `crossover_rate` are from 0 to 1, `mutation_strength` is 0 or more, `mutation_method` is `gaussian` or `reset`, `crossover_method` is `uniform` or `blend`, `tournament_size` is a whole number above 0, `elite_count` a whole number and `seed` a whole number from 0 that fits in 64 bits. Error messages count the lines of the file, so the header is line 1. In the output, `line` is the number of the data row, so the first row after the header is 1.
+`flappy_sim --batch <file>` reads a CSV file, whatever its name. It uses a comma as separator and a decimal point, without quoted cells. Its first line is a header that names the seven genetics parameters and `seed` once each, in any order: `mutation_rate`, `mutation_strength`, `mutation_method`, `crossover_rate`, `crossover_method`, `tournament_size`, `elite_count` and `seed`. Every following line holds one value for each of them, except that a line starting with `#` is skipped: it is not simulated, not counted and not in the output. The header cannot be skipped this way. There are no defaults, and empty lines are errors. A UTF-8 byte order mark and Windows line ends are accepted. `mutation_rate` and `crossover_rate` are from 0 to 1, `mutation_strength` is 0 or more, `mutation_method` is `gaussian` or `reset`, `crossover_method` is `uniform` or `blend`, `tournament_size` is a whole number above 0, `elite_count` a whole number and `seed` a whole number from 0 that fits in 64 bits. Error messages count the lines of the file, so the header is line 1. In the output, `line` is the number of the data row, not counting skipped lines, so the first simulated row is 1.
 
 The output names are the input name followed by `.results.txt`, `.simulations.csv` and `.networks.csv`: `runs.csv` gives `runs.csv.results.txt`, `runs.csv.simulations.csv` and `runs.csv.networks.csv`.
 
 # Batch CSV files
 
-`flappy_sim --batch <file>` writes `<file>.simulations.csv` and `<file>.networks.csv`. Both use a comma as separator and a decimal point, start with a header row and have one row per data row of the batch file, in that order.
+`flappy_sim --batch <file>` writes `<file>.simulations.csv` and `<file>.networks.csv`. Both use a comma as separator and a decimal point, start with a header row and have one row per simulated data row of the batch file, in that order.
 
 `simulations.csv` has the columns named in its header. `won_generation` is empty when the simulation never won.
 
