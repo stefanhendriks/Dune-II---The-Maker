@@ -126,15 +126,12 @@ GannPopulationConfig populationConfig()
 
 struct Simulation {
     std::size_t line;
-    std::string parameters;
     GannGeneticsConfig genetics;
     std::uint64_t seed;
 };
 
 struct Result {
     FlappyCsvRow csv;
-    /* The block of this simulation in the result file. */
-    std::string text;
     bool failed;
 };
 
@@ -153,7 +150,7 @@ std::vector<Simulation> readSimulations(const std::string& path)
 
     std::vector<Simulation> simulations;
     for (const auto& row : *rows) {
-        simulations.push_back({simulations.size() + 1, row.parameters, row.genetics, row.seed});
+        simulations.push_back({simulations.size() + 1, row.genetics, row.seed});
     }
     if (simulations.empty()) {
         throw std::runtime_error("No simulations in the batch file: " + path);
@@ -164,11 +161,6 @@ std::vector<Simulation> readSimulations(const std::string& path)
 /* Uses no shared state, so simulations can run on any thread. */
 Result runSimulation(const Simulation& simulation, std::size_t target_pipes, std::size_t generations)
 {
-    std::ostringstream text;
-    text << "=== simulation " << simulation.line << " ===\n"
-         << "line: " << simulation.line << '\n'
-         << "parameters: " << simulation.parameters << '\n'
-         << "seed: " << simulation.seed << '\n';
     FlappyCsvRow csv;
     csv.line = simulation.line;
     csv.seed = simulation.seed;
@@ -183,21 +175,13 @@ Result runSimulation(const Simulation& simulation, std::size_t target_pipes, std
         }
 
         const auto& best = *training.best_ever();
-        text << "best_fitness: " << best.fitness << '\n'
-             << "won_generation: " << (training.completed() ? std::to_string(generation) : "none") << '\n'
-             << "--- network begin ---\n";
-        if (!best.network.save(text)) {
-            throw std::runtime_error("Cannot write the network");
-        }
-        text << "--- network end ---\n";
         csv.best_fitness = best.fitness;
         if (training.completed()) csv.won_generation = generation;
         csv.network = best.network;
-        return {std::move(csv), text.str(), false};
+        return {std::move(csv), false};
     }
-    catch (const std::exception& error) {
-        text << "error: " << error.what() << '\n';
-        return {std::move(csv), text.str(), true};
+    catch (const std::exception&) {
+        return {std::move(csv), true};
     }
 }
 
@@ -205,12 +189,7 @@ Result runSimulation(const Simulation& simulation, std::size_t target_pipes, std
 int runBatch(const FlappyBatchArguments& batch, std::size_t target_pipes)
 {
     const auto simulations = readSimulations(batch.file);
-    const std::string result_path = batch.file + ".results.txt";
     /* Opened before the simulations, so a bad path fails at once. */
-    std::ofstream output(result_path);
-    if (!output) {
-        throw std::runtime_error("Cannot write the result file: " + result_path);
-    }
     const std::string simulations_path = batch.file + ".simulations.csv";
     std::ofstream simulations_csv(simulations_path);
     if (!simulations_csv) {
@@ -244,20 +223,10 @@ int runBatch(const FlappyBatchArguments& batch, std::size_t target_pipes)
     }
     std::ranges::sort(results, {}, [](const Result& result) { return result.csv.line; });
 
-    output << "# flappy_sim batch: simulations=" << results.size() << " pipes=" << target_pipes
-           << " generation_limit=" << batch.generations << '\n';
-    bool failed = false;
-    for (const auto& result : results) {
-        output << '\n' << result.text;
-        failed = failed || result.failed;
-    }
-    if (!output.flush()) {
-        throw std::runtime_error("Cannot write the result file: " + result_path);
-    }
-    std::cout << "Results saved: " << result_path << std::endl;
-
     std::vector<FlappyCsvRow> rows;
+    bool failed = false;
     for (auto& result : results) {
+        failed = failed || result.failed;
         rows.push_back(std::move(result.csv));
     }
     writeSimulationsCsv(simulations_csv, rows);
