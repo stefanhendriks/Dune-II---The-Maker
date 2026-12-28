@@ -19,6 +19,7 @@
  */
 
 #include "FlappyArguments.hpp"
+#include "FlappyCsv.hpp"
 #include "FlappyParameters.hpp"
 #include "FlappyTraining.hpp"
 #include "GannPrint.hpp"
@@ -131,7 +132,7 @@ struct Simulation {
 };
 
 struct Result {
-    std::size_t line;
+    FlappyCsvRow csv;
     /* The block of this simulation in the result file. */
     std::string text;
     bool failed;
@@ -172,6 +173,10 @@ Result runSimulation(const Simulation& simulation, std::size_t target_pipes, std
          << "line: " << simulation.line << '\n'
          << "parameters: " << simulation.parameters << '\n'
          << "seed: " << seed << '\n';
+    FlappyCsvRow csv;
+    csv.line = simulation.line;
+    csv.seed = seed;
+    csv.genetics = simulation.genetics;
     try {
         auto config = populationConfig();
         config.genetics_config = simulation.genetics;
@@ -189,11 +194,14 @@ Result runSimulation(const Simulation& simulation, std::size_t target_pipes, std
             throw std::runtime_error("Cannot write the network");
         }
         text << "--- network end ---\n";
-        return {simulation.line, text.str(), false};
+        csv.best_fitness = best.fitness;
+        if (training.completed()) csv.won_generation = generation;
+        csv.network = best.network;
+        return {std::move(csv), text.str(), false};
     }
     catch (const std::exception& error) {
         text << "error: " << error.what() << '\n';
-        return {simulation.line, text.str(), true};
+        return {std::move(csv), text.str(), true};
     }
 }
 
@@ -206,6 +214,16 @@ int runBatch(const FlappyBatchArguments& batch, std::size_t target_pipes)
     std::ofstream output(result_path);
     if (!output) {
         throw std::runtime_error("Cannot write the result file: " + result_path);
+    }
+    const std::string simulations_path = batch.file + ".simulations.csv";
+    std::ofstream simulations_csv(simulations_path);
+    if (!simulations_csv) {
+        throw std::runtime_error("Cannot write the CSV file: " + simulations_path);
+    }
+    const std::string networks_path = batch.file + ".networks.csv";
+    std::ofstream networks_csv(networks_path);
+    if (!networks_csv) {
+        throw std::runtime_error("Cannot write the CSV file: " + networks_path);
     }
 
     std::vector<Result> results;
@@ -228,7 +246,7 @@ int runBatch(const FlappyBatchArguments& batch, std::size_t target_pipes)
             pool.emplace_back(worker);
         }
     }
-    std::ranges::sort(results, {}, &Result::line);
+    std::ranges::sort(results, {}, [](const Result& result) { return result.csv.line; });
 
     output << "# flappy_sim batch: simulations=" << results.size() << " pipes=" << target_pipes
            << " generation_limit=" << batch.generations << '\n';
@@ -241,6 +259,20 @@ int runBatch(const FlappyBatchArguments& batch, std::size_t target_pipes)
         throw std::runtime_error("Cannot write the result file: " + result_path);
     }
     std::cout << "Results saved: " << result_path << std::endl;
+
+    std::vector<FlappyCsvRow> rows;
+    for (auto& result : results) {
+        rows.push_back(std::move(result.csv));
+    }
+    writeSimulationsCsv(simulations_csv, rows);
+    if (!simulations_csv.flush()) {
+        throw std::runtime_error("Cannot write the CSV file: " + simulations_path);
+    }
+    writeNetworksCsv(networks_csv, rows);
+    if (!networks_csv.flush()) {
+        throw std::runtime_error("Cannot write the CSV file: " + networks_path);
+    }
+    std::cout << "CSV saved: " << simulations_path << ", " << networks_path << std::endl;
     return failed ? 1 : 0;
 }
 }
