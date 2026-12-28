@@ -1,3 +1,4 @@
+#include "FlappyCsv.hpp"
 #include "FlappyParameters.hpp"
 #include "FlappyTraining.hpp"
 #include "GannPrint.hpp"
@@ -270,4 +271,39 @@ TEST_CASE("Flappy: a batch line needs every genetics parameter exactly once")
     CHECK(error == "repeated parameter: elite_count");
     CHECK_FALSE(parseGeneticsLine("mutation_rate=2", error));
     CHECK(error == "invalid value: mutation_rate=2");
+}
+
+TEST_CASE("Flappy: the CSV files hold one row per simulation")
+{
+    GannConfig config;
+    config.layers = {1, 1};
+    config.hidden_activation = Activation::Tanh;
+    config.output_activation = Activation::Linear;
+    auto network = Gann::create(config);
+    REQUIRE(network.has_value());
+    network->weights()[0] = 0.5F;
+    network->weights()[1] = -1.25F;
+
+    std::array<FlappyCsvRow, 2> rows;
+    rows[0].line = 1;
+    rows[0].seed = 42;
+    rows[0].best_fitness = 12.5F;
+    rows[0].won_generation = 7;
+    rows[0].network = network;
+    rows[1].line = 2;
+    rows[1].seed = 43;
+
+    std::ostringstream simulations;
+    writeSimulationsCsv(simulations, rows);
+    CHECK(simulations.str() ==
+          "line,seed,mutation_rate,mutation_strength,mutation_method,crossover_rate,"
+          "crossover_method,tournament_size,elite_count,best_fitness,won_generation\n"
+          "1,42,0.05,0.1,gaussian,0.8,uniform,3,10,12.5,7\n"
+          "2,43,0.05,0.1,gaussian,0.8,uniform,3,10,,\n");
+
+    std::ostringstream networks;
+    writeNetworksCsv(networks, rows);
+    CHECK(networks.str() == "line,topology,hidden_activation,output_activation\n"
+                            "1,1-1,tanh,linear,5.00000000e-01,-1.25000000e+00\n"
+                            "2\n");
 }
