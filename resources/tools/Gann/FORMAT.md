@@ -32,4 +32,4 @@ For a failed simulation `best_fitness` and `won_generation` are empty, and its r
 
 # Validation CSV file
 
-`flappy_validate <network file> <number of worlds>` appends one row per run to `<network file>.validation.csv`, in the same CSV style, with the header `topology,seed,passed,total`. The header is written when the file is new. `topology` is as in `networks.csv`, `passed` and `total` are those of the console line, and `seed` is the random seed of the `std::mt19937_64` generator that drew the seeds of the worlds of that run.
+`flappy_validate <network file> <number of worlds>` appends one row per world to `<network file>.validation.csv`, in the same CSV style, with the header `topology,world_seed,passed`. The header is written when the file is new. The rows of a run are in world order. `topology` is as in `networks.csv`, `world_seed` is the seed of that world and `passed` is 1 when the network passed it, else 0.

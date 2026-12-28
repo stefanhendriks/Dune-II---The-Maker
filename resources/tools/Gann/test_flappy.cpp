@@ -348,13 +348,15 @@ TEST_CASE("Flappy: a batch CSV file is read by its header")
     CHECK(error == "line 2: empty line");
 }
 
-TEST_CASE("Flappy: validation results are appended under one header")
+TEST_CASE("Flappy: validation worlds are appended under one header")
 {
     const auto path = std::filesystem::temp_directory_path() / "flappy_test.validation.csv";
     std::filesystem::remove(path);
     const std::array<std::size_t, 3> layers{3, 4, 1};
-    REQUIRE(appendValidationCsv(path, layers, 4000000000U, 19, 20));
-    REQUIRE(appendValidationCsv(path, layers, 7, 0, 5));
+    const std::array<std::uint64_t, 2> seeds{18000000000000000000ULL, 7};
+    const std::array<std::uint8_t, 2> passed{1, 0};
+    REQUIRE(appendValidationCsv(path, layers, seeds, passed));
+    REQUIRE(appendValidationCsv(path, layers, std::span(seeds).last(1), std::span(passed).last(1)));
 
     std::string content;
     {
@@ -362,7 +364,8 @@ TEST_CASE("Flappy: validation results are appended under one header")
         content.assign(std::istreambuf_iterator<char>(input), {});
     }
     std::filesystem::remove(path);
-    CHECK(content == "topology,seed,passed,total\n"
-                     "3-4-1,4000000000,19,20\n"
-                     "3-4-1,7,0,5\n");
+    CHECK(content == "topology,world_seed,passed\n"
+                     "3-4-1,18000000000000000000,1\n"
+                     "3-4-1,7,0\n"
+                     "3-4-1,7,0\n");
 }

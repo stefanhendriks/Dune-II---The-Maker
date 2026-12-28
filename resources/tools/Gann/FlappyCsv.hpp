@@ -61,17 +61,21 @@ inline std::string csvTopology(std::span<const std::size_t> layers)
 }
 
 /*
- * Appends one flappy_validate result to a CSV file, after a header when the file
- * is new or empty. Returns false when the file cannot be written.
+ * Appends one row per world of a flappy_validate run to a CSV file, after a
+ * header when the file is new or empty. world_seeds and passed are in world order
+ * and have the same size. Returns false when the file cannot be written.
  */
 inline bool appendValidationCsv(const std::filesystem::path& path, std::span<const std::size_t> layers,
-                                std::uint64_t seed, std::size_t passed, std::size_t total)
+                                std::span<const std::uint64_t> world_seeds, std::span<const std::uint8_t> passed)
 {
     std::error_code error;
     const bool is_new = !std::filesystem::exists(path, error) || std::filesystem::file_size(path, error) == 0;
     std::ofstream out(path, std::ios::app);
-    if (is_new) out << "topology,seed,passed,total\n";
-    out << std::format("{},{},{},{}\n", csvTopology(layers), seed, passed, total);
+    if (is_new) out << "topology,world_seed,passed\n";
+    const std::string topology = csvTopology(layers);
+    for (std::size_t i = 0; i < world_seeds.size(); ++i) {
+        out << std::format("{},{},{}\n", topology, world_seeds[i], passed[i] != 0 ? 1 : 0);
+    }
     return static_cast<bool>(out.flush());
 }
 

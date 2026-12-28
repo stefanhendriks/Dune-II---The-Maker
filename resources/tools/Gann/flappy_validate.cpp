@@ -40,14 +40,14 @@ bool passesWorld(const Gann& network, std::uint64_t seed)
     return false;
 }
 
-/* Runs one world per seed on a pool of threads and counts the passed worlds. */
-std::size_t countPassed(const Gann& network, const std::vector<std::uint64_t>& seeds)
+/* Runs one world per seed on a pool of threads. Returns 1 or 0 per world, in seed order. */
+std::vector<std::uint8_t> runWorlds(const Gann& network, const std::vector<std::uint64_t>& seeds)
 {
     std::atomic<std::size_t> next{0};
-    std::atomic<std::size_t> passed{0};
+    std::vector<std::uint8_t> passed(seeds.size());
     const auto worker = [&] {
         for (std::size_t i = next++; i < seeds.size(); i = next++) {
-            if (passesWorld(network, seeds[i])) ++passed;
+            passed[i] = passesWorld(network, seeds[i]) ? 1 : 0;
         }
     };
 
@@ -96,16 +96,15 @@ int main(int argc, char** argv)
         }
 
         std::random_device device;
-        /* Written to the CSV file: it determines the seeds of all worlds. */
-        const std::uint64_t seed = device();
-        std::mt19937_64 generator(seed);
+        std::mt19937_64 generator(device());
         std::vector<std::uint64_t> seeds(worlds);
         std::generate(seeds.begin(), seeds.end(), std::ref(generator));
-        const std::size_t passed = countPassed(*network, seeds);
+        const auto results = runWorlds(*network, seeds);
+        const auto passed = std::count(results.begin(), results.end(), 1);
         std::cout << passed << " / " << worlds << std::endl;
 
         const std::string csv_path = std::string(argv[1]) + ".validation.csv";
-        if (!appendValidationCsv(csv_path, layers, seed, passed, worlds)) {
+        if (!appendValidationCsv(csv_path, layers, seeds, results)) {
             std::cerr << "Cannot write the CSV file: " << csv_path << '\n';
             return 1;
         }
