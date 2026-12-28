@@ -29,3 +29,7 @@ The output names are the input name followed by `.results.txt`, `.simulations.cs
 `networks.csv` names only its first four columns: `line`, `topology` (the layer sizes, input first, as `3-4-1`), `hidden_activation` and `output_activation`. The rest of each row are the values of the best network in the order of the Gann2 format: per layer, per neuron, its bias, then one weight per neuron of the previous layer. They are written in scientific form with 9 significant digits, and rows of different topologies have different lengths.
 
 For a failed simulation `best_fitness` and `won_generation` are empty, and its row in `networks.csv` holds the line number only.
+
+# Validation CSV file
+
+`flappy_validate <network file> <number of worlds>` appends one row per run to `<network file>.validation.csv`, in the same CSV style, with the header `topology,seed,passed,total`. The header is written when the file is new. `topology` is as in `networks.csv`, `passed` and `total` are those of the console line, and `seed` is the random seed of the `std::mt19937_64` generator that drew the seeds of the worlds of that run.

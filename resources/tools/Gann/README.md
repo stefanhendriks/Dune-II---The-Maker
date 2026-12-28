@@ -65,6 +65,10 @@ file of genetics parameters and seeds, in parallel; lines starting with `#` are
 skipped, also title lines before the header. See `FORMAT.md` for the input and the
 result files.
 
+`./build/flappy_validate network.gann 100` tests a saved network in 100 new
+worlds, prints `passed / total` and appends the result to
+`network.gann.validation.csv` (see `FORMAT.md`).
+
 The tests need Catch2 v3, not SDL3:
 
 ```sh

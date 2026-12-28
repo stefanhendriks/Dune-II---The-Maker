@@ -73,7 +73,7 @@ $(FLAPPY_DEMO_BINARY): flappy_demo.cpp FlappyArguments.hpp FlappyTraining.hpp Wo
 $(FLAPPY_SIM_BINARY): flappy_sim.cpp FlappyArguments.hpp FlappyCsv.hpp FlappyParameters.hpp FlappyTraining.hpp World.hpp GannPrint.hpp $(FLAPPY_OBJECTS) $(LIBRARY) | $(BUILD_DIR)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -std=c++23 -pthread $< $(FLAPPY_OBJECTS) $(LIBRARY) $(LDFLAGS) $(LDLIBS) -o $@
 
-$(FLAPPY_VALIDATE_BINARY): flappy_validate.cpp World.hpp Gann.hpp $(BUILD_DIR)/World.o $(LIBRARY) | $(BUILD_DIR)
+$(FLAPPY_VALIDATE_BINARY): flappy_validate.cpp FlappyCsv.hpp FlappyParameters.hpp World.hpp Gann.hpp $(BUILD_DIR)/World.o $(LIBRARY) | $(BUILD_DIR)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -std=c++23 -pthread $< $(BUILD_DIR)/World.o $(LIBRARY) $(LDFLAGS) $(LDLIBS) -o $@
 
 demo: $(FLAPPY_DEMO_BINARY)

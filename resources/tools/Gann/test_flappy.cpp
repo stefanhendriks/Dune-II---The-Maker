@@ -6,6 +6,9 @@
 
 #include <algorithm>
 #include <array>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <limits>
 #include <sstream>
 #include <stdexcept>
@@ -343,4 +346,23 @@ TEST_CASE("Flappy: a batch CSV file is read by its header")
     CHECK(error == "line 2: missing parameter: crossover_rate");
     CHECK_FALSE(read(header + "\n\n" + row + "\n"));
     CHECK(error == "line 2: empty line");
+}
+
+TEST_CASE("Flappy: validation results are appended under one header")
+{
+    const auto path = std::filesystem::temp_directory_path() / "flappy_test.validation.csv";
+    std::filesystem::remove(path);
+    const std::array<std::size_t, 3> layers{3, 4, 1};
+    REQUIRE(appendValidationCsv(path, layers, 4000000000U, 19, 20));
+    REQUIRE(appendValidationCsv(path, layers, 7, 0, 5));
+
+    std::string content;
+    {
+        std::ifstream input(path);
+        content.assign(std::istreambuf_iterator<char>(input), {});
+    }
+    std::filesystem::remove(path);
+    CHECK(content == "topology,seed,passed,total\n"
+                     "3-4-1,4000000000,19,20\n"
+                     "3-4-1,7,0,5\n");
 }

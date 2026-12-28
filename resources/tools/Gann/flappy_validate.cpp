@@ -1,5 +1,6 @@
 /* Tests a saved network in new Flappy worlds, without changing it. */
 
+#include "FlappyCsv.hpp"
 #include "Gann.hpp"
 #include "World.hpp"
 
@@ -95,10 +96,19 @@ int main(int argc, char** argv)
         }
 
         std::random_device device;
-        std::mt19937_64 generator(device());
+        /* Written to the CSV file: it determines the seeds of all worlds. */
+        const std::uint64_t seed = device();
+        std::mt19937_64 generator(seed);
         std::vector<std::uint64_t> seeds(worlds);
         std::generate(seeds.begin(), seeds.end(), std::ref(generator));
-        std::cout << countPassed(*network, seeds) << " / " << worlds << std::endl;
+        const std::size_t passed = countPassed(*network, seeds);
+        std::cout << passed << " / " << worlds << std::endl;
+
+        const std::string csv_path = std::string(argv[1]) + ".validation.csv";
+        if (!appendValidationCsv(csv_path, layers, seed, passed, worlds)) {
+            std::cerr << "Cannot write the CSV file: " << csv_path << '\n';
+            return 1;
+        }
     }
     catch (const std::exception& error) {
         std::cerr << error.what() << '\n';

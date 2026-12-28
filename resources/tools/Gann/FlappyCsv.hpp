@@ -8,13 +8,16 @@
 #include <charconv>
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
 #include <format>
+#include <fstream>
 #include <istream>
 #include <optional>
 #include <ostream>
 #include <span>
 #include <sstream>
 #include <string>
+#include <system_error>
 #include <vector>
 
 /* The CSV data of one batch simulation. A failed one has no result and no network. */
@@ -46,6 +49,32 @@ inline void writeSimulationsCsv(std::ostream& out, std::span<const FlappyCsvRow>
     }
 }
 
+/* The layer sizes as one cell, input first, such as 3-4-1. */
+inline std::string csvTopology(std::span<const std::size_t> layers)
+{
+    std::string topology;
+    for (const auto count : layers) {
+        if (!topology.empty()) topology += '-';
+        topology += std::to_string(count);
+    }
+    return topology;
+}
+
+/*
+ * Appends one flappy_validate result to a CSV file, after a header when the file
+ * is new or empty. Returns false when the file cannot be written.
+ */
+inline bool appendValidationCsv(const std::filesystem::path& path, std::span<const std::size_t> layers,
+                                std::uint64_t seed, std::size_t passed, std::size_t total)
+{
+    std::error_code error;
+    const bool is_new = !std::filesystem::exists(path, error) || std::filesystem::file_size(path, error) == 0;
+    std::ofstream out(path, std::ios::app);
+    if (is_new) out << "topology,seed,passed,total\n";
+    out << std::format("{},{},{},{}\n", csvTopology(layers), seed, passed, total);
+    return static_cast<bool>(out.flush());
+}
+
 /* The column order is described in FORMAT.md. */
 inline void writeNetworksCsv(std::ostream& out, std::span<const FlappyCsvRow> rows)
 {
@@ -53,11 +82,7 @@ inline void writeNetworksCsv(std::ostream& out, std::span<const FlappyCsvRow> ro
     for (const auto& row : rows) {
         out << row.line;
         if (row.network) {
-            const char* separator = ",";
-            for (const auto count : row.network->config().layers) {
-                out << separator << count;
-                separator = "-";
-            }
+            out << ',' << csvTopology(row.network->config().layers);
             /* The activation names are those of the second line of the Gann2 format. */
             std::stringstream saved;
             row.network->save(saved);
