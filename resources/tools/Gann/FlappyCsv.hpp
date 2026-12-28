@@ -78,6 +78,8 @@ inline void writeNetworksCsv(std::ostream& out, std::span<const FlappyCsvRow> ro
 
 /* One data row of a batch CSV file. */
 struct FlappyCsvSimulation {
+    /* The genetics parameters as name=value words, in the column order of the file. */
+    std::string parameters;
     GannGeneticsConfig genetics;
     std::uint64_t seed{0};
 };
@@ -141,6 +143,7 @@ inline std::optional<std::vector<FlappyCsvSimulation>> readSimulationsCsv(std::i
 
         if (cells.size() < names.size()) return fail("missing parameter: " + names[cells.size()]);
         if (cells.size() > names.size()) return fail("too many values");
+        std::string parameters;
         GannGeneticsConfig genetics;
         std::uint64_t seed = 0;
         for (std::size_t i = 0; i < names.size(); ++i) {
@@ -156,8 +159,10 @@ inline std::optional<std::vector<FlappyCsvSimulation>> readSimulationsCsv(std::i
                     || !setGeneticsParameter(genetics, names[i], cells[i])) {
                 return fail("invalid value: " + word);
             }
+            if (!parameters.empty()) parameters += ' ';
+            parameters += word;
         }
-        simulations.push_back({genetics, seed});
+        simulations.push_back({parameters, genetics, seed});
     }
     if (names.empty()) {
         number = std::max<std::size_t>(number, 1);
