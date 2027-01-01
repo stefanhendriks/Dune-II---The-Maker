@@ -66,6 +66,9 @@ public:
     void setHidden(bool hidden) { m_hidden = hidden; }
     bool isHidden() const { return m_hidden; }
 
+    // draws the frame mirrored across the direction it faces (for 8 facing muzzle flashes)
+    void setMirrored(bool mirrored) { m_mirrored = mirrored; }
+
     /**
      * 'fastThink' based. Each tick is 5 ms
      * @return
@@ -93,6 +96,7 @@ private:
     // used or not:
     bool bAlive;        // alive
     bool m_hidden = false;
+    bool m_mirrored = false;
 
     // Drawing effects
     Texture *bmp;          // pointer to bitmap to draw (not owner of bitmap)
