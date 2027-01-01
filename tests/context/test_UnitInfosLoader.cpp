@@ -176,3 +176,22 @@ TEST_CASE("The shipped units.ini describes every unit")
     CHECK(infos[unitTypeID::SOLDIER].canBeSquished);
     CHECK(infos[unitTypeID::FRIGATE].airborn);
 }
+
+TEST_CASE("UnitInfosLoader reads the muzzle flash particle by name")
+{
+    const auto path = writeTempFile(
+        "[COMBATTANK]\n"
+        "MuzzleFlash=TANKSHOOT\n"
+        "[SIEGETANK]\n"
+        "MuzzleFlash=NO_SUCH_PARTICLE\n"
+        "[TRIKE]\n"
+        "HitPoints=60\n");
+    cUnitInfos infos;
+
+    REQUIRE(makeLoader().load(path.string(), infos));
+    std::filesystem::remove(path);
+
+    CHECK(infos[unitTypeID::TANK].muzzleFlash == D2TM_PARTICLE_TANKSHOOT);
+    CHECK(infos[unitTypeID::SIEGETANK].muzzleFlash == -1);
+    CHECK(infos[unitTypeID::TRIKE].muzzleFlash == -1);
+}
