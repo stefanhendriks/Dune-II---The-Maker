@@ -24,6 +24,7 @@ copy resources\bin\campaign\sardaukar\*.* bin\campaign\sardaukar || exit /b 1
 copy resources\bin\campaign\maps\*.* bin\campaign\maps || exit /b 1
 copy resources\bin\campaign\briefings\*.* bin\campaign\briefings || exit /b 1
 copy resources\bin\campaign\info.txt bin\campaign\info.txt || exit /b 1
+copy resources\tools\zoomap\zoo.ini bin\campaign\maps\zoo.ini || exit /b 1
 echo 5. Creating new data directory
 mkdir bin\data || exit /b 1
 mkdir bin\data\scenes || exit /b 1
