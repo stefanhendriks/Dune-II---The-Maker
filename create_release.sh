@@ -25,6 +25,7 @@ cp resources/bin/campaign/sardaukar/*.* bin/campaign/sardaukar
 cp resources/bin/campaign/maps/*.* bin/campaign/maps
 cp resources/bin/campaign/briefings/*.* bin/campaign/briefings
 cp resources/bin/campaign/info.txt bin/campaign/info.txt
+cp resources/tools/zoomap/zoo.ini bin/campaign/maps/zoo.ini
 echo "5. Creating new data directory"
 mkdir bin/data
 mkdir bin/data/scenes

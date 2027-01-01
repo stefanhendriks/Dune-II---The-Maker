@@ -1,18 +1,14 @@
 # zoomap
 
 A developer scenario with every unit and structure side by side, for looking at sprites and trying behaviour.
-It is not part of the release package.
+`create_release` puts it in the package as `bin/campaign/maps/zoo.ini`.
 
 ## Start it
 
-1. Package the game (`create_release`).
-2. Copy `zoo.ini` over `bin/campaign/maps/scena001.ini`. Never commit this over the shipped mission.
-3. Run the game, choose Campaign, House Atreides, and play the first mission.
+Set `Debug=true` in `bin/settings.ini`, run the game, choose Campaign and click the small blue star left of the
+planet on the "Select your House" screen.
 
-Run `create_release` again to get the shipped mission back.
-
-Shortcut, without copying: set `Debug=true` in `bin/settings.ini`, run the game from `bin/` in a checkout, choose
-Campaign and click the small blue star left of the planet on the "Select your House" screen.
+After changing `zoo.ini`, package the game again (`create_release`).
 
 ## Change it
 
