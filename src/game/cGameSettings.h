@@ -145,6 +145,9 @@ public:
     bool isDebugMode() const {
         return m_debugMode;
     }
+    bool isConsoleEnabled() const {
+        return m_consoleEnabled;
+    }
     bool isAiFrozen() const {
         return m_aiFrozen;
     }
@@ -199,6 +202,7 @@ private:
     //-----------------------
     bool m_playSound;
     bool m_debugMode;
+    bool m_consoleEnabled = false;
     bool m_aiFrozen = false; // debug mode testing aid
     bool m_allMissionsUnlocked = false; // debug mode testing aid, never saved
     bool m_cheatMode;
