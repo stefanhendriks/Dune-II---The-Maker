@@ -318,6 +318,18 @@ FadeStep=15
 DieAlpha=10
 
 
+[HARKONNEN_GUNNERSHOOT]
+Bitmap=OBJECT_HARKONNEN_GUNNER_MUZFLASH
+StartAlpha=128
+FrameWidth=32
+FrameHeight=32
+DeadTimer=50
+FrameDelay=2
+FadeInStep=5
+FadeStep=15
+DieAlpha=10
+
+
 [SQUISH01]
 Bitmap=EXPLOSION_SQUISH01
 StartAlpha=255
