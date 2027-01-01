@@ -87,8 +87,8 @@ cChooseHouseState::cChooseHouseState(sGameServices* services) :
 
     // on the small blue star left of the planet, at (789, 526) on a 1367x795 screen
     const int starSize = 32;
-    zooMapStar = cRectangle((settings->getScreenW() * 789 / 1367) - starSize / 2,
-                            (settings->getScreenH() * 526 / 795) - starSize / 2, starSize, starSize);
+    zooMapStar = cRectangle((m_settings->getScreenW() * 789 / 1367) - starSize / 2,
+                            (m_settings->getScreenH() * 526 / 795) - starSize / 2, starSize, starSize);
 
     hoversOverBackButton = false;
 
