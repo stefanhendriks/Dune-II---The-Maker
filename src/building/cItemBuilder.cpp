@@ -435,7 +435,10 @@ void cItemBuilder::deployUnitAtOrNearCell(int cell, unitTypeID unitType, int pla
 
     if (!cUnit::isFreeCellToSetDown(map, geometry, cell, unitType, infantry)) {
         cell = cUnit::findFreeCellToSetDown(map, geometry, cell, unitType, infantry);
-        if (cell < 0) return;
+        if (cell < 0) {
+            Logger::warn(COMP_BUILDER, "cItemBuilder", "no free cell to set down unit type {}", unitType);
+            return;
+        }
     }
     cUnits::unitCreate(m_services->objects, m_services->info, m_eventEmitter, cell, unitType, playerId, false);
 }
