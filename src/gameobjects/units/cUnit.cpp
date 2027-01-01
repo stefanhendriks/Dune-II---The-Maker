@@ -415,6 +415,8 @@ void cUnit::createSquishedParticle()
         playSoundWithDistance(m_audioContext, m_mapCamera, m_objects, getUnitInfo().deathSound, distanceBetweenCellAndCenterOfScreen(position.iCell, m_objects, m_mapCamera));
     }
     else if (effects & GROUP_BODY) {
+        // the remains of a whole squad crushed at once; no house, so the blood is not recolored
+        cParticle::create(iDieX, iDieY, D2TM_PARTICLE_DEADINF03, -1, -1, m_objects, m_infos);
         cParticle::create(iDieX, iDieY, D2TM_PARTICLE_SQUISH03, iPlayer, rendering.iFrame, m_objects, m_infos);
         playSoundWithDistance(m_audioContext, m_mapCamera, m_objects, getUnitInfo().deathSound, distanceBetweenCellAndCenterOfScreen(position.iCell, m_objects, m_mapCamera));
     }
