@@ -85,10 +85,9 @@ cChooseHouseState::cChooseHouseState(sGameServices* services) :
     houseHarkonnen = cRectangle((columnWidth * 5) + offset, selectYourHouseY, 90, 98);
     houseSardaukar = cRectangle((columnWidth * 7) + offset, selectYourHouseY, 90, 98);
 
-    // on the small blue star left of the planet, at (789, 526) on a 1367x795 screen
-    const int starSize = 32;
-    zooMapStar = cRectangle((m_settings->getScreenW() * 789 / 1367) - starSize / 2,
-                            (m_settings->getScreenH() * 526 / 795) - starSize / 2, starSize, starSize);
+    // on the small blue star left of the planet, which is part of the (unscaled) planet image
+    const int starSize = 64;
+    zooMapStar = cRectangle(coords_Dune.x + 63 - starSize / 2, coords_Dune.y + 93 - starSize / 2, starSize, starSize);
 
     hoversOverBackButton = false;
 
