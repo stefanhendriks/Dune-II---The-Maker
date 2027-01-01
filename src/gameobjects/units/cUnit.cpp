@@ -2190,7 +2190,12 @@ void cUnit::shoot(int iTargetCell)
 
     s_UnitInfo &unitInfo = getUnitInfo();
     if (unitInfo.muzzleFlash > -1) {
-        cParticle::create(iShootX, iShootY, unitInfo.muzzleFlash, -1, bmp_head, m_objects, m_infos);
+        const int flashId = cParticle::create(iShootX, iShootY, unitInfo.muzzleFlash, -1, bmp_head, m_objects, m_infos);
+        // only the gunner: tank flashes are placed off center in their frame, mirroring would move them
+        if (flashId > -1 && unitInfo.muzzleFlash == D2TM_PARTICLE_HARKONNEN_GUNNERSHOOT) {
+            m_objects->getParticles()[flashId].setMirrored(m_mirrorMuzzleFlash);
+            m_mirrorMuzzleFlash = !m_mirrorMuzzleFlash;
+        }
     }
 
     int bulletType = unitInfo.bulletType;
