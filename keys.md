@@ -134,12 +134,25 @@ Any right click that removes also ends "forever".
 
 ---
 
+## Mouse settings
+
+Tunable in the `[MOUSE]` section of `settings.ini`:
+
+| Setting | Default | Meaning |
+|---------|---------|---------|
+| `CameraDragMoveSpeed` | 0.5 | How fast the map moves when you drag it |
+| `CameraEdgeMove` | off when windowed, on in fullscreen | Scroll when the cursor reaches the screen edge |
+| `CursorShadowOffset` | 2,2 | Cursor drop shadow as "x,y" in pixels (-16 to 16) |
+| `CursorShadowOffsetMountain` | 1,1 | The same, while the cursor is over a mountain |
+
+---
+
 ## Gamepad (cursor mode)
 
 Active whenever a gamepad is connected. Mouse and keyboard keep working alongside it.
 Edge scrolling is off while the pad drives the cursor.
 
-Tunable in `settings.ini` (a missing or out of range value falls back to the default):
+Tunable in the `[PAD]` section of `settings.ini` (a missing or out of range value falls back to the default):
 
 | Setting | Default | Range | Meaning |
 |---------|---------|-------|---------|
@@ -162,7 +175,12 @@ The right stick holds the `SCROLL_*` keys itself, so do not bind `SCROLL_*` acti
 ### Gamepad key actions
 
 A pad button triggers the action of a key, so it does exactly what that key does. Bindings are set in the
-`[PAD]` section of `settings.ini` (action names as in `[KEYS]`, button names as SDL knows them, `none` to unbind).
+`[PAD]` section of `settings.ini` (action names as in `[KEYS]`, button names as below, `none` to unbind).
+
+Button names: `a`, `b`, `x`, `y`, `back`, `guide`, `start`, `leftstick`, `rightstick`, `leftshoulder`,
+`rightshoulder`, `dpup`, `dpdown`, `dpleft`, `dpright`, `paddle1` to `paddle4`, `touchpad`, `misc1` to `misc6`.
+
+Axis and trigger names (`leftx`, `lefty`, `rightx`, `righty`, `lefttrigger`, `righttrigger`) are not bindable yet.
 
 | Button | Action |
 |--------|--------|
