@@ -538,6 +538,8 @@ public:
     // true when terrain and structures leave this unit fewer than 2 cells to move to
     bool isBoxedIn();
     std::function<bool(int)> canEnterCellPredicate();
+    // true when a unit of this type can be set down at cell without being boxed in
+    static bool isFreeCellToSetDown(cMap *map, const MapGeometry &geometry, int cell, unitTypeID unitType, bool infantry, int structureToEnterId = -1);
     // a random cell of the closest free cells around fromCell where a unit of this type can be set down
     // without being boxed in again; -1 when there is none
     static int findFreeCellToSetDown(cMap *map, const MapGeometry &geometry, int fromCell, unitTypeID unitType, bool infantry, int structureToEnterId = -1);

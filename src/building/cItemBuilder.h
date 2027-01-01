@@ -102,6 +102,8 @@ private:
     cBuildingListItem *getBuildingListItem(eBuildType buildType, int iBuildId);
 
     void deployUnit(cBuildingListItem *item, int buildId) const;
+    // sets a unit down at cell, or at the closest free cell when that one is blocked
+    void deployUnitAtOrNearCell(int cell, unitTypeID unitType, int playerId) const;
 
     void itemIsDoneBuildingLogic(cBuildingListItem *item);
 

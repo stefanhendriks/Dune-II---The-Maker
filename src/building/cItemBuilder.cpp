@@ -335,14 +335,7 @@ void cItemBuilder::itemIsDoneBuildingLogic(cBuildingListItem *item)
                         int iCll = m_services->objects->getMapGeometry()->getRandomCellWithinMapWithSafeDistanceFromBorder(special.spawnBorderDistance);
 
                         for (int j = 0; j < special.units; j++) {
-                            bool passable = m_services->objects->getMap()->isCellPassableForFootUnits(iCll);
-
-                            if (passable) {
-                                cUnits::unitCreate(m_services->objects, m_services->info, m_eventEmitter, iCll, toUnitTypeID(special.providesTypeId), AI_CPU5, false);
-                            }
-                            else {
-                                REINFORCE(m_services->objects, m_services->info, m_eventEmitter, AI_CPU5, toUnitTypeID(special.providesTypeId), iCll, -1);
-                            }
+                            deployUnitAtOrNearCell(iCll, toUnitTypeID(special.providesTypeId), AI_CPU5);
 
                             int x = m_services->objects->getMapGeometry()->getCellX(iCll);
                             int y = m_services->objects->getMapGeometry()->getCellY(iCll);
@@ -431,6 +424,20 @@ void cItemBuilder::itemIsDoneBuildingLogic(cBuildingListItem *item)
             //            list->removeItemFromList(item->getSlotId()); // no need to explicitly remove from list, will be done by onUpgradeCompleted
         }
     }
+}
+
+// no carry-all: a blocked cell is swapped for the closest free one
+void cItemBuilder::deployUnitAtOrNearCell(int cell, unitTypeID unitType, int playerId) const
+{
+    cMap *map = m_services->objects->getMap();
+    const MapGeometry &geometry = *m_services->objects->getMapGeometry();
+    bool infantry = m_services->info->getUnitInfo(unitType).infantry;
+
+    if (!cUnit::isFreeCellToSetDown(map, geometry, cell, unitType, infantry)) {
+        cell = cUnit::findFreeCellToSetDown(map, geometry, cell, unitType, infantry);
+        if (cell < 0) return;
+    }
+    cUnits::unitCreate(m_services->objects, m_services->info, m_eventEmitter, cell, unitType, playerId, false);
 }
 
 /**

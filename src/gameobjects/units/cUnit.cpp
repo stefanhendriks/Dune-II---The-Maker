@@ -1379,13 +1379,17 @@ std::function<bool(int)> cUnit::canEnterCellPredicate()
     return canEnterCell(m_map, isInfantryUnit(), structureToEnter ? structureToEnter->getStructureId() : -1);
 }
 
+bool cUnit::isFreeCellToSetDown(cMap *map, const MapGeometry &geometry, int cell, unitTypeID unitType, bool infantry, int structureToEnterId)
+{
+    // deployable, and not boxed in itself (or the unit would need a rescue right away)
+    return map->canDeployUnitTypeAtCell(cell, unitType) &&
+           !BoxedInCells::isBoxedIn(geometry, cell, canEnterCell(map, infantry, structureToEnterId));
+}
+
 int cUnit::findFreeCellToSetDown(cMap *map, const MapGeometry &geometry, int fromCell, unitTypeID unitType, bool infantry, int structureToEnterId)
 {
-    auto canEnter = canEnterCell(map, infantry, structureToEnterId);
-
-    // a cell the unit could move to, which is not boxed in itself (or it would need another rescue)
-    auto isUsable = [map, unitType, &geometry, &canEnter](int cell) {
-        return map->canDeployUnitTypeAtCell(cell, unitType) && !BoxedInCells::isBoxedIn(geometry, cell, canEnter);
+    auto isUsable = [=, &geometry](int cell) {
+        return isFreeCellToSetDown(map, geometry, cell, unitType, infantry, structureToEnterId);
     };
 
     std::vector<int> cells = BoxedInCells::findClosestUsableCells(geometry, fromCell, isUsable);
@@ -1409,6 +1413,7 @@ void cUnit::thinkNormal_rescueWhenBoxedIn()
 {
     if (!isAlive()) return; // dead, or hidden (inside a structure or carried by a carry-all)
     if (isAirbornUnit() || isSandworm()) return;
+    if (iType == unitTypeID::FREMENTROOPER || iType == unitTypeID::FREMENTROOPERS) return; // Fremen never use a carry-all
     if (m_carry.isAwaitingCarryAll()) return; // a carry-all is already on its way
     if (isMovingBetweenCells()) return;
     if (!isBoxedIn()) return;
