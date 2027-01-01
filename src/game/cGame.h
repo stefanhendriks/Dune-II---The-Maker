@@ -174,6 +174,7 @@ public:
     void setMissionWon();
 
     void prepareMentatToTellAboutHouse(houseID house);
+    void startZooMap();
 
     void thinkFast();
     void startNetworkIfRequested();

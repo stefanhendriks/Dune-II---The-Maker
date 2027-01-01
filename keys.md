@@ -13,6 +13,10 @@
 | ALT + ENTER | Toggle fullscreen |
 | ALT + L | Toggle fullscreen scaling mode (integer scale / letterbox) |
 | ALT + C | Toggle cheat/debug mode |
+| `` ` `` | Open/close the console (only with `Console=true` in `settings.ini`) |
+
+The console is disabled by default for now: it opens on every screen, is hard to close, takes over the
+keyboard and only knows `help`.
 
 ---
 

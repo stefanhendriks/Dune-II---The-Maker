@@ -11,6 +11,9 @@ It is not part of the release package.
 
 Run `create_release` again to get the shipped mission back.
 
+Shortcut, without copying: set `Debug=true` in `bin/settings.ini`, run the game from `bin/` in a checkout, choose
+Campaign and click the small blue star left of the planet on the "Select your House" screen.
+
 ## Change it
 
 `zoo.ini` is generated: edit `zoo_map.py` and run `python zoo_map.py`. The unit and structure types come from

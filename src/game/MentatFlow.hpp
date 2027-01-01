@@ -28,10 +28,15 @@ public:
     using HouseCallback = std::function<void(houseID)>;
     using Callback = std::function<void()>;
 
-    MentatFlow(HouseCallback prepareToTellAboutHouse, Callback prepareForPlayer, Callback leave)
+    MentatFlow(HouseCallback prepareToTellAboutHouse, Callback prepareForPlayer, Callback leave, Callback startZooMap)
         : m_prepareToTellAboutHouse(std::move(prepareToTellAboutHouse)),
           m_prepareForPlayer(std::move(prepareForPlayer)),
-          m_leave(std::move(leave)) {
+          m_leave(std::move(leave)),
+          m_startZooMap(std::move(startZooMap)) {
+    }
+
+    void startZooMap() const {
+        m_startZooMap();
     }
 
     void prepareToTellAboutHouse(houseID house) const {
@@ -50,4 +55,5 @@ private:
     HouseCallback m_prepareToTellAboutHouse;
     Callback m_prepareForPlayer;
     Callback m_leave;
+    Callback m_startZooMap;
 };

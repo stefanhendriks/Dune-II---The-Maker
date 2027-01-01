@@ -23,4 +23,5 @@ struct s_DataCampaign {
     houseID housePlayer = houseID::INVALID;
     int region;                   // what region is selected?
     int mission;		            // what mission are we playing?
+    bool zooMap = false;            // load the developer zoo map instead of the scenario of the region
 };

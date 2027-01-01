@@ -239,6 +239,9 @@ cGame::cGame()
         },
         [this]() {
             changeStateFromMentat();
+        },
+        [this]() {
+            startZooMap();
         }
     );
     m_videoFlow = std::make_unique<VideoFlow>(
@@ -336,6 +339,7 @@ void cGame::applySettings(std::unique_ptr<InitialGameSettings> gs)
     m_gameSettings->m_customMusic = gs->customMusic;
 
     m_gameSettings->m_debugMode = gs->debugMode;
+    m_gameSettings->m_consoleEnabled = gs->console;
 
     m_gameSettings->m_drawUnitDebug = gs->drawUnitDebug;
     m_pauseWhenLosingFocus = gs->pauseWhenLosingFocus;
@@ -382,6 +386,7 @@ InitialGameSettings cGame::currentSettings() const
     gs.customMusic = m_gameSettings->m_customMusic;
     gs.playSound = m_audioContext->getSoundPlayer()->getSoundEnabled();
     gs.debugMode = m_gameSettings->m_debugMode;
+    gs.console = m_gameSettings->m_consoleEnabled;
     gs.drawUnitDebug = m_gameSettings->m_drawUnitDebug;
     gs.disableAI = m_gameSettings->m_disableAI;
     gs.oneAi = m_gameSettings->m_oneAi;
@@ -1117,10 +1122,25 @@ void cGame::prepareMentatForPlayer()
     }
 }
 
+// starts the developer zoo map like the first Atreides mission, without touching the campaign progress
+void cGame::startZooMap()
+{
+    if (!std::filesystem::exists(ZOO_MAP_FILE)) return;
+
+    m_gameObjectsContext->getPlayer(HUMAN)->setHouse(houseID::ATREIDES);
+    m_dataCampaign->housePlayer = houseID::ATREIDES;
+    m_dataCampaign->zooMap = true;
+    m_dataCampaign->mission = CampaignProgress::FIRST_MISSION;
+    m_dataCampaign->region = 1;
+    setNextStateToTransitionTo(eGameState::BRIEFING);
+    initiateFadingOut();
+}
+
 void cGame::prepareMentatToTellAboutHouse(houseID house)
 {
     m_gameObjectsContext->getPlayer(HUMAN)->setHouse(house);
     m_dataCampaign->housePlayer = house;
+    m_dataCampaign->zooMap = false;
     const int nextMission = m_campaignProgress && CampaignProgress::supportsHouse(house)
         ? m_campaignProgress->nextMission(house)
         : 0;
@@ -1450,7 +1470,10 @@ void cGame::onNotifyMouseEvent(const s_MouseEvent &event)
 
 void cGame::onNotifyKeyboardEvent(const cKeyboardEvent &event)
 {
-    if (isConsoleToggleKey(event)) {
+    // The console is disabled by default for now (Console in settings.ini): it opens in every state,
+    // is hard to close, swallows keyboard input and only knows "help". When disabled it never opens.
+    // TODO(#1632) - only open in game and main menu, close with Escape, add real commands
+    if (m_gameSettings->isConsoleEnabled() && isConsoleToggleKey(event)) {
         m_guiConsole->toggle();
         syncTextInputState();
         return;

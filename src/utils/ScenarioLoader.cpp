@@ -118,7 +118,7 @@ void ScenarioLoader::loadScenario(AbstractMentat *pMentat, cReinforcements *rein
     houseID iHouse = dataCampaign->housePlayer;
     int iRegion = dataCampaign->region;
 
-    std::string filename = cIniUtils::getScenarioFileName(iHouse, iRegion);
+    std::string filename = dataCampaign->zooMap ? ZOO_MAP_FILE : cIniUtils::getScenarioFileName(iHouse, iRegion);
 
     dataCampaign->mission = getTechLevelByRegion(iRegion);
 
