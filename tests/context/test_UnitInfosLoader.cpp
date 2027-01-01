@@ -168,13 +168,22 @@ TEST_CASE("The shipped units.ini describes every unit")
                            unitTypeID::SONICTANK, unitTypeID::HARVESTER, unitTypeID::MCV, unitTypeID::CARRYALL, unitTypeID::ORNITHOPTER, unitTypeID::SANDWORM, unitTypeID::SABOTEUR, unitTypeID::FREMENTROOPER, unitTypeID::FREMENTROOPERS, unitTypeID::FRIGATE,
                            unitTypeID::HARKONNEN_TROOPER, unitTypeID::HARKONNEN_TROOPERS, unitTypeID::HARKONNEN_GUNNER, unitTypeID::HARKONNEN_GUNNERS,
                            unitTypeID::FREMEN_SOLDIER, unitTypeID::FREMEN_SOLDIERS,
-                           unitTypeID::DEVIANT, unitTypeID::DEVIANTS, unitTypeID::RAIDERQUAD}) {
+                           unitTypeID::DEVIANT, unitTypeID::DEVIANTS, unitTypeID::RAIDERQUAD, unitTypeID::CIVILIAN}) {
         CHECK(infos[type].configured);
         CHECK(infos[type].bmp != nullptr);
     }
     CHECK(infos[unitTypeID::TRIKE].deathSound != audioID::invalid);
     CHECK(infos[unitTypeID::SOLDIER].canBeSquished);
     CHECK(infos[unitTypeID::FRIGATE].airborn);
+    CHECK(infos[unitTypeID::SOLDIER].houseColors);
+
+    const s_UnitInfo& civilian = infos[unitTypeID::CIVILIAN];
+    CHECK_FALSE(civilian.houseColors);
+    CHECK_FALSE(civilian.canAttackUnits);
+    CHECK_FALSE(civilian.canAttackAirUnits);
+    CHECK_FALSE(civilian.canGuard);
+    CHECK(civilian.bulletType == -1);
+    CHECK(civilian.listType == eListType::LIST_NONE);
 }
 
 TEST_CASE("UnitInfosLoader reads the muzzle flash particle by name")

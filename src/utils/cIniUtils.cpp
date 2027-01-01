@@ -156,7 +156,8 @@ const std::unordered_map<std::string, unitTypeID> cIniUtils::unitNameMap = {
     {"HARKONNEN_GUNNERS", unitTypeID::HARKONNEN_GUNNERS},
     {"DEVIANT", unitTypeID::DEVIANT},
     {"DEVIANTS", unitTypeID::DEVIANTS},
-    {"RAIDERQUAD", unitTypeID::RAIDERQUAD}
+    {"RAIDERQUAD", unitTypeID::RAIDERQUAD},
+    {"CIVILIAN", unitTypeID::CIVILIAN}
 };
 
 const std::unordered_map<houseID, char> cIniUtils::houseLetterMap = {

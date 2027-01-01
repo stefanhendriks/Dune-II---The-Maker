@@ -1157,3 +1157,27 @@ CanSquishInfantry=false
 FreeRoam=true
 HitPoints=9999
 Name=Frigate
+
+
+; -----------------
+; Unit: Civilian (unarmed, no house colours, not buildable)
+; -----------------
+[CIVILIAN]
+Name=Civilian
+Width=32
+Height=32
+Bitmap=UNIT_CIVILIAN
+DeathSound=SOUND_SQUISH
+HouseColors=false
+IsInfantry=true
+CanSquishInfantry=false
+CanBeSquished=true
+CanGuard=false
+CanAttackUnits=false
+CanAttackAirUnits=false
+CanEnterAndDamageStructure=false
+; Unit properties
+HitPoints=20
+MoveSpeed=5
+TurnSpeed=1
+Sight=2
