@@ -2180,15 +2180,11 @@ void cUnit::shoot(int iTargetCell)
     int iShootY = pos_y() + (getBmpHeight() / 2);
     int bmp_head = convertAngleToDrawIndex(facingToInt(rendering.iHeadFacing));
 
-    // TODO: add this in sUnitInfo
-    if (iType == unitTypeID::TANK) {
-        cParticle::create(iShootX, iShootY, D2TM_PARTICLE_TANKSHOOT, -1, bmp_head, m_objects, m_infos);
-    }
-    else if (iType == unitTypeID::SIEGETANK) {
-        cParticle::create(iShootX, iShootY, D2TM_PARTICLE_SIEGESHOOT, -1, bmp_head, m_objects, m_infos);
+    s_UnitInfo &unitInfo = getUnitInfo();
+    if (unitInfo.muzzleFlash > -1) {
+        cParticle::create(iShootX, iShootY, unitInfo.muzzleFlash, -1, bmp_head, m_objects, m_infos);
     }
 
-    s_UnitInfo &unitInfo = getUnitInfo();
     int bulletType = unitInfo.bulletType;
     // if secondary fire is configured properly
     if (unitInfo.fireSecondaryWithinRange > -1 && unitInfo.bulletTypeSecondary > -1) {

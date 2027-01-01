@@ -23,6 +23,7 @@
 #include "sidebar/cSideBar.h"
 #include "utils/IniParsing.hpp"
 #include "utils/Log.h"
+#include "utils/ParticleNames.hpp"
 #include "utils/cIniFile.h"
 #include "utils/cIniUtils.h"
 
@@ -164,6 +165,13 @@ bool UnitInfosLoader::load(const std::string& filename, cUnitInfos& unitInfos) c
         readBullet(section, "Bullet", info.bulletType);
         readBullet(section, "BulletSecondary", info.bulletTypeSecondary);
         readInt(section, "FireSecondaryWithinRange", info.fireSecondaryWithinRange);
+        if (section.hasValue("MuzzleFlash")) {
+            const std::string value = section.getStringValue("MuzzleFlash");
+            info.muzzleFlash = particleIdFromName(value);
+            if (info.muzzleFlash < 0) {
+                Logger::error(COMP_GAMERULES, "UnitInfosLoader::load", "[{}] [{}] Unknown MuzzleFlash [{}]", filename, sectionName, value);
+            }
+        }
         readList(section, info.listType);
         readSubList(section, info.subListId);
         readBool(section, "CanGuard", info.canGuard);
