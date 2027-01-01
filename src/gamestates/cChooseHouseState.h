@@ -27,6 +27,7 @@ class GameStateTransition;
 class MentatFlow;
 class cMouse;
 class cTextDrawer;
+class cGameSettings;
 class Graphics;
 
 class cChooseHouseState : public cGameState {
@@ -48,6 +49,7 @@ private:
     GameStateTransition* m_stateTransitions = nullptr;
     MentatFlow* m_mentatFlow = nullptr;
     cMouse* m_mouse = nullptr;
+    cGameSettings* m_settings = nullptr;
     cRectangle backButtonRect;
 
     Texture *bmp_Dune;
@@ -64,6 +66,9 @@ private:
     cRectangle houseOrdos;
     cRectangle houseHarkonnen;
     cRectangle houseSardaukar;
+
+    // invisible, only works in debug mode: starts the zoo map
+    cRectangle zooMapStar;
 
     int selectYourHouseXCentered;
     cPoint coords_Dune;

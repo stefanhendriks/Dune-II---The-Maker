@@ -40,7 +40,8 @@ cChooseHouseState::cChooseHouseState(sGameServices* services) :
     m_gfxinter(m_ctx->getGraphicsContext()->gfxinter.get()),
     m_stateTransitions(services->stateTransitions),
     m_mentatFlow(services->mentatFlow),
-    m_mouse(services->mouse)
+    m_mouse(services->mouse),
+    m_settings(services->settings)
 {
     d2tm_assert(m_textDrawer != nullptr);
     d2tm_assert(m_gfxinter != nullptr);
@@ -83,6 +84,11 @@ cChooseHouseState::cChooseHouseState(sGameServices* services) :
     houseOrdos = cRectangle((columnWidth * 3) + offset, selectYourHouseY, 90, 98);
     houseHarkonnen = cRectangle((columnWidth * 5) + offset, selectYourHouseY, 90, 98);
     houseSardaukar = cRectangle((columnWidth * 7) + offset, selectYourHouseY, 90, 98);
+
+    // on the small blue star left of the planet, at (789, 526) on a 1367x795 screen
+    const int starSize = 32;
+    zooMapStar = cRectangle((settings->getScreenW() * 789 / 1367) - starSize / 2,
+                            (settings->getScreenH() * 526 / 795) - starSize / 2, starSize, starSize);
 
     hoversOverBackButton = false;
 
@@ -158,6 +164,9 @@ void cChooseHouseState::onMouseLeftButtonClicked(const s_MouseEvent &event) cons
     }
     else if (event.coords.isWithinRectangle(&houseSardaukar)) {
         m_mentatFlow->prepareToTellAboutHouse(houseID::SARDAUKAR);
+    }
+    else if (m_settings->isDebugMode() && event.coords.isWithinRectangle(&zooMapStar)) {
+        m_mentatFlow->startZooMap();
     }
     else if (event.coords.isWithinRectangle(&backButtonRect)) {
         m_stateTransitions->setNextStateWithFade(eGameState::MENU);

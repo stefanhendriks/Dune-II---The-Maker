@@ -35,6 +35,9 @@ class cEventEmitter;
 class cGameConditionChecker;
 struct sGameServices;
 
+// developer scenario (see resources/tools/zoomap), relative to bin/ in a checkout; not part of a release
+inline constexpr const char* ZOO_MAP_FILE = "../resources/tools/zoomap/zoo.ini";
+
 // Loads campaign scenarios, mentat briefings and region files into the game
 class ScenarioLoader {
 public:
