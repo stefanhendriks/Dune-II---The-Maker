@@ -30,6 +30,7 @@ A sheet has 8 facings as columns and animation frames as rows, like the game's s
 name ends in `@WIDTHxHEIGHT`. A new unit's shadow has no offset.
 
 House colours need an indexed (palette) PNG: indices 144 to 150 are recoloured, index 223 is transparent.
+Shadow sheets are the exception: as in the game, they need real PNG transparency, index 223 alone is not enough.
 
 ## Test it
 
