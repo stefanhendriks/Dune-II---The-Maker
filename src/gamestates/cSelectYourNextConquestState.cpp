@@ -463,6 +463,7 @@ void cSelectYourNextConquestState::loadScenarioAndTransitionToNextState(int iMis
     m_missionFlow->init();
     m_stateTransitions->setNextState(eGameState::BRIEFING);
     m_dataCampaign->region = iNewReg;
+    m_dataCampaign->zooMap = false;
     m_dataCampaign->mission++;                        // FINALLY ADD MISSION NUMBER...
 
     // set up drawStateMentat

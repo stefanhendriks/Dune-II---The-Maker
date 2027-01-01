@@ -239,6 +239,9 @@ cGame::cGame()
         },
         [this]() {
             changeStateFromMentat();
+        },
+        [this]() {
+            startZooMap();
         }
     );
     m_videoFlow = std::make_unique<VideoFlow>(
@@ -1119,10 +1122,25 @@ void cGame::prepareMentatForPlayer()
     }
 }
 
+// starts the developer zoo map like the first Atreides mission, without touching the campaign progress
+void cGame::startZooMap()
+{
+    if (!std::filesystem::exists(ZOO_MAP_FILE)) return;
+
+    m_gameObjectsContext->getPlayer(HUMAN)->setHouse(houseID::ATREIDES);
+    m_dataCampaign->housePlayer = houseID::ATREIDES;
+    m_dataCampaign->zooMap = true;
+    m_dataCampaign->mission = CampaignProgress::FIRST_MISSION;
+    m_dataCampaign->region = 1;
+    setNextStateToTransitionTo(eGameState::BRIEFING);
+    initiateFadingOut();
+}
+
 void cGame::prepareMentatToTellAboutHouse(houseID house)
 {
     m_gameObjectsContext->getPlayer(HUMAN)->setHouse(house);
     m_dataCampaign->housePlayer = house;
+    m_dataCampaign->zooMap = false;
     const int nextMission = m_campaignProgress && CampaignProgress::supportsHouse(house)
         ? m_campaignProgress->nextMission(house)
         : 0;
