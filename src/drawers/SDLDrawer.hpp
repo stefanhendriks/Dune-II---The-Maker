@@ -31,7 +31,7 @@ public:
     SDLDrawer(SDL_Renderer *_renderer);
     virtual ~SDLDrawer();
     void renderSprite(Texture *src,int x, int y,Uint8 opacity = 255);
-    void renderStrechSprite(Texture *src, cRectangle src_pos, cRectangle dest_pos, Uint8 opacity = 255);
+    void renderStrechSprite(Texture *src, cRectangle src_pos, cRectangle dest_pos, Uint8 opacity = 255, SDL_FlipMode flip = SDL_FLIP_NONE);
     // angle in degrees, clockwise, around the center of dest_pos
     void renderStrechSpriteRotated(Texture *src, cRectangle src_pos, cRectangle dest_pos, double angleDegrees, Uint8 opacity = 255);
     void renderStrechFullSprite(Texture *src, cRectangle dest_pos, Uint8 opacity = 255);
