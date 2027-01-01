@@ -1413,7 +1413,7 @@ void cUnit::thinkNormal_rescueWhenBoxedIn()
 {
     if (!isAlive()) return; // dead, or hidden (inside a structure or carried by a carry-all)
     if (isAirbornUnit() || isSandworm()) return;
-    if (iType == unitTypeID::FREMENTROOPER || iType == unitTypeID::FREMENTROOPERS) return; // Fremen never use a carry-all
+    if (iType == unitTypeID::FREMENTROOPER || iType == unitTypeID::FREMENTROOPERS) return; // Fremen never use a carry-all, wherever they came from
     if (m_carry.isAwaitingCarryAll()) return; // a carry-all is already on its way
     if (isMovingBetweenCells()) return;
     if (!isBoxedIn()) return;
