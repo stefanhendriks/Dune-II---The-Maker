@@ -373,7 +373,7 @@ void cParticle::thinkFast()
 
     }
 
-    if (iType == D2TM_PARTICLE_DEADINF01 || iType == D2TM_PARTICLE_DEADINF02) {
+    if (iType == D2TM_PARTICLE_DEADINF01 || iType == D2TM_PARTICLE_DEADINF02 || iType == D2TM_PARTICLE_DEADINF03) {
         TIMER_frame--;
         TIMER_dead--;
 
