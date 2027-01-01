@@ -42,6 +42,7 @@ struct InitialGameSettings {
     bool playSound = true;
     bool playCreditsSound = true;
     bool debugMode = false;
+    bool console = false; // in-game console (` key), disabled by default for now
     bool drawUnitDebug = false;
     bool disableAI = false;
     bool oneAi = false;

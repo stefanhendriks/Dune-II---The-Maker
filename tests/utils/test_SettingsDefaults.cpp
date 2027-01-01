@@ -154,6 +154,7 @@ TEST_CASE("Settings defaults - InitialGameSettings values without any settings.i
     CHECK(gs.playSound);
     CHECK(gs.playCreditsSound);
     CHECK_FALSE(gs.debugMode);
+    CHECK_FALSE(gs.console);
     CHECK_FALSE(gs.drawUnitDebug);
     CHECK_FALSE(gs.disableAI);
     CHECK_FALSE(gs.oneAi);
@@ -183,6 +184,15 @@ TEST_CASE("Settings defaults - a [SETTINGS] section without known keys changes n
     CHECK(read.rulesDirectory == defaults.rulesDirectory);
 }
 
+TEST_CASE("Settings ini - Console=true enables the console", "[settings]")
+{
+    cIniFile ini;
+    ini.setValue("SETTINGS", "Console", "true");
+    InitialGameSettings read;
+    Preferences::readSettings(ini.getSection("SETTINGS"), read);
+    CHECK(read.console);
+}
+
 TEST_CASE("Settings ini - the shipped settings.ini loads into the documented values", "[settings]")
 {
     cIniFile ini;
@@ -208,6 +218,7 @@ TEST_CASE("Settings ini - the shipped settings.ini loads into the documented val
     CHECK(gs.playMusic == defaults.playMusic);
     CHECK(gs.playSound == defaults.playSound);
     CHECK(gs.debugMode == defaults.debugMode);
+    CHECK_FALSE(gs.console);
     CHECK(gs.fogOfWarEnabled == defaults.fogOfWarEnabled);
 }
 
