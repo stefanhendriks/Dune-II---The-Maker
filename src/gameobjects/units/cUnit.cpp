@@ -361,6 +361,7 @@ unsigned deathEffectsOf(unitTypeID unitType)
         case unitTypeID::HARKONNEN_TROOPER:
         case unitTypeID::HARKONNEN_GUNNER:
         case unitTypeID::DEVIANT:
+        case unitTypeID::CIVILIAN:
             return SINGLE_BODY;
         case unitTypeID::TROOPERS:
         case unitTypeID::INFANTRY:
@@ -895,6 +896,11 @@ void cUnit::attack(int goalCell, int unitId, int structureId, int attackCell, bo
             log(std::format("attack() : structure target [{}] is allied", structureId));
             return;
         }
+    }
+
+    // an unarmed unit (no weapon at all) takes no attack order, from the player nor from the AI
+    if (getUnitInfo().bulletType < 0 && !isAttackingUnit() && !canAttackOnEnterStructure()) {
+        return;
     }
 
     // TODO: We have somewhere else something with "intents", so this whole if statement should be removed / replaced?
