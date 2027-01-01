@@ -90,6 +90,7 @@ struct s_StructureInfo {
     bool canAttackAirUnits;
     bool canAttackGroundUnits;
     int fireRate;         // delay before firing
+    int muzzleFlash = -1; // particle spawned when firing, -1 for none
 
     // amount of units to spawn when structure is destroyed
     int uponDestructionSpawnUnitAmountMin;

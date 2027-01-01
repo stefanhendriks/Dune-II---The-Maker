@@ -140,3 +140,20 @@ TEST_CASE("The shipped structures.ini describes every structure")
     CHECK(infos[structureID::SLAB1].hp == 25);
     CHECK(infos[structureID::WALL].hp == 200);
 }
+
+TEST_CASE("StructureInfosLoader reads the muzzle flash particle by name")
+{
+    const auto path = writeTempFile(
+        "[TURRET]\n"
+        "MuzzleFlash=TANKSHOOT\n"
+        "[ROCKETTURRET]\n"
+        "MuzzleFlash=NO_SUCH_PARTICLE\n");
+    cStructureInfos infos;
+
+    REQUIRE(makeLoader().load(path.string(), infos));
+    std::filesystem::remove(path);
+
+    CHECK(infos[structureID::TURRET].muzzleFlash == D2TM_PARTICLE_TANKSHOOT);
+    CHECK(infos[structureID::RTURRET].muzzleFlash == -1);
+    CHECK(infos[structureID::RADAR].muzzleFlash == -1);
+}

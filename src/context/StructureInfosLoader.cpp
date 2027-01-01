@@ -22,6 +22,7 @@
 #include "gameobjects/structures/cStructureInfo.h"
 #include "utils/IniParsing.hpp"
 #include "utils/Log.h"
+#include "utils/ParticleNames.hpp"
 #include "utils/cIniFile.h"
 #include "utils/cIniUtils.h"
 
@@ -127,6 +128,13 @@ bool StructureInfosLoader::load(const std::string& filename, cStructureInfos& st
         readInt(section, "Sight", info.sight);
         readInt(section, "Range", info.range);
         readInt(section, "FireRate", info.fireRate);
+        if (section.hasValue("MuzzleFlash")) {
+            const std::string value = section.getStringValue("MuzzleFlash");
+            info.muzzleFlash = particleIdFromName(value);
+            if (info.muzzleFlash < 0) {
+                Logger::error(COMP_GAMERULES, "StructureInfosLoader::load", "[{}] [{}] Unknown MuzzleFlash [{}]", filename, sectionName, value);
+            }
+        }
         readInt(section, "UponDestructionSpawnUnitAmountMin", info.uponDestructionSpawnUnitAmountMin);
         readInt(section, "UponDestructionSpawnUnitAmountMax", info.uponDestructionSpawnUnitAmountMax);
         if (section.hasValue("UponDestructionSpawnUnitType")) {
