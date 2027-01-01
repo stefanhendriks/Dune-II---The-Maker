@@ -23,6 +23,7 @@
 #include "sidebar/cSideBar.h"
 #include "utils/IniParsing.hpp"
 #include "utils/Log.h"
+#include "utils/ParticleNames.hpp"
 #include "utils/cIniFile.h"
 #include "utils/cIniUtils.h"
 
@@ -126,6 +127,7 @@ bool UnitInfosLoader::load(const std::string& filename, cUnitInfos& unitInfos) c
         info.buildTime = -1;
         info.fireTwiceHpThresholdFactor = 0.5f; // default 50% hp
         info.squish = true; // most units can squish (infantry)
+        info.houseColors = true;
         info.range = -1;
         info.sight = -1;
         info.queuable = true;
@@ -164,6 +166,13 @@ bool UnitInfosLoader::load(const std::string& filename, cUnitInfos& unitInfos) c
         readBullet(section, "Bullet", info.bulletType);
         readBullet(section, "BulletSecondary", info.bulletTypeSecondary);
         readInt(section, "FireSecondaryWithinRange", info.fireSecondaryWithinRange);
+        if (section.hasValue("MuzzleFlash")) {
+            const std::string value = section.getStringValue("MuzzleFlash");
+            info.muzzleFlash = particleIdFromName(value);
+            if (info.muzzleFlash < 0) {
+                Logger::error(COMP_GAMERULES, "UnitInfosLoader::load", "[{}] [{}] Unknown MuzzleFlash [{}]", filename, sectionName, value);
+            }
+        }
         readList(section, info.listType);
         readSubList(section, info.subListId);
         readBool(section, "CanGuard", info.canGuard);
@@ -190,6 +199,7 @@ bool UnitInfosLoader::load(const std::string& filename, cUnitInfos& unitInfos) c
         readInt(section, "BuildTime", info.buildTime);
         readBool(section, "FireTwice", info.fireTwice);
         readBool(section, "IsInfantry", info.infantry);
+        readBool(section, "HouseColors", info.houseColors);
         readBool(section, "FreeRoam", info.free_roam);
         readBool(section, "IsAirborn", info.airborn);
         if (info.airborn) {

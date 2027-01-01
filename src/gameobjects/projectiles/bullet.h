@@ -15,6 +15,9 @@
 
 #pragma once
 
+#include "gameobjects/projectiles/SonicWaveDamage.hpp"
+#include "gameobjects/projectiles/WaveHitLog.hpp"
+
 class cUnit;
 class cPlayerDifficultySettings;
 struct s_BulletInfo;
@@ -68,6 +71,11 @@ public:
     float targetY;
 
     int iFrame;         // frame for rockets
+
+    // what a sonic wave has damaged on its way (each object once)
+    WaveHitLog m_unitsHit;
+    WaveHitLog m_structuresHit;
+    int m_unitsAbsorbed;      // how many units the wave damaged on its way (each one weakens it)
 
     int TIMER_frame;
 
@@ -128,6 +136,12 @@ private:
     void damageTerrain(int cell, double factor) const;
 
     bool isSonicWave() const;
+
+    // A sonic wave damages every enemy unit and structure it passes over, except at its target (handled on arrival)
+    void damageEnemiesPassedOver();
+
+    // how strong the wave is here, as a factor on its max damage (distance falloff and units absorbed)
+    double getWaveStrength() const;
 
     bool isInfantryBullet() const;
 

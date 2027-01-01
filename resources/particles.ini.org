@@ -294,6 +294,16 @@ FadeStep=5
 DieAlpha=5
 
 
+[DEADINF03]
+Bitmap=OBJECT_DEADINF03
+Layer=BOTTOM
+DeadTimer=500
+DeadTimerRandom=500
+FrameDelay=10
+FadeStep=5
+DieAlpha=5
+
+
 [TANKSHOOT]
 Bitmap=OBJECT_TANKSHOOT
 StartAlpha=128
@@ -311,6 +321,18 @@ Bitmap=OBJECT_SIEGESHOOT
 StartAlpha=128
 FrameWidth=64
 FrameHeight=64
+DeadTimer=50
+FrameDelay=2
+FadeInStep=5
+FadeStep=15
+DieAlpha=10
+
+
+[HARKONNEN_GUNNERSHOOT]
+Bitmap=OBJECT_HARKONNEN_GUNNER_MUZFLASH
+StartAlpha=128
+FrameWidth=32
+FrameHeight=32
 DeadTimer=50
 FrameDelay=2
 FadeInStep=5

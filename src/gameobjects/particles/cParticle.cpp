@@ -39,6 +39,16 @@
 
 std::map<std::pair<TextureID, int>, Texture*> cParticle::particleTextureCache = {};
 
+namespace {
+
+// Muzzle flashes show the frame of the facing they are created with, and fade in and out
+bool isMuzzleFlash(int type)
+{
+    return type == D2TM_PARTICLE_TANKSHOOT || type == D2TM_PARTICLE_SIEGESHOOT || type == D2TM_PARTICLE_HARKONNEN_GUNNERSHOOT;
+}
+
+} // namespace
+
 cParticle::cParticle()
 {
     dimensions = nullptr;
@@ -363,7 +373,7 @@ void cParticle::thinkFast()
 
     }
 
-    if (iType == D2TM_PARTICLE_DEADINF01 || iType == D2TM_PARTICLE_DEADINF02) {
+    if (iType == D2TM_PARTICLE_DEADINF01 || iType == D2TM_PARTICLE_DEADINF02 || iType == D2TM_PARTICLE_DEADINF03) {
         TIMER_frame--;
         TIMER_dead--;
 
@@ -534,7 +544,7 @@ void cParticle::thinkFast()
         }
     }
 
-    if (iType == D2TM_PARTICLE_TANKSHOOT || iType == D2TM_PARTICLE_SIEGESHOOT) {
+    if (isMuzzleFlash(iType)) {
         TIMER_frame--;
         TIMER_dead--;
         if (TIMER_frame < 0) {
@@ -675,7 +685,7 @@ int cParticle::create(long x, long y, int iType, int iHouse, int iFrame,
         pParticle.iType = D2TM_PARTICLE_SMOKE; // ugly hack for now, but this reduces the need to duplicate if-statements later
     }
 
-    if (iType == D2TM_PARTICLE_TANKSHOOT || iType == D2TM_PARTICLE_SIEGESHOOT) {
+    if (isMuzzleFlash(iType)) {
         pParticle.frameIndex = iFrame;
     }
 

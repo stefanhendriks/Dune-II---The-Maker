@@ -60,6 +60,7 @@ struct s_UnitInfo {
     int    buildTime;        // how long it takes for building this thing
     int    bulletType;        // type of bullet to fire normally
     int    bulletTypeSecondary;   // type of bullet when enemy is within a close range
+    int    muzzleFlash = -1;      // particle spawned when firing, -1 for none
     int    fireSecondaryWithinRange; // if specified, the secondary bullet type is fired when enemy is within this range
     int    max_bullets;       // Maximum of 'bullets' it can fire at a time
     int    sight;             // Sight of a unit (in radius)
@@ -69,6 +70,7 @@ struct s_UnitInfo {
 
     bool airborn;             // does this unit fly?
     bool infantry;            // legged unit? (infantry)
+    bool houseColors;         // recoloured per player? false = looks the same for everybody
     bool free_roam;           // (airborn only) - does it free roam?
     bool fireTwice;           // can shoot 2 times?
     float fireTwiceHpThresholdFactor; // this threshold has to be met in order to have unit fire twice. Usually same as smokeHpFactor

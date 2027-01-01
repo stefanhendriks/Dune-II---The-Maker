@@ -198,7 +198,10 @@ void cGunTurret::think_fire()
                     int iShootX = pos_x() + half;
                     int iShootY = pos_y() + half;
                     int bmp_head = convertAngleToDrawIndex(iHeadFacing);
-                    cParticle::create(iShootX, iShootY, D2TM_PARTICLE_TANKSHOOT, -1, bmp_head, m_objects, m_info);
+                    const int muzzleFlash = getStructureInfo().muzzleFlash;
+                    if (muzzleFlash > -1) {
+                        cParticle::create(iShootX, iShootY, muzzleFlash, -1, bmp_head, m_objects, m_info);
+                    }
                 }
             }
 

@@ -361,6 +361,7 @@ unsigned deathEffectsOf(unitTypeID unitType)
         case unitTypeID::HARKONNEN_TROOPER:
         case unitTypeID::HARKONNEN_GUNNER:
         case unitTypeID::DEVIANT:
+        case unitTypeID::CIVILIAN:
             return SINGLE_BODY;
         case unitTypeID::TROOPERS:
         case unitTypeID::INFANTRY:
@@ -415,6 +416,8 @@ void cUnit::createSquishedParticle()
         playSoundWithDistance(m_audioContext, m_mapCamera, m_objects, getUnitInfo().deathSound, distanceBetweenCellAndCenterOfScreen(position.iCell, m_objects, m_mapCamera));
     }
     else if (effects & GROUP_BODY) {
+        // the remains of a whole squad crushed at once; no house, so the blood is not recolored
+        cParticle::create(iDieX, iDieY, D2TM_PARTICLE_DEADINF03, -1, -1, m_objects, m_infos);
         cParticle::create(iDieX, iDieY, D2TM_PARTICLE_SQUISH03, iPlayer, rendering.iFrame, m_objects, m_infos);
         playSoundWithDistance(m_audioContext, m_mapCamera, m_objects, getUnitInfo().deathSound, distanceBetweenCellAndCenterOfScreen(position.iCell, m_objects, m_mapCamera));
     }
@@ -895,6 +898,11 @@ void cUnit::attack(int goalCell, int unitId, int structureId, int attackCell, bo
             log(std::format("attack() : structure target [{}] is allied", structureId));
             return;
         }
+    }
+
+    // an unarmed unit (no weapon at all) takes no attack order, from the player nor from the AI
+    if (getUnitInfo().bulletType < 0 && !isAttackingUnit() && !canAttackOnEnterStructure()) {
+        return;
     }
 
     // TODO: We have somewhere else something with "intents", so this whole if statement should be removed / replaced?
@@ -2180,15 +2188,11 @@ void cUnit::shoot(int iTargetCell)
     int iShootY = pos_y() + (getBmpHeight() / 2);
     int bmp_head = convertAngleToDrawIndex(facingToInt(rendering.iHeadFacing));
 
-    // TODO: add this in sUnitInfo
-    if (iType == unitTypeID::TANK) {
-        cParticle::create(iShootX, iShootY, D2TM_PARTICLE_TANKSHOOT, -1, bmp_head, m_objects, m_infos);
-    }
-    else if (iType == unitTypeID::SIEGETANK) {
-        cParticle::create(iShootX, iShootY, D2TM_PARTICLE_SIEGESHOOT, -1, bmp_head, m_objects, m_infos);
+    s_UnitInfo &unitInfo = getUnitInfo();
+    if (unitInfo.muzzleFlash > -1) {
+        cParticle::create(iShootX, iShootY, unitInfo.muzzleFlash, -1, bmp_head, m_objects, m_infos);
     }
 
-    s_UnitInfo &unitInfo = getUnitInfo();
     int bulletType = unitInfo.bulletType;
     // if secondary fire is configured properly
     if (unitInfo.fireSecondaryWithinRange > -1 && unitInfo.bulletTypeSecondary > -1) {

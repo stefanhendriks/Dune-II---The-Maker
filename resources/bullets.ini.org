@@ -304,6 +304,15 @@ BitmapExplFrames=0
 MoveSpeed=2
 DamageVehicle=55
 DamageInfantry=70
+; DamageVehicle/DamageInfantry are the damage right in front of the Sonic Tank (distance 1).
+; DamageWhileTravelling: true = the wave damages every enemy it passes over (once each), false = only its target.
+; The two Wave values below only apply when this is true.
+; WaveMinDamagePercent: damage at the unit's max Range, as a % of the above (linear in between). 100 = no falloff.
+; WaveAbsorbPercent: % of the wave's strength that each unit it damages absorbs, so a target behind a
+; group of units takes less. 0 = nothing absorbed.
+DamageWhileTravelling=true
+WaveMinDamagePercent=40
+WaveAbsorbPercent=25
 ExplosionSize=1
 DeviateProbability=0
 GroundBullet=false
