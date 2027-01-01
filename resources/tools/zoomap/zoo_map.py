@@ -61,9 +61,10 @@ def unit_lines():
         if unit == "SANDWORM":
             position = WORM_CELL
         elif unit in AIRBORNE:
-            position = next(air)
+            position = next(air, None)
         else:
-            position = next(ground)  # StopIteration: add cells to GROUND_CELLS
+            position = next(ground, None)
+        assert position, f"no cell left for {unit}: extend AIR_CELLS or GROUND_CELLS"
         lines.append(f"ID{number:03}={HOUSE},{unit},256,{cell(*position)},64,Guard")
     return lines
 
