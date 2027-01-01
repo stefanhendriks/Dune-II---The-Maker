@@ -1125,7 +1125,10 @@ void cGame::prepareMentatForPlayer()
 // starts the developer zoo map like the first Atreides mission, without touching the campaign progress
 void cGame::startZooMap()
 {
-    if (!std::filesystem::exists(ZOO_MAP_FILE)) return;
+    if (!std::filesystem::exists(ZOO_MAP_FILE)) {
+        Logger::warn(COMP_INIT, "Zoo map", "{} not found", ZOO_MAP_FILE);
+        return;
+    }
 
     m_gameObjectsContext->getPlayer(HUMAN)->setHouse(houseID::ATREIDES);
     m_dataCampaign->housePlayer = houseID::ATREIDES;
