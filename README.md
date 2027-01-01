@@ -138,7 +138,8 @@ Add the `export` line to your shell profile (`~/.zshrc`, `~/.bashrc`) to make it
 
 # Settings
 Game settings live in `ini/settings.ini` (source: `resources/bin/ini/settings.ini`, copied into `bin/ini/`). Most can be
-changed in the in-game options menu, which saves them back. A few of them:
+changed in the in-game options menu, which saves them back. The file has `[SETTINGS]` (general), `[KEYS]`
+(keyboard), `[MOUSE]` and `[PAD]` (gamepad) sections; see [keys.md](keys.md). A few of the settings:
 
 - `AllTurretsDownOnLowPower` / `RocketTurretsDownOnLowPower`: turrets stop firing when the player is low on power.
 - `ShowLowPowerIcon` (default `false`): when `true`, your structures that need power show a blinking lightning-bolt
