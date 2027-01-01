@@ -339,6 +339,7 @@ void cGame::applySettings(std::unique_ptr<InitialGameSettings> gs)
     m_gameSettings->m_customMusic = gs->customMusic;
 
     m_gameSettings->m_debugMode = gs->debugMode;
+    m_gameSettings->m_consoleEnabled = gs->console;
 
     m_gameSettings->m_drawUnitDebug = gs->drawUnitDebug;
     m_pauseWhenLosingFocus = gs->pauseWhenLosingFocus;
@@ -385,6 +386,7 @@ InitialGameSettings cGame::currentSettings() const
     gs.customMusic = m_gameSettings->m_customMusic;
     gs.playSound = m_audioContext->getSoundPlayer()->getSoundEnabled();
     gs.debugMode = m_gameSettings->m_debugMode;
+    gs.console = m_gameSettings->m_consoleEnabled;
     gs.drawUnitDebug = m_gameSettings->m_drawUnitDebug;
     gs.disableAI = m_gameSettings->m_disableAI;
     gs.oneAi = m_gameSettings->m_oneAi;
@@ -1468,7 +1470,10 @@ void cGame::onNotifyMouseEvent(const s_MouseEvent &event)
 
 void cGame::onNotifyKeyboardEvent(const cKeyboardEvent &event)
 {
-    if (isConsoleToggleKey(event)) {
+    // The console is disabled by default for now (Console in settings.ini): it opens in every state,
+    // is hard to close, swallows keyboard input and only knows "help". When disabled it never opens.
+    // TODO(#1632) - only open in game and main menu, close with Escape, add real commands
+    if (m_gameSettings->isConsoleEnabled() && isConsoleToggleKey(event)) {
         m_guiConsole->toggle();
         syncTextInputState();
         return;

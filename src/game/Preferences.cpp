@@ -136,6 +136,10 @@ void readSettings(const cSection &section, InitialGameSettings &settings)
     if (section.hasValue("Debug")) {
         settings.debugMode = section.getBoolean("Debug");
     }
+    // not written to the preferences file: settings.ini stays the place to enable it
+    if (section.hasValue("Console")) {
+        settings.console = section.getBoolean("Console");
+    }
     if (section.hasValue("playMusic")) {
         settings.playMusic = section.getBoolean("playMusic");
     }
