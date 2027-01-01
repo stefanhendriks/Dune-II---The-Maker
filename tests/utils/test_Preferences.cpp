@@ -138,3 +138,32 @@ TEST_CASE("Preferences - cursor shadow offsets are read as x,y, invalid values k
     CHECK(settings.cursorShadowOffsetMountain.x == 1);
     CHECK(settings.cursorShadowOffsetMountain.y == 1);
 }
+
+TEST_CASE("Preferences - [MOUSE] and [PAD] win over [SETTINGS]", "[preferences]")
+{
+    cIniFile ini;
+    ini.setValue("SETTINGS", "CameraEdgeMove", "false");
+    ini.setValue("SETTINGS", "GamepadCursorSpeed", "300");
+    ini.setValue("MOUSE", "CameraEdgeMove", "true");
+    ini.setValue("PAD", "GamepadCursorSpeed", "900");
+    InitialGameSettings settings;
+    Preferences::readIni(ini, settings);
+
+    CHECK(settings.cameraEdgeMove);
+    CHECK(settings.gamepadCursorSpeed == 900.0f);
+}
+
+TEST_CASE("Preferences - mouse and gamepad values missing in their section come from [SETTINGS]", "[preferences]")
+{
+    cIniFile ini;
+    ini.setValue("SETTINGS", "CameraDragMoveSpeed", "1.5");
+    ini.setValue("SETTINGS", "GamepadDeadzone", "0.4");
+    ini.setValue("MOUSE", "CursorShadowOffset", "4,3");
+    ini.setValue("PAD", "MENU_BACK", "start");
+    InitialGameSettings settings;
+    Preferences::readIni(ini, settings);
+
+    CHECK(settings.cameraDragMoveSpeed == 1.5f);
+    CHECK(settings.gamepadDeadzone == 0.4f);
+    CHECK(settings.cursorShadowOffset.x == 4);
+}

@@ -89,6 +89,15 @@ std::set<std::string> keysInSection(const std::string &section)
     return keys;
 }
 
+// Every key of the sections that hold settings
+std::set<std::string> settingKeysInIni()
+{
+    std::set<std::string> keys = keysInSection("SETTINGS");
+    keys.merge(keysInSection("MOUSE"));
+    keys.merge(keysInSection("PAD"));
+    return keys;
+}
+
 // Keys (lower case) in Preferences.cpp written as <prefix>Name<suffix>
 std::set<std::string> keysInPreferences(const std::string &prefix, const std::string &suffix)
 {
@@ -199,10 +208,11 @@ TEST_CASE("Settings ini - the shipped settings.ini loads into the documented val
     REQUIRE(ini.load((std::filesystem::path(D2TM_SOURCE_DIR) / "resources/bin/ini/settings.ini").string()));
     REQUIRE(ini.hasSection("SETTINGS"));
     REQUIRE(ini.hasSection("KEYS"));
+    REQUIRE(ini.hasSection("MOUSE"));
     REQUIRE(ini.hasSection("PAD"));
 
     InitialGameSettings gs;
-    Preferences::readSettings(ini.getSection("SETTINGS"), gs);
+    Preferences::readIni(ini, gs);
 
     CHECK(gs.screenW == 1024);
     CHECK(gs.screenH == 768);
@@ -222,24 +232,38 @@ TEST_CASE("Settings ini - the shipped settings.ini loads into the documented val
     CHECK(gs.fogOfWarEnabled == defaults.fogOfWarEnabled);
 }
 
-TEST_CASE("Settings ini - every [SETTINGS] key read in code is in settings.ini", "[settings]")
+TEST_CASE("Settings ini - every setting read in code is in settings.ini", "[settings]")
 {
     const auto readInCode = keysInPreferences(READ_PREFIX, READ_SUFFIX);
     REQUIRE(readInCode.size() > 10);
-    const auto inIni = keysInSection("SETTINGS");
+    const auto inIni = settingKeysInIni();
     // On failure: add the key to resources/bin/ini/settings.ini (commented out when off by default)
     INFO("read in Preferences.cpp, missing in settings.ini:" << missingFrom(readInCode, inIni));
     CHECK(missingFrom(readInCode, inIni).empty());
 }
 
-TEST_CASE("Settings ini - every [SETTINGS] key in settings.ini is read in code", "[settings]")
+TEST_CASE("Settings ini - every setting in settings.ini is read in code", "[settings]")
 {
     // GameDir is read when the data files are loaded, not by Preferences
     std::set<std::string> readInCode = keysInPreferences(READ_PREFIX, READ_SUFFIX);
     readInCode.insert("gamedir");
-    const auto inIni = keysInSection("SETTINGS");
+    // [PAD] also holds button bindings, those are checked against the action names below
+    std::set<std::string> inIni = keysInSection("SETTINGS");
+    inIni.merge(keysInSection("MOUSE"));
+    for (const auto &key : keysInSection("PAD")) {
+        if (key.starts_with("gamepad")) inIni.insert(key);
+    }
     INFO("in settings.ini, not read in code:" << missingFrom(inIni, readInCode));
     CHECK(missingFrom(inIni, readInCode).empty());
+}
+
+TEST_CASE("Settings ini - mouse and gamepad settings have their own section", "[settings]")
+{
+    const auto general = keysInSection("SETTINGS");
+    CHECK(keysInSection("MOUSE").contains("cameraedgemove"));
+    CHECK(keysInSection("PAD").contains("gamepaddeadzone"));
+    CHECK_FALSE(general.contains("cameraedgemove"));
+    CHECK_FALSE(general.contains("gamepaddeadzone"));
 }
 
 TEST_CASE("Settings ini - every saved option is also read back", "[settings]")
@@ -260,9 +284,10 @@ TEST_CASE("Settings ini - [KEYS] and [PAD] only name actions the game knows", "[
     INFO("in [KEYS], unknown action:" << missingFrom(keys, actions));
     CHECK(missingFrom(keys, actions).empty());
 
-    // the modifier buttons are not actions, they only exist in [PAD]
+    // the modifier buttons and gamepad settings are not actions, they only exist in [PAD]
     std::set<std::string> padNames = actions;
     padNames.insert({"modifier_shift", "modifier_ctrl", "modifier_alt"});
+    padNames.insert({"gamepadcursorspeed", "gamepaddeadzone", "gamepadcursorcurve", "gamepadscrollthreshold"});
     const auto pad = keysInSection("PAD");
     INFO("in [PAD], unknown action:" << missingFrom(pad, padNames));
     CHECK(missingFrom(pad, padNames).empty());

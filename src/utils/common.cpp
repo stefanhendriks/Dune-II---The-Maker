@@ -50,10 +50,11 @@ std::unique_ptr<InitialGameSettings> loadSettingsFromIni(const std::string& file
         return gameSettings;
     }
 
-    const cSection &section = file->getSection("SETTINGS");
-    Preferences::readSettings(section, *gameSettings);
+    Preferences::readIni(*file, *gameSettings);
 
-    if (!section.hasValue("CameraEdgeMove")) {
+    const bool edgeMoveSet = file->getSection("SETTINGS").hasValue("CameraEdgeMove")
+        || (file->hasSection("MOUSE") && file->getSection("MOUSE").hasValue("CameraEdgeMove"));
+    if (!edgeMoveSet) {
         // no explicit setting: default off when windowed (edge-scrolling fights
         // with normal window interactions), on when fullscreen
         gameSettings->cameraEdgeMove = !gameSettings->windowed;

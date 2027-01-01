@@ -184,6 +184,15 @@ void readSettings(const cSection &section, InitialGameSettings &settings)
     }
 }
 
+void readIni(const cIniFile &ini, InitialGameSettings &settings)
+{
+    for (const char *name : {SECTION, "MOUSE", "PAD"}) {
+        if (ini.hasSection(name)) {
+            readSettings(ini.getSection(name), settings);
+        }
+    }
+}
+
 bool load(const std::filesystem::path &file, InitialGameSettings &settings, std::string &error)
 {
     std::error_code filesystemError;

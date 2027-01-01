@@ -19,6 +19,7 @@
 #include <filesystem>
 #include <string>
 
+class cIniFile;
 class cSection;
 struct InitialGameSettings;
 
@@ -27,6 +28,9 @@ namespace Preferences {
 
 // Sets the settings for every key present in the section, keys that are absent keep their current value.
 void readSettings(const cSection &section, InitialGameSettings &settings);
+
+// readSettings() for [SETTINGS], then [MOUSE] and [PAD], so those win over an older key in [SETTINGS].
+void readIni(const cIniFile &ini, InitialGameSettings &settings);
 
 // Loads the preferences file over the settings. Returns false (settings untouched) when there is
 // no usable file, and sets error.
