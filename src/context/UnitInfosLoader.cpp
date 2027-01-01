@@ -127,6 +127,7 @@ bool UnitInfosLoader::load(const std::string& filename, cUnitInfos& unitInfos) c
         info.buildTime = -1;
         info.fireTwiceHpThresholdFactor = 0.5f; // default 50% hp
         info.squish = true; // most units can squish (infantry)
+        info.houseColors = true;
         info.range = -1;
         info.sight = -1;
         info.queuable = true;
@@ -198,6 +199,7 @@ bool UnitInfosLoader::load(const std::string& filename, cUnitInfos& unitInfos) c
         readInt(section, "BuildTime", info.buildTime);
         readBool(section, "FireTwice", info.fireTwice);
         readBool(section, "IsInfantry", info.infantry);
+        readBool(section, "HouseColors", info.houseColors);
         readBool(section, "FreeRoam", info.free_roam);
         readBool(section, "IsAirborn", info.airborn);
         if (info.airborn) {

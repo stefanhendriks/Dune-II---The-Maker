@@ -22,3 +22,6 @@ class SDLDrawer;
 
 // function to create a texture from an indexed surface, applying the player-specific palette.
 Texture* createPlayerTextureFromIndexedSurfaceWithPalette(SDLDrawer* renderer, cPlayer* player, SDL_Surface* referenceSurface, int paletteIndexForTransparency);
+
+// same, but for a unit without house colours: the texture looks the same for every player
+Texture* createTextureWithOwnColorsFromIndexedSurface(SDLDrawer* renderer, cPlayer* player, SDL_Surface* referenceSurface, int paletteIndexForTransparency);
