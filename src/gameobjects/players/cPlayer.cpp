@@ -319,13 +319,15 @@ void cPlayer::setHouse(houseID iHouse)
 
             if (!unitInfo.configured) continue;
 
-            bmp_unit[unitType].reset(createPlayerTextureFromIndexedSurfaceWithPalette(m_renderer, this, unitInfo.bmp, TransparentColorIndex));
+            auto createUnitTexture = unitInfo.houseColors ? createPlayerTextureFromIndexedSurfaceWithPalette
+                                                          : createTextureWithOwnColorsFromIndexedSurface;
+            bmp_unit[unitType].reset(createUnitTexture(m_renderer, this, unitInfo.bmp, TransparentColorIndex));
             if (!bmp_unit[unitType]) {
                 std::cerr << "Could not create bmp unit bitmap!? - Imminent crash.\n";
             }
             if (unitInfo.top) {
 
-                bmp_unit_top[unitType].reset(createPlayerTextureFromIndexedSurfaceWithPalette(m_renderer, this, unitInfo.top, TransparentColorIndex));
+                bmp_unit_top[unitType].reset(createUnitTexture(m_renderer, this, unitInfo.top, TransparentColorIndex));
             }
         }
     }

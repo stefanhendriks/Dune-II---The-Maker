@@ -70,6 +70,7 @@ struct s_UnitInfo {
 
     bool airborn;             // does this unit fly?
     bool infantry;            // legged unit? (infantry)
+    bool houseColors;         // recoloured per player? false = looks the same for everybody
     bool free_roam;           // (airborn only) - does it free roam?
     bool fireTwice;           // can shoot 2 times?
     float fireTwiceHpThresholdFactor; // this threshold has to be met in order to have unit fire twice. Usually same as smokeHpFactor

@@ -29,3 +29,18 @@ Texture* createPlayerTextureFromIndexedSurfaceWithPalette(SDLDrawer *renderer, c
                                                                  paletteIndexForTransparency,
                                                                  player->getColors());
 }
+
+Texture* createTextureWithOwnColorsFromIndexedSurface(SDLDrawer *renderer, cPlayer*, SDL_Surface* referenceSurface, int paletteIndexForTransparency) {
+    const SDL_Palette *palette = referenceSurface ? SDL_GetSurfacePalette(referenceSurface) : nullptr;
+    if (!palette || palette->ncolors < 256) {
+        Logger::fatal(COMP_SDL3, "createTexture", "Required image is missing or was rejected (see earlier ERROR about palette or load failure), cannot create texture.");
+    }
+
+    // "recolour" the house colour band with the colours the image already has there
+    HouseColors ownColors;
+    for (std::size_t i = 0; i < ownColors.size(); i++) {
+        const SDL_Color &color = palette->colors[144 + i];
+        ownColors[i] = {color.r, color.g, color.b};
+    }
+    return renderer->createTextureFromIndexedSurfaceWithPalette(referenceSurface, paletteIndexForTransparency, ownColors);
+}
