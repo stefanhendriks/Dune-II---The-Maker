@@ -75,14 +75,14 @@ void SDLDrawer::renderFromSurface(SDL_Surface *src, int x, int y,Uint8 opacity)
     SDL_DestroyTexture(texture);
 }
 
-void SDLDrawer::renderStrechSprite(Texture *src, cRectangle src_pos, cRectangle dest_pos, Uint8 opacity)
+void SDLDrawer::renderStrechSprite(Texture *src, cRectangle src_pos, cRectangle dest_pos, Uint8 opacity, SDL_FlipMode flip)
 {
     if (src == nullptr || src->tex.get() == nullptr) return;
     SDL_SetTextureBlendMode(src->tex.get(), SDL_BLENDMODE_BLEND);
     SDL_SetTextureAlphaMod(src->tex.get(), opacity);
     SDL_FRect srcRect = src_pos.toSDLF();
     SDL_FRect destRect = dest_pos.toSDLF();
-    SDL_RenderTexture(renderer, src->tex.get(), &srcRect, &destRect);
+    SDL_RenderTextureRotated(renderer, src->tex.get(), &srcRect, &destRect, 0, nullptr, flip);
 }
 
 void SDLDrawer::renderStrechSpriteRotated(Texture *src, cRectangle src_pos, cRectangle dest_pos, double angleDegrees, Uint8 opacity)
