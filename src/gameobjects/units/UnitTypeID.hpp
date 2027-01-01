@@ -67,6 +67,7 @@ enum class unitTypeID : std::uint8_t {
 
     // Raider Quad, a Raider Trike style vehicle (see #2154)
     RAIDERQUAD = 32,
+    CIVILIAN = 33,
 
     COUNT = 50, // not a unit: the size of an EnumArray<T, unitTypeID> (maximum of unit types), and the first value that is out of range
 
