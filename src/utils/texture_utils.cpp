@@ -39,7 +39,7 @@ Texture* createTextureWithOwnColorsFromIndexedSurface(SDLDrawer *renderer, cPlay
     // "recolour" the house colour band with the colours the image already has there
     HouseColors ownColors;
     for (std::size_t i = 0; i < ownColors.size(); i++) {
-        const SDL_Color &color = palette->colors[144 + i];
+        const SDL_Color &color = palette->colors[HouseColorPaletteStart + i];
         ownColors[i] = {color.r, color.g, color.b};
     }
     return renderer->createTextureFromIndexedSurfaceWithPalette(referenceSurface, paletteIndexForTransparency, ownColors);

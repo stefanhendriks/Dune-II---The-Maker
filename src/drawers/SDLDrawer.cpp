@@ -396,7 +396,7 @@ Texture *SDLDrawer::createTextureFromIndexedSurfaceWithPalette(SDL_Surface *refe
     SDL_SetPaletteColors(palette, refPalette->colors, 0, refPalette->ncolors);
 
     // Apply house colors to the classic remap band in the palette.
-    int targetIndex = 144;
+    int targetIndex = HouseColorPaletteStart;
     for (const auto& houseColor : houseColors) {
         if (targetIndex >= palette->ncolors) {
             break;
