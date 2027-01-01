@@ -264,3 +264,38 @@ TEST_CASE("Settings ini - every key action can be remapped in [KEYS]", "[setting
     INFO("action without a [KEYS] entry in settings.ini:" << missingFrom(actions, keys));
     CHECK(missingFrom(actions, keys).empty());
 }
+
+TEST_CASE("Settings ini - every key name in [KEYS] is accepted by the game", "[settings]")
+{
+    cIniFile ini;
+    REQUIRE(ini.load((std::filesystem::path(D2TM_SOURCE_DIR) / "resources/bin/settings.ini").string()));
+    const cSection shipped = ini.getSection("KEYS");
+    const std::set<std::string> modifiers = {"shift", "ctrl", "alt", "tab"};
+
+    std::string rejected;
+    int checked = 0;
+    for (const auto &[name, action] : cKeyBindings::getActionTable()) {
+        if (!shipped.hasValue(name)) continue;
+        std::istringstream values(shipped.getStringValue(name));
+        std::string token;
+        while (std::getline(values, token, ',')) {
+            token.erase(0, token.find_first_not_of(" \t"));
+            token.erase(token.find_last_not_of(" \t") + 1);
+            if (modifiers.count(lower(token)) > 0) continue;
+
+            // one key at a time, so a bad name cannot hide behind a good one on the same line
+            cSection single;
+            single.addValue(name, token);
+            cKeyBindings bindings;
+            bindings.loadFromSection(single);
+            if (bindings.getBinding(action) == nullptr) {
+                rejected += " " + name + "=" + token;
+            }
+            checked++;
+        }
+    }
+
+    REQUIRE(checked > 10);
+    INFO("key names the game does not accept:" << rejected);
+    CHECK(rejected.empty());
+}
