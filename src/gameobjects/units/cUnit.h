@@ -638,7 +638,7 @@ private:
     void takeDamage(int damage);
 
     bool m_bSelected;     // selected or not?
-    bool m_mirrorMuzzleFlash = false; // mirrors the gunner muzzle flash every other shot
+    bool m_mirrorMuzzleFlash = false; // true when the next muzzle flash is drawn mirrored
 
     cPosition position;
     void setPosX(float newVal);

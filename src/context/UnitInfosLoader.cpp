@@ -173,6 +173,7 @@ bool UnitInfosLoader::load(const std::string& filename, cUnitInfos& unitInfos) c
                 Logger::error(COMP_GAMERULES, "UnitInfosLoader::load", "[{}] [{}] Unknown MuzzleFlash [{}]", filename, sectionName, value);
             }
         }
+        readBool(section, "MirrorMuzzleFlash", info.mirrorMuzzleFlash);
         readList(section, info.listType);
         readSubList(section, info.subListId);
         readBool(section, "CanGuard", info.canGuard);
