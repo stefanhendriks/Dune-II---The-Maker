@@ -23,3 +23,6 @@ struct HouseColor {
 };
 
 using HouseColors = std::array<HouseColor, 7>;
+
+// first palette index of the band in a sprite that is recoloured with the house colours
+inline constexpr int HouseColorPaletteStart = 144;
