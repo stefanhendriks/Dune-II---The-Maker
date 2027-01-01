@@ -86,6 +86,7 @@ void cParticle::init()
     boundUnitID = -1;
     boundParticleID = -1;
     oldParticle = true;
+    m_mirrored = false;
     bAlive = false;         // alive (if yes, it is in use, if not it can be used)
     iAlpha = -1;            // alpha number
 
@@ -162,16 +163,22 @@ void cParticle::draw()
     cRectangle src = { (frameWidth * frameIndex), 0, frameWidth, frameHeight};
     cRectangle dest= { drawX, drawY, bmp_width, bmp_height};
 
+    SDL_FlipMode flip = SDL_FLIP_NONE;
+    if (m_mirrored) {
+        // frames 2 and 6 face up and down, the others (mostly) sideways
+        flip = (frameIndex == 2 || frameIndex == 6) ? SDL_FLIP_HORIZONTAL : SDL_FLIP_VERTICAL;
+    }
+
     if (isUsingAlphaChannel()) {
         if (particleInfo.usesAdditiveBlending) {
-            m_renderer->renderStrechSprite(bmp, src, dest,iAlpha);
+            m_renderer->renderStrechSprite(bmp, src, dest,iAlpha, flip);
         }
         else {
-            m_renderer->renderStrechSprite(bmp, src, dest,iAlpha);
+            m_renderer->renderStrechSprite(bmp, src, dest,iAlpha, flip);
         }
     }
     else {
-        m_renderer->renderStrechSprite(bmp, src, dest,255);
+        m_renderer->renderStrechSprite(bmp, src, dest,255, flip);
     }
 }
 
