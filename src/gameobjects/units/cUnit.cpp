@@ -1413,10 +1413,15 @@ void cUnit::thinkNormal_rescueWhenBoxedIn()
 {
     if (!isAlive()) return; // dead, or hidden (inside a structure or carried by a carry-all)
     if (isAirbornUnit() || isSandworm()) return;
-    if (iType == unitTypeID::FREMENTROOPER || iType == unitTypeID::FREMENTROOPERS) return; // Fremen never use a carry-all, wherever they came from
     if (m_carry.isAwaitingCarryAll()) return; // a carry-all is already on its way
     if (isMovingBetweenCells()) return;
     if (!isBoxedIn()) return;
+
+    // Fremen never use a carry-all, wherever they came from: without a way out they return to their sietch
+    if (iType == unitTypeID::FREMENTROOPER || iType == unitTypeID::FREMENTROOPERS) {
+        die(false, false);
+        return;
+    }
 
     cAbstractStructure *structureToEnter = getStructureUnitWantsToEnter();
     int dropCell = findFreeCellToSetDown(m_map, *m_objects->getMapGeometry(), position.iCell, iType, isInfantryUnit(),
