@@ -13,6 +13,7 @@
  * This is a non-commercial educational project.
  */
 
+#include "include/PerfLog.hpp"
 #include "gamestates/cGamePlaying.h"
 #include "gameobjects/players/HouseID.hpp"
 #include "include/definitions.h"
@@ -147,6 +148,7 @@ void cGamePlaying::centerCameraOnUnits(const std::vector<int>& unitIds)
 
 void cGamePlaying::thinkFast()
 {
+    const perf::PerfScope perfScope(perf::Part::ThinkFast);
     m_drawManager->thinkFast_statePlaying();
 
     m_mapCamera->thinkFast();
@@ -156,6 +158,8 @@ void cGamePlaying::thinkFast()
     }
 
     // structures think
+    std::optional<perf::PerfScope> partScope;
+    partScope.emplace(perf::Part::StructureThink);
     for (const auto &slot : m_objects->getStructures()) {
         cAbstractStructure *pStructure = slot.get();
         if (pStructure == nullptr) continue;
@@ -169,6 +173,8 @@ void cGamePlaying::thinkFast()
             m_structureFactory->deleteStructureInstance(pStructure);
         }
     }
+
+    partScope.reset();
 
     // structures that died since the last tick are no longer referenced
     m_objects->getStructures().destroyDetached();
@@ -185,10 +191,12 @@ void cGamePlaying::thinkFast()
     m_screenShake->reduce();
 
     // units think (move only)
+    partScope.emplace(perf::Part::UnitThink);
     for (cUnit &cUnit : *m_objects->getUnits()) {
         if (!cUnit.isValid()) continue;
         cUnit.thinkFast();
     }
+    partScope.reset();
 
     for (cParticle &pParticle : m_objects->getParticles()) {
         if (!pParticle.isValid()) continue;
@@ -226,13 +234,20 @@ void cGamePlaying::thinkFast()
 
 void cGamePlaying::thinkNormal()
 {
+        logPerformance();
+        const perf::PerfScope perfScope(perf::Part::ThinkNormal);
+
         // units think
+        std::optional<perf::PerfScope> unitScope;
+        unitScope.emplace(perf::Part::UnitThink);
         for (int i = 0; i < m_objects->getUnitsSize(); i++) {
             cUnit *cUnit = m_objects->getUnit(i);
             if (cUnit->isValid()) {
                 cUnit->think();
             }
         }
+
+        unitScope.reset();
 
         m_objects->getMap()->thinkNormal();
 
@@ -244,8 +259,36 @@ void cGamePlaying::thinkNormal()
         }
 }
 
+void cGamePlaying::logPerformance() const
+{
+    if (!m_settings->isSkirmish()) return;
+
+    perf::PerfLog &log = perf::PerfLog::instance();
+    if (!log.isActive()) {
+        log.start(!m_settings->isNoRules());
+    }
+    if (!log.isIntervalOver()) return;
+
+    perf::Context game;
+    std::array<perf::Context, perf::PLAYERS> players{};
+    for (int i = 0; i < m_objects->getUnitsSize(); i++) {
+        cUnit *unit = m_objects->getUnit(i);
+        if (!unit->isValid()) continue;
+        game.units++;
+        players[unit->getPlayer()->getId()].units++;
+    }
+    for (const auto &slot : m_objects->getStructures()) {
+        cAbstractStructure *structure = slot.get();
+        if (structure == nullptr || !structure->isValid()) continue;
+        game.structures++;
+        players[structure->getPlayer()->getId()].structures++;
+    }
+    log.write(game, players);
+}
+
 void cGamePlaying::thinkSlow()
 {
+    const perf::PerfScope perfScope(perf::Part::ThinkSlow);
     evaluatePlayerStatus(); // so we can call non-const from a const :S
 
     m_objects->getMap()->thinkSlow();
@@ -255,12 +298,16 @@ void cGamePlaying::thinkSlow()
     }
 
     // starports think per second for deployment (if any)
+    std::optional<perf::PerfScope> structureScope;
+    structureScope.emplace(perf::Part::StructureThink);
     for (int i = 0; i < MAX_STRUCTURES; i++) {
         cAbstractStructure *pStructure = m_objects->getStructures()[i];
         if (pStructure && pStructure->isValid()) {
             pStructure->thinkSlow();
         }
     }
+
+    structureScope.reset();
 
     //@mira move to players
     for (int i = 0; i < MAX_PLAYERS; i++) {
@@ -302,6 +349,7 @@ void cGamePlaying::drawTrackingOverlays() const
 
 void cGamePlaying::draw() const
 {
+    const perf::PerfScope perfScope(perf::Part::Draw);
     m_drawManager->drawCombatState();
     drawTrackingOverlays();
     if (m_settings->shouldDrawFps()) {

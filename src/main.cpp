@@ -102,6 +102,18 @@ int main(int argc, char **argv)
         return 1;
     }
 
+    if (settings->autoTest) {
+        if (!settings->debugMode) {
+            std::cerr << "Error: --auto-test only works with -debug\n";
+            return 1;
+        }
+        // debug logging and drawing would distort the measurement
+        settings->debugMode = false;
+        settings->playSound = false;
+        settings->playMusic = false;
+    }
+    const bool isAutoTest = settings->autoTest;
+
     m_log->setDebug(settings->debugMode);
     
     game.applySettings(std::move(settings));
@@ -110,7 +122,8 @@ int main(int argc, char **argv)
         if (game.setupGame()) {
             game.run();
 
-            if (const auto prefsFile = PreferencesPath::file(PREFERENCES_FILE)) {
+            // the settings of an auto-test are not the choices of the player
+            if (const auto prefsFile = PreferencesPath::file(PREFERENCES_FILE); prefsFile && !isAutoTest) {
                 std::string prefsError;
                 if (!Preferences::save(*prefsFile, game.currentSettings(), prefsError)) {
                     Logger::warn(COMP_GAMERULES, "Preferences", "Could not save preferences: {}", prefsError);

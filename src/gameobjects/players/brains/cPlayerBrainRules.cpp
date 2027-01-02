@@ -13,6 +13,7 @@
  * This is a non-commercial educational project.
  */
 
+#include "include/PerfLog.hpp"
 #include "cPlayerBrainRules.h"
 #include "PlayerAIBlackboard.hpp"
 #include "context/cGameObjectContext.h"
@@ -63,8 +64,12 @@ void cPlayerBrainRules::think()
     }
     m_brainTicks++;
     thinkUnitsEjectedFromRepair();
-    m_sensors.think(m_scriptMemory);
+    {
+        const perf::PerfScope perfScope(perf::Part::BrainSense, perf::PLAYER_OF_PARENT);
+        m_sensors.think(m_scriptMemory);
+    }
     m_reservation.newTick();
+    const perf::PerfScope perfScope(perf::Part::BrainDecide, perf::PLAYER_OF_PARENT);
     m_ruleRunner.think(*m_blackboard, m_scriptMemory, *m_commander, true);
 }
 

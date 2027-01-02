@@ -55,6 +55,11 @@ class cGameObjectContext;
 class cSetupSkirmishState : public cGameState {
 
 public:
+    // starts the skirmish as it is set up now once more, for the auto-test
+    void startAgain() {
+        m_launcher.launch(setup(), iSkirmishMap);
+    }
+
     explicit cSetupSkirmishState(sGameServices* services, cPreviewMaps* previewMaps, s_DataCampaign* dataCompaign);
     ~cSetupSkirmishState() override;
 

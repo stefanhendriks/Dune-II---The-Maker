@@ -13,6 +13,7 @@
  * This is a non-commercial educational project.
  */
 
+#include "include/PerfLog.hpp"
 #include "cPlayerBrain.h"
 #include "Squads.hpp"
 #include "gameobjects/structures/StructureID.hpp"
@@ -138,6 +139,7 @@ bool cPlayerBrain::ejectRepairingUnits(cUnit *attacker)
 
 void cPlayerBrain::thinkUnitsEjectedFromRepair()
 {
+    const perf::PerfScope perfScope(perf::Part::ActAttack, perf::PLAYER_OF_PARENT);
     for (auto it = m_idleTicksOfUnitsEjectedFromRepair.begin(); it != m_idleTicksOfUnitsEjectedFromRepair.end();) {
         cUnit *unit = m_objects->getUnit(it->first);
         if (!unit->isAlive() || !unit->belongsTo(player)) {

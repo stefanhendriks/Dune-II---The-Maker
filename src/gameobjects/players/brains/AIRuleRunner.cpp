@@ -13,6 +13,7 @@
  * This is a non-commercial educational project.
  */
 
+#include "include/PerfLog.hpp"
 #include "AIRuleRunner.hpp"
 
 #include <algorithm>
@@ -621,7 +622,12 @@ void AIRuleRunner::think(const AIBlackboard &blackboard, ScriptMemory &memory, A
         m_queueWasIdle[index] = idle;
         if (m_queueSleep[index] > 0) m_queueSleep[index]--;
     }
-    thinkQueues(gameRulesInOrder(blackboard), blackboard, memory, commander);
+    std::vector<ScheduledRule *> gameRules;
+    {
+        const perf::PerfScope perfScope(perf::Part::BrainSense, perf::PLAYER_OF_PARENT);
+        gameRules = gameRulesInOrder(blackboard);
+    }
+    thinkQueues(gameRules, blackboard, memory, commander);
     if (controlsWorms) {
         thinkWorms(blackboard, memory, commander);
     }
@@ -795,7 +801,10 @@ void AIRuleRunner::thinkQueues(const std::vector<ScheduledRule *> &order, const 
         bool started = false;
         for (ScheduledRule *scheduled : order) {
             if (scheduled->queue != queue) continue;
-            if (busy && startsProduction(scheduled->rule.action)) continue; // busy is never set for GENERAL
+            if (busy && startsProduction(scheduled->rule.action)) { // busy is never set for GENERAL
+                if (perf::RuleProfile *p = profileOf(scheduled->rule); p && !scheduled->skipped) p->blockedByQueue++;
+                continue;
+            }
             if (!scheduled->skipped && startsProduction(scheduled->rule.action)) checked = true;
             thinkGameRule(*scheduled, blackboard, memory, commander);
             if (scheduled->fired && startsProduction(scheduled->rule.action)) started = true;
@@ -828,10 +837,16 @@ void AIRuleRunner::thinkGameRule(ScheduledRule &scheduled, const AIBlackboard &b
         scheduled.didNothing = true;
         scheduled.blocked = RuleBlock::QUEUE;
         scheduled.inactive = std::to_underlying(scheduled.rule.throttle);
+        if (perf::RuleProfile *p = profileOf(scheduled.rule)) p->blockedByQueue++;
         scheduled.throttled = true;
         return;
     }
-    scheduled.when = gameRuleHolds(scheduled.rule, blackboard, memory);
+    {
+        const perf::PerfScope perfScope(perf::Part::BrainSense, perf::PLAYER_OF_PARENT);
+        scheduled.when = profiled(scheduled.rule, [&] {
+            return gameRuleHolds(scheduled.rule, blackboard, memory);
+        });
+    }
     if (!scheduled.when) {
         scheduled.inactive = std::to_underlying(scheduled.rule.throttle);
         scheduled.throttled = true;
@@ -842,6 +857,7 @@ void AIRuleRunner::thinkGameRule(ScheduledRule &scheduled, const AIBlackboard &b
     if (scheduled.didNothing) {
         // another rule took the channel, or the commander could not do it: no cooldown, but not checked every tick either
         if (scheduled.blocked == RuleBlock::NONE) scheduled.blocked = RuleBlock::COMMANDER;
+        if (perf::RuleProfile *p = profileOf(scheduled.rule); p && scheduled.blocked == RuleBlock::CHANNEL) p->blockedByChannel++;
         scheduled.inactive = std::to_underlying(scheduled.rule.throttle);
         scheduled.throttled = true;
         if (scheduled.rule.action == RuleAction::LOAD_RULES) {
@@ -850,6 +866,7 @@ void AIRuleRunner::thinkGameRule(ScheduledRule &scheduled, const AIBlackboard &b
         return;
     }
     scheduled.fired = true;
+    if (perf::RuleProfile *p = profileOf(scheduled.rule)) p->fireCount++;
     scheduled.throttled = false;
     scheduled.inactive = cooldownOf(scheduled.rule, blackboard);
 }
@@ -1077,18 +1094,26 @@ void AIRuleRunner::thinkWorms(const AIBlackboard &blackboard, ScriptMemory &memo
             const bool isOrder = channelOf(rule->action) == ActionChannel::TACTICAL;
             if (isOrder && ordered) {
                 if (!scheduled->fired) scheduled->blocked = RuleBlock::CHANNEL; // not asked: the worm had its order
+                if (perf::RuleProfile *p = profileOf(*rule)) p->blockedByChannel++;
                 continue;
             }
 
-            const bool matches = allHold(rule->when, blackboard, memory, [&](RuleCondition condition) {
-                return holds(condition, *rule, worm, blackboard, cell);
-            });
+            bool matches = false;
+            {
+                const perf::PerfScope perfScope(perf::Part::BrainSense, perf::PLAYER_OF_PARENT);
+                matches = profiled(*rule, [&] {
+                    return allHold(rule->when, blackboard, memory, [&](RuleCondition condition) {
+                        return holds(condition, *rule, worm, blackboard, cell);
+                    });
+                });
+            }
             scheduled->when = scheduled->when || matches;
             if (!matches) continue;
 
             scheduled->fired = true;
             scheduled->blocked = RuleBlock::NONE;
             perform(*rule, worm, blackboard, memory, commander, cell);
+            if (perf::RuleProfile *p = profileOf(*rule)) p->fireCount++;
             if (rule->action == RuleAction::DIE) break; // nothing left to ask about this worm
             ordered = ordered || isOrder;
         }

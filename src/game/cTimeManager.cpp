@@ -193,8 +193,11 @@ void cTimeManager::handleTimerCache()
 */
 void cTimeManager::processTime()
 {
-    Uint64 now = SDL_GetTicks();
+    processTime(SDL_GetTicks());
+}
 
+void cTimeManager::processTime(uint64_t now)
+{
     while (now - m_timerUnits.lastTick >= m_timerUnits.tickDuration) {
         m_timerUnits.count++;
         m_timerUnits.lastTick += m_timerUnits.tickDuration;

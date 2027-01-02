@@ -42,6 +42,8 @@ cMouse::cMouse(GameContext *ctx) :
     d2tm_assert(m_sdlDrawer!=nullptr);
     m_leftButtonPressed=false;
     m_rightButtonPressed=false;
+    m_leftButtonClicked = false;
+    m_rightButtonClicked = false;
     m_leftButtonReleased=false;
     m_rightButtonReleased=false;
     m_mouseScrolledUp=false;

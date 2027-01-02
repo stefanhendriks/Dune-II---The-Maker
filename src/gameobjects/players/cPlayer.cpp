@@ -13,6 +13,7 @@
  * This is a non-commercial educational project.
  */
 
+#include "include/PerfLog.hpp"
 #include "cPlayer.h"
 #include "gameobjects/players/HouseID.hpp"
 #include "gameobjects/structures/StructureID.hpp"
@@ -951,6 +952,7 @@ void cPlayer::dumpCredits(int amount)
 void cPlayer::think()
 {
     if (brain_ && !isBrainFrozen()) {
+        const perf::PerfScope perfScope(perf::Part::BrainThink, getId());
         brain_->think();
     }
 }
@@ -1798,6 +1800,7 @@ void cPlayer::onNotifyGameEvent(const s_GameEvent &event)
     }
     // pass event to brain
     if (brain_ && !isBrainFrozen()) {
+        const perf::PerfScope perfScope(perf::Part::ReactEvent, getId());
         brain_->onNotifyGameEvent(event);
     }
 
